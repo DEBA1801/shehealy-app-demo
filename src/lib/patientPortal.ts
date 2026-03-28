@@ -420,9 +420,7 @@ export async function getPatientDashboardData(params: {
       kind: 'appointment_booked',
       title: `Booked ${entry.consultation_mode.toLowerCase()} support with ${entry.doctor_name}`,
       timestamp: entry.starts_at,
-      href: entry.doctor_slug
-        ? `/patient/doctors/${entry.doctor_slug}`
-        : '/patient/doctors',
+      href: `/patient/consultations/${entry.id}`,
     })),
   ]
     .sort((left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime())

@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
-import { type DoctorConsultationMode } from '@/src/lib/doctors';
+import { getDoctorById, type DoctorConsultationMode } from '@/src/lib/doctors';
 
 export type AppointmentStatus =
   | 'requested'
@@ -24,6 +24,24 @@ export type AppointmentRecord = {
   booked_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type AppointmentDetail = {
+  appointment: AppointmentRecord;
+  doctor: {
+    user_id: string;
+    slug: string | null;
+    name: string;
+    title: string;
+    specialization: string | null;
+    experience_years: number | null;
+    languages: string[];
+    consultation_modes: DoctorConsultationMode[];
+    city: string | null;
+    bio: string | null;
+    fee_amount: number | null;
+    fee_currency: string | null;
+  };
 };
 
 type RawAppointmentRecord = {
@@ -162,6 +180,53 @@ export async function listAppointmentsByUserId(
   }
 
   return enrichAppointments((data ?? []) as RawAppointmentRecord[]);
+}
+
+export async function getAppointmentById(params: {
+  userId: string;
+  appointmentId: string;
+}): Promise<AppointmentDetail> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select(
+          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
+        )
+        .eq('id', params.appointmentId)
+        .eq('patient_user_id', params.userId)
+        .maybeSingle<RawAppointmentRecord>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the consultation.');
+  }
+
+  if (!data) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  const [appointment] = await enrichAppointments([data]);
+  const doctor = await getDoctorById(appointment.doctor_user_id);
+
+  return {
+    appointment,
+    doctor: {
+      user_id: appointment.doctor_user_id,
+      slug: doctor?.slug ?? appointment.doctor_slug,
+      name: appointment.doctor_name,
+      title: doctor?.title ?? appointment.doctor_title,
+      specialization: doctor?.specialization ?? null,
+      experience_years: doctor?.experienceYears ?? null,
+      languages: doctor?.languages ?? [],
+      consultation_modes: doctor?.consultationModes ?? [appointment.consultation_mode],
+      city: doctor?.city ?? null,
+      bio: doctor?.bio ?? null,
+      fee_amount: doctor?.feeAmount ?? null,
+      fee_currency: doctor?.feeCurrency ?? null,
+    },
+  };
 }
 
 export async function createAppointment(params: {
