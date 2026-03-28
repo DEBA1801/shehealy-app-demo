@@ -1,0 +1,168 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import {
+  DoctorAuthError,
+  requireAuthenticatedDoctorFromRequest,
+  upsertDoctorProfile,
+} from '@/src/lib/doctorAuth';
+import type { DoctorConsultationMode } from '@/src/lib/doctors';
+
+type DoctorOnboardingRequestBody = {
+  full_name?: unknown;
+  license_number?: unknown;
+  years_experience?: unknown;
+  bio?: unknown;
+  languages?: unknown;
+  consultation_modes?: unknown;
+  fee_amount?: unknown;
+  fee_currency?: unknown;
+  is_accepting_patients?: unknown;
+};
+
+type DoctorOnboardingResponse =
+  | {
+      success: true;
+    }
+  | {
+      error: string;
+    };
+
+const VALID_MODES: DoctorConsultationMode[] = ['chat', 'voice', 'video', 'in_person'];
+
+function isConsultationModeArray(value: unknown): value is DoctorConsultationMode[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((entry) => typeof entry === 'string' && VALID_MODES.includes(entry as DoctorConsultationMode))
+  );
+}
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<DoctorOnboardingResponse>> {
+  let body: DoctorOnboardingRequestBody;
+
+  try {
+    body = (await request.json()) as DoctorOnboardingRequestBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
+  const licenseNumber =
+    typeof body.license_number === 'string' ? body.license_number.trim() : '';
+  const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
+  const feeCurrency =
+    typeof body.fee_currency === 'string' ? body.fee_currency.trim().toUpperCase() : 'INR';
+  const yearsExperience =
+    typeof body.years_experience === 'number'
+      ? body.years_experience
+      : Number(body.years_experience);
+  const feeAmount =
+    body.fee_amount === null || body.fee_amount === undefined || body.fee_amount === ''
+      ? null
+      : typeof body.fee_amount === 'number'
+        ? body.fee_amount
+        : Number(body.fee_amount);
+  const languages = Array.isArray(body.languages)
+    ? body.languages
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+    : [];
+
+  if (!fullName) {
+    return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
+  }
+
+  if (!licenseNumber) {
+    return NextResponse.json({ error: 'license_number is required.' }, { status: 400 });
+  }
+
+  if (!Number.isFinite(yearsExperience) || yearsExperience < 0) {
+    return NextResponse.json(
+      { error: 'years_experience must be a valid number.' },
+      { status: 400 }
+    );
+  }
+
+  if (!bio || bio.length < 24) {
+    return NextResponse.json(
+      { error: 'bio must be at least 24 characters.' },
+      { status: 400 }
+    );
+  }
+
+  if (languages.length === 0) {
+    return NextResponse.json(
+      { error: 'At least one language is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (!isConsultationModeArray(body.consultation_modes)) {
+    return NextResponse.json(
+      { error: 'At least one valid consultation mode is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    feeAmount !== null &&
+    (!Number.isFinite(feeAmount) || feeAmount < 0)
+  ) {
+    return NextResponse.json(
+      { error: 'fee_amount must be a valid positive number when provided.' },
+      { status: 400 }
+    );
+  }
+
+  if (typeof body.is_accepting_patients !== 'boolean') {
+    return NextResponse.json(
+      { error: 'is_accepting_patients must be provided.' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const user = await requireAuthenticatedDoctorFromRequest(request);
+
+    await upsertDoctorProfile({
+      userId: user.id,
+      fullName,
+      licenseNumber,
+      yearsExperience: Math.trunc(yearsExperience),
+      bio,
+      languages,
+      consultationModes: body.consultation_modes,
+      feeAmount: feeAmount !== null ? Number(feeAmount) : null,
+      feeCurrency,
+      isAcceptingPatients: body.is_accepting_patients,
+    });
+
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (error) {
+    console.error('Unexpected error while completing doctor onboarding:', error);
+
+    if (error instanceof DoctorAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+      return NextResponse.json(
+        { error: 'Timed out while saving your doctor profile.' },
+        { status: 504 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        error: error instanceof Error ? error.message : 'Internal server error.',
+      },
+      { status: 500 }
+    );
+  }
+}

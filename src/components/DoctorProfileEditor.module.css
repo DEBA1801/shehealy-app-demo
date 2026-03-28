@@ -1,0 +1,93 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  color: #5c473f;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  border: 1px solid rgba(99, 61, 49, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2d201c;
+  font: inherit;
+}
+
+.input {
+  min-height: 48px;
+  padding: 0 15px;
+}
+
+.textarea {
+  min-height: 132px;
+  padding: 14px 15px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.optionCard,
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.76);
+  color: #4b3932;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+}
+
+.submitButton {
+  appearance: none;
+  border: 0;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #2f1c17;
+  color: #fff7f2;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.submitButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .grid,
+  .optionGrid {
+    grid-template-columns: 1fr;
+  }
+}

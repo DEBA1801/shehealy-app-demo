@@ -1,0 +1,180 @@
+.shell {
+  min-height: 100vh;
+  padding: 48px 20px 72px;
+}
+
+.layout {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero,
+.authCard,
+.profileCard,
+.infoCard {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+  padding: 28px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-end;
+}
+
+.eyebrow,
+.kicker {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title,
+.sectionTitle {
+  margin: 0;
+  color: #2f1c17;
+}
+
+.title {
+  font-size: clamp(2.2rem, 6vw, 4.4rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  max-width: 12ch;
+}
+
+.body,
+.sectionBody {
+  margin: 12px 0 0;
+  color: #6d5b54;
+  line-height: 1.7;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.primaryAction {
+  background: #2f1c17;
+  color: #fff7f2;
+  cursor: pointer;
+}
+
+.secondaryAction {
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+}
+
+.errorCard {
+  background: rgba(255, 241, 236, 0.96);
+  border-color: rgba(174, 70, 44, 0.18);
+}
+
+.modeSwitch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(47, 28, 23, 0.06);
+  gap: 4px;
+}
+
+.modeButton {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5e4941;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modeButtonActive {
+  background: #2f1c17;
+  color: #fff7f2;
+}
+
+.authForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  color: #5c473f;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 15px;
+  border: 1px solid rgba(99, 61, 49, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2d201c;
+  font: inherit;
+}
+
+.cardHeader {
+  margin-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 16px 56px;
+  }
+
+  .hero,
+  .authCard,
+  .profileCard,
+  .infoCard {
+    padding: 22px;
+    border-radius: 24px;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(2rem, 11vw, 3.2rem);
+  }
+
+  .heroActions,
+  .modeSwitch {
+    width: 100%;
+  }
+}

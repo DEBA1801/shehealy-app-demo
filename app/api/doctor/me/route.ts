@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import {
+  DoctorAuthError,
+  getDoctorProfileByUserId,
+  requireAuthenticatedDoctorFromRequest,
+} from '@/src/lib/doctorAuth';
+
+type DoctorMeResponse =
+  | {
+      authenticated: true;
+      user: {
+        id: string;
+        email: string | null;
+        full_name: string | null;
+      };
+      profile_complete: boolean;
+      profile: {
+        slug: string;
+        license_number: string;
+        years_experience: number;
+        bio: string;
+        languages: string[];
+        consultation_modes: string[];
+        verification_status: string;
+        is_accepting_patients: boolean;
+        fee_amount: number | null;
+        fee_currency: string | null;
+      } | null;
+    }
+  | {
+      authenticated: false;
+      error: string;
+    };
+
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<DoctorMeResponse>> {
+  try {
+    const user = await requireAuthenticatedDoctorFromRequest(request);
+    const profile = await getDoctorProfileByUserId(user.id);
+
+    return NextResponse.json(
+      {
+        authenticated: true,
+        user: {
+          id: user.id,
+          email: user.email ?? null,
+          full_name:
+            typeof user.user_metadata?.full_name === 'string'
+              ? user.user_metadata.full_name
+              : null,
+        },
+        profile_complete: Boolean(profile),
+        profile: profile
+          ? {
+              slug: profile.slug,
+              license_number: profile.license_number,
+              years_experience: profile.years_experience,
+              bio: profile.bio,
+              languages: profile.languages,
+              consultation_modes: profile.consultation_modes,
+              verification_status: profile.verification_status,
+              is_accepting_patients: profile.is_accepting_patients,
+              fee_amount: profile.fee_amount,
+              fee_currency: profile.fee_currency,
+            }
+          : null,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Unexpected error while loading doctor session:', error);
+
+    if (error instanceof DoctorAuthError) {
+      return NextResponse.json(
+        { authenticated: false, error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+      return NextResponse.json(
+        { authenticated: false, error: 'Timed out while loading your doctor profile.' },
+        { status: 504 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        authenticated: false,
+        error: error instanceof Error ? error.message : 'Internal server error.',
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,320 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import DoctorProfileEditor, {
+  createEmptyDoctorProfileFormValue,
+  type DoctorProfileFormValue,
+} from '@/src/components/DoctorProfileEditor';
+import styles from '@/src/components/DoctorPortalPage.module.css';
+import { supabase } from '@/lib/supabase';
+
+type DoctorMeResponse =
+  | {
+      authenticated: true;
+      user: {
+        id: string;
+        email: string | null;
+        full_name: string | null;
+      };
+      profile_complete: boolean;
+      profile: {
+        slug: string;
+        license_number: string;
+        years_experience: number;
+        bio: string;
+        languages: string[];
+        consultation_modes: string[];
+        verification_status: string;
+        is_accepting_patients: boolean;
+        fee_amount: number | null;
+        fee_currency: string | null;
+      } | null;
+    }
+  | {
+      authenticated: false;
+      error: string;
+    };
+
+type DoctorOnboardingResponse =
+  | {
+      success: true;
+    }
+  | {
+      error: string;
+    };
+
+function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'], fullName: string): DoctorProfileFormValue {
+  if (!profile) {
+    return createEmptyDoctorProfileFormValue(fullName);
+  }
+
+  return {
+    fullName,
+    licenseNumber: profile.license_number,
+    yearsExperience: String(profile.years_experience ?? ''),
+    bio: profile.bio,
+    languages: profile.languages.join(', '),
+    consultationModes: profile.consultation_modes as DoctorProfileFormValue['consultationModes'],
+    feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
+    feeCurrency: profile.fee_currency ?? 'INR',
+    isAcceptingPatients: profile.is_accepting_patients,
+  };
+}
+
+export default function DoctorPortalPage() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadDoctorPortal() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace('/doctor/auth?next=/doctor');
+          return;
+        }
+
+        const response = await fetch('/api/doctor/me', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        const data = (await response.json()) as DoctorMeResponse;
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || !data.authenticated) {
+          throw new Error(
+            !response.ok && 'error' in data ? data.error : 'Failed to load doctor portal.'
+          );
+        }
+
+        if (!data.profile_complete) {
+          router.replace('/doctor/auth?next=/doctor');
+          return;
+        }
+
+        setDoctor(data);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while loading the doctor portal.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadDoctorPortal();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const profileValue = useMemo(
+    () =>
+      mapProfileToFormValue(
+        doctor?.profile ?? null,
+        doctor?.user.full_name ?? ''
+      ),
+    [doctor]
+  );
+
+  async function handleProfileSubmit(value: DoctorProfileFormValue) {
+    setSaving(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        router.replace('/doctor/auth?next=/doctor');
+        return;
+      }
+
+      const response = await fetch('/api/doctor/onboarding', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          full_name: value.fullName.trim(),
+          license_number: value.licenseNumber.trim(),
+          years_experience: Number(value.yearsExperience),
+          bio: value.bio.trim(),
+          languages: value.languages
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter(Boolean),
+          consultation_modes: value.consultationModes,
+          fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
+          fee_currency: value.feeCurrency.trim() || 'INR',
+          is_accepting_patients: value.isAcceptingPatients,
+        }),
+      });
+
+      const data = (await response.json()) as DoctorOnboardingResponse;
+
+      if (!response.ok || 'error' in data) {
+        throw new Error(
+          'error' in data ? data.error : 'Failed to save your doctor profile.'
+        );
+      }
+
+      setDoctor((current) =>
+        current
+          ? {
+              ...current,
+              user: {
+                ...current.user,
+                full_name: value.fullName.trim(),
+              },
+              profile: current.profile
+                ? {
+                    ...current.profile,
+                    license_number: value.licenseNumber.trim(),
+                    years_experience: Number(value.yearsExperience),
+                    bio: value.bio.trim(),
+                    languages: value.languages
+                      .split(',')
+                      .map((entry) => entry.trim())
+                      .filter(Boolean),
+                    consultation_modes: value.consultationModes,
+                    fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
+                    fee_currency: value.feeCurrency.trim() || 'INR',
+                    is_accepting_patients: value.isAcceptingPatients,
+                  }
+                : null,
+            }
+          : current
+      );
+
+      setInfo('Your doctor profile and service listing were updated.');
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while saving your profile.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.layout}>
+        <section className={styles.hero}>
+          <div>
+            <p className={styles.eyebrow}>Doctor Portal</p>
+            <h1 className={styles.title}>
+              {doctor?.user.full_name?.trim()
+                ? `Welcome, ${doctor.user.full_name.trim().split(' ')[0]}`
+                : 'Manage your doctor profile'}
+            </h1>
+            <p className={styles.body}>
+              Keep your service listing current so patients can understand your
+              consultation style, pricing, and availability readiness.
+            </p>
+          </div>
+
+          <div className={styles.heroActions}>
+            <Link className={styles.secondaryAction} href="/patient/doctors">
+              View directory
+            </Link>
+          </div>
+        </section>
+
+        {loading ? (
+          <section className={styles.infoCard}>
+            <h2 className={styles.sectionTitle}>Loading doctor dashboard</h2>
+            <p className={styles.sectionBody}>
+              Pulling together your profile, verification state, and services.
+            </p>
+          </section>
+        ) : null}
+
+        {!loading && error ? (
+          <section className={`${styles.infoCard} ${styles.errorCard}`}>
+            <h2 className={styles.sectionTitle}>Doctor portal issue</h2>
+            <p className={styles.sectionBody}>{error}</p>
+          </section>
+        ) : null}
+
+        {!loading && info ? (
+          <section className={styles.infoCard}>
+            <h2 className={styles.sectionTitle}>Profile updated</h2>
+            <p className={styles.sectionBody}>{info}</p>
+          </section>
+        ) : null}
+
+        {!loading && !error && doctor?.profile ? (
+          <>
+            <section className={styles.summaryGrid}>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Verification</p>
+                <p className={styles.summaryValue}>{doctor.profile.verification_status}</p>
+              </article>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Modes offered</p>
+                <p className={styles.summaryValue}>{doctor.profile.consultation_modes.length}</p>
+              </article>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Accepting patients</p>
+                <p className={styles.summaryValue}>
+                  {doctor.profile.is_accepting_patients ? 'Yes' : 'No'}
+                </p>
+              </article>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <p className={styles.kicker}>Services</p>
+                  <h2 className={styles.sectionTitle}>Manage listing</h2>
+                </div>
+              </div>
+
+              <DoctorProfileEditor
+                initialValue={profileValue}
+                submitLabel="Save changes"
+                pending={saving}
+                onSubmit={handleProfileSubmit}
+              />
+            </section>
+          </>
+        ) : null}
+      </div>
+    </main>
+  );
+}
