@@ -159,16 +159,28 @@
   align-items: flex-start;
 }
 
+.subsectionHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
 .sectionTitle,
 .itemTitle,
 .timelineTitle,
-.emptyTitle {
+.emptyTitle,
+.subsectionTitle {
   margin: 0;
   color: #2f1c17;
 }
 
 .sectionTitle {
   font-size: 1.35rem;
+}
+
+.subsectionTitle {
+  font-size: 1.05rem;
 }
 
 .countPill,
@@ -193,6 +205,14 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.historyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(99, 61, 49, 0.1);
 }
 
 .itemCard,

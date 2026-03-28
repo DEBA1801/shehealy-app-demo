@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import styles from '@/src/components/PatientPortalPage.module.css';
 import type {
   PatientDashboardAssessment,
+  PatientDashboardAppointment,
   PatientDashboardChat,
   PatientDashboardData,
   PatientDashboardTimelineEvent,
@@ -74,6 +75,18 @@ function formatModeLabel(mode: string): string {
     default:
       return mode;
   }
+}
+
+function formatAppointmentStatus(status: string): string {
+  return status.replace(/_/g, ' ');
+}
+
+function isPastAppointment(appointment: PatientDashboardAppointment): boolean {
+  if (['completed', 'cancelled', 'no_show'].includes(appointment.status)) {
+    return true;
+  }
+
+  return new Date(appointment.starts_at).getTime() < Date.now();
 }
 
 function getChatTone(chat: PatientDashboardChat): string {
@@ -166,6 +179,20 @@ export default function PatientPortalPage() {
 
     return `Welcome back, ${dashboard.user.full_name.trim().split(' ')[0]}`;
   }, [dashboard]);
+
+  const upcomingAppointments = useMemo(
+    () =>
+      (dashboard?.appointments ?? []).filter(
+        (appointment) => !isPastAppointment(appointment)
+      ),
+    [dashboard]
+  );
+
+  const pastAppointments = useMemo(
+    () =>
+      (dashboard?.appointments ?? []).filter((appointment) => isPastAppointment(appointment)),
+    [dashboard]
+  );
 
   return (
     <main className={styles.shell}>
@@ -394,11 +421,12 @@ export default function PatientPortalPage() {
                     <p className={styles.kicker}>Consultations</p>
                     <h2 className={styles.sectionTitle}>Upcoming support</h2>
                   </div>
+                  <span className={styles.countPill}>{upcomingAppointments.length}</span>
                 </div>
 
                 <div className={styles.stack}>
-                  {dashboard.appointments.length > 0 ? (
-                    dashboard.appointments.map((appointment) => (
+                  {upcomingAppointments.length > 0 ? (
+                    upcomingAppointments.map((appointment) => (
                       <article key={appointment.id} className={styles.itemCard}>
                         <div className={styles.itemTop}>
                           <div>
@@ -406,7 +434,7 @@ export default function PatientPortalPage() {
                             <p className={styles.itemMeta}>
                               {appointment.doctor_title} •{' '}
                               {formatModeLabel(appointment.consultation_mode)} •{' '}
-                              {appointment.status}
+                              {formatAppointmentStatus(appointment.status)}
                             </p>
                           </div>
                           <span className={styles.itemStamp}>
@@ -446,6 +474,63 @@ export default function PatientPortalPage() {
                       </div>
                     </div>
                   )}
+                </div>
+
+                <div className={styles.historyBlock}>
+                  <div className={styles.subsectionHeader}>
+                    <div>
+                      <p className={styles.kicker}>History</p>
+                      <h3 className={styles.subsectionTitle}>Past consultations</h3>
+                    </div>
+                    <span className={styles.countPill}>{pastAppointments.length}</span>
+                  </div>
+
+                  <div className={styles.stack}>
+                    {pastAppointments.length > 0 ? (
+                      pastAppointments.map((appointment) => (
+                        <article key={appointment.id} className={styles.itemCard}>
+                          <div className={styles.itemTop}>
+                            <div>
+                              <h3 className={styles.itemTitle}>{appointment.doctor_name}</h3>
+                              <p className={styles.itemMeta}>
+                                {appointment.doctor_title} •{' '}
+                                {formatModeLabel(appointment.consultation_mode)} •{' '}
+                                {formatAppointmentStatus(appointment.status)}
+                              </p>
+                            </div>
+                            <span className={styles.itemStamp}>
+                              {formatDateTime(appointment.starts_at)}
+                            </span>
+                          </div>
+                          <p className={styles.itemBody}>
+                            {appointment.booking_notes?.trim()
+                              ? appointment.booking_notes
+                              : 'This consultation is part of your support history and stays here for quick reference.'}
+                          </p>
+                          <div className={styles.inlineActions}>
+                            <Link
+                              className={styles.inlineLinkMuted}
+                              href={
+                                appointment.doctor_slug
+                                  ? `/patient/doctors/${appointment.doctor_slug}`
+                                  : '/patient/doctors'
+                              }
+                            >
+                              View doctor
+                            </Link>
+                          </div>
+                        </article>
+                      ))
+                    ) : (
+                      <div className={styles.emptyCard}>
+                        <p className={styles.emptyTitle}>No past consultations yet</p>
+                        <p className={styles.emptyBody}>
+                          Completed, cancelled, and older consultations will collect
+                          here as your care history grows.
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>
