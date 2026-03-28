@@ -6,6 +6,10 @@ import { useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase';
 import styles from '@/src/components/PatientPortalPage.module.css';
+import {
+  PortalEmptyState,
+  PortalLoadingState,
+} from '@/src/components/PatientPortalStates';
 import type {
   PatientDashboardAssessment,
   PatientDashboardAppointment,
@@ -13,8 +17,7 @@ import type {
   PatientDashboardData,
   PatientDashboardTimelineEvent,
 } from '@/src/lib/patientPortal';
-
-type DashboardApiResponse = PatientDashboardData | { error: string };
+import { usePatientDashboardData } from '@/src/lib/usePatientDashboardData';
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -102,75 +105,7 @@ function getChatTone(chat: PatientDashboardChat): string {
 }
 
 export default function PatientPortalPage() {
-  const router = useRouter();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [dashboard, setDashboard] = useState<PatientDashboardData | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadDashboard() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace('/patient/auth?next=/patient');
-          return;
-        }
-
-        const response = await fetch('/api/patient/dashboard', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        const data = (await response.json()) as DashboardApiResponse;
-
-        if (!active) {
-          return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your patient portal.'
-          );
-        }
-
-        if (!data.profile_complete) {
-          router.replace('/patient/auth?next=/patient');
-          return;
-        }
-
-        setDashboard(data);
-      } catch (caughtError) {
-        if (!active) {
-          return;
-        }
-
-        setError(
-          caughtError instanceof Error
-            ? caughtError.message
-            : 'Something went wrong while loading your patient portal.'
-        );
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    void loadDashboard();
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
+  const { loading, error, dashboard } = usePatientDashboardData('/patient');
 
   const greeting = useMemo(() => {
     if (!dashboard?.user.full_name?.trim()) {
@@ -221,12 +156,10 @@ export default function PatientPortalPage() {
         </section>
 
         {loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading your portal</h2>
-            <p className={styles.sectionBody}>
-              Pulling together your recent assessments, chats, and support history.
-            </p>
-          </section>
+          <PortalLoadingState
+            title="Loading your portal"
+            body="Pulling together your recent assessments, chats, and support history."
+          />
         ) : null}
 
         {!loading && error ? (
@@ -309,13 +242,12 @@ export default function PatientPortalPage() {
                       </article>
                     ))
                   ) : (
-                    <div className={styles.emptyCard}>
-                      <p className={styles.emptyTitle}>No assessments yet</p>
-                      <p className={styles.emptyBody}>
-                        Start your first guided check-in to build your history and
-                        reports here.
-                      </p>
-                    </div>
+                    <PortalEmptyState
+                      title="No assessments yet"
+                      body="Start your first guided check-in to build your history, reports, and next-step guidance here."
+                      primaryHref="/saheli-session"
+                      primaryLabel="Start assessment"
+                    />
                   )}
                 </div>
               </div>
@@ -367,13 +299,14 @@ export default function PatientPortalPage() {
                       </article>
                     ))
                   ) : (
-                    <div className={styles.emptyCard}>
-                      <p className={styles.emptyTitle}>No chat sessions yet</p>
-                      <p className={styles.emptyBody}>
-                        Once you complete an assessment, Saheli conversations will
-                        appear here for easy follow-up.
-                      </p>
-                    </div>
+                    <PortalEmptyState
+                      title="No chat sessions yet"
+                      body="Complete a guided check-in first, and your Saheli conversations will start collecting here for easy follow-up."
+                      primaryHref="/saheli-session"
+                      primaryLabel="Start check-in"
+                      secondaryHref="/patient/reports"
+                      secondaryLabel="View reports"
+                    />
                   )}
                 </div>
               </div>
@@ -404,13 +337,12 @@ export default function PatientPortalPage() {
                       </Link>
                     ))
                   ) : (
-                    <div className={styles.emptyCard}>
-                      <p className={styles.emptyTitle}>Your timeline is still empty</p>
-                      <p className={styles.emptyBody}>
-                        Activity will start collecting here as you move through
-                        assessments and chats.
-                      </p>
-                    </div>
+                    <PortalEmptyState
+                      title="Your timeline is still empty"
+                      body="Activity will start collecting here as you move through check-ins, reports, chats, and consultations."
+                      primaryHref="/saheli-session"
+                      primaryLabel="Begin journey"
+                    />
                   )}
                 </div>
               </div>
@@ -467,18 +399,14 @@ export default function PatientPortalPage() {
                       </article>
                     ))
                   ) : (
-                    <div className={styles.emptyCard}>
-                      <p className={styles.emptyTitle}>No consultations booked yet</p>
-                      <p className={styles.emptyBody}>
-                        Browse doctors, choose a slot, and your appointment will show up
-                        here automatically.
-                      </p>
-                      <div className={styles.inlineActions}>
-                        <Link className={styles.inlineLink} href="/patient/doctors">
-                          Browse doctors
-                        </Link>
-                      </div>
-                    </div>
+                    <PortalEmptyState
+                      title="No consultations booked yet"
+                      body="Browse doctors, choose a slot, and your upcoming support sessions will appear here automatically."
+                      primaryHref="/patient/doctors"
+                      primaryLabel="Browse doctors"
+                      secondaryHref="/patient/reports"
+                      secondaryLabel="Open reports"
+                    />
                   )}
                 </div>
 
@@ -534,13 +462,12 @@ export default function PatientPortalPage() {
                         </article>
                       ))
                     ) : (
-                      <div className={styles.emptyCard}>
-                        <p className={styles.emptyTitle}>No past consultations yet</p>
-                        <p className={styles.emptyBody}>
-                          Completed, cancelled, and older consultations will collect
-                          here as your care history grows.
-                        </p>
-                      </div>
+                      <PortalEmptyState
+                        title="No past consultations yet"
+                        body="Completed, cancelled, and older consultations will collect here as your care history grows."
+                        primaryHref="/patient/doctors"
+                        primaryLabel="Book first consultation"
+                      />
                     )}
                   </div>
                 </div>

@@ -104,6 +104,42 @@
   line-height: 1.65;
 }
 
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.statusLinkPrimary,
+.statusLinkSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 700;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.statusLinkPrimary {
+  background: #bc694f;
+  color: #fff7f2;
+}
+
+.statusLinkSecondary {
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+}
+
+.statusLinkPrimary:hover,
+.statusLinkSecondary:hover {
+  transform: translateY(-1px);
+}
+
 .chatCard {
   min-height: calc(100vh - 96px);
   padding: 18px;
@@ -402,6 +438,10 @@
 
   .chatHeader {
     align-items: flex-start;
+  }
+
+  .statusActions {
+    display: grid;
   }
 }
 

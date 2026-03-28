@@ -39,6 +39,10 @@ export default function PatientReportPage({
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<PatientAssessmentReport | null>(null);
 
+  const doctorBookingHref = `/patient/doctors?source=assessment-report&assessment_session_id=${encodeURIComponent(
+    assessmentSessionId
+  )}`;
+
   useEffect(() => {
     let active = true;
 
@@ -204,6 +208,27 @@ export default function PatientReportPage({
                         ? 'Resume the unfinished assessment to sharpen the guidance and complete your summary.'
                         : 'Continue into Saheli for supportive reflection, self-help ideas, and a gentler next step.'}
                   </p>
+
+                  <div className={styles.calloutActions}>
+                    {report.latest_chat_escalation ? (
+                      <Link className={styles.primaryAction} href={doctorBookingHref}>
+                        Book a doctor
+                      </Link>
+                    ) : null}
+
+                    {!report.session.can_resume ? (
+                      <Link
+                        className={styles.secondaryAction}
+                        href={
+                          report.linked_chat_session_id
+                            ? `/chat?chat_session_id=${report.linked_chat_session_id}`
+                            : `/chat?assessment_session_id=${assessmentSessionId}`
+                        }
+                      >
+                        Continue with Saheli
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </section>

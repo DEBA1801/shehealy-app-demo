@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -441,6 +442,13 @@ export default function SaheliChatPage() {
 
   const latestAssistantMessage = getLastAssistantMessage(messages);
   const statusCopy = getStatusCopy(latestAssistantMessage);
+  const shouldShowDoctorBookingCta = Boolean(
+    latestAssistantMessage?.content_json?.recommend_doctor ||
+      latestAssistantMessage?.escalation_recommended
+  );
+  const doctorBookingHref = chatSession?.id
+    ? `/patient/doctors?source=saheli-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
+    : '/patient/doctors?source=saheli-chat';
 
   return (
     <main className={styles.shell}>
@@ -474,6 +482,16 @@ export default function SaheliChatPage() {
             <div className={`${styles.statusCard} ${statusCopy.toneClass}`}>
               <h2 className={styles.statusTitle}>{statusCopy.title}</h2>
               <p className={styles.statusText}>{statusCopy.body}</p>
+              {shouldShowDoctorBookingCta ? (
+                <div className={styles.statusActions}>
+                  <Link className={styles.statusLinkPrimary} href={doctorBookingHref}>
+                    Book a doctor
+                  </Link>
+                  <Link className={styles.statusLinkSecondary} href="/patient">
+                    Back to portal
+                  </Link>
+                </div>
+              ) : null}
             </div>
           </div>
         </aside>

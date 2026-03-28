@@ -1,0 +1,151 @@
+'use client';
+
+import Link from 'next/link';
+
+import styles from '@/src/components/PatientPortalPage.module.css';
+import {
+  PortalEmptyState,
+  PortalLoadingState,
+} from '@/src/components/PatientPortalStates';
+import type { PatientDashboardChat } from '@/src/lib/patientPortal';
+import { usePatientDashboardData } from '@/src/lib/usePatientDashboardData';
+
+function formatDateTime(dateString: string | null): string {
+  if (!dateString) {
+    return 'Not available';
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function getChatTone(chat: PatientDashboardChat): string {
+  if (chat.escalation_recommended) {
+    return styles.chatCardElevated;
+  }
+
+  if (chat.severity === 'low') {
+    return styles.chatCardGentle;
+  }
+
+  return '';
+}
+
+export default function PatientChatsIndexPage() {
+  const { loading, error, dashboard } = usePatientDashboardData('/patient/chats');
+  const chats = dashboard?.chats ?? [];
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.layout}>
+        <section className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>Chats</p>
+            <h1 className={styles.title}>Saheli conversation history</h1>
+            <p className={styles.body}>
+              Revisit ongoing Saheli support, pick up older conversations, and notice
+              which chats carried stronger follow-up signals over time.
+            </p>
+          </div>
+
+          <div className={styles.heroActions}>
+            <Link className={styles.primaryAction} href="/saheli-session">
+              Start new check-in
+            </Link>
+            <Link className={styles.secondaryAction} href="/patient">
+              Back to dashboard
+            </Link>
+          </div>
+        </section>
+
+        {loading ? (
+          <PortalLoadingState
+            title="Loading chats"
+            body="Pulling together your Saheli conversation history and recent signals."
+          />
+        ) : null}
+
+        {!loading && error ? (
+          <section className={`${styles.infoCard} ${styles.errorCard}`}>
+            <h2 className={styles.sectionTitle}>Chats issue</h2>
+            <p className={styles.sectionBody}>{error}</p>
+          </section>
+        ) : null}
+
+        {!loading && !error && dashboard ? (
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <div>
+                <p className={styles.kicker}>Saheli</p>
+                <h2 className={styles.sectionTitle}>All conversations</h2>
+              </div>
+              <span className={styles.countPill}>{chats.length}</span>
+            </div>
+
+            <div className={styles.stack}>
+              {chats.length > 0 ? (
+                chats.map((chat) => (
+                  <article
+                    key={chat.id}
+                    className={`${styles.itemCard} ${getChatTone(chat)}`.trim()}
+                  >
+                    <div className={styles.itemTop}>
+                      <div>
+                        <h3 className={styles.itemTitle}>{chat.title}</h3>
+                        <p className={styles.itemMeta}>
+                          {chat.severity
+                            ? `Risk signal: ${chat.severity}`
+                            : 'Supportive conversation'}{' '}
+                          {chat.escalation_recommended ? '• Follow-up advised' : ''}
+                        </p>
+                      </div>
+                      <span className={styles.itemStamp}>
+                        {formatDateTime(chat.last_message_at ?? chat.created_at)}
+                      </span>
+                    </div>
+
+                    <p className={styles.itemBody}>
+                      {chat.preview ??
+                        'This conversation is ready to reopen whenever you want to continue with Saheli.'}
+                    </p>
+
+                    <div className={styles.inlineActions}>
+                      <Link className={styles.inlineLink} href={`/chat?chat_session_id=${chat.id}`}>
+                        Continue chat
+                      </Link>
+                      {chat.escalation_recommended ? (
+                        <Link
+                          className={styles.inlineLinkMuted}
+                          href={`/patient/doctors?source=chat-index&chat_session_id=${chat.id}`}
+                        >
+                          Book a doctor
+                        </Link>
+                      ) : null}
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <PortalEmptyState
+                  title="No chat sessions yet"
+                  body="Once you complete a check-in, your Saheli conversations will show up here for easy follow-up."
+                  primaryHref="/saheli-session"
+                  primaryLabel="Start check-in"
+                  secondaryHref="/patient/reports"
+                  secondaryLabel="View reports"
+                />
+              )}
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}

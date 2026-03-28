@@ -173,6 +173,13 @@
   margin-bottom: 6px;
 }
 
+.calloutActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 .responsesHeader {
   display: flex;
   justify-content: space-between;
@@ -226,6 +233,10 @@
   }
 
   .heroActions {
+    display: grid;
+  }
+
+  .calloutActions {
     display: grid;
   }
 

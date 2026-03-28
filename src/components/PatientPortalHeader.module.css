@@ -1,0 +1,147 @@
+.shell {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 16px 20px 0;
+}
+
+.inner {
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  padding: 14px 18px;
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 24px;
+  background: rgba(255, 252, 248, 0.92);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 44px rgba(73, 44, 34, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+}
+
+.brandBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.brand {
+  color: #2f1c17;
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.caption {
+  margin: 0;
+  color: #8a756c;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.navLink,
+.accountLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 700;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.navLink {
+  background: rgba(47, 28, 23, 0.06);
+  color: #4f3d36;
+}
+
+.navLinkActive {
+  background: #2f1c17;
+  color: #fff7f2;
+}
+
+.accountLink {
+  background: rgba(188, 105, 79, 0.12);
+  color: #8b4d3e;
+}
+
+.areaPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 241, 236, 1);
+  color: #8b4936;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.navLink:hover,
+.accountLink:hover {
+  transform: translateY(-1px);
+}
+
+@media (max-width: 900px) {
+  .inner {
+    justify-content: center;
+  }
+
+  .brandBlock,
+  .meta {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 12px 14px 0;
+  }
+
+  .inner {
+    padding: 14px;
+    border-radius: 20px;
+  }
+
+  .nav,
+  .meta {
+    width: 100%;
+  }
+
+  .nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .navLink,
+  .accountLink {
+    width: 100%;
+  }
+}

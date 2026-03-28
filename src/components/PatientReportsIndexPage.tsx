@@ -1,0 +1,215 @@
+'use client';
+
+import Link from 'next/link';
+
+import styles from '@/src/components/PatientPortalPage.module.css';
+import {
+  PortalEmptyState,
+  PortalLoadingState,
+} from '@/src/components/PatientPortalStates';
+import type { PatientDashboardAssessment } from '@/src/lib/patientPortal';
+import { usePatientDashboardData } from '@/src/lib/usePatientDashboardData';
+
+function formatDateTime(dateString: string | null): string {
+  if (!dateString) {
+    return 'Not available';
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function getAssessmentStatusCopy(assessment: PatientDashboardAssessment): string {
+  if (assessment.can_resume) {
+    return 'Ready to resume';
+  }
+
+  if (assessment.completed_at) {
+    return 'Completed';
+  }
+
+  return assessment.status.replace(/_/g, ' ');
+}
+
+export default function PatientReportsIndexPage() {
+  const { loading, error, dashboard } = usePatientDashboardData('/patient/reports');
+
+  const completedReports = (dashboard?.assessments ?? []).filter((entry) =>
+    Boolean(entry.completed_at)
+  );
+  const inProgressAssessments = (dashboard?.assessments ?? []).filter(
+    (entry) => !entry.completed_at
+  );
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.layout}>
+        <section className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>Reports</p>
+            <h1 className={styles.title}>Assessment reports and check-in history</h1>
+            <p className={styles.body}>
+              Browse completed summaries, revisit unfinished check-ins, and jump back
+              into Saheli whenever you want to keep the conversation moving.
+            </p>
+          </div>
+
+          <div className={styles.heroActions}>
+            <Link className={styles.primaryAction} href="/saheli-session">
+              Start new assessment
+            </Link>
+            <Link className={styles.secondaryAction} href="/patient">
+              Back to dashboard
+            </Link>
+          </div>
+        </section>
+
+        {loading ? (
+          <PortalLoadingState
+            title="Loading reports"
+            body="Pulling together your completed summaries and active check-ins."
+          />
+        ) : null}
+
+        {!loading && error ? (
+          <section className={`${styles.infoCard} ${styles.errorCard}`}>
+            <h2 className={styles.sectionTitle}>Reports issue</h2>
+            <p className={styles.sectionBody}>{error}</p>
+          </section>
+        ) : null}
+
+        {!loading && !error && dashboard ? (
+          <>
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <p className={styles.kicker}>Completed</p>
+                  <h2 className={styles.sectionTitle}>Saved reports</h2>
+                </div>
+                <span className={styles.countPill}>{completedReports.length}</span>
+              </div>
+
+              <div className={styles.stack}>
+                {completedReports.length > 0 ? (
+                  completedReports.map((assessment) => (
+                    <article key={assessment.id} className={styles.itemCard}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <h3 className={styles.itemTitle}>Assessment summary</h3>
+                          <p className={styles.itemMeta}>
+                            {getAssessmentStatusCopy(assessment)} • {assessment.answer_count}{' '}
+                            responses
+                          </p>
+                        </div>
+                        <span className={styles.itemStamp}>
+                          {formatDateTime(
+                            assessment.completed_at ?? assessment.last_activity_at
+                          )}
+                        </span>
+                      </div>
+
+                      <p className={styles.itemBody}>
+                        {assessment.summary ??
+                          'Your completed check-in summary will appear here once it is available.'}
+                      </p>
+
+                      <div className={styles.inlineActions}>
+                        <Link
+                          className={styles.inlineLink}
+                          href={`/patient/report?assessment_session_id=${assessment.id}`}
+                        >
+                          Open report
+                        </Link>
+                        <Link
+                          className={styles.inlineLinkMuted}
+                          href={
+                            assessment.chat_session_id
+                              ? `/chat?chat_session_id=${assessment.chat_session_id}`
+                              : `/chat?assessment_session_id=${assessment.id}`
+                          }
+                        >
+                          Open Saheli chat
+                        </Link>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <PortalEmptyState
+                    title="No completed reports yet"
+                    body="Finish a guided check-in and your saved report history will start collecting here."
+                    primaryHref="/saheli-session"
+                    primaryLabel="Start assessment"
+                  />
+                )}
+              </div>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <p className={styles.kicker}>In Progress</p>
+                  <h2 className={styles.sectionTitle}>Assessments you can resume</h2>
+                </div>
+                <span className={styles.countPill}>{inProgressAssessments.length}</span>
+              </div>
+
+              <div className={styles.stack}>
+                {inProgressAssessments.length > 0 ? (
+                  inProgressAssessments.map((assessment) => (
+                    <article key={assessment.id} className={styles.itemCard}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <h3 className={styles.itemTitle}>Assessment in progress</h3>
+                          <p className={styles.itemMeta}>
+                            {getAssessmentStatusCopy(assessment)} • {assessment.answer_count}{' '}
+                            responses so far
+                          </p>
+                        </div>
+                        <span className={styles.itemStamp}>
+                          {formatDateTime(
+                            assessment.last_activity_at ?? assessment.started_at
+                          )}
+                        </span>
+                      </div>
+
+                      <p className={styles.itemBody}>
+                        {assessment.summary ??
+                          'Resume this check-in to complete your report and get the clearest next-step guidance.'}
+                      </p>
+
+                      <div className={styles.inlineActions}>
+                        <Link
+                          className={styles.inlineLink}
+                          href={`/saheli-session?session_id=${assessment.id}`}
+                        >
+                          Resume assessment
+                        </Link>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <PortalEmptyState
+                    title="No unfinished check-ins"
+                    body="You do not have any active assessments waiting to be resumed right now."
+                    primaryHref="/saheli-session"
+                    primaryLabel="Start new check-in"
+                    secondaryHref="/patient/reports"
+                    secondaryLabel="Refresh reports"
+                  />
+                )}
+              </div>
+            </section>
+          </>
+        ) : null}
+      </div>
+    </main>
+  );
+}

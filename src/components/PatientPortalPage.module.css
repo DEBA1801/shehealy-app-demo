@@ -147,6 +147,64 @@
   gap: 18px;
 }
 
+.loadingHeader,
+.loadingGrid,
+.loadingStack {
+  display: flex;
+  flex-direction: column;
+}
+
+.loadingHeader,
+.loadingStack {
+  gap: 10px;
+}
+
+.loadingGrid {
+  gap: 12px;
+}
+
+.loadingCard {
+  border: 1px solid rgba(99, 61, 49, 0.08);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.76);
+  padding: 18px;
+}
+
+.loadingRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.loadingLine {
+  height: 12px;
+  width: 100%;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, rgba(99, 61, 49, 0.08) 0%, rgba(255, 255, 255, 0.9) 50%, rgba(99, 61, 49, 0.08) 100%);
+  background-size: 200% 100%;
+  animation: portalShimmer 1.5s linear infinite;
+}
+
+.loadingLineWide {
+  width: 72%;
+}
+
+.loadingLineMedium {
+  width: 54%;
+}
+
+.loadingLineShort {
+  width: 32%;
+}
+
+.loadingPill {
+  width: 80px;
+  flex: none;
+}
+
 .errorCard {
   background: rgba(255, 241, 236, 0.96);
   border-color: rgba(174, 70, 44, 0.18);
@@ -228,6 +286,19 @@
   padding: 18px;
 }
 
+.emptyIcon {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(188, 105, 79, 0.12);
+  color: #8b4d3e;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
 .chatCardElevated {
   background: rgba(255, 241, 236, 0.92);
   border-color: rgba(178, 87, 68, 0.2);
@@ -297,6 +368,23 @@
   font-size: 0.95rem;
 }
 
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@keyframes portalShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 @media (max-width: 920px) {
   .grid,
   .secondaryGrid {
@@ -322,7 +410,8 @@
   }
 
   .heroActions,
-  .inlineActions {
+  .inlineActions,
+  .emptyActions {
     display: grid;
   }
 
