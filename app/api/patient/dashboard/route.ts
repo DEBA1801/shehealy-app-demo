@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import {
+  PatientAuthError,
+  getPatientProfileByUserId,
+  requireAuthenticatedUserFromRequest,
+} from '@/src/lib/patientAuth';
+import { getPatientDashboardData } from '@/src/lib/patientPortal';
+
+type PatientDashboardResponse =
+  | Awaited<ReturnType<typeof getPatientDashboardData>>
+  | { error: string };
+
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<PatientDashboardResponse>> {
+  try {
+    const user = await requireAuthenticatedUserFromRequest(request);
+    const profile = await getPatientProfileByUserId(user.id);
+
+    const dashboard = await getPatientDashboardData({
+      userId: user.id,
+      email: user.email ?? null,
+      fullName:
+        typeof user.user_metadata?.full_name === 'string'
+          ? user.user_metadata.full_name
+          : null,
+      profileComplete: Boolean(profile),
+    });
+
+    return NextResponse.json(dashboard, { status: 200 });
+  } catch (error) {
+    console.error('Unexpected error while loading the patient dashboard:', error);
+
+    if (error instanceof PatientAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === 'Supabase request timed out.'
+    ) {
+      return NextResponse.json(
+        { error: 'Timed out while loading your patient dashboard.' },
+        { status: 504 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        error: error instanceof Error ? error.message : 'Internal server error.',
+      },
+      { status: 500 }
+    );
+  }
+}

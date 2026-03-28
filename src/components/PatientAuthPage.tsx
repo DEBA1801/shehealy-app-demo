@@ -42,7 +42,7 @@ type PatientAuthPageProps = {
 
 function normalizeNextPath(nextPath?: string): string {
   if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
-    return '/saheli-session';
+    return '/patient';
   }
 
   return nextPath;
