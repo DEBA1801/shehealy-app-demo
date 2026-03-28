@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { addUserMessageAndRespond, type ChatMessageRecord } from '@/src/lib/chatStore';
+import {
+  PatientAuthError,
+  requireAuthenticatedUserFromRequest,
+} from '@/src/lib/patientAuth';
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;
@@ -48,8 +52,10 @@ export async function POST(
   }
 
   try {
+    const user = await requireAuthenticatedUserFromRequest(request);
     const assistantMessage = await addUserMessageAndRespond({
       chatSessionId: body.chat_session_id.trim(),
+      patientUserId: user.id,
       message: body.message.trim(),
     });
 
@@ -93,9 +99,15 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Internal server error.',
+          error instanceof PatientAuthError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : 'Internal server error.',
       },
-      { status: 500 }
+      {
+        status: error instanceof PatientAuthError ? error.statusCode : 500,
+      }
     );
   }
 }

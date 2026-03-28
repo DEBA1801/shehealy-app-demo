@@ -1,3 +1,3 @@
-import TestFlowPage from '@/src/components/TestFlowPage';
+import SaheliSessionPage from '@/src/components/SaheliSessionPage';
 
-export default TestFlowPage;
+export default SaheliSessionPage;

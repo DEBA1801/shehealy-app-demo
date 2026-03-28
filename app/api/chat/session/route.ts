@@ -7,6 +7,10 @@ import {
   type ChatMessageRecord,
   type ChatSessionRecord,
 } from '@/src/lib/chatStore';
+import {
+  PatientAuthError,
+  requireAuthenticatedUserFromRequest,
+} from '@/src/lib/patientAuth';
 
 type ChatSessionResponse =
   | {
@@ -38,12 +42,20 @@ export async function GET(
   }
 
   try {
+    const user = await requireAuthenticatedUserFromRequest(request);
     const session = await getChatSession(chatSessionId.trim());
 
     if (!session) {
       return NextResponse.json(
         { error: 'chat_session_id was not found.' },
         { status: 404 }
+      );
+    }
+
+    if (session.patient_user_id !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have access to this chat session.' },
+        { status: 403 }
       );
     }
 
@@ -69,9 +81,15 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Internal server error.',
+          error instanceof PatientAuthError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : 'Internal server error.',
       },
-      { status: 500 }
+      {
+        status: error instanceof PatientAuthError ? error.statusCode : 500,
+      }
     );
   }
 }
@@ -100,8 +118,10 @@ export async function POST(
   }
 
   try {
+    const user = await requireAuthenticatedUserFromRequest(request);
     const result = await createChatSessionFromAssessment(
-      assessmentSessionId.trim()
+      assessmentSessionId.trim(),
+      user.id
     );
 
     return NextResponse.json(
@@ -137,9 +157,15 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Internal server error.',
+          error instanceof PatientAuthError
+            ? error.message
+            : error instanceof Error
+              ? error.message
+              : 'Internal server error.',
       },
-      { status: 500 }
+      {
+        status: error instanceof PatientAuthError ? error.statusCode : 500,
+      }
     );
   }
 }

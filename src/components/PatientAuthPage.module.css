@@ -1,0 +1,280 @@
+.shell {
+  min-height: 100vh;
+  padding: 28px 18px 40px;
+}
+
+.layout {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 20px;
+}
+
+.panel,
+.formCard {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 30px;
+  background: rgba(255, 252, 248, 0.94);
+  box-shadow: 0 20px 60px rgba(73, 44, 34, 0.07);
+}
+
+.panel {
+  padding: 30px;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.4rem, 4.8vw, 4.2rem);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+}
+
+.body {
+  margin: 0;
+  color: #66534b;
+  line-height: 1.7;
+  max-width: 56ch;
+}
+
+.featureList {
+  display: grid;
+  gap: 12px;
+}
+
+.featureCard {
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(99, 61, 49, 0.1);
+}
+
+.featureTitle {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.featureBody {
+  margin: 0;
+  color: #6e5b54;
+  line-height: 1.6;
+}
+
+.formCard {
+  padding: 28px;
+  display: grid;
+  gap: 20px;
+}
+
+.formHeader {
+  display: grid;
+  gap: 8px;
+}
+
+.formTitle {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.formSubtext {
+  margin: 0;
+  color: #77635b;
+  line-height: 1.6;
+}
+
+.modeRow {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(47, 28, 23, 0.06);
+}
+
+.modeButton {
+  appearance: none;
+  border: 0;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: #5c4840;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.modeButtonActive {
+  background: #2f1c17;
+  color: #fff7f2;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #43322c;
+}
+
+.input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 15px;
+  border: 1px solid rgba(99, 61, 49, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #2d201c;
+  font: inherit;
+}
+
+.checkboxCard {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 22px;
+  background: rgba(255, 248, 242, 0.78);
+  border: 1px solid rgba(188, 105, 79, 0.14);
+}
+
+.checkboxRow {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.checkbox {
+  margin-top: 3px;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.checkboxText {
+  margin: 0;
+  color: #5c4840;
+  line-height: 1.6;
+}
+
+.statusCard {
+  padding: 14px 16px;
+  border-radius: 20px;
+  line-height: 1.6;
+}
+
+.errorCard {
+  background: rgba(255, 241, 236, 0.95);
+  border: 1px solid rgba(174, 70, 44, 0.18);
+  color: #7b3f32;
+}
+
+.infoCard {
+  background: rgba(245, 249, 255, 0.96);
+  border: 1px solid rgba(93, 132, 186, 0.16);
+  color: #415a77;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.primaryButton,
+.secondaryButton,
+.textButton {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 18px;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: #bc694f;
+  color: white;
+}
+
+.secondaryButton {
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+}
+
+.textButton {
+  min-height: auto;
+  padding: 0;
+  background: transparent;
+  color: #8b5a49;
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled,
+.textButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.helperText {
+  margin: 0;
+  color: #8a756c;
+  line-height: 1.6;
+}
+
+@media (max-width: 920px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 18px 14px 30px;
+  }
+
+  .panel,
+  .formCard {
+    padding: 22px;
+    border-radius: 24px;
+  }
+
+  .title {
+    font-size: clamp(2rem, 11vw, 3rem);
+  }
+
+  .actions {
+    display: grid;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    width: 100%;
+  }
+
+  .modeRow {
+    width: 100%;
+  }
+}

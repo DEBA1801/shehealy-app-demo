@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { supabase } from '@/lib/supabase';
 import type { MentalFlowQuestion } from '@/src/lib/mentalFlow';
-import styles from '@/src/components/TestFlowPage.module.css';
+import styles from '@/src/components/SaheliSessionPage.module.css';
 
 type StartSessionResponse =
   | { session_id: string }
@@ -16,20 +17,25 @@ type FlowNextResponse =
   | { error: string };
 
 function formatErrorMessage(message: string): string {
-  if (message.includes('No patient profile found.')) {
-    return 'No test patient is available yet. Create one auth user in Supabase and add a matching row in patient_profiles, or set TEST_PATIENT_USER_ID in .env.local.';
+  if (message.includes('Please sign in to continue.')) {
+    return 'Please sign in with your patient account before starting a Saheli session.';
+  }
+
+  if (message.includes('Complete patient onboarding')) {
+    return 'Finish patient onboarding first so your Saheli session can be tied to your profile.';
   }
 
   return message;
 }
 
-export default function TestFlowPage() {
+export default function SaheliSessionPage() {
   const router = useRouter();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [currentQuestion, setCurrentQuestion] =
     useState<MentalFlowQuestion | null>(null);
   const [textAnswer, setTextAnswer] = useState('');
   const [loading, setLoading] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [handoffStarted, setHandoffStarted] = useState(false);
@@ -46,6 +52,59 @@ export default function TestFlowPage() {
   }, [currentQuestion]);
 
   useEffect(() => {
+    let active = true;
+
+    async function ensurePatientAccess() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace('/patient/auth?next=/saheli-session');
+          return;
+        }
+
+        const response = await fetch('/api/patient/me', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        const data = (await response.json()) as
+          | { profile_complete?: boolean; error?: string }
+          | { authenticated?: boolean; error?: string };
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || !('profile_complete' in data) || !data.profile_complete) {
+          router.replace('/patient/auth?next=/saheli-session');
+          return;
+        }
+      } catch {
+        if (!active) {
+          return;
+        }
+
+        router.replace('/patient/auth?next=/saheli-session');
+        return;
+      } finally {
+        if (active) {
+          setAuthLoading(false);
+        }
+      }
+    }
+
+    void ensurePatientAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  useEffect(() => {
     if (!done || !sessionId || handoffStarted) {
       return;
     }
@@ -59,10 +118,20 @@ export default function TestFlowPage() {
     current_question_id?: string;
     answer?: string;
   }) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      router.replace('/patient/auth?next=/saheli-session');
+      throw new Error('Please sign in to continue.');
+    }
+
     const response = await fetch('/api/flow/next', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Authorization: `Bearer ${session.access_token}`,
       },
       body: JSON.stringify(payload),
     });
@@ -88,6 +157,15 @@ export default function TestFlowPage() {
   }
 
   async function handleStartSession() {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      router.replace('/patient/auth?next=/saheli-session');
+      return;
+    }
+
     setLoading(true);
     setError(null);
     setDone(false);
@@ -98,6 +176,9 @@ export default function TestFlowPage() {
     try {
       const response = await fetch('/api/session/start', {
         method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
       });
 
       const data = (await response.json()) as StartSessionResponse;
@@ -167,9 +248,13 @@ export default function TestFlowPage() {
             <button
               className={styles.startButton}
               onClick={handleStartSession}
-              disabled={loading}
+              disabled={loading || authLoading}
             >
-              {loading && !sessionId ? 'Starting session...' : 'Start Session'}
+              {authLoading
+                ? 'Checking access...'
+                : loading && !sessionId
+                  ? 'Starting session...'
+                  : 'Start Session'}
             </button>
           </div>
 

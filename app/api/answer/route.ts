@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getAssessmentSession } from '@/src/lib/assessmentFlow';
 import { mentalFlow } from '@/src/lib/mentalFlow';
+import {
+  PatientAuthError,
+  requireAuthenticatedUserFromRequest,
+} from '@/src/lib/patientAuth';
 import { saveAnswer } from '@/src/lib/saveAnswer';
 import { sessionExists } from '@/src/lib/sessionExists';
 
@@ -63,12 +68,29 @@ export async function POST(
   }
 
   try {
+    const user = await requireAuthenticatedUserFromRequest(request);
     const hasSession = await sessionExists(session_id.trim());
 
     if (!hasSession) {
       return NextResponse.json(
         { error: 'session_id was not found.' },
         { status: 404 }
+      );
+    }
+
+    const session = await getAssessmentSession(session_id.trim());
+
+    if (!session) {
+      return NextResponse.json(
+        { error: 'session_id was not found.' },
+        { status: 404 }
+      );
+    }
+
+    if (session.patient_user_id !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have access to this assessment session.' },
+        { status: 403 }
       );
     }
 
@@ -93,6 +115,13 @@ export async function POST(
     );
   } catch (error) {
     console.error('Unexpected error while saving answer:', error);
+
+    if (error instanceof PatientAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
 
     if (
       error instanceof Error &&

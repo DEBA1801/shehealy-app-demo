@@ -1,11 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import {
   getFirstFlowQuestion,
   getPublishedMentalFlowVersionId,
-  resolvePatientUserId,
 } from '@/src/lib/assessmentFlow';
+import {
+  getPatientProfileByUserId,
+  PatientAuthError,
+  requireAuthenticatedUserFromRequest,
+} from '@/src/lib/patientAuth';
 
 type StartSessionResponse =
   | { session_id: string }
@@ -22,11 +26,21 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   ]);
 }
 
-async function createSession(): Promise<NextResponse<StartSessionResponse>> {
+async function createSession(
+  request: NextRequest
+): Promise<NextResponse<StartSessionResponse>> {
   try {
+    const user = await requireAuthenticatedUserFromRequest(request);
+    const patientProfile = await getPatientProfileByUserId(user.id);
     const flowVersionId = await getPublishedMentalFlowVersionId();
     const firstQuestion = await getFirstFlowQuestion(flowVersionId);
-    const patientUserId = await resolvePatientUserId();
+
+    if (!patientProfile) {
+      return NextResponse.json(
+        { error: 'Complete patient onboarding before starting a Saheli session.' },
+        { status: 403 }
+      );
+    }
 
     if (!firstQuestion?.id) {
       return NextResponse.json(
@@ -40,7 +54,7 @@ async function createSession(): Promise<NextResponse<StartSessionResponse>> {
         supabaseServer
           .from('assessment_sessions')
           .insert({
-            patient_user_id: patientUserId,
+            patient_user_id: user.id,
             flow_version_id: flowVersionId,
             status: 'in_progress',
             current_question_id: firstQuestion.id,
@@ -78,6 +92,13 @@ async function createSession(): Promise<NextResponse<StartSessionResponse>> {
     console.error('Unexpected error while starting session:', error);
 
     if (error instanceof Error) {
+      if (error instanceof PatientAuthError) {
+        return NextResponse.json(
+          { error: error.message },
+          { status: error.statusCode }
+        );
+      }
+
       if (error.message === 'Supabase request timed out.') {
         return NextResponse.json(
           { error: 'Timed out while connecting to Supabase.' },
@@ -123,6 +144,8 @@ export async function GET(): Promise<NextResponse<StartSessionResponse>> {
   );
 }
 
-export async function POST(): Promise<NextResponse<StartSessionResponse>> {
-  return createSession();
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<StartSessionResponse>> {
+  return createSession(request);
 }

@@ -1,5 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
-import { getAssessmentSession, resolvePatientUserId } from '@/src/lib/assessmentFlow';
+import { getAssessmentSession } from '@/src/lib/assessmentFlow';
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
@@ -14,6 +14,7 @@ export type ChatSenderRole = 'assistant' | 'patient';
 
 export type ChatSessionRecord = {
   id: string;
+  patient_user_id: string;
   title: string | null;
   context_summary: string | null;
   status: string | null;
@@ -127,7 +128,9 @@ export async function getChatSession(
     (async () =>
       supabaseServer
         .from('ai_chat_sessions')
-        .select('id, title, context_summary, status, created_at, last_message_at')
+        .select(
+          'id, patient_user_id, title, context_summary, status, created_at, last_message_at'
+        )
         .eq('id', chatSessionId)
         .maybeSingle<ChatSessionRecord>())(),
     8000
@@ -163,7 +166,8 @@ export async function getChatMessages(
 }
 
 export async function createChatSessionFromAssessment(
-  assessmentSessionId: string
+  assessmentSessionId: string,
+  patientUserId: string
 ): Promise<{
   session: ChatSessionRecord;
   initialMessage: ChatMessageRecord;
@@ -174,8 +178,10 @@ export async function createChatSessionFromAssessment(
     throw new Error('assessment_session_id was not found.');
   }
 
-  const patientUserId =
-    assessmentSession.patient_user_id ?? (await resolvePatientUserId());
+  if (assessmentSession.patient_user_id !== patientUserId) {
+    throw new Error('You do not have access to this assessment session.');
+  }
+
   const answers = await fetchAssessmentAnswers(assessmentSessionId);
   const assessmentSummary = buildAssessmentSummary(answers);
 
@@ -191,7 +197,9 @@ export async function createChatSessionFromAssessment(
           context_summary: assessmentSummary,
           last_message_at: new Date().toISOString(),
         })
-        .select('id, title, context_summary, status, created_at, last_message_at')
+        .select(
+          'id, patient_user_id, title, context_summary, status, created_at, last_message_at'
+        )
         .single<ChatSessionRecord>())(),
     8000
   );
@@ -222,6 +230,7 @@ export async function createChatSessionFromAssessment(
 
 export async function addUserMessageAndRespond(params: {
   chatSessionId: string;
+  patientUserId: string;
   message: string;
 }): Promise<ChatMessageRecord> {
   const chatSession = await getChatSession(params.chatSessionId);
@@ -230,12 +239,16 @@ export async function addUserMessageAndRespond(params: {
     throw new Error('chat_session_id was not found.');
   }
 
+  if (chatSession.patient_user_id !== params.patientUserId) {
+    throw new Error('You do not have access to this chat session.');
+  }
+
   const { error: userMessageError } = await withTimeout(
     (async () =>
       supabaseServer.from('ai_chat_messages').insert({
         chat_session_id: params.chatSessionId,
         sender_role: 'patient',
-        sender_user_id: null,
+        sender_user_id: params.patientUserId,
         content: params.message,
       }))(),
     8000

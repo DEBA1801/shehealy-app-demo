@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+import { supabase } from '@/lib/supabase';
 import styles from '@/src/components/SaheliChatPage.module.css';
 
 type ChatSessionRecord = {
@@ -261,10 +262,13 @@ export default function SaheliChatPage() {
   const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+
     async function bootstrapChat() {
       const chatSessionId = searchParams.get('chat_session_id');
       const assessmentSessionId = searchParams.get('assessment_session_id');
@@ -273,9 +277,29 @@ export default function SaheliChatPage() {
       setError(null);
 
       try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace(
+            `/patient/auth?next=${encodeURIComponent(
+              chatSessionId
+                ? `/chat?chat_session_id=${chatSessionId}`
+                : '/chat'
+            )}`
+          );
+          return;
+        }
+
         if (chatSessionId) {
           const response = await fetch(
-            `/api/chat/session?chat_session_id=${encodeURIComponent(chatSessionId)}`
+            `/api/chat/session?chat_session_id=${encodeURIComponent(chatSessionId)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${session.access_token}`,
+              },
+            }
           );
           const data = (await response.json()) as ChatSessionApiResponse;
 
@@ -293,6 +317,7 @@ export default function SaheliChatPage() {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
             },
             body: JSON.stringify({
               assessment_session_id: assessmentSessionId,
@@ -323,11 +348,18 @@ export default function SaheliChatPage() {
             : 'Something went wrong while preparing the chat.'
         );
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+          setAuthLoading(false);
+        }
       }
     }
 
     void bootstrapChat();
+
+    return () => {
+      active = false;
+    };
   }, [router, searchParams]);
 
   useEffect(() => {
@@ -355,10 +387,24 @@ export default function SaheliChatPage() {
     setError(null);
 
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        router.replace(
+          `/patient/auth?next=${encodeURIComponent(
+            `/chat?chat_session_id=${chatSession.id}`
+          )}`
+        );
+        throw new Error('Please sign in again to continue the chat.');
+      }
+
       const response = await fetch('/api/chat/message', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           chat_session_id: chatSession.id,
@@ -531,8 +577,10 @@ export default function SaheliChatPage() {
                 className={styles.textArea}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
-                disabled={loading || Boolean(error) || sending || !chatSession}
+              placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
+                disabled={
+                  loading || authLoading || Boolean(error) || sending || !chatSession
+                }
               />
 
               <div className={styles.actions}>
@@ -556,6 +604,7 @@ export default function SaheliChatPage() {
                     onClick={() => void handleSendMessage()}
                     disabled={
                       loading ||
+                      authLoading ||
                       Boolean(error) ||
                       sending ||
                       !chatSession ||
