@@ -1,0 +1,264 @@
+.shell {
+  min-height: 100vh;
+  padding: 48px 20px 72px;
+}
+
+.layout {
+  width: min(100%, 1160px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero,
+.metaCard,
+.sectionCard {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+}
+
+.hero {
+  padding: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-end;
+}
+
+.heroCopy {
+  max-width: 62ch;
+}
+
+.eyebrow,
+.metaLabel,
+.sectionKicker {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.sectionKicker,
+.metaLabel {
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.35rem, 6vw, 4.8rem);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  max-width: 12ch;
+}
+
+.role {
+  margin: 10px 0 0;
+  color: #7b665f;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.body,
+.metaValue,
+.longBody,
+.listText,
+.relatedMeta {
+  margin: 0;
+  color: #6d5b54;
+  line-height: 1.7;
+}
+
+.body {
+  margin-top: 14px;
+  font-size: 1rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.primaryAction {
+  background: #2f1c17;
+  color: #fff7f2;
+}
+
+.secondaryAction {
+  border: 0;
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+  opacity: 0.78;
+  cursor: not-allowed;
+}
+
+.primaryAction:hover {
+  transform: translateY(-1px);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.metaCard,
+.sectionCard {
+  padding: 22px;
+}
+
+.metaValue {
+  color: #2f1c17;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: 20px;
+}
+
+.mainColumn,
+.sideColumn,
+.listStack,
+.relatedStack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sectionTitle,
+.relatedName {
+  margin: 0;
+  color: #2f1c17;
+}
+
+.sectionTitle {
+  font-size: 1.3rem;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(188, 105, 79, 0.11);
+  color: #8b4d3e;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.longBody {
+  margin-top: 16px;
+}
+
+.listStack {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.listItem {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid rgba(99, 61, 49, 0.1);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.listDot {
+  width: 9px;
+  height: 9px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #bc694f;
+  flex: 0 0 auto;
+}
+
+.relatedStack {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.relatedCard {
+  display: block;
+  padding: 16px;
+  border: 1px solid rgba(99, 61, 49, 0.1);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.76);
+  text-decoration: none;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.relatedCard:hover {
+  transform: translateY(-1px);
+  border-color: rgba(188, 105, 79, 0.26);
+}
+
+.relatedMeta {
+  margin-top: 6px;
+}
+
+@media (max-width: 920px) {
+  .metaGrid,
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 16px 56px;
+  }
+
+  .hero,
+  .metaCard,
+  .sectionCard {
+    padding: 22px;
+    border-radius: 24px;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(2rem, 11vw, 3.2rem);
+  }
+
+  .heroActions {
+    display: grid;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    width: 100%;
+  }
+}

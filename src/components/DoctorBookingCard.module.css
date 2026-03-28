@@ -1,0 +1,174 @@
+.card {
+  padding: 22px;
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+}
+
+.kicker,
+.notesLabel {
+  display: block;
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #2f1c17;
+  font-size: 1.35rem;
+}
+
+.body,
+.slotMeta,
+.successText {
+  margin: 0;
+  color: #6d5b54;
+  line-height: 1.65;
+}
+
+.body {
+  margin-top: 12px;
+}
+
+.slotStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.slotCard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid rgba(99, 61, 49, 0.1);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.76);
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.slotCard:hover {
+  transform: translateY(-1px);
+  border-color: rgba(188, 105, 79, 0.26);
+}
+
+.slotCardActive {
+  border-color: rgba(188, 105, 79, 0.4);
+  background: rgba(255, 247, 241, 0.96);
+}
+
+.slotCardBooked {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.slotInput {
+  margin-top: 4px;
+}
+
+.slotLabel {
+  margin: 0;
+  color: #2f1c17;
+  font-weight: 700;
+}
+
+.slotMeta {
+  margin-top: 6px;
+  font-size: 0.92rem;
+}
+
+.notesField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.notesInput {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(99, 61, 49, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2d201c;
+  font: inherit;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.errorCard,
+.successCard {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+}
+
+.errorCard {
+  background: rgba(255, 241, 236, 0.96);
+  border: 1px solid rgba(174, 70, 44, 0.18);
+  color: #7b3f32;
+}
+
+.successCard {
+  background: rgba(243, 251, 245, 0.96);
+  border: 1px solid rgba(82, 129, 100, 0.18);
+}
+
+.successLink {
+  display: inline-flex;
+  margin-top: 10px;
+  color: #2f1c17;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.actions {
+  display: flex;
+  margin-top: 18px;
+}
+
+.primaryButton {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 18px;
+  background: #2f1c17;
+  color: #fff7f2;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.primaryButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.primaryButton:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .actions {
+    display: grid;
+  }
+
+  .primaryButton {
+    width: 100%;
+  }
+}

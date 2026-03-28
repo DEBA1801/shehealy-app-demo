@@ -1,0 +1,250 @@
+.shell {
+  min-height: 100vh;
+  padding: 48px 20px 72px;
+}
+
+.layout {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero,
+.summaryCard,
+.card {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+}
+
+.hero {
+  padding: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-end;
+}
+
+.heroCopy {
+  max-width: 64ch;
+}
+
+.eyebrow,
+.summaryLabel,
+.metaLabel,
+.city {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.city,
+.metaLabel {
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.3rem, 6vw, 4.8rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  max-width: 14ch;
+}
+
+.body,
+.specialization,
+.bio,
+.metaValue,
+.helperText {
+  margin: 0;
+  color: #6d5b54;
+  line-height: 1.7;
+}
+
+.body {
+  margin-top: 12px;
+  max-width: 58ch;
+  font-size: 1rem;
+}
+
+.heroActions,
+.actions,
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primaryAction,
+.secondaryAction,
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.primaryAction,
+.primaryButton {
+  background: #2f1c17;
+  color: #fff7f2;
+  border: 0;
+  text-decoration: none;
+}
+
+.secondaryAction {
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+}
+
+.primaryAction:hover,
+.secondaryAction:hover {
+  transform: translateY(-1px);
+}
+
+.primaryButton:hover {
+  transform: translateY(-1px);
+}
+
+.summaryRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summaryCard {
+  padding: 18px 20px;
+}
+
+.summaryValue {
+  margin: 0;
+  color: #2f1c17;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  font-weight: 700;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.cardTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.name {
+  margin: 0;
+  color: #2f1c17;
+  font-size: 1.45rem;
+}
+
+.role {
+  margin: 6px 0 0;
+  color: #7a655d;
+  line-height: 1.55;
+}
+
+.availabilityPill,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.availabilityPill {
+  background: rgba(243, 249, 241, 0.95);
+  color: #4a6a49;
+}
+
+.specialization {
+  color: #2f1c17;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.metaStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tag {
+  background: rgba(188, 105, 79, 0.11);
+  color: #8b4d3e;
+}
+
+.helperText {
+  font-size: 0.92rem;
+}
+
+@media (max-width: 920px) {
+  .summaryRow,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 16px 56px;
+  }
+
+  .hero,
+  .summaryCard,
+  .card {
+    padding: 22px;
+    border-radius: 24px;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(1.95rem, 11vw, 3.2rem);
+  }
+
+  .heroActions,
+  .actions {
+    display: grid;
+  }
+
+  .primaryAction,
+  .secondaryAction,
+  .primaryButton {
+    width: 100%;
+  }
+}

@@ -1,0 +1,236 @@
+.shell {
+  min-height: 100vh;
+  padding: 48px 20px 72px;
+}
+
+.layout {
+  width: min(100%, 980px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero,
+.summaryCard,
+.responsesCard,
+.infoCard {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 32px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+}
+
+.hero,
+.summaryCard,
+.responsesCard,
+.infoCard {
+  padding: 28px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-end;
+}
+
+.eyebrow,
+.kicker,
+.calloutLabel {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.kicker {
+  margin-bottom: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.2rem, 6vw, 4.4rem);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  max-width: 12ch;
+}
+
+.body,
+.sectionBody,
+.longBody,
+.calloutText,
+.responseAnswer,
+.responseMeta {
+  margin: 0;
+  color: #6d5b54;
+  line-height: 1.7;
+}
+
+.body {
+  margin-top: 12px;
+  max-width: 58ch;
+  font-size: 1rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.primaryAction,
+.secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.primaryAction {
+  background: #2f1c17;
+  color: #fff7f2;
+}
+
+.secondaryAction {
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+}
+
+.primaryAction:hover,
+.secondaryAction:hover {
+  transform: translateY(-1px);
+}
+
+.errorCard {
+  background: rgba(255, 241, 236, 0.96);
+  border-color: rgba(174, 70, 44, 0.18);
+}
+
+.sectionTitle,
+.responseQuestion {
+  margin: 0;
+  color: #2f1c17;
+}
+
+.sectionTitle {
+  font-size: 1.35rem;
+}
+
+.summaryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.metaPill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(47, 28, 23, 0.07);
+  color: #5f4b44;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.summaryBody {
+  margin-top: 22px;
+}
+
+.longBody {
+  margin-top: 14px;
+  font-size: 1rem;
+}
+
+.calloutRow {
+  margin-top: 22px;
+}
+
+.calloutCard {
+  padding: 18px 20px;
+  border: 1px solid rgba(99, 61, 49, 0.1);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.calloutElevated {
+  background: rgba(255, 240, 235, 0.96);
+  border-color: rgba(178, 87, 68, 0.24);
+}
+
+.calloutLabel {
+  margin-bottom: 6px;
+}
+
+.responsesHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.responsesList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.responseItem {
+  padding: 18px;
+  border: 1px solid rgba(99, 61, 49, 0.1);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.responseQuestion {
+  font-size: 1rem;
+}
+
+.responseAnswer {
+  margin-top: 10px;
+}
+
+.responseMeta {
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 16px 56px;
+  }
+
+  .hero,
+  .summaryCard,
+  .responsesCard,
+  .infoCard {
+    padding: 22px;
+    border-radius: 24px;
+  }
+
+  .title {
+    max-width: none;
+    font-size: clamp(1.9rem, 11vw, 3rem);
+  }
+
+  .heroActions {
+    display: grid;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    width: 100%;
+  }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase';
 import type { MentalFlowQuestion } from '@/src/lib/mentalFlow';
@@ -14,6 +14,20 @@ type StartSessionResponse =
 type FlowNextResponse =
   | { done: true }
   | { done: false; question: MentalFlowQuestion }
+  | { error: string };
+
+type SessionDetailResponse =
+  | {
+      session: {
+        id: string;
+        status: string;
+        started_at: string | null;
+        last_activity_at: string | null;
+        completed_at: string | null;
+      };
+      done: boolean;
+      question: MentalFlowQuestion | null;
+    }
   | { error: string };
 
 function formatErrorMessage(message: string): string {
@@ -30,6 +44,7 @@ function formatErrorMessage(message: string): string {
 
 export default function SaheliSessionPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [currentQuestion, setCurrentQuestion] =
     useState<MentalFlowQuestion | null>(null);
@@ -39,6 +54,7 @@ export default function SaheliSessionPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [handoffStarted, setHandoffStarted] = useState(false);
+  const requestedSessionId = searchParams.get('session_id');
 
   const scaleOptions = useMemo(() => {
     if (!currentQuestion?.scale) {
@@ -55,13 +71,17 @@ export default function SaheliSessionPage() {
     let active = true;
 
     async function ensurePatientAccess() {
+      const nextPath = requestedSessionId
+        ? `/saheli-session?session_id=${requestedSessionId}`
+        : '/saheli-session';
+
       try {
         const {
           data: { session },
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          router.replace('/patient/auth?next=/saheli-session');
+          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 
@@ -80,19 +100,67 @@ export default function SaheliSessionPage() {
         }
 
         if (!response.ok || !('profile_complete' in data) || !data.profile_complete) {
-          router.replace('/patient/auth?next=/saheli-session');
+          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
-      } catch {
+
+        if (requestedSessionId) {
+          setLoading(true);
+          setError(null);
+
+          const detailResponse = await fetch(
+            `/api/session/detail?session_id=${encodeURIComponent(requestedSessionId)}`,
+            {
+              headers: {
+                Authorization: `Bearer ${session.access_token}`,
+              },
+            }
+          );
+
+          const detailData = (await detailResponse.json()) as SessionDetailResponse;
+
+          if (!active) {
+            return;
+          }
+
+          if (!detailResponse.ok || 'error' in detailData) {
+            throw new Error(
+              'error' in detailData
+                ? detailData.error
+                : 'Failed to load your existing assessment session.'
+            );
+          }
+
+          setSessionId(detailData.session.id);
+          setDone(detailData.done);
+          setCurrentQuestion(detailData.question);
+          setTextAnswer('');
+          setHandoffStarted(false);
+        }
+      } catch (caughtError) {
         if (!active) {
           return;
         }
 
-        router.replace('/patient/auth?next=/saheli-session');
-        return;
+        const message =
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while preparing your session.';
+
+        if (
+          message.includes('Please sign in') ||
+          message.includes('session expired') ||
+          message.includes('JWT')
+        ) {
+          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          return;
+        }
+
+        setError(formatErrorMessage(message));
       } finally {
         if (active) {
           setAuthLoading(false);
+          setLoading(false);
         }
       }
     }
@@ -102,7 +170,7 @@ export default function SaheliSessionPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [requestedSessionId, router]);
 
   useEffect(() => {
     if (!done || !sessionId || handoffStarted) {

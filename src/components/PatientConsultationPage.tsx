@@ -1,0 +1,333 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { supabase } from '@/lib/supabase';
+import styles from '@/src/components/PatientConsultationPage.module.css';
+import type { AppointmentDetail } from '@/src/lib/appointments';
+
+type PatientConsultationPageProps = {
+  appointmentId: string;
+};
+
+type ConsultationApiResponse = AppointmentDetail | { error: string };
+
+function formatDateTime(dateString: string | null): string {
+  if (!dateString) {
+    return 'Not available';
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function formatModeLabel(mode: string): string {
+  switch (mode) {
+    case 'voice':
+      return 'Voice';
+    case 'video':
+      return 'Video';
+    case 'chat':
+      return 'Chat';
+    case 'in_person':
+      return 'In person';
+    default:
+      return mode;
+  }
+}
+
+function formatStatusLabel(status: string): string {
+  return status.replace(/_/g, ' ');
+}
+
+function getStatusMessage(status: string): string {
+  switch (status) {
+    case 'requested':
+      return 'Your consultation request is saved. The slot is reserved and waiting for confirmation in the care workflow.';
+    case 'confirmed':
+      return 'Your consultation is confirmed. Keep this page handy for the timing and doctor details.';
+    case 'completed':
+      return 'This consultation is complete and now part of your care history.';
+    case 'cancelled':
+      return 'This consultation was cancelled. You can browse doctors again whenever you want to book another slot.';
+    case 'no_show':
+      return 'This consultation was marked as missed. If you still want support, choose another available slot.';
+    default:
+      return 'Your consultation details are stored here for quick reference.';
+  }
+}
+
+export default function PatientConsultationPage({
+  appointmentId,
+}: PatientConsultationPageProps) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [consultation, setConsultation] = useState<AppointmentDetail | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadConsultation() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        if (!appointmentId.trim()) {
+          throw new Error('No consultation was selected.');
+        }
+
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace(
+            `/patient/auth?next=${encodeURIComponent(
+              `/patient/consultations/${appointmentId}`
+            )}`
+          );
+          return;
+        }
+
+        const response = await fetch(
+          `/api/patient/appointments/${encodeURIComponent(appointmentId)}`,
+          {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          }
+        );
+
+        const data = (await response.json()) as ConsultationApiResponse;
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || 'error' in data) {
+          throw new Error(
+            'error' in data ? data.error : 'Failed to load your consultation details.'
+          );
+        }
+
+        setConsultation(data);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while loading your consultation.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadConsultation();
+
+    return () => {
+      active = false;
+    };
+  }, [appointmentId, router]);
+
+  const doctorProfileHref = useMemo(() => {
+    if (!consultation?.doctor.slug) {
+      return '/patient/doctors';
+    }
+
+    return `/patient/doctors/${consultation.doctor.slug}`;
+  }, [consultation]);
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.layout}>
+        <section className={styles.hero}>
+          <div>
+            <p className={styles.eyebrow}>Consultation</p>
+            <h1 className={styles.title}>Your consultation details</h1>
+            <p className={styles.body}>
+              Review the scheduled time, doctor information, booking notes, and next
+              step for this support appointment.
+            </p>
+          </div>
+
+          <div className={styles.heroActions}>
+            <Link className={styles.secondaryAction} href="/patient">
+              Back to portal
+            </Link>
+            <Link className={styles.primaryAction} href={doctorProfileHref}>
+              View doctor
+            </Link>
+          </div>
+        </section>
+
+        {loading ? (
+          <section className={styles.infoCard}>
+            <h2 className={styles.sectionTitle}>Loading consultation</h2>
+            <p className={styles.sectionBody}>
+              Pulling together the timing, doctor profile, and booking information.
+            </p>
+          </section>
+        ) : null}
+
+        {!loading && error ? (
+          <section className={`${styles.infoCard} ${styles.errorCard}`}>
+            <h2 className={styles.sectionTitle}>Consultation issue</h2>
+            <p className={styles.sectionBody}>{error}</p>
+          </section>
+        ) : null}
+
+        {!loading && !error && consultation ? (
+          <>
+            <section className={styles.summaryCard}>
+              <div className={styles.summaryMeta}>
+                <span className={styles.metaPill}>
+                  Status: {formatStatusLabel(consultation.appointment.status)}
+                </span>
+                <span className={styles.metaPill}>
+                  Mode: {formatModeLabel(consultation.appointment.consultation_mode)}
+                </span>
+                <span className={styles.metaPill}>
+                  Booked: {formatDateTime(consultation.appointment.booked_at)}
+                </span>
+              </div>
+
+              <div className={styles.summaryBody}>
+                <p className={styles.kicker}>Overview</p>
+                <h2 className={styles.sectionTitle}>{consultation.doctor.name}</h2>
+                <p className={styles.longBody}>
+                  {consultation.doctor.title}
+                  {consultation.doctor.specialization
+                    ? ` • ${consultation.doctor.specialization}`
+                    : ''}
+                </p>
+              </div>
+
+              <div className={styles.calloutRow}>
+                <div className={styles.calloutCard}>
+                  <p className={styles.calloutLabel}>Next step</p>
+                  <p className={styles.calloutText}>
+                    {getStatusMessage(consultation.appointment.status)}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className={styles.grid}>
+              <article className={styles.card}>
+                <p className={styles.kicker}>Schedule</p>
+                <h2 className={styles.sectionTitle}>Timing and booking info</h2>
+                <div className={styles.detailList}>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Starts</span>
+                    <span className={styles.detailValue}>
+                      {formatDateTime(consultation.appointment.starts_at)}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Ends</span>
+                    <span className={styles.detailValue}>
+                      {formatDateTime(consultation.appointment.ends_at)}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Mode</span>
+                    <span className={styles.detailValue}>
+                      {formatModeLabel(consultation.appointment.consultation_mode)}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Booking notes</span>
+                    <span className={styles.detailValue}>
+                      {consultation.appointment.booking_notes?.trim() ||
+                        'No booking notes were added for this consultation.'}
+                    </span>
+                  </div>
+                </div>
+              </article>
+
+              <article className={styles.card}>
+                <p className={styles.kicker}>Doctor</p>
+                <h2 className={styles.sectionTitle}>Care snapshot</h2>
+                <div className={styles.detailList}>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Experience</span>
+                    <span className={styles.detailValue}>
+                      {consultation.doctor.experience_years
+                        ? `${consultation.doctor.experience_years} years`
+                        : 'Verified doctor'}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Languages</span>
+                    <span className={styles.detailValue}>
+                      {consultation.doctor.languages.length > 0
+                        ? consultation.doctor.languages.join(', ')
+                        : 'Not listed'}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Modes offered</span>
+                    <span className={styles.detailValue}>
+                      {consultation.doctor.consultation_modes
+                        .map((mode) => formatModeLabel(mode))
+                        .join(', ')}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Location</span>
+                    <span className={styles.detailValue}>
+                      {consultation.doctor.city ?? 'Online'}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Fee</span>
+                    <span className={styles.detailValue}>
+                      {consultation.doctor.fee_amount && consultation.doctor.fee_currency
+                        ? `${consultation.doctor.fee_currency} ${consultation.doctor.fee_amount}`
+                        : 'Shown on doctor profile'}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            </section>
+
+            <section className={styles.card}>
+              <p className={styles.kicker}>Context</p>
+              <h2 className={styles.sectionTitle}>About this consultation</h2>
+              <p className={styles.longBody}>
+                {consultation.doctor.bio?.trim() ||
+                  'This verified doctor is available for follow-up support through the SheHealy patient portal.'}
+              </p>
+
+              <div className={styles.heroActions}>
+                <Link className={styles.inlineLink} href={doctorProfileHref}>
+                  Open doctor profile
+                </Link>
+                <Link className={styles.inlineLinkMuted} href="/patient/doctors">
+                  Browse other doctors
+                </Link>
+              </div>
+            </section>
+          </>
+        ) : null}
+      </div>
+    </main>
+  );
+}

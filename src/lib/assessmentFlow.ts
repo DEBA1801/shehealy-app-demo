@@ -13,9 +13,13 @@ type FlowVersionRecord = {
 export type AssessmentSessionRecord = {
   id: string;
   flow_version_id: string;
+  status?: 'in_progress' | 'completed' | string;
   current_question_id: string | null;
   patient_user_id?: string;
   journey_id?: string | null;
+  started_at?: string;
+  last_activity_at?: string;
+  completed_at?: string | null;
 };
 
 export type FlowQuestionRecord = {
@@ -103,7 +107,9 @@ export async function getAssessmentSession(
     (async () =>
       supabaseServer
         .from('assessment_sessions')
-        .select('id, flow_version_id, current_question_id, patient_user_id, journey_id')
+        .select(
+          'id, flow_version_id, status, current_question_id, patient_user_id, journey_id, started_at, last_activity_at, completed_at'
+        )
         .eq('id', sessionId)
         .maybeSingle<AssessmentSessionRecord>())(),
     8000
@@ -153,6 +159,28 @@ export async function getFlowQuestionByKey(
         )
         .eq('flow_version_id', flowVersionId)
         .eq('question_key', questionKey)
+        .maybeSingle<FlowQuestionRecord>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the flow question.');
+  }
+
+  return data ?? null;
+}
+
+export async function getFlowQuestionById(
+  flowQuestionId: string
+): Promise<FlowQuestionRecord | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('flow_questions')
+        .select(
+          'id, question_key, title, description, input_type, placeholder, order_index'
+        )
+        .eq('id', flowQuestionId)
         .maybeSingle<FlowQuestionRecord>())(),
     8000
   );
