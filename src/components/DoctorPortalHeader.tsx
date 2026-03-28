@@ -8,7 +8,7 @@ import styles from '@/src/components/DoctorPortalHeader.module.css';
 export default function DoctorPortalHeader() {
   const pathname = usePathname();
 
-  if (!pathname || pathname.startsWith('/doctor/auth')) {
+  if (!pathname || pathname.startsWith('/doctor/auth') || pathname.startsWith('/admin')) {
     return null;
   }
 
@@ -28,6 +28,25 @@ export default function DoctorPortalHeader() {
             href="/doctor"
           >
             Dashboard
+          </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/doctor/availability') ? styles.navLinkActive : ''
+            }`.trim()}
+            href="/doctor/availability"
+          >
+            Availability
+          </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/doctor/patients') ||
+              pathname.startsWith('/doctor/consultations')
+                ? styles.navLinkActive
+                : ''
+            }`.trim()}
+            href="/doctor/patients"
+          >
+            Patients
           </Link>
           <Link className={styles.accountLink} href="/doctor/auth">
             Account

@@ -71,6 +71,12 @@ export default function DoctorPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(null);
+  const [dashboard, setDashboard] = useState<{
+    availability_count: number;
+    assigned_patients_count: number;
+    upcoming_consultations_count: number;
+    pending_consultations_count: number;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -113,6 +119,31 @@ export default function DoctorPortalPage() {
         }
 
         setDoctor(data);
+
+        const dashboardResponse = await fetch('/api/doctor/dashboard', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        const dashboardData = (await dashboardResponse.json()) as
+          | {
+              availability_count: number;
+              assigned_patients_count: number;
+              upcoming_consultations_count: number;
+              pending_consultations_count: number;
+            }
+          | { error: string };
+
+        if (!dashboardResponse.ok || 'error' in dashboardData) {
+          throw new Error(
+            'error' in dashboardData
+              ? dashboardData.error
+              : 'Failed to load doctor dashboard.'
+          );
+        }
+
+        setDashboard(dashboardData);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -286,8 +317,24 @@ export default function DoctorPortalPage() {
                 <p className={styles.summaryValue}>{doctor.profile.verification_status}</p>
               </article>
               <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Modes offered</p>
-                <p className={styles.summaryValue}>{doctor.profile.consultation_modes.length}</p>
+                <p className={styles.summaryLabel}>Availability slots</p>
+                <p className={styles.summaryValue}>{dashboard?.availability_count ?? 0}</p>
+              </article>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Assigned patients</p>
+                <p className={styles.summaryValue}>{dashboard?.assigned_patients_count ?? 0}</p>
+              </article>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Pending consultations</p>
+                <p className={styles.summaryValue}>
+                  {dashboard?.pending_consultations_count ?? 0}
+                </p>
+              </article>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Upcoming consultations</p>
+                <p className={styles.summaryValue}>
+                  {dashboard?.upcoming_consultations_count ?? 0}
+                </p>
               </article>
               <article className={styles.summaryCard}>
                 <p className={styles.summaryLabel}>Accepting patients</p>
@@ -295,6 +342,27 @@ export default function DoctorPortalPage() {
                   {doctor.profile.is_accepting_patients ? 'Yes' : 'No'}
                 </p>
               </article>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <p className={styles.kicker}>Workflow</p>
+                  <h2 className={styles.sectionTitle}>Doctor portal actions</h2>
+                </div>
+              </div>
+
+              <div className={styles.inlineActions}>
+                <Link className={styles.inlineLink} href="/doctor/availability">
+                  Manage availability
+                </Link>
+                <Link className={styles.inlineLink} href="/doctor/patients">
+                  View assigned patients
+                </Link>
+                <Link className={styles.inlineLinkMuted} href="/admin/doctors">
+                  Admin review
+                </Link>
+              </div>
             </section>
 
             <section className={styles.panel}>
