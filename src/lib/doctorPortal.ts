@@ -267,9 +267,53 @@ export async function createDoctorAvailabilitySlot(params: {
   startsAt: string;
   endsAt: string;
   mode: DoctorConsultationMode;
+  status?: 'available' | 'blocked';
   locationLabel?: string | null;
   meetingProvider?: string | null;
 }): Promise<DoctorAvailabilitySlot> {
+  const { data: overlappingSlots, error: overlapError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_availability_slots')
+        .select('id, status')
+        .eq('doctor_user_id', params.doctorUserId)
+        .lt('starts_at', params.endsAt)
+        .gt('ends_at', params.startsAt))(),
+    8000
+  );
+
+  if (overlapError) {
+    throw new Error(overlapError.message || 'Failed to validate overlapping slots.');
+  }
+
+  const bookedOverlap = ((overlappingSlots ?? []) as Array<{ id: string; status: string | null }>)
+    .find((slot) => slot.status === 'booked');
+
+  if (bookedOverlap) {
+    throw new Error(
+      'This time overlaps with a booked consultation and cannot be replaced.'
+    );
+  }
+
+  const overlappingSlotIds = ((overlappingSlots ?? []) as Array<{ id: string; status: string | null }>)
+    .map((slot) => slot.id);
+
+  if (overlappingSlotIds.length > 0) {
+    const { error: deleteError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('doctor_availability_slots')
+          .delete()
+          .in('id', overlappingSlotIds)
+          .eq('doctor_user_id', params.doctorUserId))(),
+      8000
+    );
+
+    if (deleteError) {
+      throw new Error(deleteError.message || 'Failed to replace overlapping slots.');
+    }
+  }
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -279,7 +323,7 @@ export async function createDoctorAvailabilitySlot(params: {
           starts_at: params.startsAt,
           ends_at: params.endsAt,
           mode: params.mode,
-          status: 'available',
+          status: params.status ?? 'available',
           location_label: params.locationLabel?.trim() || 'Online',
           meeting_provider: params.meetingProvider?.trim() || null,
           metadata: {},
@@ -290,6 +334,12 @@ export async function createDoctorAvailabilitySlot(params: {
   );
 
   if (error) {
+    if (error.code === '23P01') {
+      throw new Error(
+        'This time overlaps with an existing availability or blocked period that could not be replaced.'
+      );
+    }
+
     throw new Error(error.message || 'Failed to create the availability slot.');
   }
 
@@ -315,6 +365,12 @@ export async function updateDoctorAvailabilitySlot(params: {
   );
 
   if (error) {
+    if (error.code === '23P01') {
+      throw new Error(
+        'This update would overlap with an existing availability or blocked period.'
+      );
+    }
+
     throw new Error(error.message || 'Failed to update the slot.');
   }
 

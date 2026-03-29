@@ -44,6 +44,7 @@ export async function POST(
     starts_at?: unknown;
     ends_at?: unknown;
     mode?: unknown;
+    status?: unknown;
     location_label?: unknown;
     meeting_provider?: unknown;
   };
@@ -65,6 +66,13 @@ export async function POST(
     return NextResponse.json({ error: 'A valid mode is required.' }, { status: 400 });
   }
 
+  if (
+    body.status !== undefined &&
+    (typeof body.status !== 'string' || !['available', 'blocked'].includes(body.status))
+  ) {
+    return NextResponse.json({ error: 'A valid status is required.' }, { status: 400 });
+  }
+
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
     const slot = await createDoctorAvailabilitySlot({
@@ -72,6 +80,7 @@ export async function POST(
       startsAt: body.starts_at,
       endsAt: body.ends_at,
       mode: body.mode as DoctorConsultationMode,
+      status: body.status as 'available' | 'blocked' | undefined,
       locationLabel: typeof body.location_label === 'string' ? body.location_label : null,
       meetingProvider: typeof body.meeting_provider === 'string' ? body.meeting_provider : null,
     });
