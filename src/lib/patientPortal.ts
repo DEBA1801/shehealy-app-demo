@@ -182,7 +182,9 @@ async function listAssessmentSessions(
 async function listAssessmentAnswers(
   sessionIds: string[]
 ): Promise<AssessmentAnswerListRecord[]> {
-  if (sessionIds.length === 0) {
+  const uniqueSessionIds = [...new Set(sessionIds)];
+
+  if (uniqueSessionIds.length === 0) {
     return [];
   }
 
@@ -191,7 +193,7 @@ async function listAssessmentAnswers(
       supabaseServer
         .from('assessment_answers')
         .select('assessment_session_id, response_value, answered_at')
-        .in('assessment_session_id', sessionIds)
+        .in('assessment_session_id', uniqueSessionIds)
         .order('answered_at', { ascending: true }))(),
     8000
   );
@@ -227,7 +229,9 @@ async function listChatSessions(userId: string): Promise<ChatSessionListRecord[]
 async function listChatMessages(
   chatSessionIds: string[]
 ): Promise<ChatMessageListRecord[]> {
-  if (chatSessionIds.length === 0) {
+  const uniqueChatSessionIds = [...new Set(chatSessionIds)];
+
+  if (uniqueChatSessionIds.length === 0) {
     return [];
   }
 
@@ -238,7 +242,7 @@ async function listChatMessages(
         .select(
           'chat_session_id, sender_role, content, created_at, risk_level, escalation_recommended'
         )
-        .in('chat_session_id', chatSessionIds)
+        .in('chat_session_id', uniqueChatSessionIds)
         .order('created_at', { ascending: false }))(),
     8000
   );
@@ -320,24 +324,41 @@ export async function getPatientDashboardData(params: {
   fullName: string | null;
   profileComplete: boolean;
 }): Promise<PatientDashboardData> {
-  const assessments = await listAssessmentSessions(params.userId);
-  const assessmentAnswers = await listAssessmentAnswers(assessments.map((entry) => entry.id));
+  const [assessments, chats, appointments] = await Promise.all([
+    listAssessmentSessions(params.userId),
+    listChatSessions(params.userId),
+    listAppointmentsByUserId(params.userId),
+  ]);
+
+  const [assessmentAnswers, chatMessages] = await Promise.all([
+    listAssessmentAnswers(assessments.map((entry) => entry.id)),
+    listChatMessages(chats.map((entry) => entry.id)),
+  ]);
+
   const assessmentSummaryMap = buildAssessmentSummaryMap(assessmentAnswers);
-
-  const chats = await listChatSessions(params.userId);
-  const chatMessages = await listChatMessages(chats.map((entry) => entry.id));
   const chatMetadataMap = buildChatMetadataMap(chatMessages);
-  const appointments = await listAppointmentsByUserId(params.userId);
-  const chatByJourneyId = new Map(
-    chats
-      .filter((entry) => Boolean(entry.journey_id))
-      .map((entry) => [entry.journey_id as string, entry.id])
-  );
+  const chatByJourneyId = new Map<string, string>();
 
-  const formattedAssessments = assessments.map<PatientDashboardAssessment>((entry) => {
+  for (const chat of chats) {
+    if (chat.journey_id) {
+      chatByJourneyId.set(chat.journey_id, chat.id);
+    }
+  }
+
+  const formattedAssessments: PatientDashboardAssessment[] = [];
+  const formattedChats: PatientDashboardChat[] = [];
+  const formattedAppointments: PatientDashboardAppointment[] = [];
+  const timeline: PatientDashboardTimelineEvent[] = [];
+
+  for (const entry of assessments) {
     const summaryData = assessmentSummaryMap.get(entry.id);
+    const canResume =
+      (entry.status ?? 'in_progress') !== 'completed' && Boolean(entry.current_question_id);
+    const reportHref = canResume
+      ? `/saheli-session?session_id=${entry.id}`
+      : `/patient/report?assessment_session_id=${entry.id}`;
 
-    return {
+    const formattedAssessment: PatientDashboardAssessment = {
       id: entry.id,
       status: entry.status ?? 'in_progress',
       started_at: entry.started_at,
@@ -345,16 +366,33 @@ export async function getPatientDashboardData(params: {
       completed_at: entry.completed_at,
       answer_count: summaryData?.answerCount ?? 0,
       summary: summaryData?.summary ?? null,
-      can_resume:
-        (entry.status ?? 'in_progress') !== 'completed' && Boolean(entry.current_question_id),
+      can_resume: canResume,
       chat_session_id: entry.journey_id ? chatByJourneyId.get(entry.journey_id) ?? null : null,
     };
-  });
 
-  const formattedChats = chats.map<PatientDashboardChat>((entry) => {
+    formattedAssessments.push(formattedAssessment);
+    timeline.push({
+      id: `assessment-start-${entry.id}`,
+      kind: 'assessment_started',
+      title: 'Started a guided assessment',
+      timestamp: entry.started_at,
+      href: reportHref,
+    });
+
+    if (entry.completed_at) {
+      timeline.push({
+        id: `assessment-complete-${entry.id}`,
+        kind: 'assessment_completed',
+        title: 'Completed an assessment report',
+        timestamp: entry.completed_at,
+        href: `/patient/report?assessment_session_id=${entry.id}`,
+      });
+    }
+  }
+
+  for (const entry of chats) {
     const metadata = chatMetadataMap.get(entry.id);
-
-    return {
+    const formattedChat: PatientDashboardChat = {
       id: entry.id,
       title: entry.title ?? 'Saheli support chat',
       status: entry.status,
@@ -364,10 +402,29 @@ export async function getPatientDashboardData(params: {
       severity: metadata?.severity ?? null,
       escalation_recommended: metadata?.escalationRecommended ?? false,
     };
-  });
 
-  const formattedAppointments = appointments.map<PatientDashboardAppointment>(
-    (entry: AppointmentRecord) => ({
+    formattedChats.push(formattedChat);
+    timeline.push({
+      id: `chat-start-${entry.id}`,
+      kind: 'chat_started',
+      title: 'Opened a Saheli support chat',
+      timestamp: entry.created_at,
+      href: `/chat?chat_session_id=${entry.id}`,
+    });
+
+    if (entry.last_message_at) {
+      timeline.push({
+        id: `chat-active-${entry.id}`,
+        kind: 'chat_active',
+        title: 'Continued a Saheli conversation',
+        timestamp: entry.last_message_at,
+        href: `/chat?chat_session_id=${entry.id}`,
+      });
+    }
+  }
+
+  for (const entry of appointments) {
+    const formattedAppointment: PatientDashboardAppointment = {
       id: entry.id,
       doctor_user_id: entry.doctor_user_id,
       doctor_slug: entry.doctor_slug,
@@ -377,54 +434,21 @@ export async function getPatientDashboardData(params: {
       starts_at: entry.starts_at,
       status: entry.status,
       booking_notes: entry.booking_notes,
-    })
-  );
+    };
 
-  const timeline = [
-    ...formattedAssessments.map<PatientDashboardTimelineEvent>((entry) => ({
-      id: `assessment-start-${entry.id}`,
-      kind: 'assessment_started',
-      title: 'Started a guided assessment',
-      timestamp: entry.started_at,
-      href: entry.can_resume
-        ? `/saheli-session?session_id=${entry.id}`
-        : `/patient/report?assessment_session_id=${entry.id}`,
-    })),
-    ...formattedAssessments
-      .filter((entry) => Boolean(entry.completed_at))
-      .map<PatientDashboardTimelineEvent>((entry) => ({
-        id: `assessment-complete-${entry.id}`,
-        kind: 'assessment_completed',
-        title: 'Completed an assessment report',
-        timestamp: entry.completed_at as string,
-        href: `/patient/report?assessment_session_id=${entry.id}`,
-      })),
-    ...formattedChats.map<PatientDashboardTimelineEvent>((entry) => ({
-      id: `chat-start-${entry.id}`,
-      kind: 'chat_started',
-      title: 'Opened a Saheli support chat',
-      timestamp: entry.created_at,
-      href: `/chat?chat_session_id=${entry.id}`,
-    })),
-    ...formattedChats
-      .filter((entry) => Boolean(entry.last_message_at))
-      .map<PatientDashboardTimelineEvent>((entry) => ({
-        id: `chat-active-${entry.id}`,
-        kind: 'chat_active',
-        title: 'Continued a Saheli conversation',
-        timestamp: entry.last_message_at as string,
-        href: `/chat?chat_session_id=${entry.id}`,
-      })),
-    ...formattedAppointments.map<PatientDashboardTimelineEvent>((entry) => ({
+    formattedAppointments.push(formattedAppointment);
+    timeline.push({
       id: `appointment-${entry.id}`,
       kind: 'appointment_booked',
       title: `Booked ${entry.consultation_mode.toLowerCase()} support with ${entry.doctor_name}`,
       timestamp: entry.starts_at,
       href: `/patient/consultations/${entry.id}`,
-    })),
-  ]
-    .sort((left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime())
-    .slice(0, 12);
+    });
+  }
+
+  timeline.sort(
+    (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
+  );
 
   return {
     user: {
@@ -436,7 +460,7 @@ export async function getPatientDashboardData(params: {
     assessments: formattedAssessments,
     chats: formattedChats,
     appointments: formattedAppointments,
-    timeline,
+    timeline: timeline.slice(0, 12),
   };
 }
 
@@ -454,60 +478,60 @@ export async function getPatientAssessmentReport(params: {
     throw new Error('You do not have access to this assessment session.');
   }
 
-  const answers = await fetchAssessmentAnswers(params.assessmentSessionId);
-  const summary = buildAssessmentSummary(answers);
-
   let linkedChatSessionId: string | null = null;
   let latestChatSeverity: string | null = null;
   let latestChatEscalation = false;
-
-  if (session.journey_id) {
-    const { data: linkedChat, error: linkedChatError } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from('ai_chat_sessions')
-          .select('id')
-          .eq('patient_user_id', params.userId)
-          .eq('journey_id', session.journey_id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle<{ id: string }>())(),
-      8000
-    );
-
-    if (linkedChatError) {
-      throw new Error(linkedChatError.message || 'Failed to load the linked chat session.');
-    }
-
-    linkedChatSessionId = linkedChat?.id ?? null;
-
-    if (linkedChatSessionId) {
-      const { data: latestAssistantMessage, error: latestAssistantMessageError } =
-        await withTimeout(
+  const [answers, linkedChatResult] = await Promise.all([
+    fetchAssessmentAnswers(params.assessmentSessionId),
+    session.journey_id
+      ? withTimeout(
           (async () =>
             supabaseServer
-              .from('ai_chat_messages')
-              .select('risk_level, escalation_recommended')
-              .eq('chat_session_id', linkedChatSessionId)
-              .eq('sender_role', 'assistant')
+              .from('ai_chat_sessions')
+              .select('id')
+              .eq('patient_user_id', params.userId)
+              .eq('journey_id', session.journey_id)
               .order('created_at', { ascending: false })
               .limit(1)
-              .maybeSingle<{
-                risk_level: string | null;
-                escalation_recommended: boolean | null;
-              }>())(),
+              .maybeSingle<{ id: string }>())(),
           8000
-        );
+        )
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  const summary = buildAssessmentSummary(answers);
 
-      if (latestAssistantMessageError) {
-        throw new Error(
-          latestAssistantMessageError.message || 'Failed to load the latest chat guidance.'
-        );
-      }
+  if (linkedChatResult.error) {
+    throw new Error(linkedChatResult.error.message || 'Failed to load the linked chat session.');
+  }
 
-      latestChatSeverity = latestAssistantMessage?.risk_level ?? null;
-      latestChatEscalation = Boolean(latestAssistantMessage?.escalation_recommended);
+  linkedChatSessionId = linkedChatResult.data?.id ?? null;
+
+  if (linkedChatSessionId) {
+    const { data: latestAssistantMessage, error: latestAssistantMessageError } =
+      await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('ai_chat_messages')
+            .select('risk_level, escalation_recommended')
+            .eq('chat_session_id', linkedChatSessionId)
+            .eq('sender_role', 'assistant')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle<{
+              risk_level: string | null;
+              escalation_recommended: boolean | null;
+            }>())(),
+        8000
+      );
+
+    if (latestAssistantMessageError) {
+      throw new Error(
+        latestAssistantMessageError.message || 'Failed to load the latest chat guidance.'
+      );
     }
+
+    latestChatSeverity = latestAssistantMessage?.risk_level ?? null;
+    latestChatEscalation = Boolean(latestAssistantMessage?.escalation_recommended);
   }
 
   const responses = answers

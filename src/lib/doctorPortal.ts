@@ -1,9 +1,9 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { buildAssessmentSummary } from '@/src/lib/assessmentSummary';
 import {
-  buildAssessmentSummary,
-  fetchAssessmentAnswers,
-} from '@/src/lib/assessmentSummary';
-import type { DoctorConsultationMode } from '@/src/lib/doctors';
+  invalidateDoctorDirectoryCache,
+  type DoctorConsultationMode,
+} from '@/src/lib/doctors';
 
 export type DoctorAvailabilitySlot = {
   id: string;
@@ -91,6 +91,17 @@ type AssessmentSessionLookup = {
   last_activity_at: string | null;
 };
 
+type AssessmentAnswerLookup = {
+  assessment_session_id: string;
+  response_value: {
+    question_key?: string;
+    input_type?: string;
+    value?: string;
+    label?: string | null;
+  };
+  answered_at: string;
+};
+
 type ConsultationNoteRecord = {
   id: string;
   appointment_id: string;
@@ -115,13 +126,15 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 }
 
 async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord>> {
-  if (userIds.length === 0) {
+  const uniqueUserIds = [...new Set(userIds)];
+
+  if (uniqueUserIds.length === 0) {
     return new Map();
   }
 
   const { data, error } = await withTimeout(
     (async () =>
-      supabaseServer.from('profiles').select('id, full_name').in('id', userIds))(),
+      supabaseServer.from('profiles').select('id, full_name').in('id', uniqueUserIds))(),
     8000
   );
 
@@ -133,12 +146,14 @@ async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord
 }
 
 async function getUserEmails(userIds: string[]): Promise<Map<string, string | null>> {
-  if (userIds.length === 0) {
+  const uniqueUserIds = [...new Set(userIds)];
+
+  if (uniqueUserIds.length === 0) {
     return new Map();
   }
 
   const lookups = await Promise.all(
-    userIds.map(async (userId) => {
+    uniqueUserIds.map(async (userId) => {
       const { data, error } = await withTimeout(
         supabaseServer.auth.admin.getUserById(userId),
         8000
@@ -188,19 +203,41 @@ async function getLatestAssessmentSummaryByPatientIds(
     }
   }
 
-  const summaryEntries = await Promise.all(
-    [...latestSessionByPatient.entries()].map(async ([patientUserId, session]) => {
-      const answers = await fetchAssessmentAnswers(session.id);
+  const latestSessions = [...latestSessionByPatient.values()];
+  const sessionIds = latestSessions.map((entry) => entry.id);
 
-      return [
-        patientUserId,
-        {
-          summary: answers.length > 0 ? buildAssessmentSummary(answers) : null,
-          timestamp: session.completed_at ?? session.last_activity_at ?? null,
-        },
-      ] as const;
-    })
+  const { data: answerData, error: answerError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('assessment_answers')
+        .select('assessment_session_id, response_value, answered_at')
+        .in('assessment_session_id', sessionIds)
+        .order('answered_at', { ascending: true }))(),
+    8000
   );
+
+  if (answerError) {
+    throw new Error(answerError.message || 'Failed to load assessment answers.');
+  }
+
+  const answersBySessionId = new Map<string, AssessmentAnswerLookup[]>();
+
+  for (const answer of (answerData ?? []) as AssessmentAnswerLookup[]) {
+    const current = answersBySessionId.get(answer.assessment_session_id) ?? [];
+    current.push(answer);
+    answersBySessionId.set(answer.assessment_session_id, current);
+  }
+
+  const summaryEntries = [...latestSessionByPatient.entries()].map(([patientUserId, session]) => [
+    patientUserId,
+    {
+      summary:
+        (answersBySessionId.get(session.id) ?? []).length > 0
+          ? buildAssessmentSummary(answersBySessionId.get(session.id) ?? [])
+          : null,
+      timestamp: session.completed_at ?? session.last_activity_at ?? null,
+    },
+  ] as const);
 
   return new Map(summaryEntries);
 }
@@ -256,6 +293,7 @@ export async function createDoctorAvailabilitySlot(params: {
     throw new Error(error.message || 'Failed to create the availability slot.');
   }
 
+  invalidateDoctorDirectoryCache();
   return data;
 }
 
@@ -280,6 +318,7 @@ export async function updateDoctorAvailabilitySlot(params: {
     throw new Error(error.message || 'Failed to update the slot.');
   }
 
+  invalidateDoctorDirectoryCache();
   return data;
 }
 
@@ -312,17 +351,35 @@ export async function getDoctorDashboardData(
   ]);
 
   const now = Date.now();
-  const assignedPatients = new Set(appointments.map((entry) => entry.patient_user_id));
-  const upcomingConsultations = appointments.filter(
-    (entry) => new Date(entry.starts_at).getTime() >= now
-  );
+  const assignedPatients = new Set<string>();
+  let upcomingConsultationsCount = 0;
+  let pendingConsultationsCount = 0;
+
+  for (const appointment of appointments) {
+    assignedPatients.add(appointment.patient_user_id);
+
+    if (appointment.status === 'requested') {
+      pendingConsultationsCount += 1;
+    }
+
+    if (new Date(appointment.starts_at).getTime() >= now) {
+      upcomingConsultationsCount += 1;
+    }
+  }
+
+  let availableCount = 0;
+
+  for (const slot of slots) {
+    if (slot.status === 'available') {
+      availableCount += 1;
+    }
+  }
 
   return {
-    availability_count: slots.filter((entry) => entry.status === 'available').length,
+    availability_count: availableCount,
     assigned_patients_count: assignedPatients.size,
-    upcoming_consultations_count: upcomingConsultations.length,
-    pending_consultations_count: appointments.filter((entry) => entry.status === 'requested')
-      .length,
+    upcoming_consultations_count: upcomingConsultationsCount,
+    pending_consultations_count: pendingConsultationsCount,
   };
 }
 
@@ -574,4 +631,6 @@ export async function updateDoctorVerificationStatus(params: {
   if (error) {
     throw new Error(error.message || 'Failed to update doctor verification.');
   }
+
+  invalidateDoctorDirectoryCache();
 }

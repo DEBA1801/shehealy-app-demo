@@ -243,6 +243,8 @@ export async function addUserMessageAndRespond(params: {
     throw new Error('You do not have access to this chat session.');
   }
 
+  const existingMessagesPromise = getChatMessages(params.chatSessionId);
+
   const { error: userMessageError } = await withTimeout(
     (async () =>
       supabaseServer.from('ai_chat_messages').insert({
@@ -260,8 +262,19 @@ export async function addUserMessageAndRespond(params: {
 
   await updateChatSessionActivity(params.chatSessionId);
 
-  const existingMessages = await getChatMessages(params.chatSessionId);
-  const chatHistory = existingMessages
+  const existingMessages = await existingMessagesPromise;
+  const chatHistory = [
+    ...existingMessages,
+    {
+      id: 'pending-user-message',
+      sender_role: 'patient' as const,
+      content: params.message,
+      created_at: new Date().toISOString(),
+      risk_level: null,
+      escalation_recommended: null,
+      content_json: null,
+    },
+  ]
     .filter(
       (entry): entry is ChatMessageRecord & {
         sender_role: 'assistant' | 'patient';

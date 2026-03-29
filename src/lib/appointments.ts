@@ -1,5 +1,9 @@
 import { supabaseServer } from '@/lib/supabase-server';
-import { getDoctorById, type DoctorConsultationMode } from '@/src/lib/doctors';
+import {
+  getDoctorById,
+  invalidateDoctorDirectoryCache,
+  type DoctorConsultationMode,
+} from '@/src/lib/doctors';
 
 export type AppointmentStatus =
   | 'requested'
@@ -315,6 +319,7 @@ export async function createAppointment(params: {
     throw new Error(error.message || 'Failed to create the appointment.');
   }
 
+  invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([data]);
   return enriched[0];
 }

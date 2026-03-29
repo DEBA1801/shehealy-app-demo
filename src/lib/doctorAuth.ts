@@ -1,7 +1,10 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
-import type { DoctorConsultationMode } from '@/src/lib/doctors';
+import {
+  invalidateDoctorDirectoryCache,
+  type DoctorConsultationMode,
+} from '@/src/lib/doctors';
 
 export class DoctorAuthError extends Error {
   statusCode: number;
@@ -31,6 +34,39 @@ export type DoctorProfileRecord = {
   created_at?: string;
   updated_at?: string;
 };
+
+export type MedicalSpecializationRecord = {
+  id: number;
+  name: string;
+  code: string;
+  description?: string | null;
+  is_active: boolean;
+};
+
+export type DoctorSpecializationAssignmentRecord = {
+  doctor_user_id: string;
+  specialization_id: number;
+  is_primary: boolean;
+  specialization?: MedicalSpecializationRecord | null;
+};
+
+type RawDoctorSpecializationAssignmentRecord = {
+  doctor_user_id: string;
+  specialization_id: number;
+  is_primary: boolean;
+  specialization?: MedicalSpecializationRecord | MedicalSpecializationRecord[] | null;
+};
+
+const ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS = 300_000;
+
+let activeSpecializationsCache:
+  | {
+      expiresAt: number;
+      data: MedicalSpecializationRecord[];
+    }
+  | null = null;
+
+let activeSpecializationsPromise: Promise<MedicalSpecializationRecord[]> | null = null;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
@@ -121,6 +157,116 @@ export async function getDoctorProfileByUserId(
   return data ?? null;
 }
 
+export async function listActiveMedicalSpecializations(): Promise<
+  MedicalSpecializationRecord[]
+> {
+  const now = Date.now();
+
+  if (activeSpecializationsCache && activeSpecializationsCache.expiresAt > now) {
+    return activeSpecializationsCache.data;
+  }
+
+  if (activeSpecializationsPromise) {
+    return activeSpecializationsPromise;
+  }
+
+  activeSpecializationsPromise = withTimeout(
+    (async () =>
+      supabaseServer
+        .from('medical_specializations')
+        .select('id, name, code, description, is_active')
+        .eq('is_active', true)
+        .order('name', { ascending: true }))(),
+    8000
+  )
+    .then(({ data, error }) => {
+      if (error) {
+        throw new Error(error.message || 'Failed to load medical specializations.');
+      }
+
+      const records = (data ?? []) as MedicalSpecializationRecord[];
+      activeSpecializationsCache = {
+        expiresAt: Date.now() + ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS,
+        data: records,
+      };
+
+      return records;
+    })
+    .finally(() => {
+      activeSpecializationsPromise = null;
+    });
+
+  return activeSpecializationsPromise;
+}
+
+export async function getDoctorSpecializationsByUserId(
+  userId: string
+): Promise<DoctorSpecializationAssignmentRecord[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_specialization_assignments')
+        .select(
+          'doctor_user_id, specialization_id, is_primary, specialization:medical_specializations(id, name, code, description, is_active)'
+        )
+        .eq('doctor_user_id', userId)
+        .order('is_primary', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load doctor specializations.');
+  }
+
+  return ((data ?? []) as RawDoctorSpecializationAssignmentRecord[])
+    .map((entry) => ({
+      doctor_user_id: entry.doctor_user_id,
+      specialization_id: entry.specialization_id,
+      is_primary: entry.is_primary,
+      specialization: Array.isArray(entry.specialization)
+        ? (entry.specialization[0] ?? null)
+        : (entry.specialization ?? null),
+    }))
+    .filter((entry) => entry.specialization?.is_active !== false);
+}
+
+async function syncDoctorSpecializations(params: {
+  userId: string;
+  specializationIds: number[];
+  primarySpecializationId: number;
+}): Promise<void> {
+  const normalizedIds = [...new Set(params.specializationIds)];
+
+  const { error: deleteError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_specialization_assignments')
+        .delete()
+        .eq('doctor_user_id', params.userId))(),
+    8000
+  );
+
+  if (deleteError) {
+    throw new Error(deleteError.message || 'Failed to reset doctor specializations.');
+  }
+
+  const { error: insertError } = await withTimeout(
+    (async () =>
+      supabaseServer.from('doctor_specialization_assignments').insert(
+        normalizedIds.map((specializationId) => ({
+          doctor_user_id: params.userId,
+          specialization_id: specializationId,
+          is_primary: specializationId === params.primarySpecializationId,
+        }))
+      ))(),
+    8000
+  );
+
+  if (insertError) {
+    throw new Error(insertError.message || 'Failed to save doctor specializations.');
+  }
+}
+
 async function updateDoctorUserMetadata(params: {
   userId: string;
   fullName: string;
@@ -165,6 +311,8 @@ export async function upsertDoctorProfile(params: {
   bio: string;
   languages: string[];
   consultationModes: DoctorConsultationMode[];
+  specializationIds: number[];
+  primarySpecializationId: number;
   feeAmount: number | null;
   feeCurrency: string | null;
   isAcceptingPatients: boolean;
@@ -233,6 +381,14 @@ export async function upsertDoctorProfile(params: {
   if (error) {
     throw new Error(error.message || 'Failed to save the doctor portal profile.');
   }
+
+  await syncDoctorSpecializations({
+    userId: params.userId,
+    specializationIds: params.specializationIds,
+    primarySpecializationId: params.primarySpecializationId,
+  });
+
+  invalidateDoctorDirectoryCache();
 
   return data;
 }

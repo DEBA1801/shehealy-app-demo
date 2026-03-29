@@ -34,7 +34,18 @@ type DoctorMeResponse =
         is_accepting_patients: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
+        specializations: Array<{
+          id: number;
+          name: string;
+          code: string;
+          is_primary: boolean;
+        }>;
       } | null;
+      available_specializations: Array<{
+        id: number;
+        name: string;
+        code: string;
+      }>;
     }
   | {
       authenticated: false;
@@ -66,12 +77,17 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
     return createEmptyDoctorProfileFormValue(fullName);
   }
 
+  const primarySpecialization =
+    profile.specializations.find((entry) => entry.is_primary) ?? profile.specializations[0];
+
   return {
     fullName,
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
     languages: profile.languages.join(', '),
+    specializationIds: profile.specializations.map((entry) => entry.id),
+    primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: profile.consultation_modes as DoctorProfileFormValue['consultationModes'],
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
     feeCurrency: profile.fee_currency ?? 'INR',
@@ -95,6 +111,9 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
   const [profileValue, setProfileValue] = useState<DoctorProfileFormValue>(
     createEmptyDoctorProfileFormValue()
   );
+  const [specializationOptions, setSpecializationOptions] = useState<
+    Extract<DoctorMeResponse, { authenticated: true }>['available_specializations']
+  >([]);
 
   useEffect(() => {
     let active = true;
@@ -134,6 +153,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
 
         setEmail(data.user.email ?? '');
         setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
+        setSpecializationOptions(data.available_specializations);
 
         if (data.profile_complete) {
           router.replace(resolvedNextPath);
@@ -289,6 +309,8 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
             .split(',')
             .map((entry) => entry.trim())
             .filter(Boolean),
+          specialization_ids: value.specializationIds,
+          primary_specialization_id: value.primarySpecializationId,
           consultation_modes: value.consultationModes,
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
           fee_currency: value.feeCurrency.trim() || 'INR',
@@ -436,6 +458,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
             </div>
             <DoctorProfileEditor
               initialValue={profileValue}
+              specializationOptions={specializationOptions}
               submitLabel="Save doctor profile"
               pending={profilePending}
               onSubmit={handleProfileSubmit}

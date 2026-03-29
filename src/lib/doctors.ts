@@ -66,6 +66,19 @@ type SlotRecord = {
   meeting_provider: string | null;
 };
 
+type DoctorSpecializationAssignmentRecord = {
+  doctor_user_id: string;
+  specialization_id: number;
+  is_primary: boolean | null;
+};
+
+type MedicalSpecializationRecord = {
+  id: number;
+  name: string;
+  code: string | null;
+  is_active: boolean | null;
+};
+
 type DoctorContent = {
   specialization: string;
   focusAreas: string[];
@@ -134,6 +147,17 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
   },
 };
 
+const DOCTOR_DIRECTORY_CACHE_TTL_MS = 15_000;
+
+let doctorDirectoryCache:
+  | {
+      expiresAt: number;
+      data: DoctorRecord[];
+    }
+  | null = null;
+
+let doctorDirectoryPromise: Promise<DoctorRecord[]> | null = null;
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
     promise,
@@ -196,8 +220,54 @@ async function loadDoctorProfiles(): Promise<DoctorProfileRecord[]> {
   return (data ?? []) as DoctorProfileRecord[];
 }
 
+async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRecord | null> {
+  const { data: profileBySlug, error: slugError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select(
+          'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+        )
+        .eq('verification_status', 'verified')
+        .eq('is_accepting_patients', true)
+        .eq('slug', doctorId)
+        .maybeSingle<DoctorProfileRecord>())(),
+    8000
+  );
+
+  if (slugError) {
+    throw new Error(slugError.message || 'Failed to load the doctor profile.');
+  }
+
+  if (profileBySlug) {
+    return profileBySlug;
+  }
+
+  const { data: profileByUserId, error: userIdError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select(
+          'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+        )
+        .eq('verification_status', 'verified')
+        .eq('is_accepting_patients', true)
+        .eq('user_id', doctorId)
+        .maybeSingle<DoctorProfileRecord>())(),
+    8000
+  );
+
+  if (userIdError) {
+    throw new Error(userIdError.message || 'Failed to load the doctor profile.');
+  }
+
+  return profileByUserId ?? null;
+}
+
 async function loadProfiles(profileIds: string[]): Promise<Map<string, ProfileRecord>> {
-  if (profileIds.length === 0) {
+  const uniqueProfileIds = [...new Set(profileIds)];
+
+  if (uniqueProfileIds.length === 0) {
     return new Map();
   }
 
@@ -206,7 +276,7 @@ async function loadProfiles(profileIds: string[]): Promise<Map<string, ProfileRe
       supabaseServer
         .from('profiles')
         .select('id, full_name')
-        .in('id', profileIds))(),
+        .in('id', uniqueProfileIds))(),
     8000
   );
 
@@ -218,7 +288,9 @@ async function loadProfiles(profileIds: string[]): Promise<Map<string, ProfileRe
 }
 
 async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, SlotRecord[]>> {
-  if (doctorUserIds.length === 0) {
+  const uniqueDoctorUserIds = [...new Set(doctorUserIds)];
+
+  if (uniqueDoctorUserIds.length === 0) {
     return new Map();
   }
 
@@ -229,7 +301,7 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
         .select(
           'id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider'
         )
-        .in('doctor_user_id', doctorUserIds)
+        .in('doctor_user_id', uniqueDoctorUserIds)
         .eq('status', 'available')
         .order('starts_at', { ascending: true }))(),
     8000
@@ -250,10 +322,130 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
   return grouped;
 }
 
+async function loadDoctorSpecializations(
+  doctorUserIds: string[]
+): Promise<Map<string, MedicalSpecializationRecord[]>> {
+  const uniqueDoctorUserIds = [...new Set(doctorUserIds)];
+
+  if (uniqueDoctorUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data: assignmentData, error: assignmentError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_specialization_assignments')
+        .select('doctor_user_id, specialization_id, is_primary')
+        .in('doctor_user_id', uniqueDoctorUserIds))(),
+    8000
+  );
+
+  if (assignmentError) {
+    throw new Error(
+      assignmentError.message || 'Failed to load doctor specialization assignments.'
+    );
+  }
+
+  const assignments = (assignmentData ?? []) as DoctorSpecializationAssignmentRecord[];
+  const specializationIds = [...new Set(assignments.map((entry) => entry.specialization_id))];
+
+  if (specializationIds.length === 0) {
+    return new Map();
+  }
+
+  const { data: specializationData, error: specializationError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('medical_specializations')
+        .select('id, name, code, is_active')
+        .in('id', specializationIds)
+        .eq('is_active', true))(),
+    8000
+  );
+
+  if (specializationError) {
+    throw new Error(
+      specializationError.message || 'Failed to load medical specializations.'
+    );
+  }
+
+  const specializationsById = new Map(
+    ((specializationData ?? []) as MedicalSpecializationRecord[]).map((entry) => [
+      entry.id,
+      entry,
+    ])
+  );
+
+  const grouped = new Map<string, MedicalSpecializationRecord[]>();
+  const assignmentsByDoctorId = new Map<string, DoctorSpecializationAssignmentRecord[]>();
+
+  for (const assignment of assignments) {
+    const current = assignmentsByDoctorId.get(assignment.doctor_user_id) ?? [];
+    current.push(assignment);
+    assignmentsByDoctorId.set(assignment.doctor_user_id, current);
+  }
+
+  for (const doctorUserId of uniqueDoctorUserIds) {
+    const doctorAssignments = (assignmentsByDoctorId.get(doctorUserId) ?? []).sort(
+      (left, right) => Number(Boolean(right.is_primary)) - Number(Boolean(left.is_primary))
+    );
+
+    const seen = new Set<number>();
+    const doctorSpecializations: MedicalSpecializationRecord[] = [];
+
+    for (const assignment of doctorAssignments) {
+      if (seen.has(assignment.specialization_id)) {
+        continue;
+      }
+
+      const specialization = specializationsById.get(assignment.specialization_id);
+
+      if (!specialization) {
+        continue;
+      }
+
+      seen.add(assignment.specialization_id);
+      doctorSpecializations.push(specialization);
+    }
+
+    if (doctorSpecializations.length > 0) {
+      grouped.set(doctorUserId, doctorSpecializations);
+    }
+  }
+
+  return grouped;
+}
+
+async function hydrateDoctorRecords(
+  doctorProfiles: DoctorProfileRecord[]
+): Promise<DoctorRecord[]> {
+  const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
+  const [profilesById, slotsByDoctorId, specializationsByDoctorId] = await Promise.all([
+    loadProfiles(doctorUserIds),
+    loadDoctorSlots(doctorUserIds),
+    loadDoctorSpecializations(doctorUserIds),
+  ]);
+
+  return doctorProfiles.map((entry) =>
+    buildDoctorRecord(
+      entry,
+      profilesById.get(entry.user_id),
+      slotsByDoctorId.get(entry.user_id) ?? [],
+      specializationsByDoctorId.get(entry.user_id) ?? []
+    )
+  );
+}
+
+export function invalidateDoctorDirectoryCache(): void {
+  doctorDirectoryCache = null;
+  doctorDirectoryPromise = null;
+}
+
 function buildDoctorRecord(
   profile: DoctorProfileRecord,
   person: ProfileRecord | undefined,
-  slots: SlotRecord[]
+  slots: SlotRecord[],
+  specializations: MedicalSpecializationRecord[]
 ): DoctorRecord {
   const content = FALLBACK_DOCTOR_CONTENT[profile.slug] ?? {
     specialization: 'Verified SheHealy doctor',
@@ -265,6 +457,10 @@ function buildDoctorRecord(
     sessionOverview:
       'This doctor profile is available for consultation and follow-up care through SheHealy.',
   };
+
+  const specializationNames = specializations.map((entry) => entry.name.trim()).filter(Boolean);
+  const specializationLabel = specializationNames[0] ?? content.specialization;
+  const focusAreas = specializationNames.length > 0 ? specializationNames : content.focusAreas;
 
   const mappedSlots = slots.map<DoctorSlotRecord>((slot) => ({
     id: slot.id,
@@ -284,8 +480,8 @@ function buildDoctorRecord(
     name: person?.full_name?.trim() || profile.slug,
     slug: profile.slug,
     title: content.title ?? 'SheHealy doctor',
-    specialization: content.specialization,
-    focusAreas: content.focusAreas,
+    specialization: specializationLabel,
+    focusAreas,
     experienceYears: profile.years_experience ?? 0,
     languages: profile.languages ?? [],
     consultationModes: profile.consultation_modes ?? [],
@@ -307,24 +503,42 @@ function buildDoctorRecord(
 }
 
 export async function listDoctors(): Promise<DoctorRecord[]> {
-  const doctorProfiles = await loadDoctorProfiles();
-  const [profilesById, slotsByDoctorId] = await Promise.all([
-    loadProfiles(doctorProfiles.map((entry) => entry.user_id)),
-    loadDoctorSlots(doctorProfiles.map((entry) => entry.user_id)),
-  ]);
+  const now = Date.now();
 
-  return doctorProfiles.map((entry) =>
-    buildDoctorRecord(
-      entry,
-      profilesById.get(entry.user_id),
-      slotsByDoctorId.get(entry.user_id) ?? []
-    )
-  );
+  if (doctorDirectoryCache && doctorDirectoryCache.expiresAt > now) {
+    return doctorDirectoryCache.data;
+  }
+
+  if (doctorDirectoryPromise) {
+    return doctorDirectoryPromise;
+  }
+
+  const doctorProfiles = await loadDoctorProfiles();
+  doctorDirectoryPromise = hydrateDoctorRecords(doctorProfiles)
+    .then((records) => {
+      doctorDirectoryCache = {
+        expiresAt: Date.now() + DOCTOR_DIRECTORY_CACHE_TTL_MS,
+        data: records,
+      };
+
+      return records;
+    })
+    .finally(() => {
+      doctorDirectoryPromise = null;
+    });
+
+  return doctorDirectoryPromise;
 }
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {
-  const doctors = await listDoctors();
-  return doctors.find((doctor) => doctor.slug === doctorId || doctor.userId === doctorId) ?? null;
+  const doctorProfile = await loadDoctorProfileById(doctorId);
+
+  if (!doctorProfile) {
+    return null;
+  }
+
+  const [doctor] = await hydrateDoctorRecords([doctorProfile]);
+  return doctor ?? null;
 }
 
 export function getDoctorSlotById(

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import {
   DoctorAuthError,
+  listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
   upsertDoctorProfile,
 } from '@/src/lib/doctorAuth';
@@ -13,6 +14,8 @@ type DoctorOnboardingRequestBody = {
   years_experience?: unknown;
   bio?: unknown;
   languages?: unknown;
+  specialization_ids?: unknown;
+  primary_specialization_id?: unknown;
   consultation_modes?: unknown;
   fee_amount?: unknown;
   fee_currency?: unknown;
@@ -70,6 +73,17 @@ export async function POST(
         .map((entry) => entry.trim())
         .filter(Boolean)
     : [];
+  const specializationIds = Array.isArray(body.specialization_ids)
+    ? body.specialization_ids
+        .map((entry) =>
+          typeof entry === 'number' ? entry : Number(entry)
+        )
+        .filter((entry) => Number.isInteger(entry) && entry > 0)
+    : [];
+  const primarySpecializationId =
+    typeof body.primary_specialization_id === 'number'
+      ? body.primary_specialization_id
+      : Number(body.primary_specialization_id);
 
   if (!fullName) {
     return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
@@ -100,6 +114,23 @@ export async function POST(
     );
   }
 
+  if (specializationIds.length === 0) {
+    return NextResponse.json(
+      { error: 'At least one specialization is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    !Number.isInteger(primarySpecializationId) ||
+    !specializationIds.includes(primarySpecializationId)
+  ) {
+    return NextResponse.json(
+      { error: 'A valid primary specialization is required.' },
+      { status: 400 }
+    );
+  }
+
   if (!isConsultationModeArray(body.consultation_modes)) {
     return NextResponse.json(
       { error: 'At least one valid consultation mode is required.' },
@@ -126,6 +157,15 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
+    const activeSpecializations = await listActiveMedicalSpecializations();
+    const validSpecializationIds = new Set(activeSpecializations.map((entry) => entry.id));
+
+    if (specializationIds.some((entry) => !validSpecializationIds.has(entry))) {
+      return NextResponse.json(
+        { error: 'One or more specialization_ids are invalid.' },
+        { status: 400 }
+      );
+    }
 
     await upsertDoctorProfile({
       userId: user.id,
@@ -134,6 +174,8 @@ export async function POST(
       yearsExperience: Math.trunc(yearsExperience),
       bio,
       languages,
+      specializationIds,
+      primarySpecializationId,
       consultationModes: body.consultation_modes,
       feeAmount: feeAmount !== null ? Number(feeAmount) : null,
       feeCurrency,

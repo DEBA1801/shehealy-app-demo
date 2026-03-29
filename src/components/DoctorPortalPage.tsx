@@ -31,7 +31,18 @@ type DoctorMeResponse =
         is_accepting_patients: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
+        specializations: Array<{
+          id: number;
+          name: string;
+          code: string;
+          is_primary: boolean;
+        }>;
       } | null;
+      available_specializations: Array<{
+        id: number;
+        name: string;
+        code: string;
+      }>;
     }
   | {
       authenticated: false;
@@ -51,12 +62,17 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
     return createEmptyDoctorProfileFormValue(fullName);
   }
 
+  const primarySpecialization =
+    profile.specializations.find((entry) => entry.is_primary) ?? profile.specializations[0];
+
   return {
     fullName,
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
     languages: profile.languages.join(', '),
+    specializationIds: profile.specializations.map((entry) => entry.id),
+    primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: profile.consultation_modes as DoctorProfileFormValue['consultationModes'],
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
     feeCurrency: profile.fee_currency ?? 'INR',
@@ -71,6 +87,9 @@ export default function DoctorPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(null);
+  const [specializationOptions, setSpecializationOptions] = useState<
+    Extract<DoctorMeResponse, { authenticated: true }>['available_specializations']
+  >([]);
   const [dashboard, setDashboard] = useState<{
     availability_count: number;
     assigned_patients_count: number;
@@ -119,6 +138,7 @@ export default function DoctorPortalPage() {
         }
 
         setDoctor(data);
+        setSpecializationOptions(data.available_specializations);
 
         const dashboardResponse = await fetch('/api/doctor/dashboard', {
           headers: {
@@ -207,6 +227,8 @@ export default function DoctorPortalPage() {
             .split(',')
             .map((entry) => entry.trim())
             .filter(Boolean),
+          specialization_ids: value.specializationIds,
+          primary_specialization_id: value.primarySpecializationId,
           consultation_modes: value.consultationModes,
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
           fee_currency: value.feeCurrency.trim() || 'INR',
@@ -240,6 +262,12 @@ export default function DoctorPortalPage() {
                       .split(',')
                       .map((entry) => entry.trim())
                       .filter(Boolean),
+                    specializations: specializationOptions
+                      .filter((entry) => value.specializationIds.includes(entry.id))
+                      .map((entry) => ({
+                        ...entry,
+                        is_primary: value.primarySpecializationId === entry.id,
+                      })),
                     consultation_modes: value.consultationModes,
                     fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
                     fee_currency: value.feeCurrency.trim() || 'INR',
@@ -375,6 +403,7 @@ export default function DoctorPortalPage() {
 
               <DoctorProfileEditor
                 initialValue={profileValue}
+                specializationOptions={specializationOptions}
                 submitLabel="Save changes"
                 pending={saving}
                 onSubmit={handleProfileSubmit}

@@ -12,6 +12,18 @@ type AssessmentAnswerRecord = {
 
 type AssessmentAnswerMap = Record<string, AssessmentAnswerRecord['response_value']>;
 
+const ASSESSMENT_ANSWERS_CACHE_TTL_MS = 15_000;
+
+let assessmentAnswersCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    data: AssessmentAnswerRecord[];
+  }
+>();
+
+let assessmentAnswersPromiseCache = new Map<string, Promise<AssessmentAnswerRecord[]>>();
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
     promise,
@@ -26,7 +38,20 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
 export async function fetchAssessmentAnswers(
   assessmentSessionId: string
 ): Promise<AssessmentAnswerRecord[]> {
-  const { data, error } = await withTimeout(
+  const now = Date.now();
+  const cached = assessmentAnswersCache.get(assessmentSessionId);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
+  const inFlight = assessmentAnswersPromiseCache.get(assessmentSessionId);
+
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const promise = withTimeout(
     (async () =>
       supabaseServer
         .from('assessment_answers')
@@ -34,13 +59,26 @@ export async function fetchAssessmentAnswers(
         .eq('assessment_session_id', assessmentSessionId)
         .order('answered_at', { ascending: true }))(),
     8000
-  );
+  )
+    .then(({ data, error }) => {
+      if (error) {
+        throw new Error(error.message || 'Failed to fetch assessment answers.');
+      }
 
-  if (error) {
-    throw new Error(error.message || 'Failed to fetch assessment answers.');
-  }
+      const records = (data ?? []) as AssessmentAnswerRecord[];
+      assessmentAnswersCache.set(assessmentSessionId, {
+        expiresAt: Date.now() + ASSESSMENT_ANSWERS_CACHE_TTL_MS,
+        data: records,
+      });
 
-  return (data ?? []) as AssessmentAnswerRecord[];
+      return records;
+    })
+    .finally(() => {
+      assessmentAnswersPromiseCache.delete(assessmentSessionId);
+    });
+
+  assessmentAnswersPromiseCache.set(assessmentSessionId, promise);
+  return promise;
 }
 
 function buildAnswerMap(answers: AssessmentAnswerRecord[]): AssessmentAnswerMap {

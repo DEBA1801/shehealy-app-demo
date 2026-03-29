@@ -11,14 +11,23 @@ export type DoctorProfileFormValue = {
   yearsExperience: string;
   bio: string;
   languages: string;
+  specializationIds: number[];
+  primarySpecializationId: number | null;
   consultationModes: DoctorConsultationMode[];
   feeAmount: string;
   feeCurrency: string;
   isAcceptingPatients: boolean;
 };
 
+export type DoctorSpecializationOption = {
+  id: number;
+  name: string;
+  code: string;
+};
+
 type DoctorProfileEditorProps = {
   initialValue: DoctorProfileFormValue;
+  specializationOptions: DoctorSpecializationOption[];
   submitLabel: string;
   pending: boolean;
   onSubmit: (value: DoctorProfileFormValue) => Promise<void> | void;
@@ -43,6 +52,8 @@ export function createEmptyDoctorProfileFormValue(
     yearsExperience: '',
     bio: '',
     languages: 'English',
+    specializationIds: [],
+    primarySpecializationId: null,
     consultationModes: ['video'],
     feeAmount: '',
     feeCurrency: 'INR',
@@ -52,6 +63,7 @@ export function createEmptyDoctorProfileFormValue(
 
 export default function DoctorProfileEditor({
   initialValue,
+  specializationOptions,
   submitLabel,
   pending,
   onSubmit,
@@ -73,6 +85,25 @@ export default function DoctorProfileEditor({
         ...current,
         consultationModes:
           consultationModes.length > 0 ? consultationModes : current.consultationModes,
+      };
+    });
+  }
+
+  function toggleSpecialization(specializationId: number) {
+    setValue((current) => {
+      const exists = current.specializationIds.includes(specializationId);
+      const specializationIds = exists
+        ? current.specializationIds.filter((entry) => entry !== specializationId)
+        : [...current.specializationIds, specializationId];
+
+      return {
+        ...current,
+        specializationIds,
+        primarySpecializationId: exists
+          ? current.primarySpecializationId === specializationId
+            ? specializationIds[0] ?? null
+            : current.primarySpecializationId
+          : current.primarySpecializationId ?? specializationId,
       };
     });
   }
@@ -172,6 +203,49 @@ export default function DoctorProfileEditor({
           placeholder="Describe the kind of support you offer, who you commonly work with, and what patients can expect."
         />
       </label>
+
+      <div className={styles.field}>
+        <span className={styles.label}>Specializations</span>
+        <div className={styles.optionGrid}>
+          {specializationOptions.map((option) => {
+            const selected = value.specializationIds.includes(option.id);
+
+            return (
+              <div key={option.id} className={styles.optionCard}>
+                <label className={styles.optionChoice}>
+                  <input
+                    className={styles.checkbox}
+                    type="checkbox"
+                    checked={selected}
+                    onChange={() => toggleSpecialization(option.id)}
+                  />
+                  <div className={styles.optionCopy}>
+                    <span>{option.name}</span>
+                    <span className={styles.optionMeta}>{option.code}</span>
+                  </div>
+                </label>
+                {selected ? (
+                  <label className={styles.primarySelector}>
+                    <input
+                      className={styles.checkbox}
+                      type="radio"
+                      name="primary-specialization"
+                      checked={value.primarySpecializationId === option.id}
+                      onChange={() =>
+                        setValue((current) => ({
+                          ...current,
+                          primarySpecializationId: option.id,
+                        }))
+                      }
+                    />
+                    <span>Primary</span>
+                  </label>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       <div className={styles.field}>
         <span className={styles.label}>Consultation modes</span>

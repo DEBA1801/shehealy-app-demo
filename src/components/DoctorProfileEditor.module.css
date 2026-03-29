@@ -62,6 +62,40 @@
   color: #4b3932;
 }
 
+.optionCard {
+  justify-content: space-between;
+}
+
+.optionChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.optionCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.optionMeta {
+  color: #7a6359;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.primarySelector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5c473f;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 .checkbox {
   width: 16px;
   height: 16px;

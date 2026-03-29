@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   DoctorAuthError,
   getDoctorProfileByUserId,
+  getDoctorSpecializationsByUserId,
+  listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
 } from '@/src/lib/doctorAuth';
 
@@ -26,7 +28,18 @@ type DoctorMeResponse =
         is_accepting_patients: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
+        specializations: Array<{
+          id: number;
+          name: string;
+          code: string;
+          is_primary: boolean;
+        }>;
       } | null;
+      available_specializations: Array<{
+        id: number;
+        name: string;
+        code: string;
+      }>;
     }
   | {
       authenticated: false;
@@ -38,7 +51,11 @@ export async function GET(
 ): Promise<NextResponse<DoctorMeResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
-    const profile = await getDoctorProfileByUserId(user.id);
+    const [profile, assignedSpecializations, availableSpecializations] = await Promise.all([
+      getDoctorProfileByUserId(user.id),
+      getDoctorSpecializationsByUserId(user.id),
+      listActiveMedicalSpecializations(),
+    ]);
 
     return NextResponse.json(
       {
@@ -64,8 +81,21 @@ export async function GET(
               is_accepting_patients: profile.is_accepting_patients,
               fee_amount: profile.fee_amount,
               fee_currency: profile.fee_currency,
+              specializations: assignedSpecializations
+                .filter((entry) => entry.specialization)
+                .map((entry) => ({
+                  id: entry.specialization_id,
+                  name: entry.specialization?.name ?? 'Specialization',
+                  code: entry.specialization?.code ?? '',
+                  is_primary: entry.is_primary,
+                })),
             }
           : null,
+        available_specializations: availableSpecializations.map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          code: entry.code,
+        })),
       },
       { status: 200 }
     );
