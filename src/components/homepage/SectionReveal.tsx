@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 type SectionRevealProps = {
@@ -17,14 +18,15 @@ export function SectionReveal({
   as = 'div',
 }: SectionRevealProps) {
   const MotionTag = as === 'section' ? motion.section : motion.div;
+  const prefersReducedMotion = useReducedMotion();
 
   return (
     <MotionTag
       className={className}
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 26, filter: 'blur(8px)' }}
+      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.72, ease: [0.22, 1, 0.36, 1], delay }}
     >
       {children}
     </MotionTag>

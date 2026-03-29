@@ -15,6 +15,7 @@ import {
   TrustSection,
   WhatSheHealyDoesSection,
 } from '@/src/components/homepage/HomepageSections';
+import { SaheliShowcaseSection } from '@/src/components/homepage/SaheliShowcaseSection';
 import { resolveAuthenticatedDestination } from '@/src/lib/authRouting';
 import { supabase } from '@/lib/supabase';
 
@@ -74,6 +75,7 @@ export default function HomePage() {
       <EmotionalHookSection />
       <WhatSheHealyDoesSection />
       <HowItWorksSection />
+      <SaheliShowcaseSection />
       <TrustSection />
       <RelatabilitySection />
       <HumanConnectionSection />
