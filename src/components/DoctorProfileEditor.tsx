@@ -38,8 +38,6 @@ const CONSULTATION_OPTIONS: Array<{
 }> = [
   { value: 'video', label: 'Video' },
   { value: 'voice', label: 'Voice' },
-  { value: 'chat', label: 'Chat' },
-  { value: 'in_person', label: 'In person' },
 ];
 
 export function createEmptyDoctorProfileFormValue(
@@ -191,7 +189,7 @@ export default function DoctorProfileEditor({
       </label>
 
       <div className={styles.field}>
-        <span className={styles.label}>Specializations</span>
+        <span className={styles.label}>Mental health specializations</span>
         <div className={styles.optionGrid}>
           {specializationOptions.map((option) => {
             const selected = value.specializationIds.includes(option.id);

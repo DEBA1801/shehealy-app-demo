@@ -62,6 +62,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
           nextPath: resolvedNextPath,
+          typeHint: userType,
         });
 
         router.replace(destination);
@@ -84,7 +85,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     return () => {
       active = false;
     };
-  }, [resolvedNextPath, router]);
+  }, [resolvedNextPath, router, userType]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -119,6 +120,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           accessToken: data.session.access_token,
           userRole: data.user?.user_metadata?.role,
           nextPath: resolvedNextPath,
+          typeHint: userType,
         });
 
         router.replace(destination);
@@ -213,7 +215,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                 <p className={styles.formSubtext}>
                   {mode === 'signup'
                     ? 'Choose your user type first so we can send you into the right onboarding flow.'
-                    : 'Use your existing SheHealy account and we will route you to the right portal automatically.'}
+                    : 'Choose the access type you want to continue with, then sign in with your existing SheHealy account.'}
                 </p>
               </div>
 
@@ -264,7 +266,28 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                     </span>
                   </button>
                 </div>
-              ) : null}
+              ) : (
+                <div className={styles.signInChoiceRow}>
+                  <button
+                    className={`${styles.signInChoiceButton} ${
+                      userType === 'patient' ? styles.signInChoiceButtonActive : ''
+                    }`.trim()}
+                    type="button"
+                    onClick={() => setUserType('patient')}
+                  >
+                    Sign in as patient
+                  </button>
+                  <button
+                    className={`${styles.signInChoiceButton} ${
+                      userType === 'doctor' ? styles.signInChoiceButtonActive : ''
+                    }`.trim()}
+                    type="button"
+                    onClick={() => setUserType('doctor')}
+                  >
+                    Sign in as doctor
+                  </button>
+                </div>
+              )}
 
               <form className={styles.form} onSubmit={handleSubmit}>
                 {mode === 'signup' ? (
@@ -318,7 +341,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         : 'Signing in...'
                       : mode === 'signup'
                         ? `Create ${userType} account`
-                        : 'Continue'}
+                        : `Sign in as ${userType}`}
                   </button>
                 </div>
               </form>

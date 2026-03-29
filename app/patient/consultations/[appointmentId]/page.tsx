@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 
+import { DetailScreenLoadingState } from '@/src/components/AppLoadingStates';
 import PatientConsultationPage from '@/src/components/PatientConsultationPage';
+import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
 
 type ConsultationRouteProps = {
   params: Promise<{
@@ -11,12 +13,34 @@ type ConsultationRouteProps = {
 async function ConsultationRouteContent({ params }: ConsultationRouteProps) {
   const resolvedParams = await params;
 
-  return <PatientConsultationPage appointmentId={resolvedParams.appointmentId ?? ''} />;
+  return (
+    <RequireAuthenticatedSession
+      nextPath={`/patient/consultations/${resolvedParams.appointmentId ?? ''}`}
+      authType="patient"
+      fallback={
+        <DetailScreenLoadingState
+          eyebrow="Consultation"
+          title="Loading consultation"
+          body="Bringing together the booking details, timing, and doctor context."
+        />
+      }
+    >
+      <PatientConsultationPage appointmentId={resolvedParams.appointmentId ?? ''} />
+    </RequireAuthenticatedSession>
+  );
 }
 
 export default function ConsultationRoute(props: ConsultationRouteProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <DetailScreenLoadingState
+          eyebrow="Consultation"
+          title="Loading consultation"
+          body="Bringing together the booking details, timing, and doctor context."
+        />
+      }
+    >
       <ConsultationRouteContent {...props} />
     </Suspense>
   );

@@ -135,6 +135,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
           nextPath: resolvedNextPath,
+          typeHint: 'doctor',
         });
 
         if (destination !== buildOnboardingHref('doctor', resolvedNextPath)) {

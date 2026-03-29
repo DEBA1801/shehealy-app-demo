@@ -56,6 +56,9 @@ export async function GET(
       getDoctorSpecializationsByUserId(user.id),
       listActiveMedicalSpecializations(),
     ]);
+    const allowedSpecializationIds = new Set(
+      availableSpecializations.map((entry) => entry.id)
+    );
 
     return NextResponse.json(
       {
@@ -82,7 +85,11 @@ export async function GET(
               fee_amount: profile.fee_amount,
               fee_currency: profile.fee_currency,
               specializations: assignedSpecializations
-                .filter((entry) => entry.specialization)
+                .filter(
+                  (entry) =>
+                    entry.specialization &&
+                    allowedSpecializationIds.has(entry.specialization_id)
+                )
                 .map((entry) => ({
                   id: entry.specialization_id,
                   name: entry.specialization?.name ?? 'Specialization',

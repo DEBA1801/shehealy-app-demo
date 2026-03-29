@@ -58,6 +58,31 @@ type RawDoctorSpecializationAssignmentRecord = {
 };
 
 const ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS = 300_000;
+const MENTAL_HEALTH_SPECIALIZATION_KEYWORDS = [
+  'mental',
+  'psychi',
+  'psychology',
+  'psychologist',
+  'psychiatrist',
+  'psychiatry',
+  'psychotherapy',
+  'psychotherapist',
+  'therapy',
+  'therapist',
+  'counsel',
+  'behaviour',
+  'behavior',
+  'addiction',
+  'de-addiction',
+  'depression',
+  'anxiety',
+  'trauma',
+  'wellbeing',
+  'well-being',
+  'adolescent',
+  'child',
+  'family',
+];
 
 let activeSpecializationsCache:
   | {
@@ -97,6 +122,16 @@ function slugify(value: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 48);
+}
+
+function isMentalHealthSpecialization(entry: MedicalSpecializationRecord): boolean {
+  const searchableText = [entry.name, entry.code, entry.description ?? '']
+    .join(' ')
+    .toLowerCase();
+
+  return MENTAL_HEALTH_SPECIALIZATION_KEYWORDS.some((keyword) =>
+    searchableText.includes(keyword)
+  );
 }
 
 export async function getAuthenticatedDoctorFromRequest(
@@ -184,7 +219,9 @@ export async function listActiveMedicalSpecializations(): Promise<
         throw new Error(error.message || 'Failed to load medical specializations.');
       }
 
-      const records = (data ?? []) as MedicalSpecializationRecord[];
+      const records = ((data ?? []) as MedicalSpecializationRecord[]).filter(
+        isMentalHealthSpecialization
+      );
       activeSpecializationsCache = {
         expiresAt: Date.now() + ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS,
         data: records,

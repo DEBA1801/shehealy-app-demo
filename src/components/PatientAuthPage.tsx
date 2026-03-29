@@ -83,6 +83,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
           nextPath: resolvedNextPath,
+          typeHint: 'patient',
         });
 
         if (destination !== buildOnboardingHref('patient', resolvedNextPath)) {

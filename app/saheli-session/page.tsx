@@ -1,11 +1,56 @@
+import { Suspense } from 'react';
+
+import { ChatScreenLoadingState } from '@/src/components/AppLoadingStates';
 import SaheliSessionPage from '@/src/components/SaheliSessionPage';
 import PatientPortalHeader from '@/src/components/PatientPortalHeader';
+import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
 
-export default function SaheliSessionRoute() {
+type SaheliSessionRouteProps = {
+  searchParams?: Promise<{
+    session_id?: string;
+  }>;
+};
+
+async function SaheliSessionRouteContent({
+  searchParams,
+}: SaheliSessionRouteProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const nextPath = resolvedSearchParams?.session_id
+    ? `/saheli-session?session_id=${encodeURIComponent(resolvedSearchParams.session_id)}`
+    : '/saheli-session';
+
+  return (
+    <RequireAuthenticatedSession
+      nextPath={nextPath}
+      authType="patient"
+      fallback={
+        <ChatScreenLoadingState
+          eyebrow="Saheli Session"
+          title="Preparing your guided check-in"
+          body="Restoring your session and getting your next question ready."
+        />
+      }
+    >
+      <SaheliSessionPage />
+    </RequireAuthenticatedSession>
+  );
+}
+
+export default function SaheliSessionRoute(props: SaheliSessionRouteProps) {
   return (
     <>
       <PatientPortalHeader />
-      <SaheliSessionPage />
+      <Suspense
+        fallback={
+          <ChatScreenLoadingState
+            eyebrow="Saheli Session"
+            title="Preparing your guided check-in"
+            body="Restoring your session and getting your next question ready."
+          />
+        }
+      >
+        <SaheliSessionRouteContent {...props} />
+      </Suspense>
     </>
   );
 }

@@ -15,7 +15,7 @@
 .metaCard,
 .sectionCard {
   border: 1px solid rgba(99, 61, 49, 0.12);
-  border-radius: 32px;
+  border-radius: 10px;
   background:
     linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
   box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
@@ -170,7 +170,7 @@
   align-items: center;
   min-height: 34px;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: rgba(188, 105, 79, 0.11);
   color: #8b4d3e;
   font-size: 0.82rem;
@@ -192,7 +192,7 @@
   align-items: flex-start;
   padding: 14px 16px;
   border: 1px solid rgba(99, 61, 49, 0.1);
-  border-radius: 22px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.72);
 }
 
@@ -200,7 +200,7 @@
   width: 9px;
   height: 9px;
   margin-top: 8px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: #bc694f;
   flex: 0 0 auto;
 }
@@ -214,7 +214,7 @@
   display: block;
   padding: 16px;
   border: 1px solid rgba(99, 61, 49, 0.1);
-  border-radius: 22px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.76);
   text-decoration: none;
   transition: transform 120ms ease, border-color 120ms ease;
@@ -245,7 +245,7 @@
   .metaCard,
   .sectionCard {
     padding: 22px;
-    border-radius: 24px;
+    border-radius: 10px;
   }
 
   .title {

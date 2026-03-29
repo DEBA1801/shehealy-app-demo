@@ -3,7 +3,7 @@ import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSe
 
 export default function PatientDoctorsRoute() {
   return (
-    <RequireAuthenticatedSession nextPath="/patient/doctors">
+    <RequireAuthenticatedSession nextPath="/patient/doctors" authType="patient">
       <DoctorListingPage />
     </RequireAuthenticatedSession>
   );

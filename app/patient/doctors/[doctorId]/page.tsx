@@ -15,6 +15,7 @@ export default async function DoctorProfileRoute({
   return (
     <RequireAuthenticatedSession
       nextPath={`/patient/doctors/${resolvedParams.doctorId}`}
+      authType="patient"
     >
       <DoctorProfilePage doctorId={resolvedParams.doctorId} />
     </RequireAuthenticatedSession>

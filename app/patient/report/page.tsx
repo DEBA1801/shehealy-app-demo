@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 
+import { DetailScreenLoadingState } from '@/src/components/AppLoadingStates';
 import PatientReportPage from '@/src/components/PatientReportPage';
+import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
 
 type PatientReportRouteProps = {
   searchParams?: Promise<{
@@ -12,17 +14,39 @@ async function PatientReportContent({
   searchParams,
 }: PatientReportRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const assessmentSessionId = resolvedSearchParams?.assessment_session_id ?? '';
+  const nextPath = assessmentSessionId
+    ? `/patient/report?assessment_session_id=${encodeURIComponent(assessmentSessionId)}`
+    : '/patient/report';
 
   return (
-    <PatientReportPage
-      assessmentSessionId={resolvedSearchParams?.assessment_session_id ?? ''}
-    />
+    <RequireAuthenticatedSession
+      nextPath={nextPath}
+      authType="patient"
+      fallback={
+        <DetailScreenLoadingState
+          eyebrow="Patient Report"
+          title="Preparing your report"
+          body="Pulling together your session summary and next-step guidance."
+        />
+      }
+    >
+      <PatientReportPage assessmentSessionId={assessmentSessionId} />
+    </RequireAuthenticatedSession>
   );
 }
 
 export default function PatientReportRoute(props: PatientReportRouteProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <DetailScreenLoadingState
+          eyebrow="Patient Report"
+          title="Preparing your report"
+          body="Pulling together your session summary and next-step guidance."
+        />
+      }
+    >
       <PatientReportContent {...props} />
     </Suspense>
   );

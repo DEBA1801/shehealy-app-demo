@@ -16,7 +16,7 @@
 .infoCard,
 .summaryCard {
   border: 1px solid rgba(99, 61, 49, 0.12);
-  border-radius: 32px;
+  border-radius: 10px;
   background:
     linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
   box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
@@ -75,7 +75,7 @@
 
 .infoBanner {
   padding: 14px 16px;
-  border-radius: 20px;
+  border-radius: 10px;
   background: rgba(188, 105, 79, 0.08);
   border: 1px solid rgba(188, 105, 79, 0.12);
   color: #6d5b54;
@@ -85,7 +85,7 @@
 .statusNotice,
 .statusNoticeSuccess {
   padding: 16px 18px;
-  border-radius: 22px;
+  border-radius: 10px;
   margin-bottom: 16px;
 }
 
@@ -102,6 +102,14 @@
 .statusNoticeTitle,
 .statusNoticeBody {
   margin: 0;
+}
+
+.statusNoticeHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .statusNoticeTitle {
@@ -157,6 +165,47 @@
   font-size: 1.2rem;
 }
 
+.statusPending,
+.statusApproved,
+.statusNeedsChanges {
+  width: fit-content;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.summaryValue.statusPending,
+.summaryValue.statusApproved,
+.summaryValue.statusNeedsChanges {
+  padding: 8px 14px;
+  font-size: 1rem;
+}
+
+.statusPending {
+  background: rgba(206, 145, 62, 0.14);
+  color: #9a5b00;
+}
+
+.statusApproved {
+  background: rgba(77, 137, 96, 0.14);
+  color: #1f6a35;
+}
+
+.statusNeedsChanges {
+  background: rgba(174, 70, 44, 0.14);
+  color: #8a2f1f;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
 .panelHeader {
   margin-bottom: 16px;
 }
@@ -184,7 +233,7 @@
 .itemCard {
   padding: 18px;
   border: 1px solid rgba(99, 61, 49, 0.1);
-  border-radius: 24px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.76);
 }
 
@@ -232,25 +281,26 @@
 .calendarCard {
   padding: 18px;
   border: 1px solid rgba(99, 61, 49, 0.1);
-  border-radius: 28px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.8);
 }
 
 .weekdayPillGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 
 .weekdaySelectPill {
-  min-height: 54px;
-  padding: 0 16px;
-  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid rgba(99, 61, 49, 0.14);
   background: rgba(255, 255, 255, 0.92);
   color: #4b3932;
+  font-size: 0.84rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   cursor: pointer;
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -274,7 +324,7 @@
   justify-content: center;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1px solid rgba(99, 61, 49, 0.14);
   background: rgba(255, 255, 255, 0.76);
   color: #4b3932;
@@ -331,7 +381,7 @@
 .monthDayCell,
 .monthDayEmpty {
   min-height: 44px;
-  border-radius: 14px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -390,7 +440,7 @@
   width: 116px;
   padding: 10px;
   border: 1px solid rgba(99, 61, 49, 0.14);
-  border-radius: 16px;
+  border-radius: 10px;
   background: rgba(255, 252, 248, 0.98);
   box-shadow: 0 16px 30px rgba(73, 44, 34, 0.14);
   transform: translateX(-50%);
@@ -458,6 +508,12 @@
   color: #2f1c17;
 }
 
+.inlineLinkMuted.statusPending,
+.inlineLinkMuted.statusApproved,
+.inlineLinkMuted.statusNeedsChanges {
+  border: 1px solid transparent;
+}
+
 .formGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -468,7 +524,7 @@
 .textarea {
   width: 100%;
   border: 1px solid rgba(99, 61, 49, 0.14);
-  border-radius: 18px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.92);
   color: #2d201c;
   font: inherit;

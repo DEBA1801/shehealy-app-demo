@@ -1,0 +1,254 @@
+.shell {
+  min-height: calc(100vh - 88px);
+  padding: 40px 20px 72px;
+}
+
+.layout {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hero,
+.card,
+.panel {
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 248, 0.96) 0%,
+    rgba(255, 247, 241, 0.92) 100%
+  );
+  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+}
+
+.hero,
+.card,
+.panel {
+  padding: 28px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-end;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #bc694f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title,
+.body,
+.line,
+.bubble {
+  margin: 0;
+}
+
+.body {
+  margin-top: 12px;
+  color: #6d5b54;
+  line-height: 1.7;
+  max-width: 56ch;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.line,
+.bubble {
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(99, 61, 49, 0.08) 0%,
+    rgba(255, 255, 255, 0.9) 50%,
+    rgba(99, 61, 49, 0.08) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+
+.title {
+  height: 18px;
+  width: min(260px, 62%);
+}
+
+.bodyShort {
+  height: 12px;
+  width: min(420px, 72%);
+}
+
+.bodyMedium {
+  height: 12px;
+  width: min(520px, 92%);
+}
+
+.button {
+  height: 44px;
+  width: 160px;
+}
+
+.buttonSecondary {
+  height: 44px;
+  width: 136px;
+}
+
+.authLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.03fr) minmax(0, 0.97fr);
+  gap: 20px;
+}
+
+.featureStack,
+.fieldStack,
+.messageStack,
+.listStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.featureCard,
+.messageCard,
+.miniCard {
+  border: 1px solid rgba(99, 61, 49, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.76);
+  padding: 18px;
+}
+
+.modeRow {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(47, 28, 23, 0.1);
+}
+
+.modePill {
+  height: 14px;
+  width: 88px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  height: 12px;
+  width: 96px;
+}
+
+.input {
+  height: 50px;
+  width: 100%;
+}
+
+.primaryButton {
+  height: 48px;
+  width: 180px;
+}
+
+.panelRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.pill {
+  height: 32px;
+  width: 92px;
+}
+
+.chatTranscript {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bubble {
+  height: 54px;
+  width: min(82%, 560px);
+}
+
+.bubbleAssistant {
+  align-self: flex-start;
+}
+
+.bubbleUser {
+  align-self: flex-end;
+  width: min(64%, 420px);
+}
+
+.composer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.composerInput {
+  height: 52px;
+  flex: 1;
+}
+
+.composerButton {
+  height: 52px;
+  width: 124px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .authLayout,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 28px 16px 56px;
+  }
+
+  .hero,
+  .card,
+  .panel {
+    padding: 22px;
+    border-radius: 10px;
+  }
+}

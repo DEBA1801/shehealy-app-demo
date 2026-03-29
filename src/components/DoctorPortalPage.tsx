@@ -95,12 +95,39 @@ function getDirectoryVisibilityMessage(profile: NonNullable<Extract<DoctorMeResp
   return null;
 }
 
+function formatVerificationStatus(status: string): string {
+  switch (status) {
+    case 'pending':
+      return 'Under review';
+    case 'verified':
+      return 'Approved';
+    case 'rejected':
+      return 'Needs changes';
+    default:
+      return status.replace(/_/g, ' ');
+  }
+}
+
+function getVerificationStatusClassName(status: string): string {
+  switch (status) {
+    case 'pending':
+      return styles.statusPending;
+    case 'verified':
+      return styles.statusApproved;
+    case 'rejected':
+      return styles.statusNeedsChanges;
+    default:
+      return '';
+  }
+}
+
 export default function DoctorPortalPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(null);
   const [specializationOptions, setSpecializationOptions] = useState<
     Extract<DoctorMeResponse, { authenticated: true }>['available_specializations']
@@ -155,11 +182,18 @@ export default function DoctorPortalPage() {
         setDoctor(data);
         setSpecializationOptions(data.available_specializations);
 
-        const dashboardResponse = await fetch('/api/doctor/dashboard', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
+        const [dashboardResponse, adminResponse] = await Promise.all([
+          fetch('/api/doctor/dashboard', {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          }),
+          fetch('/api/admin/me', {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          }),
+        ]);
 
         const dashboardData = (await dashboardResponse.json()) as
           | {
@@ -169,6 +203,18 @@ export default function DoctorPortalPage() {
               pending_consultations_count: number;
             }
           | { error: string };
+        const adminData = (await adminResponse.json()) as
+          | {
+              authenticated: true;
+              user: {
+                id: string;
+                email: string | null;
+              };
+            }
+          | {
+              authenticated: false;
+              error: string;
+            };
 
         if (!dashboardResponse.ok || 'error' in dashboardData) {
           throw new Error(
@@ -179,6 +225,7 @@ export default function DoctorPortalPage() {
         }
 
         setDashboard(dashboardData);
+        setIsAdmin(adminResponse.ok && adminData.authenticated === true);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -216,6 +263,12 @@ export default function DoctorPortalPage() {
     () => (doctor?.profile ? getDirectoryVisibilityMessage(doctor.profile) : null),
     [doctor]
   );
+  const verificationStatusLabel = doctor?.profile
+    ? formatVerificationStatus(doctor.profile.verification_status)
+    : '';
+  const verificationStatusClassName = doctor?.profile
+    ? getVerificationStatusClassName(doctor.profile.verification_status)
+    : '';
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
@@ -360,9 +413,13 @@ export default function DoctorPortalPage() {
         {!loading && !error && doctor?.profile ? (
           <>
             <section className={styles.summaryGrid}>
-              <article className={styles.summaryCard}>
+              <article className={styles.summaryCard} id="verification-status">
                 <p className={styles.summaryLabel}>Verification</p>
-                <p className={styles.summaryValue}>{doctor.profile.verification_status}</p>
+                <p
+                  className={`${styles.summaryValue} ${verificationStatusClassName}`.trim()}
+                >
+                  {verificationStatusLabel}
+                </p>
               </article>
               <article className={styles.summaryCard}>
                 <p className={styles.summaryLabel}>Availability slots</p>
@@ -402,12 +459,26 @@ export default function DoctorPortalPage() {
 
               {directoryVisibilityMessage ? (
                 <div className={styles.statusNotice}>
-                  <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                  <div className={styles.statusNoticeHeader}>
+                    <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                    <span
+                      className={`${styles.statusBadge} ${verificationStatusClassName}`.trim()}
+                    >
+                      {verificationStatusLabel}
+                    </span>
+                  </div>
                   <p className={styles.statusNoticeBody}>{directoryVisibilityMessage}</p>
                 </div>
               ) : (
                 <div className={styles.statusNoticeSuccess}>
-                  <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                  <div className={styles.statusNoticeHeader}>
+                    <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                    <span
+                      className={`${styles.statusBadge} ${verificationStatusClassName}`.trim()}
+                    >
+                      {verificationStatusLabel}
+                    </span>
+                  </div>
                   <p className={styles.statusNoticeBody}>
                     Your profile is visible to patients in the doctor directory.
                   </p>
@@ -421,9 +492,11 @@ export default function DoctorPortalPage() {
                 <Link className={styles.inlineLink} href="/doctor/patients">
                   View assigned patients
                 </Link>
-                <Link className={styles.inlineLinkMuted} href="/admin/doctors">
-                  Admin review
-                </Link>
+                {isAdmin ? (
+                  <Link className={styles.inlineLinkMuted} href="/admin/doctors">
+                    Admin review
+                  </Link>
+                ) : null}
               </div>
             </section>
 

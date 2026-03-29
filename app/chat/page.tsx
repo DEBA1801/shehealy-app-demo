@@ -1,14 +1,63 @@
 import { Suspense } from 'react';
 
+import { ChatScreenLoadingState } from '@/src/components/AppLoadingStates';
 import SaheliChatPage from '@/src/components/SaheliChatPage';
 import PatientPortalHeader from '@/src/components/PatientPortalHeader';
+import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
 
-export default function ChatPage() {
+type ChatRouteProps = {
+  searchParams?: Promise<{
+    assessment_session_id?: string;
+    chat_session_id?: string;
+  }>;
+};
+
+async function ChatPageContent({ searchParams }: ChatRouteProps) {
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const search = new URLSearchParams();
+
+  if (resolvedSearchParams?.assessment_session_id) {
+    search.set('assessment_session_id', resolvedSearchParams.assessment_session_id);
+  }
+
+  if (resolvedSearchParams?.chat_session_id) {
+    search.set('chat_session_id', resolvedSearchParams.chat_session_id);
+  }
+
+  const query = search.toString();
+  const nextPath = query ? `/chat?${query}` : '/chat';
+
+  return (
+    <RequireAuthenticatedSession
+      nextPath={nextPath}
+      authType="patient"
+      fallback={
+        <ChatScreenLoadingState
+          eyebrow="Saheli Chat"
+          title="Preparing your conversation"
+          body="Restoring your chat session and getting your support context ready."
+        />
+      }
+    >
+      <SaheliChatPage />
+    </RequireAuthenticatedSession>
+  );
+}
+
+export default function ChatPage(props: ChatRouteProps) {
   return (
     <>
       <PatientPortalHeader />
-      <Suspense fallback={null}>
-        <SaheliChatPage />
+      <Suspense
+        fallback={
+          <ChatScreenLoadingState
+            eyebrow="Saheli Chat"
+            title="Preparing your conversation"
+            body="Restoring your chat session and getting your support context ready."
+          />
+        }
+      >
+        <ChatPageContent {...props} />
       </Suspense>
     </>
   );

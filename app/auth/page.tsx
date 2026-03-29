@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 
+import { AuthLoadingState } from '@/src/components/AppLoadingStates';
 import AuthPage from '@/src/components/AuthPage';
 
 type AuthRouteProps = {
@@ -22,7 +23,14 @@ async function AuthPageContent({ searchParams }: AuthRouteProps) {
 
 export default function AuthRoute(props: AuthRouteProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <AuthLoadingState
+          title="Preparing your access"
+          body="Checking whether you already have an active SheHealy session."
+        />
+      }
+    >
       <AuthPageContent {...props} />
     </Suspense>
   );

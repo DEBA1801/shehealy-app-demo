@@ -30,7 +30,7 @@ type DoctorOnboardingResponse =
       error: string;
     };
 
-const VALID_MODES: DoctorConsultationMode[] = ['chat', 'voice', 'video', 'in_person'];
+const VALID_MODES: DoctorConsultationMode[] = ['voice', 'video'];
 
 function isConsultationModeArray(value: unknown): value is DoctorConsultationMode[] {
   return (

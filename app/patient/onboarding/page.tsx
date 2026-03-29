@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 
+import { AuthLoadingState } from '@/src/components/AppLoadingStates';
 import PatientAuthPage from '@/src/components/PatientAuthPage';
 
 type PatientOnboardingRouteProps = {
@@ -18,7 +19,14 @@ async function PatientOnboardingPageContent({
 
 export default function PatientOnboardingRoute(props: PatientOnboardingRouteProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <AuthLoadingState
+          title="Preparing onboarding"
+          body="Checking your account so we can continue your patient setup."
+        />
+      }
+    >
       <PatientOnboardingPageContent {...props} />
     </Suspense>
   );

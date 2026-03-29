@@ -16,6 +16,15 @@ function isSafeNextPath(value: string | undefined): value is string {
   return Boolean(value && value.startsWith('/') && !value.startsWith('//'));
 }
 
+function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
+  return (
+    nextPath === prefix ||
+    nextPath.startsWith(`${prefix}/`) ||
+    nextPath.startsWith(`${prefix}?`) ||
+    nextPath.startsWith(`${prefix}#`)
+  );
+}
+
 function getPatientDestination(nextPath: string | undefined, profileComplete: boolean): string {
   if (!profileComplete) {
     return buildOnboardingHref('patient', nextPath);
@@ -23,8 +32,8 @@ function getPatientDestination(nextPath: string | undefined, profileComplete: bo
 
   if (
     isSafeNextPath(nextPath) &&
-    ['/patient', '/chat', '/saheli-session'].some(
-      (prefix) => nextPath === prefix || nextPath.startsWith(`${prefix}/`)
+    ['/patient', '/chat', '/saheli-session'].some((prefix) =>
+      matchesRoutePrefix(nextPath, prefix)
     )
   ) {
     return nextPath;
@@ -38,7 +47,7 @@ function getDoctorDestination(nextPath: string | undefined, profileComplete: boo
     return buildOnboardingHref('doctor', nextPath);
   }
 
-  if (isSafeNextPath(nextPath) && (nextPath === '/doctor' || nextPath.startsWith('/doctor/'))) {
+  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, '/doctor')) {
     return nextPath;
   }
 
@@ -46,7 +55,7 @@ function getDoctorDestination(nextPath: string | undefined, profileComplete: boo
 }
 
 function getAdminDestination(nextPath: string | undefined): string {
-  if (isSafeNextPath(nextPath) && (nextPath === '/admin' || nextPath.startsWith('/admin/'))) {
+  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, '/admin')) {
     return nextPath;
   }
 
@@ -95,12 +104,13 @@ export async function resolveAuthenticatedDestination(params: {
   accessToken: string;
   userRole: unknown;
   nextPath?: string;
+  typeHint?: AuthUserType;
 }): Promise<string> {
   if (await isAdminSession(params.accessToken)) {
     return getAdminDestination(params.nextPath);
   }
 
-  if (isDoctorRole(params.userRole)) {
+  if (isDoctorRole(params.userRole) || params.typeHint === 'doctor') {
     const response = await fetch('/api/doctor/me', {
       headers: {
         Authorization: `Bearer ${params.accessToken}`,
