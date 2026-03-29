@@ -61,7 +61,7 @@ export default function PatientReportPage({
 
         if (!session?.access_token) {
           router.replace(
-            `/patient/auth?next=${encodeURIComponent(
+            `/auth?next=${encodeURIComponent(
               `/patient/report?assessment_session_id=${assessmentSessionId}`
             )}`
           );

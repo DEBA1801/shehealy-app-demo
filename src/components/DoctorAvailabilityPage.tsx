@@ -218,7 +218,7 @@ export default function DoctorAvailabilityPage() {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          window.location.href = "/doctor/auth?next=/doctor/availability";
+          window.location.href = "/auth?type=doctor&next=%2Fdoctor%2Favailability";
           return;
         }
 
@@ -355,7 +355,7 @@ export default function DoctorAvailabilityPage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      window.location.href = "/doctor/auth?next=/doctor/availability";
+      window.location.href = "/auth?type=doctor&next=%2Fdoctor%2Favailability";
       throw new Error("Please sign in again to continue.");
     }
 

@@ -149,7 +149,7 @@ export default function PatientPortalPage() {
             <Link className={styles.secondaryAction} href="/patient/doctors">
               Browse doctors
             </Link>
-            <Link className={styles.secondaryAction} href="/patient/auth">
+            <Link className={styles.secondaryAction} href="/auth">
               Manage account
             </Link>
           </div>

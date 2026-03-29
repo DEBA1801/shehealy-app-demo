@@ -51,7 +51,8 @@
 }
 
 .navLink,
-.accountLink {
+.accountLink,
+.accountButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,6 +80,14 @@
   color: #8b4d3e;
 }
 
+.accountButton {
+  border: 0;
+  background: rgba(47, 28, 23, 0.08);
+  color: #4f3d36;
+  cursor: pointer;
+  font: inherit;
+}
+
 .areaPill {
   display: inline-flex;
   align-items: center;
@@ -103,7 +112,8 @@
 }
 
 .navLink:hover,
-.accountLink:hover {
+.accountLink:hover,
+.accountButton:hover {
   transform: translateY(-1px);
 }
 
@@ -141,7 +151,8 @@
   }
 
   .navLink,
-  .accountLink {
+  .accountLink,
+  .accountButton {
     width: 100%;
   }
 }

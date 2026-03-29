@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AdminAuthError, requireAdminUserFromRequest } from '@/src/lib/adminAuth';
 import {
   listDoctorsForAdmin,
+  restoreDoctorProfile,
+  terminateDoctorProfile,
   updateDoctorVerificationStatus,
 } from '@/src/lib/doctorPortal';
 
@@ -39,6 +41,7 @@ export async function PATCH(
   let body: {
     doctor_user_id?: unknown;
     verification_status?: unknown;
+    action?: unknown;
   };
 
   try {
@@ -51,18 +54,35 @@ export async function PATCH(
     return NextResponse.json({ error: 'doctor_user_id is required.' }, { status: 400 });
   }
 
-  if (
-    typeof body.verification_status !== 'string' ||
-    !['pending', 'verified', 'rejected'].includes(body.verification_status)
-  ) {
-    return NextResponse.json(
-      { error: 'A valid verification_status is required.' },
-      { status: 400 }
-    );
-  }
-
   try {
     await requireAdminUserFromRequest(request);
+
+    if (body.action === 'terminate') {
+      await terminateDoctorProfile({
+        doctorUserId: body.doctor_user_id.trim(),
+      });
+
+      return NextResponse.json({ success: true }, { status: 200 });
+    }
+
+    if (body.action === 'restore') {
+      await restoreDoctorProfile({
+        doctorUserId: body.doctor_user_id.trim(),
+      });
+
+      return NextResponse.json({ success: true }, { status: 200 });
+    }
+
+    if (
+      typeof body.verification_status !== 'string' ||
+      !['pending', 'verified', 'rejected'].includes(body.verification_status)
+    ) {
+      return NextResponse.json(
+        { error: 'A valid verification_status is required.' },
+        { status: 400 }
+      );
+    }
+
     await updateDoctorVerificationStatus({
       doctorUserId: body.doctor_user_id.trim(),
       verificationStatus: body.verification_status as 'pending' | 'verified' | 'rejected',

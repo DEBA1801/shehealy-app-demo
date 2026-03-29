@@ -12,6 +12,8 @@ export type AppointmentStatus =
   | 'cancelled'
   | 'no_show';
 
+export type ConsultationChargeType = 'free' | 'paid';
+
 export type AppointmentRecord = {
   id: string;
   patient_user_id: string;
@@ -21,6 +23,9 @@ export type AppointmentRecord = {
   doctor_title: string;
   slot_id: string | null;
   consultation_mode: DoctorConsultationMode;
+  price_amount: number | null;
+  currency: string | null;
+  consultation_charge_type: ConsultationChargeType | null;
   starts_at: string;
   ends_at: string | null;
   status: AppointmentStatus;
@@ -56,6 +61,9 @@ type RawAppointmentRecord = {
   starts_at: string;
   ends_at: string | null;
   mode: DoctorConsultationMode;
+  price_amount: number | null;
+  currency: string | null;
+  consultation_charge_type: ConsultationChargeType | null;
   status: AppointmentStatus;
   booking_notes: string | null;
   booked_at: string | null;
@@ -67,6 +75,8 @@ type DoctorProfileLookup = {
   user_id: string;
   slug: string;
   years_experience: number | null;
+  fee_amount: number | null;
+  fee_currency: string | null;
 };
 
 type ProfileLookup = {
@@ -83,6 +93,13 @@ type SlotLookup = {
   status: string | null;
 };
 
+type RawAppointmentRecordWithoutPricing = Omit<
+  RawAppointmentRecord,
+  'price_amount' | 'currency' | 'consultation_charge_type'
+>;
+
+let appointmentsSupportPricingColumns = true;
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
     promise,
@@ -92,6 +109,208 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
       }, timeoutMs);
     }),
   ]);
+}
+
+function isMissingAppointmentsPricingColumnError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    combinedMessage.includes('appointments.consultation_charge_type') ||
+    combinedMessage.includes('appointments.price_amount') ||
+    combinedMessage.includes('appointments.currency') ||
+    combinedMessage.includes('column consultation_charge_type does not exist') ||
+    combinedMessage.includes('column price_amount does not exist') ||
+    combinedMessage.includes('column currency does not exist')
+  );
+}
+
+function baseAppointmentsSelect(): string {
+  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at';
+}
+
+function pricingAppointmentsSelect(): string {
+  return `${baseAppointmentsSelect()}, price_amount, currency, consultation_charge_type`;
+}
+
+function normalizeRawAppointmentRecord(
+  entry: Omit<RawAppointmentRecord, 'price_amount' | 'currency' | 'consultation_charge_type'> &
+    Partial<Pick<RawAppointmentRecord, 'price_amount' | 'currency' | 'consultation_charge_type'>>
+): RawAppointmentRecord {
+  return {
+    ...entry,
+    price_amount: entry.price_amount ?? null,
+    currency: entry.currency ?? null,
+    consultation_charge_type: entry.consultation_charge_type ?? null,
+  };
+}
+
+async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmentRecord[]> {
+  if (appointmentsSupportPricingColumns) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .select(pricingAppointmentsSelect())
+          .eq('patient_user_id', userId)
+          .order('starts_at', { ascending: true }))(),
+      8000
+    );
+
+    if (!error) {
+      return ((data ?? []) as unknown as RawAppointmentRecord[]).map(
+        normalizeRawAppointmentRecord
+      );
+    }
+
+    if (!isMissingAppointmentsPricingColumnError(error)) {
+      throw new Error(error.message || 'Failed to load appointments.');
+    }
+
+    appointmentsSupportPricingColumns = false;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select(baseAppointmentsSelect())
+        .eq('patient_user_id', userId)
+        .order('starts_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load appointments.');
+  }
+
+  return ((data ?? []) as unknown as RawAppointmentRecordWithoutPricing[]).map(
+    normalizeRawAppointmentRecord
+  );
+}
+
+async function selectAppointmentById(params: {
+  userId: string;
+  appointmentId: string;
+}): Promise<RawAppointmentRecord | null> {
+  if (appointmentsSupportPricingColumns) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .select(pricingAppointmentsSelect())
+          .eq('id', params.appointmentId)
+          .eq('patient_user_id', params.userId)
+          .maybeSingle<RawAppointmentRecord>())(),
+      8000
+    );
+
+    if (!error) {
+      return data ? normalizeRawAppointmentRecord(data) : null;
+    }
+
+    if (!isMissingAppointmentsPricingColumnError(error)) {
+      throw new Error(error.message || 'Failed to load the consultation.');
+    }
+
+    appointmentsSupportPricingColumns = false;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select(baseAppointmentsSelect())
+        .eq('id', params.appointmentId)
+        .eq('patient_user_id', params.userId)
+        .maybeSingle<RawAppointmentRecordWithoutPricing>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the consultation.');
+  }
+
+  return data ? normalizeRawAppointmentRecord(data) : null;
+}
+
+async function insertAppointment(
+  insertPayload: {
+    slot_id: string;
+    doctor_user_id: string;
+    patient_user_id: string;
+    starts_at: string;
+    ends_at: string;
+    mode: DoctorConsultationMode;
+    price_amount: number | null;
+    currency: string | null;
+    consultation_charge_type: ConsultationChargeType;
+    status: 'requested';
+    booking_notes: string | null;
+    booked_at: string;
+    created_by_user_id: string;
+  }
+): Promise<RawAppointmentRecord> {
+  if (appointmentsSupportPricingColumns) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .insert(insertPayload)
+          .select(pricingAppointmentsSelect())
+          .single<RawAppointmentRecord>())(),
+      8000
+    );
+
+    if (!error && data) {
+      return normalizeRawAppointmentRecord(data);
+    }
+
+    if (error && !isMissingAppointmentsPricingColumnError(error)) {
+      if (error.code === '23505') {
+        throw new Error('That slot was just booked. Please choose another one.');
+      }
+
+      throw new Error(error.message || 'Failed to create the appointment.');
+    }
+
+    appointmentsSupportPricingColumns = false;
+  }
+
+  const fallbackPayload = {
+    slot_id: insertPayload.slot_id,
+    doctor_user_id: insertPayload.doctor_user_id,
+    patient_user_id: insertPayload.patient_user_id,
+    starts_at: insertPayload.starts_at,
+    ends_at: insertPayload.ends_at,
+    mode: insertPayload.mode,
+    status: insertPayload.status,
+    booking_notes: insertPayload.booking_notes,
+    booked_at: insertPayload.booked_at,
+    created_by_user_id: insertPayload.created_by_user_id,
+  };
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .insert(fallbackPayload)
+        .select(baseAppointmentsSelect())
+        .single<RawAppointmentRecordWithoutPricing>())(),
+    8000
+  );
+
+  if (error) {
+    if (error.code === '23505') {
+      throw new Error('That slot was just booked. Please choose another one.');
+    }
+
+    throw new Error(error.message || 'Failed to create the appointment.');
+  }
+
+  return normalizeRawAppointmentRecord(data);
 }
 
 async function enrichAppointments(
@@ -105,7 +324,7 @@ async function enrichAppointments(
           (async () =>
             supabaseServer
               .from('doctor_profiles')
-              .select('user_id, slug, years_experience')
+              .select('user_id, slug, years_experience, fee_amount, fee_currency')
               .in('user_id', doctorIds))(),
           8000
         )
@@ -153,6 +372,9 @@ async function enrichAppointments(
         : 'Verified doctor',
       slot_id: entry.slot_id,
       consultation_mode: entry.mode,
+      price_amount: entry.price_amount,
+      currency: entry.currency,
+      consultation_charge_type: entry.consultation_charge_type,
       starts_at: entry.starts_at,
       ends_at: entry.ends_at,
       status: entry.status,
@@ -167,45 +389,15 @@ async function enrichAppointments(
 export async function listAppointmentsByUserId(
   userId: string
 ): Promise<AppointmentRecord[]> {
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('appointments')
-        .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
-        )
-        .eq('patient_user_id', userId)
-        .order('starts_at', { ascending: true }))(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to load appointments.');
-  }
-
-  return enrichAppointments((data ?? []) as RawAppointmentRecord[]);
+  const data = await selectAppointmentsByUserId(userId);
+  return enrichAppointments(data);
 }
 
 export async function getAppointmentById(params: {
   userId: string;
   appointmentId: string;
 }): Promise<AppointmentDetail> {
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('appointments')
-        .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
-        )
-        .eq('id', params.appointmentId)
-        .eq('patient_user_id', params.userId)
-        .maybeSingle<RawAppointmentRecord>())(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to load the consultation.');
-  }
+  const data = await selectAppointmentById(params);
 
   if (!data) {
     throw new Error('appointment_id was not found.');
@@ -227,8 +419,10 @@ export async function getAppointmentById(params: {
       consultation_modes: doctor?.consultationModes ?? [appointment.consultation_mode],
       city: doctor?.city ?? null,
       bio: doctor?.bio ?? null,
-      fee_amount: doctor?.feeAmount ?? null,
-      fee_currency: doctor?.feeCurrency ?? null,
+      fee_amount:
+        appointment.price_amount ?? doctor?.feeAmount ?? null,
+      fee_currency:
+        appointment.currency ?? doctor?.feeCurrency ?? null,
     },
   };
 }
@@ -286,6 +480,25 @@ export async function createAppointment(params: {
     throw new Error('You already have a consultation booked for this time.');
   }
 
+  const { data: doctorProfile, error: doctorProfileError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select('user_id, fee_amount, fee_currency')
+        .eq('user_id', params.doctorUserId)
+        .maybeSingle<Pick<DoctorProfileLookup, 'user_id' | 'fee_amount' | 'fee_currency'>>())(),
+    8000
+  );
+
+  if (doctorProfileError) {
+    throw new Error(doctorProfileError.message || 'Failed to load doctor pricing.');
+  }
+
+  const normalizedPriceAmount = doctorProfile?.fee_amount ?? null;
+  const normalizedCurrency = doctorProfile?.fee_currency?.trim() || null;
+  const consultationChargeType: ConsultationChargeType =
+    normalizedPriceAmount && normalizedPriceAmount > 0 ? 'paid' : 'free';
+
   const insertPayload = {
     slot_id: slot.id,
     doctor_user_id: slot.doctor_user_id,
@@ -293,30 +506,32 @@ export async function createAppointment(params: {
     starts_at: slot.starts_at,
     ends_at: slot.ends_at,
     mode: slot.mode,
+    price_amount: normalizedPriceAmount,
+    currency: normalizedCurrency,
+    consultation_charge_type: consultationChargeType,
     status: 'requested' as const,
     booking_notes: params.bookingNotes?.trim() || null,
     booked_at: new Date().toISOString(),
     created_by_user_id: params.userId,
   };
 
-  const { data, error } = await withTimeout(
+  const data = await insertAppointment(insertPayload);
+
+  const { error: slotUpdateError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('appointments')
-        .insert(insertPayload)
-        .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
-        )
-        .single<RawAppointmentRecord>())(),
+        .from('doctor_availability_slots')
+        .update({ status: 'booked' })
+        .eq('id', slot.id)
+        .eq('doctor_user_id', slot.doctor_user_id)
+        .eq('status', 'available'))(),
     8000
   );
 
-  if (error) {
-    if (error.code === '23505') {
-      throw new Error('That slot was just booked. Please choose another one.');
-    }
-
-    throw new Error(error.message || 'Failed to create the appointment.');
+  if (slotUpdateError) {
+    throw new Error(
+      slotUpdateError.message || 'Appointment was created, but the slot could not be updated.'
+    );
   }
 
   invalidateDoctorDirectoryCache();

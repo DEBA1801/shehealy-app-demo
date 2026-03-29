@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import GlobalSignOutButton from '@/src/components/GlobalSignOutButton';
 import styles from '@/src/components/PatientPortalHeader.module.css';
 
 type NavItem = {
@@ -74,7 +75,7 @@ function getCurrentAreaLabel(pathname: string): string {
     return 'Guided check-in';
   }
 
-  if (pathname.startsWith('/patient/auth')) {
+  if (pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
     return 'Account';
   }
 
@@ -84,7 +85,7 @@ function getCurrentAreaLabel(pathname: string): string {
 export default function PatientPortalHeader() {
   const pathname = usePathname();
 
-  if (!pathname || pathname.startsWith('/patient/auth')) {
+  if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
     return null;
   }
 
@@ -116,9 +117,13 @@ export default function PatientPortalHeader() {
 
         <div className={styles.meta}>
           <span className={styles.areaPill}>{currentArea}</span>
-          <Link className={styles.accountLink} href="/patient/auth">
+          <Link className={styles.accountLink} href="/auth">
             Account
           </Link>
+          <GlobalSignOutButton
+            className={styles.accountButton}
+            redirectTo="/auth"
+          />
         </div>
       </div>
     </header>

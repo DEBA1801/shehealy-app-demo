@@ -1,4 +1,5 @@
 import DoctorProfilePage from '@/src/components/DoctorProfilePage';
+import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
 
 type DoctorProfileRouteProps = {
   params: Promise<{
@@ -11,5 +12,11 @@ export default async function DoctorProfileRoute({
 }: DoctorProfileRouteProps) {
   const resolvedParams = await params;
 
-  return <DoctorProfilePage doctorId={resolvedParams.doctorId} />;
+  return (
+    <RequireAuthenticatedSession
+      nextPath={`/patient/doctors/${resolvedParams.doctorId}`}
+    >
+      <DoctorProfilePage doctorId={resolvedParams.doctorId} />
+    </RequireAuthenticatedSession>
+  );
 }

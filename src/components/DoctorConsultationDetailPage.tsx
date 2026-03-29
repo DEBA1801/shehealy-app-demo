@@ -53,7 +53,7 @@ export default function DoctorConsultationDetailPage({
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          window.location.href = `/doctor/auth?next=/doctor/consultations/${appointmentId}`;
+          window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
           return;
         }
 
@@ -111,7 +111,7 @@ export default function DoctorConsultationDetailPage({
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        window.location.href = `/doctor/auth?next=/doctor/consultations/${appointmentId}`;
+        window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
         return;
       }
 

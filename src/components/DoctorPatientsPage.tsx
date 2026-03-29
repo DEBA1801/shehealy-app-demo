@@ -43,7 +43,7 @@ export default function DoctorPatientsPage() {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          window.location.href = '/doctor/auth?next=/doctor/patients';
+          window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
           return;
         }
 

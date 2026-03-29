@@ -1,6 +1,4 @@
-import { Suspense } from 'react';
-
-import DoctorAuthPage from '@/src/components/DoctorAuthPage';
+import { redirect } from 'next/navigation';
 
 type DoctorAuthRouteProps = {
   searchParams?: Promise<{
@@ -10,14 +8,13 @@ type DoctorAuthRouteProps = {
 
 async function DoctorAuthPageContent({ searchParams }: DoctorAuthRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const nextQuery = resolvedSearchParams?.next
+    ? `&next=${encodeURIComponent(resolvedSearchParams.next)}`
+    : '';
 
-  return <DoctorAuthPage nextPath={resolvedSearchParams?.next} />;
+  redirect(`/auth?type=doctor${nextQuery}`);
 }
 
 export default function DoctorAuthRoute(props: DoctorAuthRouteProps) {
-  return (
-    <Suspense fallback={null}>
-      <DoctorAuthPageContent {...props} />
-    </Suspense>
-  );
+  return DoctorAuthPageContent(props);
 }

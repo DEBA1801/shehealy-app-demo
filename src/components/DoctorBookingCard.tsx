@@ -150,7 +150,7 @@ export default function DoctorBookingCard({
 
       if (!session?.access_token) {
         router.push(
-          `/patient/auth?next=${encodeURIComponent(`/patient/doctors/${doctor.id}`)}`
+          `/auth?next=${encodeURIComponent(`/patient/doctors/${doctor.id}`)}`
         );
         return;
       }

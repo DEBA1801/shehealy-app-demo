@@ -75,9 +75,24 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
     primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: profile.consultation_modes as DoctorProfileFormValue['consultationModes'],
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
-    feeCurrency: profile.fee_currency ?? 'INR',
     isAcceptingPatients: profile.is_accepting_patients,
   };
+}
+
+function getDirectoryVisibilityMessage(profile: NonNullable<Extract<DoctorMeResponse, { authenticated: true }>['profile']>): string | null {
+  if (!profile.is_accepting_patients) {
+    return 'Your profile is currently hidden from patients because accepting new patients is turned off.';
+  }
+
+  if (profile.verification_status === 'pending') {
+    return 'Your profile is pending verification and is not yet visible in the patient portal.';
+  }
+
+  if (profile.verification_status === 'rejected') {
+    return 'Your profile is not visible in the patient portal because verification was rejected. Please update your details and request another review.';
+  }
+
+  return null;
 }
 
 export default function DoctorPortalPage() {
@@ -110,7 +125,7 @@ export default function DoctorPortalPage() {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          router.replace('/doctor/auth?next=/doctor');
+          router.replace('/auth?type=doctor&next=%2Fdoctor');
           return;
         }
 
@@ -133,7 +148,7 @@ export default function DoctorPortalPage() {
         }
 
         if (!data.profile_complete) {
-          router.replace('/doctor/auth?next=/doctor');
+          router.replace('/auth?type=doctor&next=%2Fdoctor');
           return;
         }
 
@@ -197,6 +212,11 @@ export default function DoctorPortalPage() {
     [doctor]
   );
 
+  const directoryVisibilityMessage = useMemo(
+    () => (doctor?.profile ? getDirectoryVisibilityMessage(doctor.profile) : null),
+    [doctor]
+  );
+
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
     setError(null);
@@ -208,7 +228,7 @@ export default function DoctorPortalPage() {
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        router.replace('/doctor/auth?next=/doctor');
+        router.replace('/auth?type=doctor&next=%2Fdoctor');
         return;
       }
 
@@ -231,7 +251,7 @@ export default function DoctorPortalPage() {
           primary_specialization_id: value.primarySpecializationId,
           consultation_modes: value.consultationModes,
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
-          fee_currency: value.feeCurrency.trim() || 'INR',
+          fee_currency: 'INR',
           is_accepting_patients: value.isAcceptingPatients,
         }),
       });
@@ -267,10 +287,10 @@ export default function DoctorPortalPage() {
                       .map((entry) => ({
                         ...entry,
                         is_primary: value.primarySpecializationId === entry.id,
-                      })),
+                    })),
                     consultation_modes: value.consultationModes,
                     fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
-                    fee_currency: value.feeCurrency.trim() || 'INR',
+                    fee_currency: 'INR',
                     is_accepting_patients: value.isAcceptingPatients,
                   }
                 : null,
@@ -379,6 +399,20 @@ export default function DoctorPortalPage() {
                   <h2 className={styles.sectionTitle}>Doctor portal actions</h2>
                 </div>
               </div>
+
+              {directoryVisibilityMessage ? (
+                <div className={styles.statusNotice}>
+                  <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                  <p className={styles.statusNoticeBody}>{directoryVisibilityMessage}</p>
+                </div>
+              ) : (
+                <div className={styles.statusNoticeSuccess}>
+                  <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
+                  <p className={styles.statusNoticeBody}>
+                    Your profile is visible to patients in the doctor directory.
+                  </p>
+                </div>
+              )}
 
               <div className={styles.inlineActions}>
                 <Link className={styles.inlineLink} href="/doctor/availability">

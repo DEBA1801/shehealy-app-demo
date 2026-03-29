@@ -81,7 +81,7 @@ export default function SaheliSessionPage() {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 
@@ -100,7 +100,7 @@ export default function SaheliSessionPage() {
         }
 
         if (!response.ok || !('profile_complete' in data) || !data.profile_complete) {
-          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 
@@ -152,7 +152,7 @@ export default function SaheliSessionPage() {
           message.includes('session expired') ||
           message.includes('JWT')
         ) {
-          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 
@@ -191,7 +191,7 @@ export default function SaheliSessionPage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      router.replace('/patient/auth?next=/saheli-session');
+      router.replace('/auth?next=%2Fsaheli-session');
       throw new Error('Please sign in to continue.');
     }
 
@@ -230,7 +230,7 @@ export default function SaheliSessionPage() {
     } = await supabase.auth.getSession();
 
     if (!session?.access_token) {
-      router.replace('/patient/auth?next=/saheli-session');
+      router.replace('/auth?next=%2Fsaheli-session');
       return;
     }
 

@@ -3,12 +3,18 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import GlobalSignOutButton from '@/src/components/GlobalSignOutButton';
 import styles from '@/src/components/DoctorPortalHeader.module.css';
 
 export default function DoctorPortalHeader() {
   const pathname = usePathname();
 
-  if (!pathname || pathname.startsWith('/doctor/auth') || pathname.startsWith('/admin')) {
+  if (
+    !pathname ||
+    pathname.startsWith('/doctor/auth') ||
+    pathname.startsWith('/doctor/onboarding') ||
+    pathname.startsWith('/admin')
+  ) {
     return null;
   }
 
@@ -48,9 +54,13 @@ export default function DoctorPortalHeader() {
           >
             Patients
           </Link>
-          <Link className={styles.accountLink} href="/doctor/auth">
+          <Link className={styles.accountLink} href="/auth?type=doctor">
             Account
           </Link>
+          <GlobalSignOutButton
+            className={styles.accountButton}
+            redirectTo="/auth?type=doctor"
+          />
         </nav>
       </div>
     </header>

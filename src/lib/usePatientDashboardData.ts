@@ -27,7 +27,7 @@ export function usePatientDashboardData(nextPath = '/patient') {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 
@@ -50,7 +50,7 @@ export function usePatientDashboardData(nextPath = '/patient') {
         }
 
         if (!data.profile_complete) {
-          router.replace(`/patient/auth?next=${encodeURIComponent(nextPath)}`);
+          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
         }
 

@@ -284,7 +284,7 @@ export default function SaheliChatPage() {
 
         if (!session?.access_token) {
           router.replace(
-            `/patient/auth?next=${encodeURIComponent(
+            `/auth?next=${encodeURIComponent(
               chatSessionId
                 ? `/chat?chat_session_id=${chatSessionId}`
                 : '/chat'
@@ -394,7 +394,7 @@ export default function SaheliChatPage() {
 
       if (!session?.access_token) {
         router.replace(
-          `/patient/auth?next=${encodeURIComponent(
+          `/auth?next=${encodeURIComponent(
             `/chat?chat_session_id=${chatSession.id}`
           )}`
         );

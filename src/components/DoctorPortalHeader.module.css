@@ -44,7 +44,8 @@
 }
 
 .navLink,
-.accountLink {
+.accountLink,
+.accountButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,4 +70,12 @@
 .accountLink {
   background: rgba(188, 105, 79, 0.12);
   color: #8b4d3e;
+}
+
+.accountButton {
+  border: 0;
+  background: rgba(47, 28, 23, 0.08);
+  color: #4f3d36;
+  cursor: pointer;
+  font: inherit;
 }

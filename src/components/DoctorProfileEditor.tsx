@@ -15,7 +15,6 @@ export type DoctorProfileFormValue = {
   primarySpecializationId: number | null;
   consultationModes: DoctorConsultationMode[];
   feeAmount: string;
-  feeCurrency: string;
   isAcceptingPatients: boolean;
 };
 
@@ -56,7 +55,6 @@ export function createEmptyDoctorProfileFormValue(
     primarySpecializationId: null,
     consultationModes: ['video'],
     feeAmount: '',
-    feeCurrency: 'INR',
     isAcceptingPatients: true,
   };
 }
@@ -176,18 +174,6 @@ export default function DoctorProfileEditor({
               setValue((current) => ({ ...current, feeAmount: event.target.value }))
             }
             placeholder="1200"
-          />
-        </label>
-
-        <label className={styles.field}>
-          <span className={styles.label}>Fee currency</span>
-          <input
-            className={styles.input}
-            value={value.feeCurrency}
-            onChange={(event) =>
-              setValue((current) => ({ ...current, feeCurrency: event.target.value }))
-            }
-            placeholder="INR"
           />
         </label>
       </div>

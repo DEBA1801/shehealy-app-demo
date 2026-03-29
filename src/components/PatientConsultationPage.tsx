@@ -50,6 +50,22 @@ function formatStatusLabel(status: string): string {
   return status.replace(/_/g, ' ');
 }
 
+function formatPrice(
+  amount: number | null,
+  currency: string | null,
+  chargeType: string | null | undefined
+): string {
+  if (chargeType === 'free') {
+    return 'Free';
+  }
+
+  if (amount !== null && currency) {
+    return `${currency} ${amount}`;
+  }
+
+  return 'Shown on doctor profile';
+}
+
 function getStatusMessage(status: string): string {
   switch (status) {
     case 'requested':
@@ -93,7 +109,7 @@ export default function PatientConsultationPage({
 
         if (!session?.access_token) {
           router.replace(
-            `/patient/auth?next=${encodeURIComponent(
+            `/auth?next=${encodeURIComponent(
               `/patient/consultations/${appointmentId}`
             )}`
           );
@@ -299,9 +315,11 @@ export default function PatientConsultationPage({
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Fee</span>
                     <span className={styles.detailValue}>
-                      {consultation.doctor.fee_amount && consultation.doctor.fee_currency
-                        ? `${consultation.doctor.fee_currency} ${consultation.doctor.fee_amount}`
-                        : 'Shown on doctor profile'}
+                      {formatPrice(
+                        consultation.appointment.price_amount,
+                        consultation.appointment.currency,
+                        consultation.appointment.consultation_charge_type
+                      )}
                     </span>
                   </div>
                 </div>

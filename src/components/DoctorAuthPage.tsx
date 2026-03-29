@@ -4,15 +4,18 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { supabase } from '@/lib/supabase';
 import DoctorProfileEditor, {
   createEmptyDoctorProfileFormValue,
   type DoctorProfileFormValue,
 } from '@/src/components/DoctorProfileEditor';
+import {
+  buildAuthHref,
+  buildOnboardingHref,
+  resolveAuthenticatedDestination,
+} from '@/src/lib/authRouting';
+import { performGlobalSignOut } from '@/src/lib/clientSignOut';
 import styles from '@/src/components/DoctorAuthPage.module.css';
-import { supabase } from '@/lib/supabase';
-
-type AuthMode = 'signin' | 'signup';
-type AuthStep = 'auth' | 'onboarding' | 'check-email';
 
 type DoctorMeResponse =
   | {
@@ -72,7 +75,10 @@ function normalizeNextPath(nextPath?: string): string {
   return nextPath;
 }
 
-function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'], fullName: string): DoctorProfileFormValue {
+function mapProfileToFormValue(
+  profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'],
+  fullName: string
+): DoctorProfileFormValue {
   if (!profile) {
     return createEmptyDoctorProfileFormValue(fullName);
   }
@@ -90,7 +96,6 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
     primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: profile.consultation_modes as DoctorProfileFormValue['consultationModes'],
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
-    feeCurrency: profile.fee_currency ?? 'INR',
     isAcceptingPatients: profile.is_accepting_patients,
   };
 }
@@ -99,15 +104,10 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
 
-  const [mode, setMode] = useState<AuthMode>('signup');
-  const [step, setStep] = useState<AuthStep>('auth');
   const [loading, setLoading] = useState(true);
-  const [authPending, setAuthPending] = useState(false);
   const [profilePending, setProfilePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [profileValue, setProfileValue] = useState<DoctorProfileFormValue>(
     createEmptyDoctorProfileFormValue()
   );
@@ -127,9 +127,18 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          if (active) {
-            setLoading(false);
-          }
+          router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'doctor' }));
+          return;
+        }
+
+        const destination = await resolveAuthenticatedDestination({
+          accessToken: session.access_token,
+          userRole: session.user.user_metadata?.role,
+          nextPath: resolvedNextPath,
+        });
+
+        if (destination !== buildOnboardingHref('doctor', resolvedNextPath)) {
+          router.replace(destination);
           return;
         }
 
@@ -146,22 +155,12 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         }
 
         if (!response.ok || !data.authenticated) {
-          setError('Your session expired. Please sign in again.');
-          setLoading(false);
-          return;
+          throw new Error('Unable to load your doctor onboarding state.');
         }
 
-        setEmail(data.user.email ?? '');
         setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
         setSpecializationOptions(data.available_specializations);
-
-        if (data.profile_complete) {
-          router.replace(resolvedNextPath);
-          return;
-        }
-
-        setStep('onboarding');
-        setInfo('Finish your doctor profile so you can list your services on SheHealy.');
+        setInfo('Complete your doctor profile so you can list your services on SheHealy.');
       } catch (caughtError) {
         if (!active) {
           return;
@@ -185,100 +184,6 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
       active = false;
     };
   }, [resolvedNextPath, router]);
-
-  async function handleAuthSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthPending(true);
-    setError(null);
-    setInfo(null);
-
-    try {
-      if (!email.trim() || !password.trim()) {
-        throw new Error('Email and password are required.');
-      }
-
-      if (mode === 'signin') {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-        if (signInError) {
-          throw signInError;
-        }
-
-        if (!data.session?.access_token) {
-          throw new Error('Unable to start your session. Please try again.');
-        }
-
-        const response = await fetch('/api/doctor/me', {
-          headers: {
-            Authorization: `Bearer ${data.session.access_token}`,
-          },
-        });
-
-        const doctorData = (await response.json()) as DoctorMeResponse;
-
-        if (!response.ok || !doctorData.authenticated) {
-          throw new Error(
-            !response.ok && 'error' in doctorData
-              ? doctorData.error
-              : 'Unable to load your doctor profile.'
-          );
-        }
-
-        setProfileValue(
-          mapProfileToFormValue(
-            doctorData.profile,
-            doctorData.user.full_name ?? profileValue.fullName
-          )
-        );
-
-        if (doctorData.profile_complete) {
-          router.replace(resolvedNextPath);
-          return;
-        }
-
-        setStep('onboarding');
-        setInfo('Welcome back. Complete your doctor profile to list your services.');
-        return;
-      }
-
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            full_name: profileValue.fullName.trim(),
-            role: 'doctor',
-          },
-        },
-      });
-
-      if (signUpError) {
-        throw signUpError;
-      }
-
-      if (!data.session?.access_token) {
-        setStep('check-email');
-        setInfo(
-          'Your doctor account was created. Please confirm your email, then sign in to finish your listing.'
-        );
-        return;
-      }
-
-      setStep('onboarding');
-      setInfo('Your account is ready. Complete your doctor profile to go live on SheHealy.');
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while signing you in.'
-      );
-    } finally {
-      setAuthPending(false);
-    }
-  }
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setProfilePending(true);
@@ -313,7 +218,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
           primary_specialization_id: value.primarySpecializationId,
           consultation_modes: value.consultationModes,
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
-          fee_currency: value.feeCurrency.trim() || 'INR',
+          fee_currency: 'INR',
           is_accepting_patients: value.isAcceptingPatients,
         }),
       });
@@ -327,9 +232,20 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
       }
 
       router.replace(resolvedNextPath);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while saving your profile.'
+      );
     } finally {
       setProfilePending(false);
     }
+  }
+
+  async function handleSignOut() {
+    await performGlobalSignOut();
+    router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'doctor' }));
   }
 
   return (
@@ -337,25 +253,28 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div>
-            <p className={styles.eyebrow}>Doctor Portal</p>
-            <h1 className={styles.title}>Join SheHealy as a verified doctor</h1>
+            <p className={styles.eyebrow}>Doctor Onboarding</p>
+            <h1 className={styles.title}>Finish your doctor profile</h1>
             <p className={styles.body}>
-              Register, set up your professional profile, and list the services you
-              want patients to discover on the platform.
+              Complete your professional listing, services, and credentials so your
+              SheHealy doctor portal is ready for review.
             </p>
           </div>
           <div className={styles.heroActions}>
             <Link className={styles.secondaryAction} href="/patient/doctors">
               View patient-facing directory
             </Link>
+            <button className={styles.primaryAction} type="button" onClick={() => void handleSignOut()}>
+              Use another account
+            </button>
           </div>
         </section>
 
         {loading ? (
           <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading doctor portal</h2>
+            <h2 className={styles.sectionTitle}>Loading doctor onboarding</h2>
             <p className={styles.sectionBody}>
-              Checking your session and profile setup state.
+              Checking your session and existing doctor profile.
             </p>
           </section>
         ) : null}
@@ -374,81 +293,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
           </section>
         ) : null}
 
-        {!loading && step === 'auth' ? (
-          <section className={styles.authCard}>
-            <div className={styles.modeSwitch}>
-              <button
-                className={`${styles.modeButton} ${
-                  mode === 'signup' ? styles.modeButtonActive : ''
-                }`.trim()}
-                type="button"
-                onClick={() => setMode('signup')}
-              >
-                Sign up
-              </button>
-              <button
-                className={`${styles.modeButton} ${
-                  mode === 'signin' ? styles.modeButtonActive : ''
-                }`.trim()}
-                type="button"
-                onClick={() => setMode('signin')}
-              >
-                Sign in
-              </button>
-            </div>
-
-            <form className={styles.authForm} onSubmit={handleAuthSubmit}>
-              <label className={styles.field}>
-                <span className={styles.label}>Email</span>
-                <input
-                  className={styles.input}
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="doctor@example.com"
-                />
-              </label>
-
-              <label className={styles.field}>
-                <span className={styles.label}>Password</span>
-                <input
-                  className={styles.input}
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="At least 6 characters"
-                />
-              </label>
-
-              {mode === 'signup' ? (
-                <label className={styles.field}>
-                  <span className={styles.label}>Full name</span>
-                  <input
-                    className={styles.input}
-                    value={profileValue.fullName}
-                    onChange={(event) =>
-                      setProfileValue((current) => ({
-                        ...current,
-                        fullName: event.target.value,
-                      }))
-                    }
-                    placeholder="Dr. Jane Doe"
-                  />
-                </label>
-              ) : null}
-
-              <button className={styles.primaryAction} type="submit" disabled={authPending}>
-                {authPending
-                  ? 'Preparing account...'
-                  : mode === 'signup'
-                    ? 'Create doctor account'
-                    : 'Continue to doctor portal'}
-              </button>
-            </form>
-          </section>
-        ) : null}
-
-        {!loading && step === 'onboarding' ? (
+        {!loading ? (
           <section className={styles.profileCard}>
             <div className={styles.cardHeader}>
               <div>
@@ -463,16 +308,6 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
               pending={profilePending}
               onSubmit={handleProfileSubmit}
             />
-          </section>
-        ) : null}
-
-        {!loading && step === 'check-email' ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Confirm your email</h2>
-            <p className={styles.sectionBody}>
-              Once you confirm your email, sign in here again to complete your doctor
-              profile and service listing.
-            </p>
           </section>
         ) : null}
       </div>

@@ -13,6 +13,7 @@ type AdminDoctorRecord = {
   years_experience: number;
   verification_status: 'pending' | 'verified' | 'rejected';
   is_accepting_patients: boolean;
+  terminated: boolean;
   fee_amount: number | null;
   fee_currency: string | null;
 };
@@ -26,6 +27,7 @@ export default function AdminDoctorReviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [doctors, setDoctors] = useState<AdminDoctorRecord[]>([]);
+  const [actioningDoctorId, setActioningDoctorId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +42,7 @@ export default function AdminDoctorReviewPage() {
         } = await supabase.auth.getSession();
 
         if (!session?.access_token) {
-          window.location.href = '/patient/auth?next=/admin/doctors';
+          window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
           return;
         }
 
@@ -85,9 +87,10 @@ export default function AdminDoctorReviewPage() {
 
   async function updateVerification(
     doctorUserId: string,
-    verificationStatus: 'pending' | 'verified' | 'rejected'
+    verificationStatus: 'verified' | 'rejected'
   ) {
     setError(null);
+    setActioningDoctorId(doctorUserId);
 
     try {
       const {
@@ -95,7 +98,7 @@ export default function AdminDoctorReviewPage() {
       } = await supabase.auth.getSession();
 
       if (!session?.access_token) {
-        window.location.href = '/patient/auth?next=/admin/doctors';
+        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
         return;
       }
 
@@ -130,7 +133,172 @@ export default function AdminDoctorReviewPage() {
           ? caughtError.message
           : 'Something went wrong while updating doctor review.'
       );
+    } finally {
+      setActioningDoctorId(null);
     }
+  }
+
+  async function terminateDoctor(doctorUserId: string) {
+    setError(null);
+    setActioningDoctorId(doctorUserId);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
+        return;
+      }
+
+      const response = await fetch('/api/admin/doctors', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          doctor_user_id: doctorUserId,
+          action: 'terminate',
+        }),
+      });
+
+      const data = (await response.json()) as AdminDoctorsResponse;
+
+      if (!response.ok || ('error' in data && data.error)) {
+        throw new Error('error' in data ? data.error : 'Failed to terminate doctor.');
+      }
+
+      setDoctors((current) =>
+        current.map((entry) =>
+          entry.user_id === doctorUserId
+            ? {
+                ...entry,
+                is_accepting_patients: false,
+                terminated: true,
+              }
+            : entry
+        )
+      );
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while terminating doctor access.'
+      );
+    } finally {
+      setActioningDoctorId(null);
+    }
+  }
+
+  async function restoreDoctor(doctorUserId: string) {
+    setError(null);
+    setActioningDoctorId(doctorUserId);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
+        return;
+      }
+
+      const response = await fetch('/api/admin/doctors', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          doctor_user_id: doctorUserId,
+          action: 'restore',
+        }),
+      });
+
+      const data = (await response.json()) as AdminDoctorsResponse;
+
+      if (!response.ok || ('error' in data && data.error)) {
+        throw new Error('error' in data ? data.error : 'Failed to re-enable doctor.');
+      }
+
+      setDoctors((current) =>
+        current.map((entry) =>
+          entry.user_id === doctorUserId
+            ? {
+                ...entry,
+                is_accepting_patients: true,
+                terminated: false,
+              }
+            : entry
+        )
+      );
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while re-enabling doctor access.'
+      );
+    } finally {
+      setActioningDoctorId(null);
+    }
+  }
+
+  function renderActionBlock(doctor: AdminDoctorRecord) {
+    const isBusy = actioningDoctorId === doctor.user_id;
+
+    if (doctor.terminated) {
+      return (
+        <div className={styles.inlineActions}>
+          <button
+            className={styles.secondaryButton}
+            type="button"
+            onClick={() => void restoreDoctor(doctor.user_id)}
+            disabled={isBusy}
+          >
+            {isBusy ? 'Saving...' : 'Restore doctor access'}
+          </button>
+        </div>
+      );
+    }
+
+    if (doctor.verification_status === 'pending') {
+      return (
+        <div className={styles.inlineActions}>
+          <button
+            className={styles.secondaryButton}
+            type="button"
+            onClick={() => void updateVerification(doctor.user_id, 'verified')}
+            disabled={isBusy}
+          >
+            {isBusy ? 'Saving...' : 'Verify'}
+          </button>
+          <button
+            className={styles.secondaryButton}
+            type="button"
+            onClick={() => void updateVerification(doctor.user_id, 'rejected')}
+            disabled={isBusy}
+          >
+            {isBusy ? 'Saving...' : 'Reject'}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.inlineActions}>
+        <button
+          className={styles.secondaryButton}
+          type="button"
+          onClick={() => void terminateDoctor(doctor.user_id)}
+          disabled={isBusy}
+        >
+          {isBusy ? 'Saving...' : 'Terminate doctor'}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -141,8 +309,8 @@ export default function AdminDoctorReviewPage() {
             <p className={styles.eyebrow}>Admin</p>
             <h1 className={styles.title}>Doctor verification review</h1>
             <p className={styles.body}>
-              Review new doctor listings and move them between pending, verified, and
-              rejected states.
+              Review pending doctor listings, approve or reject them, and terminate
+              reviewed doctors if needed later.
             </p>
           </div>
         </section>
@@ -170,7 +338,8 @@ export default function AdminDoctorReviewPage() {
                     <div>
                       <h3 className={styles.itemTitle}>{doctor.full_name}</h3>
                       <p className={styles.itemMeta}>
-                        {doctor.license_number} • {doctor.years_experience} years • {doctor.verification_status}
+                        {doctor.license_number} • {doctor.years_experience} years •{' '}
+                        {doctor.terminated ? 'terminated' : doctor.verification_status}
                       </p>
                     </div>
                   </div>
@@ -180,17 +349,7 @@ export default function AdminDoctorReviewPage() {
                       ? `${doctor.fee_currency} ${doctor.fee_amount}`
                       : 'Not listed'}
                   </p>
-                  <div className={styles.inlineActions}>
-                    <button className={styles.secondaryButton} type="button" onClick={() => void updateVerification(doctor.user_id, 'pending')}>
-                      Mark pending
-                    </button>
-                    <button className={styles.secondaryButton} type="button" onClick={() => void updateVerification(doctor.user_id, 'verified')}>
-                      Verify
-                    </button>
-                    <button className={styles.secondaryButton} type="button" onClick={() => void updateVerification(doctor.user_id, 'rejected')}>
-                      Reject
-                    </button>
-                  </div>
+                  {renderActionBlock(doctor)}
                 </article>
               ))}
             </div>

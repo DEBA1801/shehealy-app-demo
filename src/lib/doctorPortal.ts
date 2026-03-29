@@ -629,6 +629,7 @@ export async function listDoctorsForAdmin(): Promise<
     years_experience: number;
     verification_status: 'pending' | 'verified' | 'rejected';
     is_accepting_patients: boolean;
+    terminated: boolean;
     fee_amount: number | null;
     fee_currency: string | null;
   }>
@@ -664,6 +665,7 @@ export async function listDoctorsForAdmin(): Promise<
   return doctorProfiles.map((entry) => ({
     ...entry,
     full_name: profiles.get(entry.user_id)?.full_name?.trim() || 'Doctor',
+    terminated: !entry.is_accepting_patients,
   }));
 }
 
@@ -686,6 +688,48 @@ export async function updateDoctorVerificationStatus(params: {
 
   if (error) {
     throw new Error(error.message || 'Failed to update doctor verification.');
+  }
+
+  invalidateDoctorDirectoryCache();
+}
+
+export async function terminateDoctorProfile(params: {
+  doctorUserId: string;
+}): Promise<void> {
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .update({
+          is_accepting_patients: false,
+        })
+        .eq('user_id', params.doctorUserId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to terminate doctor access.');
+  }
+
+  invalidateDoctorDirectoryCache();
+}
+
+export async function restoreDoctorProfile(params: {
+  doctorUserId: string;
+}): Promise<void> {
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .update({
+          is_accepting_patients: true,
+        })
+        .eq('user_id', params.doctorUserId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to re-enable doctor access.');
   }
 
   invalidateDoctorDirectoryCache();
