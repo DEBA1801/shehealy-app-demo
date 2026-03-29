@@ -33,7 +33,9 @@ export default function DoctorConsultationDetailPage({
 }: DoctorConsultationDetailPageProps) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saved'>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [showSuccessState, setShowSuccessState] = useState(false);
   const [detail, setDetail] = useState<DoctorConsultationDetail | null>(null);
   const [status, setStatus] = useState('requested');
   const [noteText, setNoteText] = useState('');
@@ -103,7 +105,9 @@ export default function DoctorConsultationDetailPage({
   async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
+    setSaveState('idle');
     setError(null);
+    setShowSuccessState(false);
 
     try {
       const {
@@ -136,6 +140,14 @@ export default function DoctorConsultationDetailPage({
       }
 
       setDetail(data);
+      setStatus(data.appointment.status);
+      setNoteText(data.note?.note_text ?? '');
+      setPrescriptionText(data.note?.prescription_text ?? '');
+      setFollowUpPlan(data.note?.follow_up_plan ?? '');
+      setSaveState('saved');
+      window.setTimeout(() => {
+        setShowSuccessState(true);
+      }, 500);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -145,6 +157,11 @@ export default function DoctorConsultationDetailPage({
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleEditAgain() {
+    setShowSuccessState(false);
+    setSaveState('idle');
   }
 
   return (
@@ -219,21 +236,72 @@ export default function DoctorConsultationDetailPage({
                 </div>
               </div>
 
-              <form className={styles.formStack} onSubmit={saveConsultation}>
-                <select className={styles.input} value={status} onChange={(event) => setStatus(event.target.value)}>
-                  <option value="requested">Requested</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                  <option value="no_show">No show</option>
-                </select>
-                <textarea className={styles.textarea} value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Consultation notes" />
-                <textarea className={styles.textarea} value={prescriptionText} onChange={(event) => setPrescriptionText(event.target.value)} placeholder="Prescriptions or medications" />
-                <textarea className={styles.textarea} value={followUpPlan} onChange={(event) => setFollowUpPlan(event.target.value)} placeholder="Follow-up plan" />
-                <button className={styles.primaryButton} type="submit" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save consultation'}
-                </button>
-              </form>
+              {!detail.notes_available ? (
+                <section className={styles.infoCard}>
+                  <h2 className={styles.sectionTitle}>Notes unavailable</h2>
+                  <p className={styles.sectionBody}>
+                    Consultation status can still be updated, but notes and prescriptions
+                    are unavailable until the `doctor_consultation_notes` table exists in
+                    Supabase.
+                  </p>
+                </section>
+              ) : null}
+
+              {showSuccessState ? (
+                <section className={`${styles.infoCard} ${styles.successCard}`}>
+                  <h2 className={styles.sectionTitle}>Consultation saved</h2>
+                  <p className={styles.sectionBody}>
+                    Your status update and consultation notes were saved successfully.
+                  </p>
+                  <div className={styles.detailListCompact}>
+                    <div className={styles.detailRowCompact}>
+                      <span className={styles.detailLabel}>Saved status</span>
+                      <span className={styles.detailValue}>{detail.appointment.status}</span>
+                    </div>
+                    {detail.notes_available ? (
+                      <>
+                        <div className={styles.detailRowCompact}>
+                          <span className={styles.detailLabel}>Prescription</span>
+                          <span className={styles.detailValue}>
+                            {detail.note?.prescription_text?.trim() || 'Not added'}
+                          </span>
+                        </div>
+                        <div className={styles.detailRowCompact}>
+                          <span className={styles.detailLabel}>Follow-up plan</span>
+                          <span className={styles.detailValue}>
+                            {detail.note?.follow_up_plan?.trim() || 'Not added'}
+                          </span>
+                        </div>
+                      </>
+                    ) : null}
+                  </div>
+                  <div className={styles.inlineActions}>
+                    <button
+                      className={styles.secondaryButton}
+                      type="button"
+                      onClick={handleEditAgain}
+                    >
+                      Edit again
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <form className={styles.formStack} onSubmit={saveConsultation}>
+                  <select className={styles.input} value={status} onChange={(event) => setStatus(event.target.value)}>
+                    <option value="requested">Requested</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="no_show">No show</option>
+                  </select>
+                  <textarea className={styles.textarea} value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Consultation notes" disabled={!detail.notes_available} />
+                  <textarea className={styles.textarea} value={prescriptionText} onChange={(event) => setPrescriptionText(event.target.value)} placeholder="Prescriptions or medications" disabled={!detail.notes_available} />
+                  <textarea className={styles.textarea} value={followUpPlan} onChange={(event) => setFollowUpPlan(event.target.value)} placeholder="Follow-up plan" disabled={!detail.notes_available} />
+                  <button className={styles.primaryButton} type="submit" disabled={saving}>
+                    {saving ? 'Saving...' : saveState === 'saved' ? 'Saved' : 'Save consultation'}
+                  </button>
+                </form>
+              )}
             </section>
           </>
         ) : null}

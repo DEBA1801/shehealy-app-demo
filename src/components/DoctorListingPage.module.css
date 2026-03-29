@@ -158,6 +158,12 @@
   align-items: flex-start;
 }
 
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .name {
   margin: 0;
   color: #2f1c17;

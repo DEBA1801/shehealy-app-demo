@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import styles from '@/src/components/DoctorListingPage.module.css';
+import ProfilePhoto from '@/src/components/ProfilePhoto';
 import { listDoctors } from '@/src/lib/doctors';
 
 function formatModeLabel(mode: string): string {
@@ -56,7 +57,7 @@ export default async function DoctorListingPage() {
           </div>
           <div className={styles.summaryCard}>
             <p className={styles.summaryLabel}>Consultation modes</p>
-            <p className={styles.summaryValue}>Video, voice, and chat</p>
+            <p className={styles.summaryValue}>Video and voice</p>
           </div>
         </section>
 
@@ -64,12 +65,19 @@ export default async function DoctorListingPage() {
           {doctors.map((doctor) => (
             <article key={doctor.id} className={styles.card}>
               <div className={styles.cardTop}>
-                <div>
-                  <p className={styles.city}>{doctor.city}</p>
-                  <h2 className={styles.name}>{doctor.name}</h2>
-                  <p className={styles.role}>
-                    {doctor.title} • {doctor.experienceYears} years
-                  </p>
+                <div className={styles.identity}>
+                  <ProfilePhoto
+                    src={doctor.photoUrl}
+                    alt={`${doctor.name} profile photo`}
+                    size="md"
+                  />
+                  <div>
+                    <p className={styles.city}>{doctor.city}</p>
+                    <h2 className={styles.name}>{doctor.name}</h2>
+                    <p className={styles.role}>
+                      {doctor.title} • {doctor.experienceYears} years
+                    </p>
+                  </div>
                 </div>
                 <span className={styles.availabilityPill}>{doctor.availabilityLabel}</span>
               </div>

@@ -34,6 +34,12 @@
   max-width: 62ch;
 }
 
+.heroIdentity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
 .eyebrow,
 .metaLabel,
 .sectionKicker {
@@ -255,6 +261,11 @@
 
   .heroActions {
     display: grid;
+  }
+
+  .heroIdentity {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .primaryAction,

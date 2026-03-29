@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import DoctorBookingCard from '@/src/components/DoctorBookingCard';
 import styles from '@/src/components/DoctorProfilePage.module.css';
+import ProfilePhoto from '@/src/components/ProfilePhoto';
 import { getDoctorById, listDoctors } from '@/src/lib/doctors';
 
 type DoctorProfilePageProps = {
@@ -41,13 +42,20 @@ export default async function DoctorProfilePage({
     <main className={styles.shell}>
       <div className={styles.layout}>
         <section className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Doctor Profile</p>
-            <h1 className={styles.title}>{doctor.name}</h1>
-            <p className={styles.role}>
-              {doctor.title} • {doctor.experienceYears} years • {doctor.city}
-            </p>
-            <p className={styles.body}>{doctor.bio}</p>
+          <div className={styles.heroIdentity}>
+            <ProfilePhoto
+              src={doctor.photoUrl}
+              alt={`${doctor.name} profile photo`}
+              size="xl"
+            />
+            <div className={styles.heroCopy}>
+              <p className={styles.eyebrow}>Doctor Profile</p>
+              <h1 className={styles.title}>{doctor.name}</h1>
+              <p className={styles.role}>
+                {doctor.title} • {doctor.experienceYears} years • {doctor.city}
+              </p>
+              <p className={styles.body}>{doctor.bio}</p>
+            </div>
           </div>
 
           <div className={styles.heroActions}>

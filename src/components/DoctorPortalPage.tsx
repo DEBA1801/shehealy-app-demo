@@ -22,6 +22,8 @@ type DoctorMeResponse =
       profile_complete: boolean;
       profile: {
         slug: string;
+        photo_path: string | null;
+        photo_url: string | null;
         license_number: string;
         years_experience: number;
         bio: string;
@@ -57,6 +59,16 @@ type DoctorOnboardingResponse =
       error: string;
     };
 
+type DoctorPhotoUploadResponse =
+  | {
+      success: true;
+      photo_path: string;
+      photo_url: string;
+    }
+  | {
+      error: string;
+    };
+
 function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'], fullName: string): DoctorProfileFormValue {
   if (!profile) {
     return createEmptyDoctorProfileFormValue(fullName);
@@ -67,6 +79,8 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
 
   return {
     fullName,
+    photoPath: profile.photo_path,
+    photoUrl: profile.photo_url,
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
@@ -293,6 +307,7 @@ export default function DoctorPortalPage() {
         },
         body: JSON.stringify({
           full_name: value.fullName.trim(),
+          photo_path: value.photoPath,
           license_number: value.licenseNumber.trim(),
           years_experience: Number(value.yearsExperience),
           bio: value.bio.trim(),
@@ -329,6 +344,8 @@ export default function DoctorPortalPage() {
                 ? {
                     ...current.profile,
                     license_number: value.licenseNumber.trim(),
+                    photo_path: value.photoPath,
+                    photo_url: value.photoUrl,
                     years_experience: Number(value.yearsExperience),
                     bio: value.bio.trim(),
                     languages: value.languages
@@ -363,6 +380,44 @@ export default function DoctorPortalPage() {
     }
   }
 
+  async function handlePhotoUpload(file: File) {
+    setError(null);
+    setInfo(null);
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      router.replace('/auth?type=doctor&next=%2Fdoctor');
+      throw new Error('Please sign in again to upload your photo.');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch('/api/doctor/photo', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: formData,
+    });
+
+    const data = (await response.json()) as DoctorPhotoUploadResponse;
+
+    if (!response.ok || 'error' in data) {
+      throw new Error(
+        'error' in data ? data.error : 'Failed to upload the doctor photo.'
+      );
+    }
+
+    return {
+      photoPath: data.photo_path,
+      photoUrl: data.photo_url,
+    };
+  }
+
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
@@ -380,11 +435,6 @@ export default function DoctorPortalPage() {
             </p>
           </div>
 
-          <div className={styles.heroActions}>
-            <Link className={styles.secondaryAction} href="/patient/doctors">
-              View directory
-            </Link>
-          </div>
         </section>
 
         {loading ? (
@@ -513,6 +563,7 @@ export default function DoctorPortalPage() {
                 specializationOptions={specializationOptions}
                 submitLabel="Save changes"
                 pending={saving}
+                onPhotoUpload={handlePhotoUpload}
                 onSubmit={handleProfileSubmit}
               />
             </section>

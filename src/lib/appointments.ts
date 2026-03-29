@@ -51,6 +51,11 @@ export type AppointmentDetail = {
     fee_amount: number | null;
     fee_currency: string | null;
   };
+  consultation_note: {
+    prescription_text: string | null;
+    follow_up_plan: string | null;
+    updated_at: string | null;
+  } | null;
 };
 
 type RawAppointmentRecord = {
@@ -97,6 +102,13 @@ type RawAppointmentRecordWithoutPricing = Omit<
   RawAppointmentRecord,
   'price_amount' | 'currency' | 'consultation_charge_type'
 >;
+
+type ConsultationNoteLookup = {
+  appointment_id: string;
+  prescription_text: string | null;
+  follow_up_plan: string | null;
+  updated_at: string;
+};
 
 let appointmentsSupportPricingColumns = true;
 
@@ -145,6 +157,39 @@ function normalizeRawAppointmentRecord(
     currency: entry.currency ?? null,
     consultation_charge_type: entry.consultation_charge_type ?? null,
   };
+}
+
+function isMissingConsultationNotesTableError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return combinedMessage.includes("could not find the table 'public.doctor_consultation_notes'");
+}
+
+async function getConsultationNoteByAppointmentId(
+  appointmentId: string
+): Promise<ConsultationNoteLookup | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_consultation_notes')
+        .select('appointment_id, prescription_text, follow_up_plan, updated_at')
+        .eq('appointment_id', appointmentId)
+        .maybeSingle<ConsultationNoteLookup>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingConsultationNotesTableError(error)) {
+      return null;
+    }
+
+    throw new Error(error.message || 'Failed to load consultation notes.');
+  }
+
+  return data ?? null;
 }
 
 async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmentRecord[]> {
@@ -404,7 +449,10 @@ export async function getAppointmentById(params: {
   }
 
   const [appointment] = await enrichAppointments([data]);
-  const doctor = await getDoctorById(appointment.doctor_user_id);
+  const [doctor, consultationNote] = await Promise.all([
+    getDoctorById(appointment.doctor_user_id),
+    getConsultationNoteByAppointmentId(appointment.id),
+  ]);
 
   return {
     appointment,
@@ -424,6 +472,13 @@ export async function getAppointmentById(params: {
       fee_currency:
         appointment.currency ?? doctor?.feeCurrency ?? null,
     },
+    consultation_note: consultationNote
+      ? {
+          prescription_text: consultationNote.prescription_text,
+          follow_up_plan: consultationNote.follow_up_plan,
+          updated_at: consultationNote.updated_at,
+        }
+      : null,
   };
 }
 

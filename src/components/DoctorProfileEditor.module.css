@@ -4,6 +4,83 @@
   gap: 16px;
 }
 
+.validationCard {
+  padding: 14px 16px;
+  border: 1px solid rgba(155, 60, 55, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 240, 239, 0.95);
+}
+
+.validationTitle {
+  margin: 0;
+  color: #842f2d;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.validationList {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: #842f2d;
+  line-height: 1.7;
+}
+
+.photoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.photoPreview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.photoCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photoBody,
+.photoMessage,
+.photoError {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.photoBody,
+.photoMessage {
+  color: #6d5b54;
+}
+
+.photoError {
+  color: #9b3c37;
+}
+
+.fileInput {
+  display: none;
+}
+
+.photoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(47, 28, 23, 0.08);
+  color: #2f1c17;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -123,5 +200,10 @@
   .grid,
   .optionGrid {
     grid-template-columns: 1fr;
+  }
+
+  .photoPreview {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

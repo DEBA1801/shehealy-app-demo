@@ -68,8 +68,31 @@
 }
 
 .accountLink {
+  gap: 10px;
   background: rgba(188, 105, 79, 0.12);
   color: #8b4d3e;
+}
+
+.accountCopy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.accountLabel {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.accountName {
+  max-width: 120px;
+  overflow: hidden;
+  color: #6f4337;
+  font-size: 0.83rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .accountButton {

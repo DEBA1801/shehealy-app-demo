@@ -53,6 +53,7 @@ export type DoctorConsultationDetail = {
   latest_assessment_summary: string | null;
   latest_assessment_at: string | null;
   note: DoctorConsultationNote | null;
+  notes_available: boolean;
 };
 
 export type DoctorDashboardData = {
@@ -123,6 +124,13 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
       }, timeoutMs);
     }),
   ]);
+}
+
+function isMissingConsultationNotesTableError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.includes("Could not find the table 'public.doctor_consultation_notes'")
+  );
 }
 
 async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord>> {
@@ -528,11 +536,27 @@ export async function getDoctorConsultationDetail(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  const [profiles, emails, summaries, note] = await Promise.all([
+  const [profiles, emails, summaries, noteResult] = await Promise.all([
     getProfiles([data.patient_user_id]),
     getUserEmails([data.patient_user_id]),
     getLatestAssessmentSummaryByPatientIds([data.patient_user_id]),
-    getConsultationNoteByAppointmentId(data.id),
+    (async () => {
+      try {
+        return {
+          notesAvailable: true,
+          note: await getConsultationNoteByAppointmentId(data.id),
+        };
+      } catch (error) {
+        if (isMissingConsultationNotesTableError(error)) {
+          return {
+            notesAvailable: false,
+            note: null,
+          };
+        }
+
+        throw error;
+      }
+    })(),
   ]);
 
   const profile = profiles.get(data.patient_user_id);
@@ -552,14 +576,15 @@ export async function getDoctorConsultationDetail(params: {
     },
     latest_assessment_summary: summary?.summary ?? null,
     latest_assessment_at: summary?.timestamp ?? null,
-    note: note
+    notes_available: noteResult.notesAvailable,
+    note: noteResult.note
       ? {
-          id: note.id,
-          note_text: note.note_text,
-          prescription_text: note.prescription_text,
-          follow_up_plan: note.follow_up_plan,
-          created_at: note.created_at,
-          updated_at: note.updated_at,
+          id: noteResult.note.id,
+          note_text: noteResult.note.note_text,
+          prescription_text: noteResult.note.prescription_text,
+          follow_up_plan: noteResult.note.follow_up_plan,
+          created_at: noteResult.note.created_at,
+          updated_at: noteResult.note.updated_at,
         }
       : null,
   };
@@ -577,6 +602,11 @@ export async function saveDoctorConsultationDetail(params: {
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
   });
+  const hasNoteContent = Boolean(
+    params.noteText?.trim() ||
+      params.prescriptionText?.trim() ||
+      params.followUpPlan?.trim()
+  );
 
   const { error: appointmentError } = await withTimeout(
     (async () =>
@@ -592,32 +622,46 @@ export async function saveDoctorConsultationDetail(params: {
     throw new Error(appointmentError.message || 'Failed to update the consultation.');
   }
 
-  const { error: noteError } = await withTimeout(
-    (async () =>
-      supabaseServer.from('doctor_consultation_notes').upsert(
-        {
-          appointment_id: params.appointmentId,
-          doctor_user_id: params.doctorUserId,
-          patient_user_id: appointment.appointment.patient_user_id,
-          note_text: params.noteText?.trim() || null,
-          prescription_text: params.prescriptionText?.trim() || null,
-          follow_up_plan: params.followUpPlan?.trim() || null,
-        },
-        {
-          onConflict: 'appointment_id',
-        }
-      ))(),
-    8000
-  );
+  if (appointment.notes_available) {
+    const { error: noteError } = await withTimeout(
+      (async () =>
+        supabaseServer.from('doctor_consultation_notes').upsert(
+          {
+            appointment_id: params.appointmentId,
+            doctor_user_id: params.doctorUserId,
+            patient_user_id: appointment.appointment.patient_user_id,
+            note_text: params.noteText?.trim() || null,
+            prescription_text: params.prescriptionText?.trim() || null,
+            follow_up_plan: params.followUpPlan?.trim() || null,
+          },
+          {
+            onConflict: 'appointment_id',
+          }
+        ))(),
+      8000
+    );
 
-  if (noteError) {
-    throw new Error(noteError.message || 'Failed to save the consultation note.');
+    if (noteError) {
+      throw new Error(noteError.message || 'Failed to save the consultation note.');
+    }
+  } else if (hasNoteContent) {
+    throw new Error(
+      'Consultation notes are not available yet because the notes table has not been created in Supabase.'
+    );
   }
 
-  return getDoctorConsultationDetail({
+  const updatedDetail = await getDoctorConsultationDetail({
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
   });
+
+  return appointment.notes_available
+    ? updatedDetail
+    : {
+        ...updatedDetail,
+        notes_available: false,
+        note: null,
+      };
 }
 
 export async function listDoctorsForAdmin(): Promise<

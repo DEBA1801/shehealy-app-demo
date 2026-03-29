@@ -28,6 +28,8 @@ type DoctorMeResponse =
       profile_complete: boolean;
       profile: {
         slug: string;
+        photo_path: string | null;
+        photo_url: string | null;
         license_number: string;
         years_experience: number;
         bio: string;
@@ -63,6 +65,16 @@ type DoctorOnboardingResponse =
       error: string;
     };
 
+type DoctorPhotoUploadResponse =
+  | {
+      success: true;
+      photo_path: string;
+      photo_url: string;
+    }
+  | {
+      error: string;
+    };
+
 type DoctorAuthPageProps = {
   nextPath?: string;
 };
@@ -88,6 +100,8 @@ function mapProfileToFormValue(
 
   return {
     fullName,
+    photoPath: profile.photo_path,
+    photoUrl: profile.photo_url,
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
@@ -208,6 +222,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         },
         body: JSON.stringify({
           full_name: value.fullName.trim(),
+          photo_path: value.photoPath,
           license_number: value.licenseNumber.trim(),
           years_experience: Number(value.yearsExperience),
           bio: value.bio.trim(),
@@ -242,6 +257,39 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
     } finally {
       setProfilePending(false);
     }
+  }
+
+  async function handlePhotoUpload(file: File) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error('Please sign in again to upload your photo.');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch('/api/doctor/photo', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: formData,
+    });
+    const data = (await response.json()) as DoctorPhotoUploadResponse;
+
+    if (!response.ok || 'error' in data) {
+      throw new Error(
+        'error' in data ? data.error : 'Failed to upload the doctor photo.'
+      );
+    }
+
+    return {
+      photoPath: data.photo_path,
+      photoUrl: data.photo_url,
+    };
   }
 
   async function handleSignOut() {
@@ -307,6 +355,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
               specializationOptions={specializationOptions}
               submitLabel="Save doctor profile"
               pending={profilePending}
+              onPhotoUpload={handlePhotoUpload}
               onSubmit={handleProfileSubmit}
             />
           </section>

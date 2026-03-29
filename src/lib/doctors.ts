@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { createDoctorProfilePhotoSignedUrl } from '@/src/lib/doctorPhotos';
 
 export type DoctorLanguage = string;
 export type DoctorConsultationMode = 'chat' | 'voice' | 'video' | 'in_person';
@@ -18,6 +19,7 @@ export type DoctorRecord = {
   userId: string;
   name: string;
   slug: string;
+  photoUrl: string | null;
   title: string;
   specialization: string;
   focusAreas: string[];
@@ -40,6 +42,7 @@ export type DoctorRecord = {
 type DoctorProfileRecord = {
   user_id: string;
   slug: string;
+  photo_path: string | null;
   license_number: string | null;
   years_experience: number | null;
   bio: string | null;
@@ -158,6 +161,15 @@ let doctorDirectoryCache:
 
 let doctorDirectoryPromise: Promise<DoctorRecord[]> | null = null;
 
+function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+
+  return (
+    message.includes('photo_path') &&
+    (message.includes('column') || message.includes('schema cache'))
+  );
+}
+
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
     promise,
@@ -205,7 +217,7 @@ async function loadDoctorProfiles(): Promise<DoctorProfileRecord[]> {
       supabaseServer
         .from('doctor_profiles')
         .select(
-          'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
         )
         .eq('verification_status', 'verified')
         .eq('is_accepting_patients', true)
@@ -214,6 +226,34 @@ async function loadDoctorProfiles(): Promise<DoctorProfileRecord[]> {
   );
 
   if (error) {
+    if (isMissingDoctorPhotoColumnError(error)) {
+      const fallbackResponse = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+            )
+            .eq('verification_status', 'verified')
+            .eq('is_accepting_patients', true)
+            .order('years_experience', { ascending: false }))(),
+        8000
+      );
+
+      if (fallbackResponse.error) {
+        throw new Error(
+          fallbackResponse.error.message || 'Failed to load doctor profiles.'
+        );
+      }
+
+      return ((fallbackResponse.data ?? []) as Omit<DoctorProfileRecord, 'photo_path'>[]).map(
+        (entry) => ({
+          ...entry,
+          photo_path: null,
+        })
+      );
+    }
+
     throw new Error(error.message || 'Failed to load doctor profiles.');
   }
 
@@ -226,7 +266,7 @@ async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRec
       supabaseServer
         .from('doctor_profiles')
         .select(
-          'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
         )
         .eq('verification_status', 'verified')
         .eq('is_accepting_patients', true)
@@ -236,7 +276,36 @@ async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRec
   );
 
   if (slugError) {
+    if (isMissingDoctorPhotoColumnError(slugError)) {
+      const fallbackBySlug = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+            )
+            .eq('verification_status', 'verified')
+            .eq('is_accepting_patients', true)
+            .eq('slug', doctorId)
+            .maybeSingle<Omit<DoctorProfileRecord, 'photo_path'>>())(),
+        8000
+      );
+
+      if (fallbackBySlug.error) {
+        throw new Error(
+          fallbackBySlug.error.message || 'Failed to load the doctor profile.'
+        );
+      }
+
+      if (fallbackBySlug.data) {
+        return {
+          ...fallbackBySlug.data,
+          photo_path: null,
+        };
+      }
+    } else {
     throw new Error(slugError.message || 'Failed to load the doctor profile.');
+    }
   }
 
   if (profileBySlug) {
@@ -248,7 +317,7 @@ async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRec
       supabaseServer
         .from('doctor_profiles')
         .select(
-          'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
         )
         .eq('verification_status', 'verified')
         .eq('is_accepting_patients', true)
@@ -258,6 +327,35 @@ async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRec
   );
 
   if (userIdError) {
+    if (isMissingDoctorPhotoColumnError(userIdError)) {
+      const fallbackByUserId = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+            )
+            .eq('verification_status', 'verified')
+            .eq('is_accepting_patients', true)
+            .eq('user_id', doctorId)
+            .maybeSingle<Omit<DoctorProfileRecord, 'photo_path'>>())(),
+        8000
+      );
+
+      if (fallbackByUserId.error) {
+        throw new Error(
+          fallbackByUserId.error.message || 'Failed to load the doctor profile.'
+        );
+      }
+
+      return fallbackByUserId.data
+        ? {
+            ...fallbackByUserId.data,
+            photo_path: null,
+          }
+        : null;
+    }
+
     throw new Error(userIdError.message || 'Failed to load the doctor profile.');
   }
 
@@ -426,12 +524,14 @@ async function hydrateDoctorRecords(
     loadDoctorSpecializations(doctorUserIds),
   ]);
 
-  return doctorProfiles.map((entry) =>
-    buildDoctorRecord(
-      entry,
-      profilesById.get(entry.user_id),
-      slotsByDoctorId.get(entry.user_id) ?? [],
-      specializationsByDoctorId.get(entry.user_id) ?? []
+  return Promise.all(
+    doctorProfiles.map((entry) =>
+      buildDoctorRecord(
+        entry,
+        profilesById.get(entry.user_id),
+        slotsByDoctorId.get(entry.user_id) ?? [],
+        specializationsByDoctorId.get(entry.user_id) ?? []
+      )
     )
   );
 }
@@ -441,12 +541,12 @@ export function invalidateDoctorDirectoryCache(): void {
   doctorDirectoryPromise = null;
 }
 
-function buildDoctorRecord(
+async function buildDoctorRecord(
   profile: DoctorProfileRecord,
   person: ProfileRecord | undefined,
   slots: SlotRecord[],
   specializations: MedicalSpecializationRecord[]
-): DoctorRecord {
+): Promise<DoctorRecord> {
   const content = FALLBACK_DOCTOR_CONTENT[profile.slug] ?? {
     specialization: 'Verified SheHealy doctor',
     focusAreas: ['Emotional support'],
@@ -473,12 +573,14 @@ function buildDoctorRecord(
   }));
 
   const firstSlot = mappedSlots[0];
+  const photoUrl = await createDoctorProfilePhotoSignedUrl(profile.photo_path);
 
   return {
     id: profile.slug,
     userId: profile.user_id,
     name: person?.full_name?.trim() || profile.slug,
     slug: profile.slug,
+    photoUrl,
     title: content.title ?? 'SheHealy doctor',
     specialization: specializationLabel,
     focusAreas,

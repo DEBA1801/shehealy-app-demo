@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react';
 
 import styles from '@/src/components/DoctorProfileEditor.module.css';
+import ProfilePhoto from '@/src/components/ProfilePhoto';
 import type { DoctorConsultationMode } from '@/src/lib/doctors';
 
 export type DoctorProfileFormValue = {
   fullName: string;
+  photoPath: string | null;
+  photoUrl: string | null;
   licenseNumber: string;
   yearsExperience: string;
   bio: string;
@@ -29,6 +32,10 @@ type DoctorProfileEditorProps = {
   specializationOptions: DoctorSpecializationOption[];
   submitLabel: string;
   pending: boolean;
+  onPhotoUpload: (file: File) => Promise<{
+    photoPath: string;
+    photoUrl: string;
+  }>;
   onSubmit: (value: DoctorProfileFormValue) => Promise<void> | void;
 };
 
@@ -45,6 +52,8 @@ export function createEmptyDoctorProfileFormValue(
 ): DoctorProfileFormValue {
   return {
     fullName,
+    photoPath: null,
+    photoUrl: null,
     licenseNumber: '',
     yearsExperience: '',
     bio: '',
@@ -57,17 +66,80 @@ export function createEmptyDoctorProfileFormValue(
   };
 }
 
+function getValidationErrors(value: DoctorProfileFormValue): string[] {
+  const errors: string[] = [];
+
+  if (!value.fullName.trim()) {
+    errors.push('Full name is required.');
+  }
+
+  if (!value.licenseNumber.trim()) {
+    errors.push('License number is required.');
+  }
+
+  const yearsExperience = Number(value.yearsExperience);
+
+  if (!Number.isFinite(yearsExperience) || yearsExperience < 0) {
+    errors.push('Years of experience must be a valid number.');
+  }
+
+  if (value.bio.trim().length < 24) {
+    errors.push('Bio and services summary must be at least 24 characters.');
+  }
+
+  if (
+    value.languages
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean).length === 0
+  ) {
+    errors.push('At least one language is required.');
+  }
+
+  if (value.specializationIds.length === 0) {
+    errors.push('Select at least one mental health specialization.');
+  }
+
+  if (
+    value.primarySpecializationId === null ||
+    !value.specializationIds.includes(value.primarySpecializationId)
+  ) {
+    errors.push('Choose a primary specialization.');
+  }
+
+  if (value.consultationModes.length === 0) {
+    errors.push('Select at least one consultation mode.');
+  }
+
+  if (
+    value.feeAmount.trim() &&
+    (!Number.isFinite(Number(value.feeAmount)) || Number(value.feeAmount) < 0)
+  ) {
+    errors.push('Consultation fee must be a valid positive number.');
+  }
+
+  return errors;
+}
+
 export default function DoctorProfileEditor({
   initialValue,
   specializationOptions,
   submitLabel,
   pending,
+  onPhotoUpload,
   onSubmit,
 }: DoctorProfileEditorProps) {
   const [value, setValue] = useState<DoctorProfileFormValue>(initialValue);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoMessage, setPhotoMessage] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
   useEffect(() => {
     setValue(initialValue);
+    setPhotoMessage(null);
+    setPhotoError(null);
+    setValidationErrors([]);
   }, [initialValue]);
 
   function toggleMode(mode: DoctorConsultationMode) {
@@ -104,14 +176,95 @@ export default function DoctorProfileEditor({
     });
   }
 
+  async function handlePhotoSelection(file: File | null) {
+    if (!file) {
+      return;
+    }
+
+    setUploadingPhoto(true);
+    setPhotoMessage(null);
+    setPhotoError(null);
+
+    try {
+      const uploadedPhoto = await onPhotoUpload(file);
+
+      setValue((current) => ({
+        ...current,
+        photoPath: uploadedPhoto.photoPath,
+        photoUrl: uploadedPhoto.photoUrl,
+      }));
+      setPhotoMessage('Photo uploaded. Save changes to publish it to your profile.');
+    } catch (error) {
+      setPhotoError(
+        error instanceof Error ? error.message : 'Failed to upload the profile photo.'
+      );
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
   return (
     <form
       className={styles.form}
       onSubmit={async (event) => {
         event.preventDefault();
+        const nextValidationErrors = getValidationErrors(value);
+
+        if (nextValidationErrors.length > 0) {
+          setValidationErrors(nextValidationErrors);
+          return;
+        }
+
         await onSubmit(value);
       }}
     >
+      {validationErrors.length > 0 ? (
+        <div className={styles.validationCard}>
+          <p className={styles.validationTitle}>Please fix these before saving</p>
+          <ul className={styles.validationList}>
+            {validationErrors.map((entry) => (
+              <li key={entry}>{entry}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className={styles.photoSection}>
+        <div className={styles.photoPreview}>
+          <ProfilePhoto
+            src={value.photoUrl}
+            alt={value.fullName ? `${value.fullName} profile photo` : 'Doctor profile photo'}
+            size="lg"
+          />
+          <div className={styles.photoCopy}>
+            <span className={styles.label}>Profile photo</span>
+            <p className={styles.photoBody}>
+              Add a clear headshot so patients can recognize and trust your profile.
+            </p>
+            <label className={styles.photoButton}>
+              <input
+                className={styles.fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => {
+                  void handlePhotoSelection(event.target.files?.[0] ?? null);
+                  event.currentTarget.value = '';
+                }}
+                disabled={pending || uploadingPhoto}
+              />
+              {uploadingPhoto
+                ? 'Uploading photo...'
+                : value.photoUrl
+                  ? 'Replace photo'
+                  : 'Upload photo'}
+            </label>
+          </div>
+        </div>
+
+        {photoMessage ? <p className={styles.photoMessage}>{photoMessage}</p> : null}
+        {photoError ? <p className={styles.photoError}>{photoError}</p> : null}
+      </div>
+
       <div className={styles.grid}>
         <label className={styles.field}>
           <span className={styles.label}>Full name</span>
@@ -263,7 +416,7 @@ export default function DoctorProfileEditor({
         <span>I am currently accepting new patients on SheHealy</span>
       </label>
 
-      <button className={styles.submitButton} type="submit" disabled={pending}>
+      <button className={styles.submitButton} type="submit" disabled={pending || uploadingPhoto}>
         {pending ? 'Saving...' : submitLabel}
       </button>
     </form>

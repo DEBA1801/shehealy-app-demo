@@ -1,0 +1,52 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(99, 61, 49, 0.12);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.95), rgba(246, 231, 223, 0.98));
+  color: #bc694f;
+  flex: 0 0 auto;
+}
+
+.sm {
+  width: 40px;
+  height: 40px;
+}
+
+.md {
+  width: 72px;
+  height: 72px;
+}
+
+.lg {
+  width: 104px;
+  height: 104px;
+}
+
+.xl {
+  width: 136px;
+  height: 136px;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.icon {
+  width: 68%;
+  height: 68%;
+}

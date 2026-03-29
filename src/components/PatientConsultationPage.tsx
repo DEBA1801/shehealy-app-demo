@@ -83,6 +83,13 @@ function getStatusMessage(status: string): string {
   }
 }
 
+function hasVisibleCarePlan(consultation: AppointmentDetail): boolean {
+  return Boolean(
+    consultation.consultation_note?.prescription_text?.trim() ||
+      consultation.consultation_note?.follow_up_plan?.trim()
+  );
+}
+
 export default function PatientConsultationPage({
   appointmentId,
 }: PatientConsultationPageProps) {
@@ -342,6 +349,39 @@ export default function PatientConsultationPage({
                   Browse other doctors
                 </Link>
               </div>
+            </section>
+
+            <section className={styles.card}>
+              <p className={styles.kicker}>Care plan</p>
+              <h2 className={styles.sectionTitle}>Prescription and follow-up</h2>
+              {hasVisibleCarePlan(consultation) ? (
+                <div className={styles.detailList}>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Prescription</span>
+                    <span className={styles.detailValue}>
+                      {consultation.consultation_note?.prescription_text?.trim() || 'Not added'}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Follow-up plan</span>
+                    <span className={styles.detailValue}>
+                      {consultation.consultation_note?.follow_up_plan?.trim() || 'Not added'}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Last updated</span>
+                    <span className={styles.detailValue}>
+                      {formatDateTime(consultation.consultation_note?.updated_at ?? null)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <p className={styles.longBody}>
+                  {consultation.appointment.status === 'completed'
+                    ? 'Your doctor has not added a prescription or follow-up plan yet.'
+                    : 'Prescription details and follow-up guidance will appear here after your consultation.'}
+                </p>
+              )}
             </section>
           </>
         ) : null}

@@ -99,6 +99,11 @@
   border: 1px solid rgba(77, 137, 96, 0.14);
 }
 
+.successCard {
+  background: rgba(231, 245, 235, 0.94);
+  border-color: rgba(77, 137, 96, 0.18);
+}
+
 .statusNoticeTitle,
 .statusNoticeBody {
   margin: 0;
@@ -259,6 +264,36 @@
 .itemMeta {
   margin-top: 6px;
   font-size: 0.92rem;
+}
+
+.detailListCompact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.detailRowCompact {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.detailLabel,
+.detailValue {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.detailLabel {
+  color: #8a756c;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.detailValue {
+  color: #2f1c17;
 }
 
 .itemBody {

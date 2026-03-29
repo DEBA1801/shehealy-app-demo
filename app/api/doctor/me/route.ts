@@ -7,6 +7,7 @@ import {
   listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
 } from '@/src/lib/doctorAuth';
+import { createDoctorProfilePhotoSignedUrl } from '@/src/lib/doctorPhotos';
 
 type DoctorMeResponse =
   | {
@@ -19,6 +20,8 @@ type DoctorMeResponse =
       profile_complete: boolean;
       profile: {
         slug: string;
+        photo_path: string | null;
+        photo_url: string | null;
         license_number: string;
         years_experience: number;
         bio: string;
@@ -56,6 +59,7 @@ export async function GET(
       getDoctorSpecializationsByUserId(user.id),
       listActiveMedicalSpecializations(),
     ]);
+    const photoUrl = await createDoctorProfilePhotoSignedUrl(profile?.photo_path ?? null);
     const allowedSpecializationIds = new Set(
       availableSpecializations.map((entry) => entry.id)
     );
@@ -75,6 +79,8 @@ export async function GET(
         profile: profile
           ? {
               slug: profile.slug,
+              photo_path: profile.photo_path ?? null,
+              photo_url: photoUrl,
               license_number: profile.license_number,
               years_experience: profile.years_experience,
               bio: profile.bio,

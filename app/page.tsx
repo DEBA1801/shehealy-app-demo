@@ -1,26 +1,84 @@
-import Link from 'next/link';
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { AuthLoadingState } from '@/src/components/AppLoadingStates';
+import { HeroSection } from '@/src/components/homepage/HeroSection';
+import {
+  EmotionalHookSection,
+  FinalCtaSection,
+  HowItWorksSection,
+  HumanConnectionSection,
+  MinimalFooter,
+  RelatabilitySection,
+  TrustSection,
+  WhatSheHealyDoesSection,
+} from '@/src/components/homepage/HomepageSections';
+import { resolveAuthenticatedDestination } from '@/src/lib/authRouting';
+import { supabase } from '@/lib/supabase';
+
+export default function HomePage() {
+  const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function gateSignedInUsers() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          if (active) {
+            setCheckingSession(false);
+          }
+          return;
+        }
+
+        const destination = await resolveAuthenticatedDestination({
+          accessToken: session.access_token,
+          userRole: session.user.user_metadata?.role,
+          typeHint: session.user.user_metadata?.role === 'doctor' ? 'doctor' : 'patient',
+        });
+
+        router.replace(destination);
+      } catch {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    }
+
+    void gateSignedInUsers();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (checkingSession) {
+    return (
+      <AuthLoadingState
+        title="Checking your access"
+        body="Routing signed-in users to the right SheHealy experience."
+      />
+    );
+  }
+
   return (
-    <main className="page-shell">
-      <section className="hero-card">
-        <p className="eyebrow">SheHealy</p>
-        <h1>Emotional check-in with a Saheli handoff</h1>
-        <p className="body-copy">
-          Start the guided assessment, save the responses to Supabase, and then
-          continue directly into a full AI support chat that can suggest self-help
-          or encourage professional care when the conversation sounds more serious.
-        </p>
-        <div className="hero-actions">
-          <Link className="primary-link" href="/saheli-session">
-            Start Saheli session
-          </Link>
-          <p className="helper-copy">
-            Begin with a guided emotional check-in, then continue naturally into
-            the live Saheli chat once the session is complete.
-          </p>
-        </div>
-      </section>
+    <main className="overflow-x-hidden">
+      <HeroSection />
+      <EmotionalHookSection />
+      <WhatSheHealyDoesSection />
+      <HowItWorksSection />
+      <TrustSection />
+      <RelatabilitySection />
+      <HumanConnectionSection />
+      <FinalCtaSection />
+      <MinimalFooter />
     </main>
   );
 }

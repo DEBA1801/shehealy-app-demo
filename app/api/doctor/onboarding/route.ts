@@ -10,6 +10,7 @@ import type { DoctorConsultationMode } from '@/src/lib/doctors';
 
 type DoctorOnboardingRequestBody = {
   full_name?: unknown;
+  photo_path?: unknown;
   license_number?: unknown;
   years_experience?: unknown;
   bio?: unknown;
@@ -54,6 +55,10 @@ export async function POST(
   const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
   const licenseNumber =
     typeof body.license_number === 'string' ? body.license_number.trim() : '';
+  const photoPath =
+    typeof body.photo_path === 'string' && body.photo_path.trim()
+      ? body.photo_path.trim()
+      : null;
   const bio = typeof body.bio === 'string' ? body.bio.trim() : '';
   const feeCurrency =
     typeof body.fee_currency === 'string' ? body.fee_currency.trim().toUpperCase() : 'INR';
@@ -170,6 +175,7 @@ export async function POST(
     await upsertDoctorProfile({
       userId: user.id,
       fullName,
+      photoPath,
       licenseNumber,
       yearsExperience: Math.trunc(yearsExperience),
       bio,
