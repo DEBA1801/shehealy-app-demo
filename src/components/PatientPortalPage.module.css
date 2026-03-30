@@ -14,11 +14,11 @@
 .hero,
 .panel,
 .infoCard {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .hero {
@@ -37,7 +37,7 @@
 .eyebrow,
 .kicker {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -62,7 +62,7 @@
 .emptyBody,
 .timelineMeta {
   margin: 0;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
 }
 
@@ -94,27 +94,27 @@
 }
 
 .primaryAction {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
 }
 
 .secondaryAction {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .inlineLink {
   min-height: 38px;
   padding: 0 14px;
-  background: rgba(188, 105, 79, 0.12);
-  color: #8b4d3e;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
 }
 
 .inlineLinkMuted {
   min-height: 38px;
   padding: 0 14px;
-  background: rgba(47, 28, 23, 0.06);
-  color: #5e4941;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-muted);
 }
 
 .primaryAction:hover,
@@ -164,9 +164,9 @@
 }
 
 .loadingCard {
-  border: 1px solid rgba(99, 61, 49, 0.08);
+  border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--color-shehealy-surface-card);
   padding: 18px;
 }
 
@@ -183,7 +183,7 @@
   width: 100%;
   border-radius: 10px;
   background:
-    linear-gradient(90deg, rgba(99, 61, 49, 0.08) 0%, rgba(255, 255, 255, 0.9) 50%, rgba(99, 61, 49, 0.08) 100%);
+    linear-gradient(90deg, var(--color-shehealy-line-soft) 0%, var(--color-shehealy-surface-card-strong) 50%, var(--color-shehealy-line-soft) 100%);
   background-size: 200% 100%;
   animation: portalShimmer 1.5s linear infinite;
 }
@@ -206,8 +206,8 @@
 }
 
 .errorCard {
-  background: rgba(255, 241, 236, 0.96);
-  border-color: rgba(174, 70, 44, 0.18);
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
 }
 
 .panelHeader {
@@ -230,7 +230,7 @@
 .emptyTitle,
 .subsectionTitle {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .sectionTitle {
@@ -250,8 +250,8 @@
   min-height: 34px;
   padding: 0 12px;
   border-radius: 10px;
-  background: rgba(47, 28, 23, 0.07);
-  color: #6e5b54;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-muted);
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -270,15 +270,15 @@
   flex-direction: column;
   gap: 14px;
   padding-top: 8px;
-  border-top: 1px solid rgba(99, 61, 49, 0.1);
+  border-top: 1px solid var(--color-shehealy-line-soft);
 }
 
 .itemCard,
 .emptyCard,
 .timelineItem {
-  border: 1px solid rgba(99, 61, 49, 0.1);
+  border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--color-shehealy-surface-card);
 }
 
 .itemCard,
@@ -293,20 +293,20 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: rgba(188, 105, 79, 0.12);
-  color: #8b4d3e;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
   font-size: 1.2rem;
   font-weight: 700;
 }
 
 .chatCardElevated {
-  background: rgba(255, 241, 236, 0.92);
-  border-color: rgba(178, 87, 68, 0.2);
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
 }
 
 .chatCardGentle {
-  background: rgba(243, 249, 241, 0.9);
-  border-color: rgba(116, 148, 115, 0.2);
+  background: var(--color-shehealy-success-soft);
+  border-color: var(--color-shehealy-success-border);
 }
 
 .itemTop {
@@ -319,7 +319,7 @@
 
 .itemMeta {
   margin: 6px 0 0;
-  color: #8a756c;
+  color: var(--color-shehealy-muted);
   font-size: 0.92rem;
   line-height: 1.55;
 }
@@ -346,8 +346,8 @@
 
 .timelineLabel {
   min-width: 92px;
-  background: rgba(188, 105, 79, 0.12);
-  color: #8b4d3e;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
 }
 
 .timelineTitle {

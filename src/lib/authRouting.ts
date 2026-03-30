@@ -12,6 +12,31 @@ type DoctorMeResponse = {
   profile_complete?: boolean;
 };
 
+type ProfileResponse = PatientMeResponse | DoctorMeResponse;
+
+const destinationConfig = {
+  patient: {
+    meEndpoint: '/api/patient/me',
+    authType: 'patient' as const,
+    defaultPath: '/patient',
+    allowedPrefixes: ['/patient', '/chat', '/saheli-session'],
+  },
+  doctor: {
+    meEndpoint: '/api/doctor/me',
+    authType: 'doctor' as const,
+    defaultPath: '/doctor',
+    allowedPrefixes: ['/doctor'],
+  },
+} satisfies Record<
+  AuthUserType,
+  {
+    meEndpoint: string;
+    authType: AuthUserType;
+    defaultPath: string;
+    allowedPrefixes: string[];
+  }
+>;
+
 function isSafeNextPath(value: string | undefined): value is string {
   return Boolean(value && value.startsWith('/') && !value.startsWith('//'));
 }
@@ -25,33 +50,25 @@ function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
   );
 }
 
-function getPatientDestination(nextPath: string | undefined, profileComplete: boolean): string {
+function getDestinationForProfile(
+  type: AuthUserType,
+  nextPath: string | undefined,
+  profileComplete: boolean
+): string {
+  const config = destinationConfig[type];
+
   if (!profileComplete) {
-    return buildOnboardingHref('patient', nextPath);
+    return buildOnboardingHref(type, nextPath);
   }
 
   if (
     isSafeNextPath(nextPath) &&
-    ['/patient', '/chat', '/saheli-session'].some((prefix) =>
-      matchesRoutePrefix(nextPath, prefix)
-    )
+    config.allowedPrefixes.some((prefix) => matchesRoutePrefix(nextPath, prefix))
   ) {
     return nextPath;
   }
 
-  return '/patient';
-}
-
-function getDoctorDestination(nextPath: string | undefined, profileComplete: boolean): string {
-  if (!profileComplete) {
-    return buildOnboardingHref('doctor', nextPath);
-  }
-
-  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, '/doctor')) {
-    return nextPath;
-  }
-
-  return '/doctor';
+  return config.defaultPath;
 }
 
 function getAdminDestination(nextPath: string | undefined): string {
@@ -100,6 +117,24 @@ export function isDoctorRole(role: unknown): boolean {
   return role === 'doctor';
 }
 
+async function fetchProfileCompletion(
+  type: AuthUserType,
+  accessToken: string
+): Promise<boolean | null> {
+  const response = await fetch(destinationConfig[type].meEndpoint, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    return null;
+  }
+
+  const data = (await response.json()) as ProfileResponse;
+  return Boolean(data.profile_complete);
+}
+
 export async function resolveAuthenticatedDestination(params: {
   accessToken: string;
   userRole: unknown;
@@ -110,31 +145,13 @@ export async function resolveAuthenticatedDestination(params: {
     return getAdminDestination(params.nextPath);
   }
 
-  if (isDoctorRole(params.userRole) || params.typeHint === 'doctor') {
-    const response = await fetch('/api/doctor/me', {
-      headers: {
-        Authorization: `Bearer ${params.accessToken}`,
-      },
-    });
+  const resolvedType: AuthUserType =
+    isDoctorRole(params.userRole) || params.typeHint === 'doctor' ? 'doctor' : 'patient';
+  const profileComplete = await fetchProfileCompletion(resolvedType, params.accessToken);
 
-    if (!response.ok) {
-      return buildAuthHref({ nextPath: params.nextPath, type: 'doctor' });
-    }
-
-    const data = (await response.json()) as DoctorMeResponse;
-    return getDoctorDestination(params.nextPath, Boolean(data.profile_complete));
+  if (profileComplete === null) {
+    return buildAuthHref({ nextPath: params.nextPath, type: resolvedType });
   }
 
-  const response = await fetch('/api/patient/me', {
-    headers: {
-      Authorization: `Bearer ${params.accessToken}`,
-    },
-  });
-
-  if (!response.ok) {
-    return buildAuthHref({ nextPath: params.nextPath, type: 'patient' });
-  }
-
-  const data = (await response.json()) as PatientMeResponse;
-  return getPatientDestination(params.nextPath, Boolean(data.profile_complete));
+  return getDestinationForProfile(resolvedType, params.nextPath, profileComplete);
 }

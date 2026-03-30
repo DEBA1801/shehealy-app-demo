@@ -6,18 +6,41 @@ type LoadingCopy = {
   body: string;
 };
 
+function LoadingLine({ className }: { className: string }) {
+  return <div className={`${styles.line} ${className}`} />;
+}
+
+function RepeatedSkeletonCards({
+  count,
+  className,
+  firstLineClassName = styles.bodyMedium,
+  secondLineClassName = styles.bodyShort,
+}: {
+  count: number;
+  className: string;
+  firstLineClassName?: string;
+  secondLineClassName?: string;
+}) {
+  return Array.from({ length: count }, (_, index) => (
+    <article key={index} className={className}>
+      <LoadingLine className={firstLineClassName} />
+      <LoadingLine className={secondLineClassName} />
+    </article>
+  ));
+}
+
 function LoadingHero({ eyebrow, title, body }: LoadingCopy) {
   return (
     <section className={styles.hero}>
       <div>
         {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
-        <div className={`${styles.line} ${styles.title}`} />
-        <div className={`${styles.line} ${styles.bodyMedium} ${styles.body}`} />
-        <div className={`${styles.line} ${styles.bodyShort}`} />
+        <LoadingLine className={styles.title} />
+        <LoadingLine className={`${styles.bodyMedium} ${styles.body}`} />
+        <LoadingLine className={styles.bodyShort} />
       </div>
       <div className={styles.actions}>
-        <div className={`${styles.line} ${styles.button}`} />
-        <div className={`${styles.line} ${styles.buttonSecondary}`} />
+        <LoadingLine className={styles.button} />
+        <LoadingLine className={styles.buttonSecondary} />
       </div>
       <div>
         <p className={styles.body}>{body}</p>
@@ -32,20 +55,14 @@ export function AuthLoadingState({ title, body }: LoadingCopy) {
       <div className={`${styles.layout} ${styles.authLayout}`}>
         <section className={styles.panel}>
           <p className={styles.eyebrow}>Unified Access</p>
-          <div className={`${styles.line} ${styles.title}`} />
+          <LoadingLine className={styles.title} />
           <div className={styles.featureStack}>
-            <article className={styles.featureCard}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.bodyMedium}`} />
-            </article>
-            <article className={styles.featureCard}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.bodyMedium}`} />
-            </article>
-            <article className={styles.featureCard}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.bodyMedium}`} />
-            </article>
+            <RepeatedSkeletonCards
+              count={3}
+              className={styles.featureCard}
+              firstLineClassName={styles.bodyShort}
+              secondLineClassName={styles.bodyMedium}
+            />
           </div>
         </section>
 
@@ -55,23 +72,23 @@ export function AuthLoadingState({ title, body }: LoadingCopy) {
             <p className={styles.body}>{body}</p>
           </div>
           <div className={styles.modeRow}>
-            <div className={`${styles.line} ${styles.modePill}`} />
-            <div className={`${styles.line} ${styles.modePill}`} />
+            <LoadingLine className={styles.modePill} />
+            <LoadingLine className={styles.modePill} />
           </div>
           <div className={styles.fieldStack}>
             <div className={styles.field}>
-              <div className={`${styles.line} ${styles.label}`} />
-              <div className={`${styles.line} ${styles.input}`} />
+              <LoadingLine className={styles.label} />
+              <LoadingLine className={styles.input} />
             </div>
             <div className={styles.field}>
-              <div className={`${styles.line} ${styles.label}`} />
-              <div className={`${styles.line} ${styles.input}`} />
+              <LoadingLine className={styles.label} />
+              <LoadingLine className={styles.input} />
             </div>
             <div className={styles.field}>
-              <div className={`${styles.line} ${styles.label}`} />
-              <div className={`${styles.line} ${styles.input}`} />
+              <LoadingLine className={styles.label} />
+              <LoadingLine className={styles.input} />
             </div>
-            <div className={`${styles.line} ${styles.primaryButton}`} />
+            <LoadingLine className={styles.primaryButton} />
           </div>
         </section>
       </div>
@@ -87,34 +104,20 @@ export function PortalScreenLoadingState({ eyebrow, title, body }: LoadingCopy) 
         <section className={styles.grid}>
           <article className={styles.card}>
             <div className={styles.panelRow}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.pill}`} />
+              <LoadingLine className={styles.bodyShort} />
+              <LoadingLine className={styles.pill} />
             </div>
             <div className={styles.listStack}>
-              <div className={styles.miniCard}>
-                <div className={`${styles.line} ${styles.bodyMedium}`} />
-                <div className={`${styles.line} ${styles.bodyShort}`} />
-              </div>
-              <div className={styles.miniCard}>
-                <div className={`${styles.line} ${styles.bodyMedium}`} />
-                <div className={`${styles.line} ${styles.bodyShort}`} />
-              </div>
+              <RepeatedSkeletonCards count={2} className={styles.miniCard} />
             </div>
           </article>
           <article className={styles.card}>
             <div className={styles.panelRow}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.pill}`} />
+              <LoadingLine className={styles.bodyShort} />
+              <LoadingLine className={styles.pill} />
             </div>
             <div className={styles.listStack}>
-              <div className={styles.miniCard}>
-                <div className={`${styles.line} ${styles.bodyMedium}`} />
-                <div className={`${styles.line} ${styles.bodyShort}`} />
-              </div>
-              <div className={styles.miniCard}>
-                <div className={`${styles.line} ${styles.bodyMedium}`} />
-                <div className={`${styles.line} ${styles.bodyShort}`} />
-              </div>
+              <RepeatedSkeletonCards count={2} className={styles.miniCard} />
             </div>
           </article>
         </section>
@@ -137,8 +140,8 @@ export function ChatScreenLoadingState({ eyebrow, title, body }: LoadingCopy) {
         </section>
         <section className={styles.card}>
           <div className={styles.composer}>
-            <div className={`${styles.line} ${styles.composerInput}`} />
-            <div className={`${styles.line} ${styles.composerButton}`} />
+            <LoadingLine className={styles.composerInput} />
+            <LoadingLine className={styles.composerButton} />
           </div>
         </section>
       </div>
@@ -153,15 +156,15 @@ export function DetailScreenLoadingState({ eyebrow, title, body }: LoadingCopy) 
         <LoadingHero eyebrow={eyebrow} title={title} body={body} />
         <section className={styles.card}>
           <div className={styles.listStack}>
-            <div className={styles.miniCard}>
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-              <div className={`${styles.line} ${styles.bodyMedium}`} />
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-            </div>
-            <div className={styles.miniCard}>
-              <div className={`${styles.line} ${styles.bodyMedium}`} />
-              <div className={`${styles.line} ${styles.bodyShort}`} />
-            </div>
+            <article className={styles.miniCard}>
+              <LoadingLine className={styles.bodyShort} />
+              <LoadingLine className={styles.bodyMedium} />
+              <LoadingLine className={styles.bodyShort} />
+            </article>
+            <article className={styles.miniCard}>
+              <LoadingLine className={styles.bodyMedium} />
+              <LoadingLine className={styles.bodyShort} />
+            </article>
           </div>
         </section>
       </div>

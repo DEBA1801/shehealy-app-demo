@@ -6,14 +6,14 @@
 
 .validationCard {
   padding: 14px 16px;
-  border: 1px solid rgba(155, 60, 55, 0.2);
+  border: 1px solid var(--color-shehealy-rose-border);
   border-radius: 10px;
-  background: rgba(255, 240, 239, 0.95);
+  background: var(--color-shehealy-rose-soft);
 }
 
 .validationTitle {
   margin: 0;
-  color: #842f2d;
+  color: var(--color-shehealy-rose-text);
   font-size: 0.94rem;
   font-weight: 700;
 }
@@ -21,7 +21,7 @@
 .validationList {
   margin: 10px 0 0;
   padding-left: 18px;
-  color: #842f2d;
+  color: var(--color-shehealy-rose-text);
   line-height: 1.7;
 }
 
@@ -30,9 +30,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--color-shehealy-surface-card);
 }
 
 .photoPreview {
@@ -56,11 +56,11 @@
 
 .photoBody,
 .photoMessage {
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
 }
 
 .photoError {
-  color: #9b3c37;
+  color: var(--color-shehealy-rose-text);
 }
 
 .fileInput {
@@ -74,8 +74,8 @@
   min-height: 42px;
   padding: 0 16px;
   border-radius: 999px;
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
@@ -94,7 +94,7 @@
 }
 
 .label {
-  color: #5c473f;
+  color: var(--color-shehealy-muted);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -102,10 +102,10 @@
 .input,
 .textarea {
   width: 100%;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2d201c;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
   font: inherit;
 }
 
@@ -133,10 +133,10 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
-  color: #4b3932;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
 }
 
 .optionCard {
@@ -157,7 +157,7 @@
 }
 
 .optionMeta {
-  color: #7a6359;
+  color: var(--color-shehealy-muted);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -168,7 +168,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #5c473f;
+  color: var(--color-shehealy-muted);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -184,8 +184,8 @@
   min-height: 48px;
   padding: 0 18px;
   border-radius: 999px;
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
   font-size: 0.96rem;
   font-weight: 700;
   cursor: pointer;

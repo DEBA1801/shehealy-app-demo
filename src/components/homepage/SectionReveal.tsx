@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
+import { homepageEase } from '@/src/components/homepage/motion';
+
 type SectionRevealProps = {
   children: ReactNode;
   className?: string;
@@ -26,7 +28,7 @@ export function SectionReveal({
       initial={prefersReducedMotion ? false : { opacity: 0, y: 26, filter: 'blur(8px)' }}
       whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.72, ease: [0.22, 1, 0.36, 1], delay }}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.72, ease: homepageEase, delay }}
     >
       {children}
     </MotionTag>

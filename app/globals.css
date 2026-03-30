@@ -9,9 +9,31 @@
   --color-shehealy-lilac-500: #ae87ef;
   --color-shehealy-rose-100: #fdeff7;
   --color-shehealy-rose-200: #f7d8ea;
+  --color-shehealy-rose-300: #efbfd9;
   --color-shehealy-ink: #31293f;
   --color-shehealy-muted: #6a6279;
   --color-shehealy-line: rgba(82, 67, 112, 0.12);
+  --color-shehealy-line-soft: rgba(82, 67, 112, 0.08);
+  --color-shehealy-line-strong: rgba(82, 67, 112, 0.16);
+  --color-shehealy-surface-start: rgba(255, 255, 255, 0.94);
+  --color-shehealy-surface-end: rgba(248, 240, 252, 0.92);
+  --color-shehealy-surface-card: rgba(255, 255, 255, 0.8);
+  --color-shehealy-surface-card-strong: rgba(255, 255, 255, 0.92);
+  --color-shehealy-surface-tint: rgba(247, 242, 255, 0.82);
+  --color-shehealy-surface-tint-strong: rgba(247, 242, 255, 0.96);
+  --color-shehealy-shadow-soft: rgba(109, 87, 146, 0.08);
+  --color-shehealy-shadow: rgba(109, 87, 146, 0.12);
+  --color-shehealy-shadow-strong: rgba(110, 87, 145, 0.18);
+  --color-shehealy-accent-soft: rgba(174, 135, 239, 0.08);
+  --color-shehealy-accent: rgba(174, 135, 239, 0.12);
+  --color-shehealy-accent-strong: rgba(174, 135, 239, 0.18);
+  --color-shehealy-accent-border: rgba(174, 135, 239, 0.32);
+  --color-shehealy-rose-soft: rgba(253, 239, 247, 0.96);
+  --color-shehealy-rose-border: rgba(247, 216, 234, 0.78);
+  --color-shehealy-rose-text: #8a5f7c;
+  --color-shehealy-success-soft: rgba(239, 249, 243, 0.94);
+  --color-shehealy-success-border: rgba(131, 180, 148, 0.22);
+  --color-shehealy-success-text: #467157;
   --font-sans: "Poppins", "Avenir Next", "Segoe UI", sans-serif;
   --font-display: "Raleway", "Poppins", "Avenir Next", "Segoe UI", sans-serif;
 }
@@ -24,7 +46,8 @@ body {
   min-height: 100vh;
   background:
     radial-gradient(circle at top left, rgba(199, 174, 255, 0.35), transparent 24%),
-    linear-gradient(180deg, #fdfaff 0%, #f7f3fb 100%);
+    radial-gradient(circle at top right, rgba(247, 216, 234, 0.42), transparent 22%),
+    linear-gradient(180deg, #fffdfd 0%, #f7f3fb 52%, #f2e8f7 100%);
   color: var(--color-shehealy-ink);
 }
 

@@ -13,14 +13,10 @@
 
 .panel,
 .formCard {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 248, 0.96) 0%,
-    rgba(255, 247, 241, 0.92) 100%
-  );
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+  background: linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .panel {
@@ -39,7 +35,7 @@
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -52,13 +48,13 @@
   line-height: 0.94;
   letter-spacing: -0.05em;
   max-width: 11ch;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .body {
   margin: 12px 0 0;
   max-width: 58ch;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   font-size: 1.02rem;
   line-height: 1.7;
 }
@@ -72,22 +68,22 @@
 .featureCard {
   padding: 16px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(99, 61, 49, 0.1);
+  background: var(--color-shehealy-surface-card);
+  border: 1px solid var(--color-shehealy-line-soft);
 }
 
 .featureTitle,
 .formTitle,
 .roleLabel {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .featureBody,
 .formSubtext,
 .roleCopy {
   margin: 6px 0 0;
-  color: #6e5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.6;
   font-size: 0.95rem;
 }
@@ -108,7 +104,7 @@
   width: fit-content;
   max-width: 100%;
   padding-bottom: 2px;
-  border-bottom: 1px solid rgba(47, 28, 23, 0.12);
+  border-bottom: 1px solid var(--color-shehealy-line);
 }
 
 .modeButton {
@@ -118,14 +114,14 @@
   min-height: 24px;
   padding: 0 0 8px;
   background: transparent;
-  color: #8a756c;
+  color: var(--color-shehealy-muted);
   font-weight: 700;
   font-size: 0.95rem;
   cursor: pointer;
 }
 
 .modeButtonActive {
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .modeButtonActive::after {
@@ -136,7 +132,7 @@
   bottom: -3px;
   height: 2px;
   border-radius: 10px;
-  background: #bc694f;
+  background: var(--color-shehealy-lilac-500);
 }
 
 .roleGrid {
@@ -152,15 +148,15 @@
   text-align: left;
   padding: 18px;
   border-radius: 10px;
-  border: 1px solid rgba(99, 61, 49, 0.12);
-  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--color-shehealy-line);
+  background: var(--color-shehealy-surface-card);
   cursor: pointer;
 }
 
 .roleCardActive {
-  border-color: rgba(188, 105, 79, 0.35);
-  background: rgba(255, 244, 239, 0.98);
-  box-shadow: 0 18px 36px rgba(73, 44, 34, 0.08);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+  box-shadow: 0 18px 36px var(--color-shehealy-shadow-soft);
 }
 
 .signInChoiceRow {
@@ -171,22 +167,22 @@
 
 .signInChoiceButton {
   appearance: none;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 999px;
   min-height: 44px;
   padding: 0 16px;
-  background: rgba(255, 255, 255, 0.82);
-  color: #6e5b54;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .signInChoiceButtonActive {
-  border-color: rgba(188, 105, 79, 0.35);
-  background: rgba(255, 244, 239, 0.98);
-  color: #2f1c17;
-  box-shadow: 0 10px 24px rgba(73, 44, 34, 0.08);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+  color: var(--color-shehealy-ink);
+  box-shadow: 0 10px 24px var(--color-shehealy-shadow-soft);
 }
 
 .form {
@@ -204,17 +200,17 @@
 .label {
   font-size: 0.92rem;
   font-weight: 700;
-  color: #43322c;
+  color: var(--color-shehealy-ink);
 }
 
 .input {
   width: 100%;
   min-height: 50px;
   padding: 0 15px;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #2d201c;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
   font: inherit;
 }
 
@@ -226,15 +222,15 @@
 }
 
 .errorCard {
-  background: rgba(255, 241, 236, 0.95);
-  border: 1px solid rgba(174, 70, 44, 0.18);
-  color: #7b3f32;
+  background: var(--color-shehealy-rose-soft);
+  border: 1px solid var(--color-shehealy-rose-border);
+  color: var(--color-shehealy-rose-text);
 }
 
 .infoCard {
-  background: rgba(245, 249, 255, 0.96);
-  border: 1px solid rgba(93, 132, 186, 0.16);
-  color: #415a77;
+  background: var(--color-shehealy-surface-tint-strong);
+  border: 1px solid var(--color-shehealy-accent);
+  color: var(--color-shehealy-ink);
 }
 
 .actions {
@@ -258,16 +254,16 @@
 }
 
 .primaryButton {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
 }
 
 .secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 @media (max-width: 900px) {

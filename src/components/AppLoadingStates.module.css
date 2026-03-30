@@ -14,14 +14,10 @@
 .hero,
 .card,
 .panel {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 248, 0.96) 0%,
-    rgba(255, 247, 241, 0.92) 100%
-  );
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+  background: linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .hero,
@@ -40,7 +36,7 @@
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -56,7 +52,7 @@
 
 .body {
   margin-top: 12px;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
   max-width: 56ch;
 }
@@ -84,9 +80,9 @@
   border-radius: 10px;
   background: linear-gradient(
     90deg,
-    rgba(99, 61, 49, 0.08) 0%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(99, 61, 49, 0.08) 100%
+    var(--color-shehealy-line-soft) 0%,
+    var(--color-shehealy-surface-card-strong) 50%,
+    var(--color-shehealy-line-soft) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s linear infinite;
@@ -135,9 +131,9 @@
 .featureCard,
 .messageCard,
 .miniCard {
-  border: 1px solid rgba(99, 61, 49, 0.08);
+  border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--color-shehealy-surface-card);
   padding: 18px;
 }
 
@@ -146,7 +142,7 @@
   gap: 18px;
   align-items: center;
   padding-bottom: 4px;
-  border-bottom: 1px solid rgba(47, 28, 23, 0.1);
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
 }
 
 .modePill {

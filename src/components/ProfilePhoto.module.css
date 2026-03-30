@@ -3,11 +3,11 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 999px;
   background:
-    radial-gradient(circle at top, rgba(255, 255, 255, 0.95), rgba(246, 231, 223, 0.98));
-  color: #bc694f;
+    radial-gradient(circle at top, rgba(255, 255, 255, 0.96), rgba(247, 242, 255, 0.98));
+  color: var(--color-shehealy-lilac-500);
   flex: 0 0 auto;
 }
 

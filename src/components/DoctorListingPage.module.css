@@ -14,11 +14,11 @@
 .hero,
 .summaryCard,
 .card {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .hero {
@@ -39,7 +39,7 @@
 .metaLabel,
 .city {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -65,7 +65,7 @@
 .metaValue,
 .helperText {
   margin: 0;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
 }
 
@@ -99,15 +99,15 @@
 
 .primaryAction,
 .primaryButton {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
   border: 0;
   text-decoration: none;
 }
 
 .secondaryAction {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .primaryAction:hover,
@@ -131,7 +131,7 @@
 
 .summaryValue {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-size: 1.02rem;
   line-height: 1.55;
   font-weight: 700;
@@ -166,13 +166,13 @@
 
 .name {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-size: 1.45rem;
 }
 
 .role {
   margin: 6px 0 0;
-  color: #7a655d;
+  color: var(--color-shehealy-muted);
   line-height: 1.55;
 }
 
@@ -188,12 +188,12 @@
 }
 
 .availabilityPill {
-  background: rgba(243, 249, 241, 0.95);
-  color: #4a6a49;
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
 }
 
 .specialization {
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-size: 1rem;
   font-weight: 700;
 }
@@ -211,8 +211,8 @@
 }
 
 .tag {
-  background: rgba(188, 105, 79, 0.11);
-  color: #8b4d3e;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
 }
 
 .helperText {

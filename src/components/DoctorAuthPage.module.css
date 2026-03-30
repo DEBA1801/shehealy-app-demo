@@ -15,11 +15,11 @@
 .authCard,
 .profileCard,
 .infoCard {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
   padding: 28px;
 }
 
@@ -34,7 +34,7 @@
 .eyebrow,
 .kicker {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -44,7 +44,7 @@
 .title,
 .sectionTitle {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .title {
@@ -57,7 +57,7 @@
 .body,
 .sectionBody {
   margin: 12px 0 0;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
 }
 
@@ -81,26 +81,26 @@
 }
 
 .primaryAction {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
   cursor: pointer;
 }
 
 .secondaryAction {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .errorCard {
-  background: rgba(255, 241, 236, 0.96);
-  border-color: rgba(174, 70, 44, 0.18);
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
 }
 
 .modeSwitch {
   display: inline-flex;
   padding: 4px;
   border-radius: 10px;
-  background: rgba(47, 28, 23, 0.06);
+  background: var(--color-shehealy-accent-soft);
   gap: 4px;
 }
 
@@ -110,15 +110,15 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: #5e4941;
+  color: var(--color-shehealy-muted);
   font-size: 0.94rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .modeButtonActive {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
 }
 
 .authForm {
@@ -135,7 +135,7 @@
 }
 
 .label {
-  color: #5c473f;
+  color: var(--color-shehealy-muted);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -144,10 +144,10 @@
   width: 100%;
   min-height: 48px;
   padding: 0 15px;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2d201c;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
   font: inherit;
 }
 

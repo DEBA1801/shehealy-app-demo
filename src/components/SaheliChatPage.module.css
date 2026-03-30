@@ -13,10 +13,10 @@
 
 .rail,
 .chatCard {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background: rgba(255, 252, 248, 0.93);
-  box-shadow: 0 20px 60px rgba(73, 44, 34, 0.07);
+  background: var(--color-shehealy-surface-start);
+  box-shadow: 0 20px 60px var(--color-shehealy-shadow);
 }
 
 .rail {
@@ -28,7 +28,7 @@
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -44,7 +44,7 @@
 
 .body {
   margin: 0;
-  color: #66534b;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
 }
 
@@ -57,14 +57,14 @@
 .statusCard {
   padding: 16px 18px;
   border-radius: 10px;
-  border: 1px solid rgba(99, 61, 49, 0.12);
-  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--color-shehealy-line);
+  background: var(--color-shehealy-surface-card);
 }
 
 .metaLabel {
   display: block;
   margin-bottom: 6px;
-  color: #8b6f64;
+  color: var(--color-shehealy-muted);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -73,24 +73,24 @@
 
 .metaValue {
   margin: 0;
-  color: #31211c;
+  color: var(--color-shehealy-ink);
   font-size: 1rem;
   line-height: 1.5;
   word-break: break-word;
 }
 
 .statusDoctor {
-  border-color: rgba(178, 87, 68, 0.28);
-  background: rgba(255, 240, 235, 0.96);
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
 }
 
 .statusSelfHelp {
-  border-color: rgba(116, 148, 115, 0.22);
-  background: rgba(244, 250, 242, 0.98);
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
 }
 
 .statusNeutral {
-  background: rgba(255, 250, 245, 0.94);
+  background: var(--color-shehealy-surface-tint);
 }
 
 .statusTitle {
@@ -100,7 +100,7 @@
 
 .statusText {
   margin: 0;
-  color: #5f4b44;
+  color: var(--color-shehealy-muted);
   line-height: 1.65;
 }
 
@@ -126,13 +126,13 @@
 }
 
 .statusLinkPrimary {
-  background: #bc694f;
-  color: #fff7f2;
+  background: var(--color-shehealy-lilac-500);
+  color: white;
 }
 
 .statusLinkSecondary {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .statusLinkPrimary:hover,
@@ -164,7 +164,7 @@
 
 .chatSubtext {
   margin: 6px 0 0;
-  color: #7b665f;
+  color: var(--color-shehealy-muted);
   font-size: 0.95rem;
 }
 
@@ -174,8 +174,8 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: 10px;
-  background: rgba(255, 241, 236, 1);
-  color: #8b4936;
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
   font-size: 0.88rem;
   font-weight: 700;
 }
@@ -212,22 +212,22 @@
 }
 
 .messageBubbleAssistant {
-  background: rgba(255, 246, 241, 1);
-  border: 1px solid rgba(188, 105, 79, 0.14);
-  color: #31211c;
+  background: var(--color-shehealy-surface-tint-strong);
+  border: 1px solid var(--color-shehealy-accent);
+  color: var(--color-shehealy-ink);
   border-bottom-left-radius: 10px;
 }
 
 .messageBubblePatient {
-  background: #2f1c17;
-  color: #fff6f0;
+  background: var(--color-shehealy-ink);
+  color: white;
   border-bottom-right-radius: 10px;
 }
 
 .messageMeta {
   display: block;
   margin-bottom: 8px;
-  color: #8b6f64;
+  color: var(--color-shehealy-muted);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -235,7 +235,7 @@
 }
 
 .messageMetaPatient {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--color-shehealy-surface-card);
 }
 
 .messageContent {
@@ -268,7 +268,7 @@
 
 .thinkingBubble {
   background:
-    linear-gradient(135deg, rgba(255, 245, 239, 1) 0%, rgba(255, 250, 247, 1) 100%);
+    linear-gradient(135deg, var(--color-shehealy-lilac-100) 0%, var(--color-shehealy-rose-100) 100%);
 }
 
 .thinkingText,
@@ -276,8 +276,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #9b4f3a;
-  text-shadow: 0 0 14px rgba(214, 135, 110, 0.42);
+  color: var(--color-shehealy-lilac-500);
+  text-shadow: 0 0 14px rgba(174, 135, 239, 0.34);
   animation: saheliGlow 1.8s ease-in-out infinite;
 }
 
@@ -309,11 +309,11 @@
   place-items: center;
   padding: 36px;
   text-align: center;
-  color: #75635b;
+  color: var(--color-shehealy-muted);
 }
 
 .composer {
-  border-top: 1px solid rgba(99, 61, 49, 0.08);
+  border-top: 1px solid var(--color-shehealy-line-soft);
   padding: 10px 6px 4px;
 }
 
@@ -326,10 +326,10 @@
   width: 100%;
   min-height: 110px;
   padding: 16px 18px;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2d201c;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
   font: inherit;
   line-height: 1.6;
   resize: vertical;
@@ -345,7 +345,7 @@
 
 .helperText {
   margin: 0;
-  color: #8b6f64;
+  color: var(--color-shehealy-muted);
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -370,18 +370,18 @@
 }
 
 .primaryButton {
-  background: #bc694f;
-  color: #fff;
+  background: var(--color-shehealy-lilac-500);
+  color: white;
 }
 
 .buttonThinkingText {
   color: inherit;
-  text-shadow: 0 0 14px rgba(255, 241, 234, 0.5);
+  text-shadow: 0 0 14px rgba(255, 255, 255, 0.34);
 }
 
 .secondaryButton {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .primaryButton:hover:not(:disabled),
@@ -399,14 +399,14 @@
   0%,
   100% {
     opacity: 0.74;
-    text-shadow: 0 0 12px rgba(214, 135, 110, 0.3);
+    text-shadow: 0 0 12px rgba(174, 135, 239, 0.24);
   }
 
   50% {
     opacity: 1;
     text-shadow:
-      0 0 18px rgba(214, 135, 110, 0.5),
-      0 0 32px rgba(214, 135, 110, 0.24);
+      0 0 18px rgba(174, 135, 239, 0.4),
+      0 0 32px rgba(247, 216, 234, 0.24);
   }
 }
 

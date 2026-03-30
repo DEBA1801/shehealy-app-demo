@@ -1,17 +1,17 @@
 .card {
   padding: 22px;
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .kicker,
 .notesLabel {
   display: block;
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -20,7 +20,7 @@
 
 .title {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-size: 1.35rem;
 }
 
@@ -28,7 +28,7 @@
 .slotMeta,
 .successText {
   margin: 0;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.65;
 }
 
@@ -48,21 +48,21 @@
   gap: 12px;
   align-items: flex-start;
   padding: 14px 16px;
-  border: 1px solid rgba(99, 61, 49, 0.1);
+  border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.76);
+  background: var(--color-shehealy-surface-card);
   cursor: pointer;
   transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
 .slotCard:hover {
   transform: translateY(-1px);
-  border-color: rgba(188, 105, 79, 0.26);
+  border-color: var(--color-shehealy-accent-border);
 }
 
 .slotCardActive {
-  border-color: rgba(188, 105, 79, 0.4);
-  background: rgba(255, 247, 241, 0.96);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
 }
 
 .slotCardBooked {
@@ -76,7 +76,7 @@
 
 .slotLabel {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-weight: 700;
 }
 
@@ -95,10 +95,10 @@
 .notesInput {
   width: 100%;
   padding: 14px 16px;
-  border: 1px solid rgba(99, 61, 49, 0.14);
+  border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #2d201c;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
   font: inherit;
   line-height: 1.6;
   resize: vertical;
@@ -112,20 +112,20 @@
 }
 
 .errorCard {
-  background: rgba(255, 241, 236, 0.96);
-  border: 1px solid rgba(174, 70, 44, 0.18);
-  color: #7b3f32;
+  background: var(--color-shehealy-rose-soft);
+  border: 1px solid var(--color-shehealy-rose-border);
+  color: var(--color-shehealy-rose-text);
 }
 
 .successCard {
-  background: rgba(243, 251, 245, 0.96);
-  border: 1px solid rgba(82, 129, 100, 0.18);
+  background: var(--color-shehealy-success-soft);
+  border: 1px solid var(--color-shehealy-success-border);
 }
 
 .successLink {
   display: inline-flex;
   margin-top: 10px;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
   font-weight: 700;
   text-decoration: none;
 }
@@ -141,8 +141,8 @@
   border-radius: 999px;
   min-height: 46px;
   padding: 0 18px;
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
   font-size: 0.96rem;
   font-weight: 700;
   cursor: pointer;

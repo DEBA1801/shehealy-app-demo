@@ -15,11 +15,11 @@
 .summaryCard,
 .card,
 .infoCard {
-  border: 1px solid rgba(99, 61, 49, 0.12);
+  border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
   background:
-    linear-gradient(180deg, rgba(255, 252, 248, 0.96) 0%, rgba(255, 247, 241, 0.92) 100%);
-  box-shadow: 0 24px 80px rgba(73, 44, 34, 0.08);
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
 .hero,
@@ -41,7 +41,7 @@
 .kicker,
 .calloutLabel {
   margin: 0 0 8px;
-  color: #bc694f;
+  color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -55,7 +55,7 @@
 .title,
 .sectionTitle {
   margin: 0;
-  color: #2f1c17;
+  color: var(--color-shehealy-ink);
 }
 
 .title {
@@ -71,7 +71,7 @@
 .calloutText,
 .detailValue {
   margin: 0;
-  color: #6d5b54;
+  color: var(--color-shehealy-muted);
   line-height: 1.7;
 }
 
@@ -102,19 +102,19 @@
 }
 
 .primaryAction {
-  background: #2f1c17;
-  color: #fff7f2;
+  background: var(--color-shehealy-ink);
+  color: white;
 }
 
 .secondaryAction,
 .inlineLinkMuted {
-  background: rgba(47, 28, 23, 0.08);
-  color: #2f1c17;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
 }
 
 .inlineLink {
-  background: rgba(188, 105, 79, 0.12);
-  color: #8b4d3e;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
 }
 
 .primaryAction:hover,
@@ -125,8 +125,8 @@
 }
 
 .errorCard {
-  background: rgba(255, 241, 236, 0.96);
-  border-color: rgba(174, 70, 44, 0.18);
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
 }
 
 .summaryMeta {
@@ -141,8 +141,8 @@
   min-height: 34px;
   padding: 0 12px;
   border-radius: 10px;
-  background: rgba(47, 28, 23, 0.07);
-  color: #6e5b54;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-muted);
   font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -168,8 +168,8 @@
 .calloutCard {
   border-radius: 10px;
   padding: 18px 20px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(99, 61, 49, 0.1);
+  background: var(--color-shehealy-surface-card);
+  border: 1px solid var(--color-shehealy-line-soft);
 }
 
 .calloutLabel {
@@ -195,7 +195,7 @@
   gap: 12px;
   align-items: start;
   padding-top: 14px;
-  border-top: 1px solid rgba(99, 61, 49, 0.08);
+  border-top: 1px solid var(--color-shehealy-line-soft);
 }
 
 .detailRow:first-child {
@@ -204,7 +204,7 @@
 }
 
 .detailLabel {
-  color: #8a756c;
+  color: var(--color-shehealy-muted);
   font-size: 0.9rem;
   font-weight: 700;
 }

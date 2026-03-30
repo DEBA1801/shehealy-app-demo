@@ -1,83 +1,17 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import Link from 'next/link';
+import { motion, useReducedMotion } from 'framer-motion';
 
-type ShowcaseMessage = {
-  id: string;
-  sender: "assistant" | "patient";
-  label: string;
-  content: string;
-};
-
-type StoryMoment = {
-  eyebrow: string;
-  title: string;
-  body: string;
-};
-
-const messages: ShowcaseMessage[] = [
-  {
-    id: "m1",
-    sender: "assistant",
-    label: "Saheli",
-    content:
-      "Hi, I’m Saheli. You can take your time here. What has been feeling the heaviest lately?",
-  },
-  {
-    id: "m2",
-    sender: "patient",
-    label: "You",
-    content:
-      "I’ve been feeling anxious for weeks, and I can’t explain it properly to anyone.",
-  },
-  {
-    id: "m3",
-    sender: "assistant",
-    label: "Saheli",
-    content:
-      "That sounds exhausting. You do not need perfect words for it to matter. I’m listening.",
-  },
-  {
-    id: "m4",
-    sender: "assistant",
-    label: "Saheli",
-    content:
-      "We can slow this down together, notice patterns, and explore small next steps that feel manageable.",
-  },
-  {
-    id: "m5",
-    sender: "assistant",
-    label: "Saheli",
-    content:
-      "If it keeps feeling intense, I can also help guide you toward a SheHealy doctor for deeper support.",
-  },
-];
-
-const storyMoments: StoryMoment[] = [
-  {
-    eyebrow: "A quieter beginning",
-    title: "Opening up should feel safe before it feels clinical.",
-    body: "Saheli creates a softer first step. No pressure to explain everything perfectly, just a calm place to begin.",
-  },
-  {
-    eyebrow: "Validation first",
-    title: "The conversation meets you where you are.",
-    body: "Instead of rushing into advice, the experience reflects what you are feeling and helps you put language around it.",
-  },
-  {
-    eyebrow: "A guided next step",
-    title: "From private reflection to real support, gently.",
-    body: "As the chat unfolds, the path becomes clearer: keep exploring with Saheli or move toward a SheHealy doctor when you are ready.",
-  },
-];
+import { saheliMessages, saheliStoryMoments } from '@/src/components/homepage/content';
+import { homepageEase } from '@/src/components/homepage/motion';
 
 export function SaheliShowcaseSection() {
   const prefersReducedMotion = useReducedMotion();
 
   const revealTransition = prefersReducedMotion
     ? { duration: 0 }
-    : { duration: 0.65, ease: [0.22, 1, 0.36, 1] as const };
+    : { duration: 0.65, ease: homepageEase };
 
   return (
     <section className="relative overflow-x-clip bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32">
@@ -87,14 +21,14 @@ export function SaheliShowcaseSection() {
           animate={
             prefersReducedMotion ? undefined : { y: [0, -14, 0], x: [0, 8, 0] }
           }
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute left-[-7rem] top-16 h-72 w-72 rounded-full bg-shehealy-rose-200/55 blur-3xl"
         />
         <motion.div
           animate={
             prefersReducedMotion ? undefined : { y: [0, 18, 0], x: [0, -10, 0] }
           }
-          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
           className="absolute right-[-8rem] top-24 h-80 w-80 rounded-full bg-shehealy-lilac-300/50 blur-3xl"
         />
       </div>
@@ -135,7 +69,7 @@ export function SaheliShowcaseSection() {
           </motion.div>
 
           <div className="mt-10 space-y-4">
-            {storyMoments.map((moment, index) => (
+            {saheliStoryMoments.map((moment, index) => (
               <motion.div
                 key={moment.title}
                 initial={prefersReducedMotion ? false : { opacity: 0, x: -20 }}
@@ -181,7 +115,7 @@ export function SaheliShowcaseSection() {
               animate={
                 prefersReducedMotion ? undefined : { rotate: [-3, -1, -3] }
               }
-              transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+              transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
               className="absolute -left-4 top-14 hidden h-44 w-44 rounded-[2rem] border border-white/60 bg-white/55 shadow-[0_18px_50px_rgba(108,83,146,0.12)] backdrop-blur-lg lg:block"
             >
               <div className="flex h-full flex-col justify-between p-5">
@@ -198,7 +132,7 @@ export function SaheliShowcaseSection() {
               animate={
                 prefersReducedMotion ? undefined : { rotate: [2.2, 0.8, 2.2] }
               }
-              transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
+              transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
               className="absolute -right-2 bottom-10 hidden w-56 rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,249,252,0.9),rgba(248,240,252,0.78))] p-5 shadow-[0_20px_55px_rgba(108,83,146,0.12)] backdrop-blur-lg lg:block"
             >
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500">
@@ -233,8 +167,8 @@ export function SaheliShowcaseSection() {
                 </div>
 
                 <div className="space-y-4 px-4 py-5 sm:px-6 sm:py-6">
-                  {messages.map((message, index) => {
-                    const isAssistant = message.sender === "assistant";
+                  {saheliMessages.map((message, index) => {
+                    const isAssistant = message.sender === 'assistant';
 
                     return (
                       <motion.div
@@ -250,13 +184,13 @@ export function SaheliShowcaseSection() {
                           ...revealTransition,
                           delay: prefersReducedMotion ? 0 : 0.08 + index * 0.06,
                         }}
-                        className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}
+                        className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}
                       >
                         <div
                           className={`w-full max-w-[31rem] rounded-[1.55rem] px-4 py-4 shadow-sm sm:px-5 ${
                             isAssistant
-                              ? "border border-[rgba(174,135,239,0.14)] bg-[#fff3fb] text-shehealy-ink"
-                              : "bg-[#31293f] text-white"
+                              ? 'border border-[rgba(174,135,239,0.14)] bg-[#fff3fb] text-shehealy-ink'
+                              : 'bg-[#31293f] text-white'
                           }`}
                         >
                           <span
