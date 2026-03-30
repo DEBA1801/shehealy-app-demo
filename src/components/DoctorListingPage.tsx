@@ -118,6 +118,7 @@ export default async function DoctorListingPage() {
               <div className={styles.actions}>
                 <Link
                   className={styles.primaryButton}
+                  scroll
                   href={`/patient/doctors/${doctor.id}`}
                 >
                   View profile

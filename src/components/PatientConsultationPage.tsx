@@ -194,7 +194,7 @@ export default function PatientConsultationPage({
             <Link className={styles.secondaryAction} href="/patient">
               Back to portal
             </Link>
-            <Link className={styles.primaryAction} href={doctorProfileHref}>
+            <Link className={styles.primaryAction} scroll href={doctorProfileHref}>
               View doctor
             </Link>
           </div>
@@ -342,7 +342,7 @@ export default function PatientConsultationPage({
               </p>
 
               <div className={styles.heroActions}>
-                <Link className={styles.inlineLink} href={doctorProfileHref}>
+                <Link className={styles.inlineLink} scroll href={doctorProfileHref}>
                   Open doctor profile
                 </Link>
                 <Link className={styles.inlineLinkMuted} href="/patient/doctors">

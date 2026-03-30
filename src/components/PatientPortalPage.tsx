@@ -381,12 +381,14 @@ export default function PatientPortalPage() {
                         <div className={styles.inlineActions}>
                           <Link
                             className={styles.inlineLink}
+                            scroll
                             href={`/patient/consultations/${appointment.id}`}
                           >
                             View details
                           </Link>
                           <Link
                             className={styles.inlineLinkMuted}
+                            scroll
                             href={
                               appointment.doctor_slug
                                 ? `/patient/doctors/${appointment.doctor_slug}`
@@ -444,12 +446,14 @@ export default function PatientPortalPage() {
                           <div className={styles.inlineActions}>
                             <Link
                               className={styles.inlineLink}
+                              scroll
                               href={`/patient/consultations/${appointment.id}`}
                             >
                               View details
                             </Link>
                             <Link
                               className={styles.inlineLinkMuted}
+                              scroll
                               href={
                                 appointment.doctor_slug
                                   ? `/patient/doctors/${appointment.doctor_slug}`

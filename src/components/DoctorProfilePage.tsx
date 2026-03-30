@@ -155,6 +155,7 @@ export default async function DoctorProfilePage({
                 {relatedDoctors.map((entry) => (
                   <Link
                     key={entry.id}
+                    scroll
                     href={`/patient/doctors/${entry.id}`}
                     className={styles.relatedCard}
                   >

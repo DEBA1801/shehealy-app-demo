@@ -146,6 +146,7 @@ export default function DoctorPatientsPage() {
                     <div className={styles.inlineActions}>
                       <Link
                         className={styles.inlineLink}
+                        scroll
                         href={`/doctor/consultations/${patient.latest_appointment.id}`}
                       >
                         Open consultation

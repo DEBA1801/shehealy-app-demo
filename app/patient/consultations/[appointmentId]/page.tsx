@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { DetailScreenLoadingState } from '@/src/components/AppLoadingStates';
 import PatientConsultationPage from '@/src/components/PatientConsultationPage';
 import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
+import ScrollToTopOnMount from '@/src/components/ScrollToTopOnMount';
 
 type ConsultationRouteProps = {
   params: Promise<{
@@ -25,6 +26,7 @@ async function ConsultationRouteContent({ params }: ConsultationRouteProps) {
         />
       }
     >
+      <ScrollToTopOnMount />
       <PatientConsultationPage appointmentId={resolvedParams.appointmentId ?? ''} />
     </RequireAuthenticatedSession>
   );

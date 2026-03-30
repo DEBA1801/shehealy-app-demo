@@ -1,5 +1,6 @@
 import DoctorProfilePage from '@/src/components/DoctorProfilePage';
 import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
+import ScrollToTopOnMount from '@/src/components/ScrollToTopOnMount';
 
 type DoctorProfileRouteProps = {
   params: Promise<{
@@ -17,6 +18,7 @@ export default async function DoctorProfileRoute({
       nextPath={`/patient/doctors/${resolvedParams.doctorId}`}
       authType="patient"
     >
+      <ScrollToTopOnMount />
       <DoctorProfilePage doctorId={resolvedParams.doctorId} />
     </RequireAuthenticatedSession>
   );
