@@ -51,7 +51,6 @@
 }
 
 .navLink,
-.accountLink,
 .accountButton {
   display: inline-flex;
   align-items: center;
@@ -75,32 +74,12 @@
   color: white;
 }
 
-.accountLink {
-  background: var(--color-shehealy-accent);
-  color: var(--color-shehealy-rose-text);
-}
-
 .accountButton {
   border: 0;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
   cursor: pointer;
   font: inherit;
-}
-
-.areaPill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: var(--color-shehealy-rose-soft);
-  color: var(--color-shehealy-rose-text);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .meta {
@@ -112,7 +91,6 @@
 }
 
 .navLink:hover,
-.accountLink:hover,
 .accountButton:hover {
   transform: translateY(-1px);
 }
@@ -151,7 +129,6 @@
   }
 
   .navLink,
-  .accountLink,
   .accountButton {
     width: 100%;
   }

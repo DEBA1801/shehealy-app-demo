@@ -10,6 +10,7 @@ import DoctorProfileEditor, {
 } from '@/src/features/doctor/components/DoctorProfileEditor';
 import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
 import { sanitizeDoctorProfileConsultationModes } from '@/src/features/doctor/lib/doctorConsultationModes';
+import type { DoctorDashboardData } from '@/src/features/doctor/lib/doctorPortal';
 import { supabase } from '@/lib/supabase';
 
 type DoctorMeResponse =
@@ -70,7 +71,10 @@ type DoctorPhotoUploadResponse =
       error: string;
     };
 
-function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'], fullName: string): DoctorProfileFormValue {
+function mapProfileToFormValue(
+  profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'],
+  fullName: string
+): DoctorProfileFormValue {
   if (!profile) {
     return createEmptyDoctorProfileFormValue(fullName);
   }
@@ -88,25 +92,25 @@ function mapProfileToFormValue(profile: Extract<DoctorMeResponse, { authenticate
     languages: profile.languages.join(', '),
     specializationIds: profile.specializations.map((entry) => entry.id),
     primarySpecializationId: primarySpecialization?.id ?? null,
-    consultationModes: sanitizeDoctorProfileConsultationModes(
-      profile.consultation_modes
-    ),
+    consultationModes: sanitizeDoctorProfileConsultationModes(profile.consultation_modes),
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
     isAcceptingPatients: profile.is_accepting_patients,
   };
 }
 
-function getDirectoryVisibilityMessage(profile: NonNullable<Extract<DoctorMeResponse, { authenticated: true }>['profile']>): string | null {
+function getDirectoryVisibilityMessage(
+  profile: NonNullable<Extract<DoctorMeResponse, { authenticated: true }>['profile']>
+): string | null {
   if (!profile.is_accepting_patients) {
-    return 'Your profile is currently hidden from patients because accepting new patients is turned off.';
+    return 'Your profile is hidden because accepting new patients is turned off.';
   }
 
   if (profile.verification_status === 'pending') {
-    return 'Your profile is pending verification and is not yet visible in the patient portal.';
+    return 'Your profile is under review and not yet visible in the patient portal.';
   }
 
   if (profile.verification_status === 'rejected') {
-    return 'Your profile is not visible in the patient portal because verification was rejected. Please update your details and request another review.';
+    return 'Your profile is hidden until verification issues are updated and reviewed again.';
   }
 
   return null;
@@ -199,6 +203,13 @@ function renderVerificationStatusIcon(status: string): ReactNode {
   }
 }
 
+function toTitleCaseLabel(value: string): string {
+  return value
+    .split('_')
+    .map((entry) => entry.charAt(0).toUpperCase() + entry.slice(1))
+    .join(' ');
+}
+
 export default function DoctorPortalPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -206,16 +217,14 @@ export default function DoctorPortalPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(
+    null
+  );
   const [specializationOptions, setSpecializationOptions] = useState<
     Extract<DoctorMeResponse, { authenticated: true }>['available_specializations']
   >([]);
-  const [dashboard, setDashboard] = useState<{
-    availability_count: number;
-    assigned_patients_count: number;
-    upcoming_consultations_count: number;
-    pending_consultations_count: number;
-  } | null>(null);
+  const [dashboard, setDashboard] = useState<DoctorDashboardData | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -273,14 +282,7 @@ export default function DoctorPortalPage() {
           }),
         ]);
 
-        const dashboardData = (await dashboardResponse.json()) as
-          | {
-              availability_count: number;
-              assigned_patients_count: number;
-              upcoming_consultations_count: number;
-              pending_consultations_count: number;
-            }
-          | { error: string };
+        const dashboardData = (await dashboardResponse.json()) as DoctorDashboardData | { error: string };
         const adminData = (await adminResponse.json()) as
           | {
               authenticated: true;
@@ -296,9 +298,7 @@ export default function DoctorPortalPage() {
 
         if (!dashboardResponse.ok || 'error' in dashboardData) {
           throw new Error(
-            'error' in dashboardData
-              ? dashboardData.error
-              : 'Failed to load doctor dashboard.'
+            'error' in dashboardData ? dashboardData.error : 'Failed to load doctor dashboard.'
           );
         }
 
@@ -329,11 +329,7 @@ export default function DoctorPortalPage() {
   }, [router]);
 
   const profileValue = useMemo(
-    () =>
-      mapProfileToFormValue(
-        doctor?.profile ?? null,
-        doctor?.user.full_name ?? ''
-      ),
+    () => mapProfileToFormValue(doctor?.profile ?? null, doctor?.user.full_name ?? ''),
     [doctor]
   );
 
@@ -347,6 +343,41 @@ export default function DoctorPortalPage() {
   const verificationStatusClassName = doctor?.profile
     ? getVerificationStatusClassName(doctor.profile.verification_status)
     : '';
+
+  const todaySummary = useMemo(() => {
+    if (!dashboard) {
+      return 'Loading your queue.';
+    }
+
+    return [
+      `${dashboard.today_consultations_count} today`,
+      `${dashboard.follow_ups_due_count} follow-up${dashboard.follow_ups_due_count === 1 ? '' : 's'} due`,
+      `${dashboard.high_attention_patients_count} needing review`,
+    ].join(' • ');
+  }, [dashboard]);
+
+  const settingsSummary = useMemo(() => {
+    if (!doctor?.profile) {
+      return [];
+    }
+
+    const primarySpecialization =
+      doctor.profile.specializations.find((entry) => entry.is_primary)?.name ??
+      doctor.profile.specializations[0]?.name ??
+      'Specialization not set';
+    const consultationModes = sanitizeDoctorProfileConsultationModes(
+      doctor.profile.consultation_modes
+    )
+      .map((entry) => toTitleCaseLabel(entry))
+      .join(', ');
+
+    return [
+      primarySpecialization,
+      consultationModes || 'Consultation modes not set',
+      doctor.profile.fee_amount ? `Fee ₹${doctor.profile.fee_amount}` : 'Fee not set',
+      doctor.profile.is_accepting_patients ? 'Visible to patients' : 'Hidden from patients',
+    ];
+  }, [doctor]);
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
@@ -381,9 +412,7 @@ export default function DoctorPortalPage() {
             .filter(Boolean),
           specialization_ids: value.specializationIds,
           primary_specialization_id: value.primarySpecializationId,
-          consultation_modes: sanitizeDoctorProfileConsultationModes(
-            value.consultationModes
-          ),
+          consultation_modes: sanitizeDoctorProfileConsultationModes(value.consultationModes),
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
           fee_currency: 'INR',
           is_accepting_patients: value.isAcceptingPatients,
@@ -393,9 +422,7 @@ export default function DoctorPortalPage() {
       const data = (await response.json()) as DoctorOnboardingResponse;
 
       if (!response.ok || 'error' in data) {
-        throw new Error(
-          'error' in data ? data.error : 'Failed to save your doctor profile.'
-        );
+        throw new Error('error' in data ? data.error : 'Failed to save your doctor profile.');
       }
 
       setDoctor((current) =>
@@ -423,7 +450,7 @@ export default function DoctorPortalPage() {
                       .map((entry) => ({
                         ...entry,
                         is_primary: value.primarySpecializationId === entry.id,
-                    })),
+                      })),
                     consultation_modes: sanitizeDoctorProfileConsultationModes(
                       value.consultationModes
                     ),
@@ -437,6 +464,7 @@ export default function DoctorPortalPage() {
       );
 
       setInfo('Your doctor profile and service listing were updated.');
+      setShowSettings(false);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -475,9 +503,7 @@ export default function DoctorPortalPage() {
     const data = (await response.json()) as DoctorPhotoUploadResponse;
 
     if (!response.ok || 'error' in data) {
-      throw new Error(
-        'error' in data ? data.error : 'Failed to upload the doctor photo.'
-      );
+      throw new Error('error' in data ? data.error : 'Failed to upload the doctor photo.');
     }
 
     return {
@@ -493,7 +519,7 @@ export default function DoctorPortalPage() {
           <section className={styles.infoCard}>
             <h2 className={styles.sectionTitle}>Loading doctor dashboard</h2>
             <p className={styles.sectionBody}>
-              Pulling together your profile, verification state, and services.
+              Pulling together your operational queue and profile status.
             </p>
           </section>
         ) : null}
@@ -516,18 +542,13 @@ export default function DoctorPortalPage() {
           <>
             <section className={`${styles.hero} ${styles.dashboardHero}`}>
               <div className={styles.heroCopy}>
-                <p className={styles.eyebrow}>Doctor Portal</p>
+                <p className={styles.eyebrow}>Daily command center</p>
                 <div className={styles.heroHeader}>
                   <div className={styles.heroTitleBlock}>
                     <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
-                      {doctor.user.full_name?.trim()
-                        ? `Welcome, ${doctor.user.full_name.trim().split(' ')[0]}`
-                        : 'Manage your doctor profile'}
+                      {doctor.user.full_name?.trim() || 'Doctor dashboard'}
                     </h1>
-                    <p className={`${styles.body} ${styles.dashboardBody}`}>
-                      Track verification, patient visibility, and operational readiness in one
-                      place.
-                    </p>
+                    <p className={`${styles.body} ${styles.dashboardBody}`}>{todaySummary}</p>
                   </div>
                   <span
                     className={`${styles.heroStatusBadge} ${verificationStatusClassName}`.trim()}
@@ -541,104 +562,232 @@ export default function DoctorPortalPage() {
               </div>
             </section>
 
+            <section className={styles.workflowGrid}>
+              <article className={`${styles.panel} ${styles.workflowPanel}`}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Operational queue</p>
+                    <h2 className={styles.sectionTitle}>Today&apos;s consultations</h2>
+                  </div>
+                </div>
+                <div className={styles.compactList}>
+                  {dashboard?.today_consultations.length ? (
+                    dashboard.today_consultations.map((item) => (
+                      <Link key={item.id} href={item.href} className={styles.compactListItem}>
+                        <div>
+                          <p className={styles.itemTitle}>{item.title}</p>
+                          <p className={styles.itemMeta}>{item.meta}</p>
+                        </div>
+                        <span className={styles.listArrow}>Open</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <article className={styles.emptyWorkflowItem}>
+                      <p className={styles.itemTitle}>No consultations scheduled today</p>
+                      <p className={styles.itemMeta}>Your queue is clear for now.</p>
+                    </article>
+                  )}
+                </div>
+                <div className={styles.queueFooter}>
+                  <Link className={styles.utilityLink} href="/doctor/patients">
+                    View all
+                  </Link>
+                </div>
+              </article>
+
+              <article className={`${styles.panel} ${styles.workflowPanel}`}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Follow-up workflow</p>
+                    <h2 className={styles.sectionTitle}>Due follow-ups</h2>
+                  </div>
+                </div>
+                <div className={styles.compactList}>
+                  {dashboard?.due_follow_ups.length ? (
+                    dashboard.due_follow_ups.map((item) => (
+                      <Link key={item.id} href={item.href} className={styles.compactListItem}>
+                        <div>
+                          <p className={styles.itemTitle}>{item.title}</p>
+                          <p className={styles.itemMeta}>{item.meta}</p>
+                        </div>
+                        <span className={styles.listArrow}>Review</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <article className={styles.emptyWorkflowItem}>
+                      <p className={styles.itemTitle}>No follow-ups due</p>
+                      <p className={styles.itemMeta}>Scheduled reviews will show up here.</p>
+                    </article>
+                  )}
+                </div>
+                <div className={styles.queueFooter}>
+                  <Link className={styles.utilityLink} href="/doctor/patients">
+                    View all
+                  </Link>
+                </div>
+              </article>
+
+              <article className={`${styles.panel} ${styles.workflowPanel}`}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Review queue</p>
+                    <h2 className={styles.sectionTitle}>Patients needing review</h2>
+                  </div>
+                </div>
+                <div className={styles.compactList}>
+                  {dashboard?.patients_requiring_review.length ? (
+                    dashboard.patients_requiring_review.map((item) => (
+                      <Link key={item.id} href={item.href} className={styles.compactListItem}>
+                        <div>
+                          <p className={styles.itemTitle}>{item.title}</p>
+                          <p className={styles.itemMeta}>{item.meta}</p>
+                        </div>
+                        <span className={styles.listArrow}>Open</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <article className={styles.emptyWorkflowItem}>
+                      <p className={styles.itemTitle}>No patients need immediate review</p>
+                      <p className={styles.itemMeta}>Higher-priority cases will appear here.</p>
+                    </article>
+                  )}
+                </div>
+                <div className={styles.queueFooter}>
+                  <Link className={styles.utilityLink} href="/doctor/patients">
+                    View all
+                  </Link>
+                </div>
+              </article>
+            </section>
+
             <section className={`${styles.summaryGrid} ${styles.dashboardSummaryGrid}`}>
               <article className={`${styles.summaryCard} ${styles.metricCard}`}>
-                <p className={styles.summaryLabel}>Availability slots</p>
+                <p className={styles.summaryLabel}>Today</p>
+                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
+                  {dashboard?.today_consultations_count ?? 0}
+                </p>
+              </article>
+              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
+                <p className={styles.summaryLabel}>Follow-ups due</p>
+                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
+                  {dashboard?.follow_ups_due_count ?? 0}
+                </p>
+              </article>
+              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
+                <p className={styles.summaryLabel}>Needs review</p>
+                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
+                  {dashboard?.high_attention_patients_count ?? 0}
+                </p>
+              </article>
+              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
+                <p className={styles.summaryLabel}>Notes pending</p>
+                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
+                  {dashboard?.notes_pending_count ?? 0}
+                </p>
+              </article>
+              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
+                <p className={styles.summaryLabel}>Availability</p>
                 <p className={`${styles.summaryValue} ${styles.metricValue}`}>
                   {dashboard?.availability_count ?? 0}
                 </p>
               </article>
-              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
-                <p className={styles.summaryLabel}>Assigned patients</p>
-                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
-                  {dashboard?.assigned_patients_count ?? 0}
-                </p>
-              </article>
-              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
-                <p className={styles.summaryLabel}>Pending consultations</p>
-                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
-                  {dashboard?.pending_consultations_count ?? 0}
-                </p>
-              </article>
-              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
-                <p className={styles.summaryLabel}>Upcoming consultations</p>
-                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
-                  {dashboard?.upcoming_consultations_count ?? 0}
-                </p>
-              </article>
-              <article className={`${styles.summaryCard} ${styles.metricCard}`}>
-                <p className={styles.summaryLabel}>Accepting patients</p>
-                <p className={`${styles.summaryValue} ${styles.metricValue}`}>
-                  {doctor.profile.is_accepting_patients ? 'Yes' : 'No'}
-                </p>
-              </article>
             </section>
 
-            <section className={`${styles.panel} ${styles.dashboardWorkflowPanel}`}>
-              <div className={`${styles.panelHeader} ${styles.dashboardPanelHeader}`}>
+            <section className={`${styles.panel} ${styles.practiceStatusPanel}`}>
+              <div className={styles.panelHeader}>
                 <div>
-                  <p className={styles.kicker}>At a glance</p>
-                  <h2 className={styles.sectionTitle}>Visibility and next steps</h2>
+                  <p className={styles.kicker}>Practice status</p>
+                  <h2 className={styles.sectionTitle}>Profile and visibility</h2>
+                </div>
+                <div className={styles.dashboardActions}>
+                  <Link className={`${styles.inlineLink} ${styles.compactAction}`} href="/doctor/availability">
+                    Availability
+                  </Link>
+                  <Link className={`${styles.inlineLinkMuted} ${styles.compactAction}`} href="/doctor/patients">
+                    Patients
+                  </Link>
                 </div>
               </div>
 
-              {directoryVisibilityMessage ? (
-                <div className={`${styles.statusNotice} ${styles.dashboardStatusNotice}`}>
-                  <div className={styles.statusNoticeHeader}>
-                    <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
-                    <span className={styles.statusNoticeMeta}>Action needed</span>
-                  </div>
-                  <p className={styles.statusNoticeBody}>{directoryVisibilityMessage}</p>
-                </div>
-              ) : (
-                <div
-                  className={`${styles.statusNoticeSuccess} ${styles.dashboardStatusNotice}`}
-                >
-                  <div className={styles.statusNoticeHeader}>
-                    <p className={styles.statusNoticeTitle}>Patient portal visibility</p>
-                    <span className={styles.statusNoticeMeta}>Live</span>
-                  </div>
-                  <p className={styles.statusNoticeBody}>
-                    Your profile is visible to patients in the doctor directory.
+              <div className={styles.utilityBand}>
+                <article className={styles.utilityPill}>
+                  <span className={styles.utilityLabel}>Directory</span>
+                  <span className={styles.utilityValue}>
+                    {directoryVisibilityMessage ? 'Action needed' : 'Live'}
+                  </span>
+                  <p className={styles.utilityMeta}>
+                    {directoryVisibilityMessage ?? 'Visible to patients in the directory.'}
                   </p>
-                </div>
-              )}
-
-              <div className={styles.dashboardActions}>
-                <Link className={`${styles.inlineLink} ${styles.compactAction}`} href="/doctor/availability">
-                  Manage availability
-                </Link>
-                <Link className={`${styles.inlineLink} ${styles.compactAction}`} href="/doctor/patients">
-                  View assigned patients
-                </Link>
+                </article>
+                <article className={styles.utilityPill}>
+                  <span className={styles.utilityLabel}>Accepting</span>
+                  <span className={styles.utilityValue}>
+                    {doctor.profile.is_accepting_patients ? 'On' : 'Off'}
+                  </span>
+                  <p className={styles.utilityMeta}>
+                    {doctor.profile.is_accepting_patients
+                      ? 'Patients can book new consultations.'
+                      : 'New bookings are paused.'}
+                  </p>
+                </article>
+                <article className={styles.utilityPill}>
+                  <span className={styles.utilityLabel}>Verification</span>
+                  <span className={styles.utilityValue}>{verificationStatusLabel}</span>
+                  <p className={styles.utilityMeta}>Current listing approval status.</p>
+                </article>
                 {isAdmin ? (
-                  <Link
-                    className={`${styles.inlineLinkMuted} ${styles.compactAction}`}
-                    href="/admin/doctors"
-                  >
-                    Admin review
-                  </Link>
+                  <article className={styles.utilityPill}>
+                    <span className={styles.utilityLabel}>Admin</span>
+                    <Link className={styles.utilityLinkStrong} href="/admin/doctors">
+                      Open doctor review
+                    </Link>
+                    <p className={styles.utilityMeta}>Quick access to admin verification tools.</p>
+                  </article>
                 ) : null}
               </div>
             </section>
 
-            <section className={styles.panel}>
+            <section className={`${styles.panel} ${styles.settingsPanel}`}>
               <div className={styles.panelHeader}>
                 <div>
-                  <p className={styles.kicker}>Services</p>
-                  <h2 className={styles.sectionTitle}>Manage listing</h2>
+                  <p className={styles.kicker}>Settings</p>
+                  <h2 className={styles.sectionTitle}>Profile and listing settings</h2>
                 </div>
+                <button
+                  className={styles.settingsToggle}
+                  type="button"
+                  onClick={() => setShowSettings((current) => !current)}
+                >
+                  {showSettings ? 'Hide settings' : 'Edit settings'}
+                </button>
               </div>
 
-              <DoctorProfileEditor
-                initialValue={profileValue}
-                specializationOptions={specializationOptions}
-                submitLabel="Save changes"
-                pending={saving}
-                variant="compact"
-                onPhotoUpload={handlePhotoUpload}
-                onSubmit={handleProfileSubmit}
-              />
+              <div className={styles.settingsSummaryRow}>
+                {settingsSummary.map((entry) => (
+                  <span key={entry} className={styles.settingsSummaryChip}>
+                    {entry}
+                  </span>
+                ))}
+              </div>
+
+              {showSettings ? (
+                <div className={styles.settingsEditorWrap}>
+                  <DoctorProfileEditor
+                    initialValue={profileValue}
+                    specializationOptions={specializationOptions}
+                    submitLabel="Save changes"
+                    pending={saving}
+                    variant="compact"
+                    onPhotoUpload={handlePhotoUpload}
+                    onSubmit={handleProfileSubmit}
+                  />
+                </div>
+              ) : (
+                <p className={styles.settingsHint}>
+                  Open settings when you need to update your profile, fee, visibility, or service
+                  listing.
+                </p>
+              )}
             </section>
           </>
         ) : null}

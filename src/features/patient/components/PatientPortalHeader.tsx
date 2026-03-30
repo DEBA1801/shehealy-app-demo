@@ -42,54 +42,12 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-function getCurrentAreaLabel(pathname: string): string {
-  if (pathname.startsWith('/patient/doctors/')) {
-    return 'Doctor profile';
-  }
-
-  if (pathname === '/patient/reports') {
-    return 'Reports library';
-  }
-
-  if (pathname === '/patient/chats') {
-    return 'Chat history';
-  }
-
-  if (pathname === '/patient/doctors') {
-    return 'Doctor directory';
-  }
-
-  if (pathname.startsWith('/patient/consultations/')) {
-    return 'Consultation details';
-  }
-
-  if (pathname.startsWith('/patient/report')) {
-    return 'Assessment report';
-  }
-
-  if (pathname.startsWith('/chat')) {
-    return 'Saheli conversation';
-  }
-
-  if (pathname.startsWith('/saheli-session')) {
-    return 'Guided check-in';
-  }
-
-  if (pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
-    return 'Account';
-  }
-
-  return 'Patient dashboard';
-}
-
 export default function PatientPortalHeader() {
   const pathname = usePathname();
 
   if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
     return null;
   }
-
-  const currentArea = getCurrentAreaLabel(pathname);
 
   return (
     <header className={styles.shell}>
@@ -117,10 +75,6 @@ export default function PatientPortalHeader() {
         </nav>
 
         <div className={styles.meta}>
-          <span className={styles.areaPill}>{currentArea}</span>
-          <Link className={styles.accountLink} href="/auth">
-            Account
-          </Link>
           <GlobalSignOutButton
             className={styles.accountButton}
             redirectTo="/auth"

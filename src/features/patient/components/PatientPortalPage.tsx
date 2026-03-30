@@ -1,10 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-
-import { supabase } from '@/lib/supabase';
+import { useState } from 'react';
 import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
 import {
   PortalEmptyState,
@@ -14,10 +11,11 @@ import type {
   PatientDashboardAssessment,
   PatientDashboardAppointment,
   PatientDashboardChat,
-  PatientDashboardData,
   PatientDashboardTimelineEvent,
+  PatientActivityFilter,
 } from '@/src/features/patient/lib/patientPortal';
 import { usePatientDashboardData } from '@/src/features/patient/lib/usePatientDashboardData';
+import { usePatientPaginatedCollection } from '@/src/features/patient/lib/usePatientPaginatedCollection';
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -84,14 +82,6 @@ function formatAppointmentStatus(status: string): string {
   return status.replace(/_/g, ' ');
 }
 
-function isPastAppointment(appointment: PatientDashboardAppointment): boolean {
-  if (['completed', 'cancelled', 'no_show'].includes(appointment.status)) {
-    return true;
-  }
-
-  return new Date(appointment.starts_at).getTime() < Date.now();
-}
-
 function getChatTone(chat: PatientDashboardChat): string {
   if (chat.escalation_recommended) {
     return styles.chatCardElevated;
@@ -106,28 +96,66 @@ function getChatTone(chat: PatientDashboardChat): string {
 
 export default function PatientPortalPage() {
   const { loading, error, dashboard } = usePatientDashboardData('/patient');
+  const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>('all');
 
-  const greeting = useMemo(() => {
-    if (!dashboard?.user.full_name?.trim()) {
-      return 'Welcome back';
-    }
+  const greeting = !dashboard?.user.full_name?.trim()
+    ? 'Welcome back'
+    : `Welcome back, ${dashboard.user.full_name.trim().split(' ')[0]}`;
 
-    return `Welcome back, ${dashboard.user.full_name.trim().split(' ')[0]}`;
-  }, [dashboard]);
+  const upcomingAppointments = usePatientPaginatedCollection<PatientDashboardAppointment>({
+    endpoint: '/api/patient/appointments',
+    nextPath: '/patient',
+    limit: 3,
+    query: { bucket: 'upcoming' },
+    initialData: dashboard
+      ? {
+          items: dashboard.upcoming_appointments,
+          total: dashboard.counts.upcoming_appointments,
+          has_more: dashboard.upcoming_appointments_has_more,
+          next_offset: dashboard.upcoming_appointments_has_more
+            ? dashboard.upcoming_appointments.length
+            : null,
+        }
+      : undefined,
+    enabled: !loading && !error && Boolean(dashboard),
+  });
 
-  const upcomingAppointments = useMemo(
-    () =>
-      (dashboard?.appointments ?? []).filter(
-        (appointment) => !isPastAppointment(appointment)
-      ),
-    [dashboard]
-  );
+  const pastAppointments = usePatientPaginatedCollection<PatientDashboardAppointment>({
+    endpoint: '/api/patient/appointments',
+    nextPath: '/patient',
+    limit: 3,
+    query: { bucket: 'past' },
+    initialData: dashboard
+      ? {
+          items: dashboard.past_appointments_preview,
+          total: dashboard.counts.past_appointments,
+          has_more: dashboard.past_appointments_has_more,
+          next_offset: dashboard.past_appointments_has_more
+            ? dashboard.past_appointments_preview.length
+            : null,
+        }
+      : undefined,
+    enabled: !loading && !error && Boolean(dashboard),
+  });
 
-  const pastAppointments = useMemo(
-    () =>
-      (dashboard?.appointments ?? []).filter((appointment) => isPastAppointment(appointment)),
-    [dashboard]
-  );
+  const recentActivity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>({
+    endpoint: '/api/patient/activity',
+    nextPath: '/patient',
+    limit: 6,
+    query: { type: activityFilter },
+    initialData:
+      activityFilter === 'all' && dashboard
+        ? {
+            items: dashboard.recent_activity,
+            total: dashboard.recent_activity.length,
+            has_more: dashboard.recent_activity_has_more,
+            next_offset: dashboard.recent_activity_has_more
+              ? dashboard.recent_activity.length
+              : null,
+          }
+        : undefined,
+    enabled: !loading && !error && Boolean(dashboard),
+  });
 
   return (
     <main className={styles.shell}>
@@ -149,9 +177,6 @@ export default function PatientPortalPage() {
             <Link className={styles.secondaryAction} href="/patient/doctors">
               Browse doctors
             </Link>
-            <Link className={styles.secondaryAction} href="/auth">
-              Manage account
-            </Link>
           </div>
         </section>
 
@@ -171,6 +196,52 @@ export default function PatientPortalPage() {
 
         {!loading && !error && dashboard ? (
           <>
+            <section className={styles.appointmentStrip}>
+              <div className={styles.panelHeader}>
+                <div>
+                  <p className={styles.kicker}>Appointments</p>
+                  <h2 className={styles.sectionTitle}>Upcoming support at a glance</h2>
+                </div>
+                <span className={styles.countPill}>{dashboard.counts.upcoming_appointments}</span>
+              </div>
+
+              {dashboard.upcoming_appointments.length > 0 ? (
+                <div className={styles.appointmentPreviewGrid}>
+                  {dashboard.upcoming_appointments.map((appointment, index) => (
+                    <article key={appointment.id} className={styles.appointmentPreviewCard}>
+                      <p className={styles.previewEyebrow}>
+                        {index === 0 ? 'Next up' : `Coming up ${index + 1}`}
+                      </p>
+                      <h3 className={styles.itemTitle}>{appointment.doctor_name}</h3>
+                      <p className={styles.itemMeta}>
+                        {formatModeLabel(appointment.consultation_mode)} •{' '}
+                        {formatAppointmentStatus(appointment.status)}
+                      </p>
+                      <p className={styles.previewTimestamp}>
+                        {formatDateTime(appointment.starts_at)}
+                      </p>
+                      <div className={styles.inlineActions}>
+                        <Link
+                          className={styles.inlineLink}
+                          scroll
+                          href={`/patient/consultations/${appointment.id}`}
+                        >
+                          View details
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <PortalEmptyState
+                  title="No upcoming consultations"
+                  body="When you book support with a doctor, your next sessions will appear here first."
+                  primaryHref="/patient/doctors"
+                  primaryLabel="Browse doctors"
+                />
+              )}
+            </section>
+
             <section className={styles.grid}>
               <div className={styles.panel}>
                 <div className={styles.panelHeader}>
@@ -178,12 +249,17 @@ export default function PatientPortalPage() {
                     <p className={styles.kicker}>Assessments</p>
                     <h2 className={styles.sectionTitle}>Recent check-ins</h2>
                   </div>
-                  <span className={styles.countPill}>{dashboard.assessments.length}</span>
+                  <div className={styles.sectionActions}>
+                    <span className={styles.countPill}>{dashboard.counts.assessments}</span>
+                    <Link className={styles.inlineLinkMuted} href="/patient/reports">
+                      View all reports
+                    </Link>
+                  </div>
                 </div>
 
                 <div className={styles.stack}>
-                  {dashboard.assessments.length > 0 ? (
-                    dashboard.assessments.map((assessment) => (
+                  {dashboard.recent_assessments.length > 0 ? (
+                    dashboard.recent_assessments.map((assessment) => (
                       <article key={assessment.id} className={styles.itemCard}>
                         <div className={styles.itemTop}>
                           <div>
@@ -256,14 +332,19 @@ export default function PatientPortalPage() {
                 <div className={styles.panelHeader}>
                   <div>
                     <p className={styles.kicker}>Saheli</p>
-                    <h2 className={styles.sectionTitle}>Chat history</h2>
+                    <h2 className={styles.sectionTitle}>Recent chats</h2>
                   </div>
-                  <span className={styles.countPill}>{dashboard.chats.length}</span>
+                  <div className={styles.sectionActions}>
+                    <span className={styles.countPill}>{dashboard.counts.chats}</span>
+                    <Link className={styles.inlineLinkMuted} href="/patient/chats">
+                      View all chats
+                    </Link>
+                  </div>
                 </div>
 
                 <div className={styles.stack}>
-                  {dashboard.chats.length > 0 ? (
-                    dashboard.chats.map((chat) => (
+                  {dashboard.recent_chats.length > 0 ? (
+                    dashboard.recent_chats.map((chat) => (
                       <article
                         key={chat.id}
                         className={`${styles.itemCard} ${getChatTone(chat)}`.trim()}
@@ -317,13 +398,38 @@ export default function PatientPortalPage() {
                 <div className={styles.panelHeader}>
                   <div>
                     <p className={styles.kicker}>Journey</p>
-                    <h2 className={styles.sectionTitle}>Health timeline</h2>
+                    <h2 className={styles.sectionTitle}>Recent activity</h2>
                   </div>
                 </div>
 
+                <div className={styles.filterRow}>
+                  {(['all', 'reports', 'chats', 'consultations'] as PatientActivityFilter[]).map(
+                    (filter) => (
+                      <button
+                        key={filter}
+                        className={`${styles.filterChip} ${
+                          activityFilter === filter ? styles.filterChipActive : ''
+                        }`.trim()}
+                        type="button"
+                        onClick={() => {
+                          setActivityFilter(filter);
+                        }}
+                      >
+                        {filter === 'all'
+                          ? 'All'
+                          : filter === 'reports'
+                            ? 'Reports'
+                            : filter === 'chats'
+                              ? 'Chats'
+                              : 'Consultations'}
+                      </button>
+                    )
+                  )}
+                </div>
+
                 <div className={styles.timeline}>
-                  {dashboard.timeline.length > 0 ? (
-                    dashboard.timeline.map((event) => (
+                  {recentActivity.items.length > 0 ? (
+                    recentActivity.items.map((event) => (
                       <Link key={event.id} className={styles.timelineItem} href={event.href}>
                         <span className={styles.timelineLabel}>
                           {getTimelineLabel(event)}
@@ -338,27 +444,42 @@ export default function PatientPortalPage() {
                     ))
                   ) : (
                     <PortalEmptyState
-                      title="Your timeline is still empty"
+                      title="Your recent activity is still empty"
                       body="Activity will start collecting here as you move through check-ins, reports, chats, and consultations."
                       primaryHref="/saheli-session"
                       primaryLabel="Begin journey"
                     />
                   )}
                 </div>
+
+                {recentActivity.hasMore ? (
+                  <div className={styles.sectionFooter}>
+                    <button
+                      className={styles.inlineButton}
+                      type="button"
+                      onClick={() => {
+                        void recentActivity.loadMore();
+                      }}
+                      disabled={recentActivity.loadingMore}
+                    >
+                      {recentActivity.loadingMore ? 'Loading more...' : 'Show more activity'}
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
-              <div className={styles.panel}>
+              <div id="consultations" className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
                     <p className={styles.kicker}>Consultations</p>
-                    <h2 className={styles.sectionTitle}>Upcoming support</h2>
+                    <h2 className={styles.sectionTitle}>Consultation previews</h2>
                   </div>
-                  <span className={styles.countPill}>{upcomingAppointments.length}</span>
+                  <span className={styles.countPill}>{dashboard.counts.appointments}</span>
                 </div>
 
                 <div className={styles.stack}>
-                  {upcomingAppointments.length > 0 ? (
-                    upcomingAppointments.map((appointment) => (
+                  {upcomingAppointments.items.length > 0 ? (
+                    upcomingAppointments.items.map((appointment) => (
                       <article key={appointment.id} className={styles.itemCard}>
                         <div className={styles.itemTop}>
                           <div>
@@ -412,18 +533,35 @@ export default function PatientPortalPage() {
                   )}
                 </div>
 
+                {upcomingAppointments.hasMore ? (
+                  <div className={styles.sectionFooter}>
+                    <button
+                      className={styles.inlineButton}
+                      type="button"
+                      onClick={() => {
+                        void upcomingAppointments.loadMore();
+                      }}
+                      disabled={upcomingAppointments.loadingMore}
+                    >
+                      {upcomingAppointments.loadingMore
+                        ? 'Loading more...'
+                        : 'Show more upcoming appointments'}
+                    </button>
+                  </div>
+                ) : null}
+
                 <div className={styles.historyBlock}>
                   <div className={styles.subsectionHeader}>
                     <div>
                       <p className={styles.kicker}>History</p>
                       <h3 className={styles.subsectionTitle}>Past consultations</h3>
                     </div>
-                    <span className={styles.countPill}>{pastAppointments.length}</span>
+                    <span className={styles.countPill}>{dashboard.counts.past_appointments}</span>
                   </div>
 
                   <div className={styles.stack}>
-                    {pastAppointments.length > 0 ? (
-                      pastAppointments.map((appointment) => (
+                    {pastAppointments.items.length > 0 ? (
+                      pastAppointments.items.map((appointment) => (
                         <article key={appointment.id} className={styles.itemCard}>
                           <div className={styles.itemTop}>
                             <div>
@@ -474,6 +612,23 @@ export default function PatientPortalPage() {
                       />
                     )}
                   </div>
+
+                  {pastAppointments.hasMore ? (
+                    <div className={styles.sectionFooter}>
+                      <button
+                        className={styles.inlineButton}
+                        type="button"
+                        onClick={() => {
+                          void pastAppointments.loadMore();
+                        }}
+                        disabled={pastAppointments.loadingMore}
+                      >
+                        {pastAppointments.loadingMore
+                          ? 'Loading more...'
+                          : 'Show more past consultations'}
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </section>

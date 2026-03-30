@@ -1,138 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  type AppointmentRecord,
-  createAppointment,
-  listAppointmentsByUserId,
-} from '@/src/shared/lib/appointments';
-import {
   PatientAuthError,
+  getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
+import {
+  getPatientAppointmentHistory,
+  type PatientAppointmentBucket,
+} from '@/src/features/patient/lib/patientPortal';
 
-type CreateAppointmentRequestBody = {
-  doctor_user_id?: unknown;
-  slot_id?: unknown;
-  booking_notes?: unknown;
-};
+type PatientAppointmentsResponse =
+  | Awaited<ReturnType<typeof getPatientAppointmentHistory>>
+  | { error: string };
 
-type AppointmentResponse =
-  | {
-      appointments: AppointmentRecord[];
-    }
-  | {
-      appointment: AppointmentRecord;
-    }
-  | {
-      error: string;
-    };
+function parseNumberParam(value: string | null, fallback: number): number {
+  const parsed = Number(value);
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return fallback;
+  }
+
+  return parsed;
 }
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<AppointmentResponse>> {
+): Promise<NextResponse<PatientAppointmentsResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const appointments = await listAppointmentsByUserId(user.id);
+    const profile = await getPatientProfileByUserId(user.id);
 
-    return NextResponse.json({ appointments }, { status: 200 });
-  } catch (error) {
-    console.error('Unexpected error while loading appointments:', error);
-
-    if (error instanceof PatientAuthError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.statusCode }
-      );
+    if (!profile) {
+      return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
     }
 
-    if (
-      error instanceof Error &&
-      error.message === 'Supabase request timed out.'
-    ) {
-      return NextResponse.json(
-        { error: 'Timed out while loading appointments.' },
-        { status: 504 }
-      );
+    const searchParams = request.nextUrl.searchParams;
+    const bucket = (searchParams.get('bucket') ?? 'all') as PatientAppointmentBucket;
+
+    if (!['all', 'upcoming', 'past'].includes(bucket)) {
+      return NextResponse.json({ error: 'Invalid appointment bucket.' }, { status: 400 });
     }
 
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error.' },
-      { status: 500 }
-    );
-  }
-}
-
-export async function POST(
-  request: NextRequest
-): Promise<NextResponse<AppointmentResponse>> {
-  let body: CreateAppointmentRequestBody;
-
-  try {
-    body = (await request.json()) as CreateAppointmentRequestBody;
-  } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON body.' },
-      { status: 400 }
-    );
-  }
-
-  if (!isNonEmptyString(body.doctor_user_id)) {
-    return NextResponse.json(
-      { error: 'doctor_user_id is required.' },
-      { status: 400 }
-    );
-  }
-
-  if (!isNonEmptyString(body.slot_id)) {
-    return NextResponse.json(
-      { error: 'slot_id is required.' },
-      { status: 400 }
-    );
-  }
-
-  if (
-    body.booking_notes !== undefined &&
-    body.booking_notes !== null &&
-    typeof body.booking_notes !== 'string'
-  ) {
-    return NextResponse.json(
-      { error: 'booking_notes must be a string when provided.' },
-      { status: 400 }
-    );
-  }
-
-  try {
-    const user = await requireAuthenticatedUserFromRequest(request);
-    const appointment = await createAppointment({
+    const appointments = await getPatientAppointmentHistory({
       userId: user.id,
-      doctorUserId: body.doctor_user_id.trim(),
-      slotId: body.slot_id.trim(),
-      bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
+      limit: Math.min(parseNumberParam(searchParams.get('limit'), 3), 20),
+      offset: parseNumberParam(searchParams.get('offset'), 0),
+      bucket,
     });
 
-    return NextResponse.json({ appointment }, { status: 201 });
+    return NextResponse.json(appointments, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while creating appointment:', error);
+    console.error('Unexpected error while loading patient appointments:', error);
 
     if (error instanceof PatientAuthError) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.statusCode }
-      );
-    }
-
-    if (
-      error instanceof Error &&
-      error.message === 'Supabase request timed out.'
-    ) {
-      return NextResponse.json(
-        { error: 'Timed out while creating your appointment.' },
-        { status: 504 }
-      );
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 
     return NextResponse.json(

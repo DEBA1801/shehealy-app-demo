@@ -97,6 +97,17 @@ export type PatientDashboardAppointment = {
   booking_notes: string | null;
 };
 
+export type PatientAssessmentHistoryFilter = 'all' | 'completed' | 'active';
+export type PatientAppointmentBucket = 'all' | 'upcoming' | 'past';
+export type PatientActivityFilter = 'all' | 'reports' | 'chats' | 'consultations';
+
+export type PatientPaginatedCollection<T> = {
+  items: T[];
+  total: number;
+  has_more: boolean;
+  next_offset: number | null;
+};
+
 export type PatientDashboardData = {
   user: {
     id: string;
@@ -104,10 +115,21 @@ export type PatientDashboardData = {
     full_name: string | null;
   };
   profile_complete: boolean;
-  assessments: PatientDashboardAssessment[];
-  chats: PatientDashboardChat[];
-  appointments: PatientDashboardAppointment[];
-  timeline: PatientDashboardTimelineEvent[];
+  counts: {
+    assessments: number;
+    chats: number;
+    appointments: number;
+    upcoming_appointments: number;
+    past_appointments: number;
+  };
+  recent_assessments: PatientDashboardAssessment[];
+  recent_chats: PatientDashboardChat[];
+  upcoming_appointments: PatientDashboardAppointment[];
+  upcoming_appointments_has_more: boolean;
+  past_appointments_preview: PatientDashboardAppointment[];
+  past_appointments_has_more: boolean;
+  recent_activity: PatientDashboardTimelineEvent[];
+  recent_activity_has_more: boolean;
 };
 
 export type PatientAssessmentReport = {
@@ -130,6 +152,12 @@ export type PatientAssessmentReport = {
   latest_chat_severity: string | null;
   latest_chat_escalation: boolean;
 };
+
+const DASHBOARD_ASSESSMENT_LIMIT = 3;
+const DASHBOARD_CHAT_LIMIT = 3;
+const DASHBOARD_UPCOMING_APPOINTMENT_LIMIT = 3;
+const DASHBOARD_PAST_APPOINTMENT_LIMIT = 3;
+const DASHBOARD_ACTIVITY_LIMIT = 6;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
@@ -156,19 +184,75 @@ function truncateText(value: string | null, maxLength: number): string | null {
   return `${trimmed.slice(0, maxLength - 1).trimEnd()}...`;
 }
 
-async function listAssessmentSessions(
-  userId: string
-): Promise<AssessmentSessionListRecord[]> {
+async function mapChatSessionIdsByJourneyId(
+  userId: string,
+  journeyIds: string[]
+): Promise<Map<string, string>> {
+  const uniqueJourneyIds = [...new Set(journeyIds.filter(Boolean))];
+
+  if (uniqueJourneyIds.length === 0) {
+    return new Map();
+  }
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
+        .from('ai_chat_sessions')
+        .select('id, journey_id, created_at')
+        .eq('patient_user_id', userId)
+        .in('journey_id', uniqueJourneyIds)
+        .order('created_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load linked chat sessions.');
+  }
+
+  const byJourneyId = new Map<string, string>();
+
+  for (const entry of (data ?? []) as Array<{ id: string; journey_id: string | null }>) {
+    if (!entry.journey_id || byJourneyId.has(entry.journey_id)) {
+      continue;
+    }
+
+    byJourneyId.set(entry.journey_id, entry.id);
+  }
+
+  return byJourneyId;
+}
+
+async function listAssessmentSessions(
+  userId: string,
+  params?: {
+    limit?: number;
+    offset?: number;
+    filter?: PatientAssessmentHistoryFilter;
+  }
+): Promise<AssessmentSessionListRecord[]> {
+  const limit = params?.limit ?? 12;
+  const offset = params?.offset ?? 0;
+  const filter = params?.filter ?? 'all';
+
+  const { data, error } = await withTimeout(
+    (async () => {
+      let query = supabaseServer
         .from('assessment_sessions')
         .select(
           'id, status, current_question_id, flow_version_id, journey_id, started_at, last_activity_at, completed_at'
         )
         .eq('patient_user_id', userId)
         .order('last_activity_at', { ascending: false, nullsFirst: false })
-        .limit(12))(),
+        .range(offset, offset + limit - 1);
+
+      if (filter === 'completed') {
+        query = query.not('completed_at', 'is', null);
+      } else if (filter === 'active') {
+        query = query.is('completed_at', null);
+      }
+
+      return query;
+    })(),
     8000
   );
 
@@ -177,6 +261,35 @@ async function listAssessmentSessions(
   }
 
   return (data ?? []) as AssessmentSessionListRecord[];
+}
+
+async function countAssessmentSessions(
+  userId: string,
+  filter: PatientAssessmentHistoryFilter = 'all'
+): Promise<number> {
+  const { count, error } = await withTimeout(
+    (async () => {
+      let query = supabaseServer
+        .from('assessment_sessions')
+        .select('id', { head: true, count: 'exact' })
+        .eq('patient_user_id', userId);
+
+      if (filter === 'completed') {
+        query = query.not('completed_at', 'is', null);
+      } else if (filter === 'active') {
+        query = query.is('completed_at', null);
+      }
+
+      return query;
+    })(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to count assessment history.');
+  }
+
+  return count ?? 0;
 }
 
 async function listAssessmentAnswers(
@@ -205,7 +318,16 @@ async function listAssessmentAnswers(
   return (data ?? []) as AssessmentAnswerListRecord[];
 }
 
-async function listChatSessions(userId: string): Promise<ChatSessionListRecord[]> {
+async function listChatSessions(
+  userId: string,
+  params?: {
+    limit?: number;
+    offset?: number;
+  }
+): Promise<ChatSessionListRecord[]> {
+  const limit = params?.limit ?? 12;
+  const offset = params?.offset ?? 0;
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -215,7 +337,7 @@ async function listChatSessions(userId: string): Promise<ChatSessionListRecord[]
         )
         .eq('patient_user_id', userId)
         .order('last_message_at', { ascending: false, nullsFirst: false })
-        .limit(12))(),
+        .range(offset, offset + limit - 1))(),
     8000
   );
 
@@ -224,6 +346,41 @@ async function listChatSessions(userId: string): Promise<ChatSessionListRecord[]
   }
 
   return (data ?? []) as ChatSessionListRecord[];
+}
+
+async function countChatSessions(userId: string): Promise<number> {
+  const { count, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_sessions')
+        .select('id', { head: true, count: 'exact' })
+        .eq('patient_user_id', userId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to count chat history.');
+  }
+
+  return count ?? 0;
+}
+
+async function countChatActivityEvents(userId: string): Promise<number> {
+  const { count, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_sessions')
+        .select('id', { head: true, count: 'exact' })
+        .eq('patient_user_id', userId)
+        .not('last_message_at', 'is', null))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to count chat activity.');
+  }
+
+  return count ?? 0;
 }
 
 async function listChatMessages(
@@ -318,137 +475,404 @@ function buildChatMetadataMap(
   return metadataMap;
 }
 
+function formatAssessmentListItem(
+  entry: AssessmentSessionListRecord,
+  summaryMap: Map<string, { answerCount: number; summary: string | null }>,
+  chatByJourneyId: Map<string, string>
+): PatientDashboardAssessment {
+  const summaryData = summaryMap.get(entry.id);
+  const canResume =
+    (entry.status ?? 'in_progress') !== 'completed' && Boolean(entry.current_question_id);
+
+  return {
+    id: entry.id,
+    status: entry.status ?? 'in_progress',
+    started_at: entry.started_at,
+    last_activity_at: entry.last_activity_at,
+    completed_at: entry.completed_at,
+    answer_count: summaryData?.answerCount ?? 0,
+    summary: summaryData?.summary ?? null,
+    can_resume: canResume,
+    chat_session_id: entry.journey_id ? chatByJourneyId.get(entry.journey_id) ?? null : null,
+  };
+}
+
+function formatChatListItem(
+  entry: ChatSessionListRecord,
+  metadataMap: Map<
+    string,
+    {
+      preview: string | null;
+      severity: string | null;
+      escalationRecommended: boolean;
+    }
+  >
+): PatientDashboardChat {
+  const metadata = metadataMap.get(entry.id);
+
+  return {
+    id: entry.id,
+    title: entry.title ?? 'Saheli support chat',
+    status: entry.status,
+    created_at: entry.created_at,
+    last_message_at: entry.last_message_at,
+    preview: metadata?.preview ?? truncateText(entry.context_summary, 120),
+    severity: metadata?.severity ?? null,
+    escalation_recommended: metadata?.escalationRecommended ?? false,
+  };
+}
+
+function formatAppointmentListItem(entry: AppointmentRecord): PatientDashboardAppointment {
+  return {
+    id: entry.id,
+    doctor_user_id: entry.doctor_user_id,
+    doctor_slug: entry.doctor_slug,
+    doctor_name: entry.doctor_name,
+    doctor_title: entry.doctor_title,
+    consultation_mode: entry.consultation_mode,
+    starts_at: entry.starts_at,
+    status: entry.status,
+    booking_notes: entry.booking_notes,
+  };
+}
+
+function buildAssessmentTimelineEvents(
+  assessment: PatientDashboardAssessment
+): PatientDashboardTimelineEvent[] {
+  const reportHref = assessment.can_resume
+    ? `/saheli-session?session_id=${assessment.id}`
+    : `/patient/report?assessment_session_id=${assessment.id}`;
+  const events: PatientDashboardTimelineEvent[] = [
+    {
+      id: `assessment-start-${assessment.id}`,
+      kind: 'assessment_started',
+      title: 'Started a guided assessment',
+      timestamp: assessment.started_at,
+      href: reportHref,
+    },
+  ];
+
+  if (assessment.completed_at) {
+    events.push({
+      id: `assessment-complete-${assessment.id}`,
+      kind: 'assessment_completed',
+      title: 'Completed an assessment report',
+      timestamp: assessment.completed_at,
+      href: `/patient/report?assessment_session_id=${assessment.id}`,
+    });
+  }
+
+  return events;
+}
+
+function buildChatTimelineEvents(chat: PatientDashboardChat): PatientDashboardTimelineEvent[] {
+  const events: PatientDashboardTimelineEvent[] = [
+    {
+      id: `chat-start-${chat.id}`,
+      kind: 'chat_started',
+      title: 'Opened a Saheli support chat',
+      timestamp: chat.created_at,
+      href: `/chat?chat_session_id=${chat.id}`,
+    },
+  ];
+
+  if (chat.last_message_at) {
+    events.push({
+      id: `chat-active-${chat.id}`,
+      kind: 'chat_active',
+      title: 'Continued a Saheli conversation',
+      timestamp: chat.last_message_at,
+      href: `/chat?chat_session_id=${chat.id}`,
+    });
+  }
+
+  return events;
+}
+
+function buildAppointmentTimelineEvent(
+  appointment: PatientDashboardAppointment
+): PatientDashboardTimelineEvent {
+  return {
+    id: `appointment-${appointment.id}`,
+    kind: 'appointment_booked',
+    title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+    timestamp: appointment.starts_at,
+    href: `/patient/consultations/${appointment.id}`,
+  };
+}
+
+function isPastAppointmentRecord(appointment: AppointmentRecord): boolean {
+  if (['completed', 'cancelled', 'no_show'].includes(appointment.status)) {
+    return true;
+  }
+
+  return new Date(appointment.starts_at).getTime() < Date.now();
+}
+
+function paginateItems<T>(
+  items: T[],
+  offset: number,
+  limit: number
+): PatientPaginatedCollection<T> {
+  const slicedItems = items.slice(offset, offset + limit);
+  const nextOffset = offset + limit;
+
+  return {
+    items: slicedItems,
+    total: items.length,
+    has_more: nextOffset < items.length,
+    next_offset: nextOffset < items.length ? nextOffset : null,
+  };
+}
+
+export async function getPatientAssessmentHistory(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+  filter?: PatientAssessmentHistoryFilter;
+}): Promise<PatientPaginatedCollection<PatientDashboardAssessment>> {
+  const offset = params.offset ?? 0;
+  const filter = params.filter ?? 'all';
+
+  const [sessions, total] = await Promise.all([
+    listAssessmentSessions(params.userId, {
+      limit: params.limit,
+      offset,
+      filter,
+    }),
+    countAssessmentSessions(params.userId, filter),
+  ]);
+
+  const [answers, chatByJourneyId] = await Promise.all([
+    listAssessmentAnswers(sessions.map((entry) => entry.id)),
+    mapChatSessionIdsByJourneyId(
+      params.userId,
+      sessions
+        .map((entry) => entry.journey_id)
+        .filter((entry): entry is string => Boolean(entry))
+    ),
+  ]);
+
+  const summaryMap = buildAssessmentSummaryMap(answers);
+  const items = sessions.map((entry) =>
+    formatAssessmentListItem(entry, summaryMap, chatByJourneyId)
+  );
+  const nextOffset = offset + params.limit;
+
+  return {
+    items,
+    total,
+    has_more: nextOffset < total,
+    next_offset: nextOffset < total ? nextOffset : null,
+  };
+}
+
+export async function getPatientChatHistory(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+}): Promise<PatientPaginatedCollection<PatientDashboardChat>> {
+  const offset = params.offset ?? 0;
+  const [chats, total] = await Promise.all([
+    listChatSessions(params.userId, {
+      limit: params.limit,
+      offset,
+    }),
+    countChatSessions(params.userId),
+  ]);
+
+  const messages = await listChatMessages(chats.map((entry) => entry.id));
+  const metadataMap = buildChatMetadataMap(messages);
+  const items = chats.map((entry) => formatChatListItem(entry, metadataMap));
+  const nextOffset = offset + params.limit;
+
+  return {
+    items,
+    total,
+    has_more: nextOffset < total,
+    next_offset: nextOffset < total ? nextOffset : null,
+  };
+}
+
+export async function getPatientAppointmentHistory(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+  bucket?: PatientAppointmentBucket;
+}): Promise<PatientPaginatedCollection<PatientDashboardAppointment>> {
+  const offset = params.offset ?? 0;
+  const bucket = params.bucket ?? 'all';
+  const appointments = await listAppointmentsByUserId(params.userId);
+
+  const filteredAppointments = appointments
+    .filter((appointment) => {
+      const isPast = isPastAppointmentRecord(appointment);
+
+      if (bucket === 'upcoming') {
+        return !isPast;
+      }
+
+      if (bucket === 'past') {
+        return isPast;
+      }
+
+      return true;
+    })
+    .sort((left, right) => {
+      if (bucket === 'past' || bucket === 'all') {
+        return (
+          new Date(right.starts_at).getTime() - new Date(left.starts_at).getTime()
+        );
+      }
+
+      return new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime();
+    })
+    .map(formatAppointmentListItem);
+
+  return paginateItems(filteredAppointments, offset, params.limit);
+}
+
+export async function getPatientActivityFeed(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+  filter?: PatientActivityFilter;
+}): Promise<PatientPaginatedCollection<PatientDashboardTimelineEvent>> {
+  const offset = params.offset ?? 0;
+  const filter = params.filter ?? 'all';
+  const fetchWindow = offset + params.limit;
+
+  const [
+    assessmentHistory,
+    chatHistory,
+    appointmentHistory,
+    assessmentCount,
+    completedAssessmentCount,
+    chatCount,
+    activeChatCount,
+    appointmentCount,
+  ] = await Promise.all([
+    filter === 'consultations'
+      ? Promise.resolve({ items: [] as PatientDashboardAssessment[] })
+      : getPatientAssessmentHistory({
+          userId: params.userId,
+          limit: fetchWindow,
+          filter: 'all',
+        }),
+    filter === 'consultations' || filter === 'reports'
+      ? Promise.resolve({ items: [] as PatientDashboardChat[] })
+      : getPatientChatHistory({
+          userId: params.userId,
+          limit: fetchWindow,
+        }),
+    filter === 'reports' || filter === 'chats'
+      ? Promise.resolve({ items: [] as PatientDashboardAppointment[] })
+      : getPatientAppointmentHistory({
+          userId: params.userId,
+          limit: fetchWindow,
+          bucket: 'all',
+        }),
+    filter === 'consultations' || filter === 'chats'
+      ? Promise.resolve(0)
+      : countAssessmentSessions(params.userId, 'all'),
+    filter === 'consultations' || filter === 'chats'
+      ? Promise.resolve(0)
+      : countAssessmentSessions(params.userId, 'completed'),
+    filter === 'consultations' || filter === 'reports'
+      ? Promise.resolve(0)
+      : countChatSessions(params.userId),
+    filter === 'consultations' || filter === 'reports'
+      ? Promise.resolve(0)
+      : countChatActivityEvents(params.userId),
+    filter === 'reports' || filter === 'chats'
+      ? Promise.resolve(0)
+      : getPatientAppointmentHistory({
+          userId: params.userId,
+          limit: 1,
+          bucket: 'all',
+        }).then((result) => result.total),
+  ]);
+
+  const events: PatientDashboardTimelineEvent[] = [];
+
+  for (const assessment of assessmentHistory.items) {
+    events.push(...buildAssessmentTimelineEvents(assessment));
+  }
+
+  for (const chat of chatHistory.items) {
+    events.push(...buildChatTimelineEvents(chat));
+  }
+
+  for (const appointment of appointmentHistory.items) {
+    events.push(buildAppointmentTimelineEvent(appointment));
+  }
+
+  events.sort(
+    (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
+  );
+
+  const total =
+    filter === 'reports'
+      ? assessmentCount + completedAssessmentCount
+      : filter === 'chats'
+        ? chatCount + activeChatCount
+        : filter === 'consultations'
+          ? appointmentCount
+          : assessmentCount +
+            completedAssessmentCount +
+            chatCount +
+            activeChatCount +
+            appointmentCount;
+
+  const sliced = events.slice(offset, offset + params.limit);
+  const nextOffset = offset + params.limit;
+
+  return {
+    items: sliced,
+    total,
+    has_more: nextOffset < total,
+    next_offset: nextOffset < total ? nextOffset : null,
+  };
+}
+
 export async function getPatientDashboardData(params: {
   userId: string;
   email: string | null;
   fullName: string | null;
   profileComplete: boolean;
 }): Promise<PatientDashboardData> {
-  const [assessments, chats, appointments] = await Promise.all([
-    listAssessmentSessions(params.userId),
-    listChatSessions(params.userId),
-    listAppointmentsByUserId(params.userId),
+  const [
+    assessmentPreview,
+    chatPreview,
+    upcomingAppointments,
+    pastAppointments,
+    recentActivity,
+  ] = await Promise.all([
+    getPatientAssessmentHistory({
+      userId: params.userId,
+      limit: DASHBOARD_ASSESSMENT_LIMIT,
+      filter: 'all',
+    }),
+    getPatientChatHistory({
+      userId: params.userId,
+      limit: DASHBOARD_CHAT_LIMIT,
+    }),
+    getPatientAppointmentHistory({
+      userId: params.userId,
+      limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
+      bucket: 'upcoming',
+    }),
+    getPatientAppointmentHistory({
+      userId: params.userId,
+      limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
+      bucket: 'past',
+    }),
+    getPatientActivityFeed({
+      userId: params.userId,
+      limit: DASHBOARD_ACTIVITY_LIMIT,
+      filter: 'all',
+    }),
   ]);
-
-  const [assessmentAnswers, chatMessages] = await Promise.all([
-    listAssessmentAnswers(assessments.map((entry) => entry.id)),
-    listChatMessages(chats.map((entry) => entry.id)),
-  ]);
-
-  const assessmentSummaryMap = buildAssessmentSummaryMap(assessmentAnswers);
-  const chatMetadataMap = buildChatMetadataMap(chatMessages);
-  const chatByJourneyId = new Map<string, string>();
-
-  for (const chat of chats) {
-    if (chat.journey_id) {
-      chatByJourneyId.set(chat.journey_id, chat.id);
-    }
-  }
-
-  const formattedAssessments: PatientDashboardAssessment[] = [];
-  const formattedChats: PatientDashboardChat[] = [];
-  const formattedAppointments: PatientDashboardAppointment[] = [];
-  const timeline: PatientDashboardTimelineEvent[] = [];
-
-  for (const entry of assessments) {
-    const summaryData = assessmentSummaryMap.get(entry.id);
-    const canResume =
-      (entry.status ?? 'in_progress') !== 'completed' && Boolean(entry.current_question_id);
-    const reportHref = canResume
-      ? `/saheli-session?session_id=${entry.id}`
-      : `/patient/report?assessment_session_id=${entry.id}`;
-
-    const formattedAssessment: PatientDashboardAssessment = {
-      id: entry.id,
-      status: entry.status ?? 'in_progress',
-      started_at: entry.started_at,
-      last_activity_at: entry.last_activity_at,
-      completed_at: entry.completed_at,
-      answer_count: summaryData?.answerCount ?? 0,
-      summary: summaryData?.summary ?? null,
-      can_resume: canResume,
-      chat_session_id: entry.journey_id ? chatByJourneyId.get(entry.journey_id) ?? null : null,
-    };
-
-    formattedAssessments.push(formattedAssessment);
-    timeline.push({
-      id: `assessment-start-${entry.id}`,
-      kind: 'assessment_started',
-      title: 'Started a guided assessment',
-      timestamp: entry.started_at,
-      href: reportHref,
-    });
-
-    if (entry.completed_at) {
-      timeline.push({
-        id: `assessment-complete-${entry.id}`,
-        kind: 'assessment_completed',
-        title: 'Completed an assessment report',
-        timestamp: entry.completed_at,
-        href: `/patient/report?assessment_session_id=${entry.id}`,
-      });
-    }
-  }
-
-  for (const entry of chats) {
-    const metadata = chatMetadataMap.get(entry.id);
-    const formattedChat: PatientDashboardChat = {
-      id: entry.id,
-      title: entry.title ?? 'Saheli support chat',
-      status: entry.status,
-      created_at: entry.created_at,
-      last_message_at: entry.last_message_at,
-      preview: metadata?.preview ?? truncateText(entry.context_summary, 120),
-      severity: metadata?.severity ?? null,
-      escalation_recommended: metadata?.escalationRecommended ?? false,
-    };
-
-    formattedChats.push(formattedChat);
-    timeline.push({
-      id: `chat-start-${entry.id}`,
-      kind: 'chat_started',
-      title: 'Opened a Saheli support chat',
-      timestamp: entry.created_at,
-      href: `/chat?chat_session_id=${entry.id}`,
-    });
-
-    if (entry.last_message_at) {
-      timeline.push({
-        id: `chat-active-${entry.id}`,
-        kind: 'chat_active',
-        title: 'Continued a Saheli conversation',
-        timestamp: entry.last_message_at,
-        href: `/chat?chat_session_id=${entry.id}`,
-      });
-    }
-  }
-
-  for (const entry of appointments) {
-    const formattedAppointment: PatientDashboardAppointment = {
-      id: entry.id,
-      doctor_user_id: entry.doctor_user_id,
-      doctor_slug: entry.doctor_slug,
-      doctor_name: entry.doctor_name,
-      doctor_title: entry.doctor_title,
-      consultation_mode: entry.consultation_mode,
-      starts_at: entry.starts_at,
-      status: entry.status,
-      booking_notes: entry.booking_notes,
-    };
-
-    formattedAppointments.push(formattedAppointment);
-    timeline.push({
-      id: `appointment-${entry.id}`,
-      kind: 'appointment_booked',
-      title: `Booked ${entry.consultation_mode.toLowerCase()} support with ${entry.doctor_name}`,
-      timestamp: entry.starts_at,
-      href: `/patient/consultations/${entry.id}`,
-    });
-  }
-
-  timeline.sort(
-    (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
-  );
 
   return {
     user: {
@@ -457,10 +881,21 @@ export async function getPatientDashboardData(params: {
       full_name: params.fullName,
     },
     profile_complete: params.profileComplete,
-    assessments: formattedAssessments,
-    chats: formattedChats,
-    appointments: formattedAppointments,
-    timeline: timeline.slice(0, 12),
+    counts: {
+      assessments: assessmentPreview.total,
+      chats: chatPreview.total,
+      appointments: upcomingAppointments.total + pastAppointments.total,
+      upcoming_appointments: upcomingAppointments.total,
+      past_appointments: pastAppointments.total,
+    },
+    recent_assessments: assessmentPreview.items,
+    recent_chats: chatPreview.items,
+    upcoming_appointments: upcomingAppointments.items,
+    upcoming_appointments_has_more: upcomingAppointments.has_more,
+    past_appointments_preview: pastAppointments.items,
+    past_appointments_has_more: pastAppointments.has_more,
+    recent_activity: recentActivity.items,
+    recent_activity_has_more: recentActivity.has_more,
   };
 }
 

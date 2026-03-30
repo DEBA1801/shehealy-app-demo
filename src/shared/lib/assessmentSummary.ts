@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase-server';
 
-type AssessmentAnswerRecord = {
+export type AssessmentAnswerRecord = {
   response_value: {
     question_key?: string;
     input_type?: string;
@@ -12,6 +12,20 @@ type AssessmentAnswerRecord = {
 
 type AssessmentAnswerMap = Record<string, AssessmentAnswerRecord['response_value']>;
 export type AssessmentSummaryAudience = 'patient' | 'doctor';
+export type AssessmentSignalSnapshot = {
+  emotional_state: string | null;
+  duration: string | null;
+  overwhelm_detail: string | null;
+  sleep_state: string | null;
+  energy_level: number | null;
+  focus_level: number | null;
+  support_state: string | null;
+  support_need: string | null;
+  coping_style: string | null;
+  safety_level: number | null;
+  additional_context: string | null;
+  preferred_next_step: string | null;
+};
 
 const ASSESSMENT_ANSWERS_CACHE_TTL_MS = 15_000;
 
@@ -93,6 +107,27 @@ function buildAnswerMap(answers: AssessmentAnswerRecord[]): AssessmentAnswerMap 
 
     return accumulator;
   }, {});
+}
+
+export function extractAssessmentSignals(
+  answers: AssessmentAnswerRecord[]
+): AssessmentSignalSnapshot {
+  const answerMap = buildAnswerMap(answers);
+
+  return {
+    emotional_state: getAnswerLabel(answerMap, 'q1'),
+    duration: getAnswerLabel(answerMap, 'q2'),
+    overwhelm_detail: getAnswerLabel(answerMap, 'q2a'),
+    sleep_state: getAnswerLabel(answerMap, 'q3'),
+    energy_level: getScaleValue(answerMap, 'q4'),
+    focus_level: getScaleValue(answerMap, 'q5'),
+    support_state: getAnswerLabel(answerMap, 'q6'),
+    support_need: getAnswerLabel(answerMap, 'q6a'),
+    coping_style: getAnswerLabel(answerMap, 'q7'),
+    safety_level: getScaleValue(answerMap, 'q8'),
+    additional_context: getAnswerLabel(answerMap, 'q9'),
+    preferred_next_step: getAnswerLabel(answerMap, 'q10'),
+  };
 }
 
 function getAnswerLabel(

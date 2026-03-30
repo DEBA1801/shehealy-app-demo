@@ -8,7 +8,7 @@ import {
   PortalLoadingState,
 } from '@/src/features/patient/components/PatientPortalStates';
 import type { PatientDashboardChat } from '@/src/features/patient/lib/patientPortal';
-import { usePatientDashboardData } from '@/src/features/patient/lib/usePatientDashboardData';
+import { usePatientPaginatedCollection } from '@/src/features/patient/lib/usePatientPaginatedCollection';
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -40,8 +40,11 @@ function getChatTone(chat: PatientDashboardChat): string {
 }
 
 export default function PatientChatsIndexPage() {
-  const { loading, error, dashboard } = usePatientDashboardData('/patient/chats');
-  const chats = dashboard?.chats ?? [];
+  const chats = usePatientPaginatedCollection<PatientDashboardChat>({
+    endpoint: '/api/patient/chats',
+    nextPath: '/patient/chats',
+    limit: 6,
+  });
 
   return (
     <main className={styles.shell}>
@@ -66,33 +69,33 @@ export default function PatientChatsIndexPage() {
           </div>
         </section>
 
-        {loading ? (
+        {chats.loading ? (
           <PortalLoadingState
             title="Loading chats"
             body="Pulling together your Saheli conversation history and recent signals."
           />
         ) : null}
 
-        {!loading && error ? (
+        {!chats.loading && chats.error ? (
           <section className={`${styles.infoCard} ${styles.errorCard}`}>
             <h2 className={styles.sectionTitle}>Chats issue</h2>
-            <p className={styles.sectionBody}>{error}</p>
+            <p className={styles.sectionBody}>{chats.error}</p>
           </section>
         ) : null}
 
-        {!loading && !error && dashboard ? (
+        {!chats.loading && !chats.error ? (
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
                 <p className={styles.kicker}>Saheli</p>
                 <h2 className={styles.sectionTitle}>All conversations</h2>
               </div>
-              <span className={styles.countPill}>{chats.length}</span>
+              <span className={styles.countPill}>{chats.total}</span>
             </div>
 
             <div className={styles.stack}>
-              {chats.length > 0 ? (
-                chats.map((chat) => (
+              {chats.items.length > 0 ? (
+                chats.items.map((chat) => (
                   <article
                     key={chat.id}
                     className={`${styles.itemCard} ${getChatTone(chat)}`.trim()}
@@ -143,6 +146,21 @@ export default function PatientChatsIndexPage() {
                 />
               )}
             </div>
+
+            {chats.hasMore ? (
+              <div className={styles.sectionFooter}>
+                <button
+                  className={styles.inlineButton}
+                  type="button"
+                  onClick={() => {
+                    void chats.loadMore();
+                  }}
+                  disabled={chats.loadingMore}
+                >
+                  {chats.loadingMore ? 'Loading more...' : 'Show more chats'}
+                </button>
+              </div>
+            ) : null}
           </section>
         ) : null}
       </div>

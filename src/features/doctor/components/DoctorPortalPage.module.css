@@ -149,7 +149,7 @@
 }
 
 .dashboardHero {
-  padding: 22px 24px;
+  padding: 18px 22px;
   align-items: center;
 }
 
@@ -178,8 +178,8 @@
 
 .dashboardBody {
   margin-top: 0;
-  max-width: 640px;
-  line-height: 1.55;
+  max-width: 720px;
+  line-height: 1.45;
 }
 
 .heroStatusBadge {
@@ -213,26 +213,14 @@
 }
 
 .metricCard {
-  padding: 16px 18px;
-  box-shadow: 0 16px 40px var(--color-shehealy-shadow-soft);
+  padding: 14px 16px;
+  min-height: 108px;
+  box-shadow: 0 12px 28px var(--color-shehealy-shadow-soft);
 }
 
 .metricValue {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   line-height: 1.1;
-}
-
-.dashboardWorkflowPanel {
-  padding: 22px 24px;
-}
-
-.dashboardPanelHeader {
-  margin-bottom: 12px;
-}
-
-.dashboardStatusNotice {
-  margin-bottom: 14px;
-  padding: 14px 16px;
 }
 
 .statusNoticeMeta {
@@ -253,6 +241,33 @@
   min-height: 38px;
   padding: 0 14px;
   font-size: 0.9rem;
+}
+
+.workflowGrid,
+.twoColumnGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.twoColumnGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workflowPanel {
+  padding: 20px;
+}
+
+.queueFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  padding-top: 4px;
+}
+
+.practiceStatusPanel,
+.settingsPanel {
+  padding: 20px 22px;
 }
 
 .availabilityColumns {
@@ -343,6 +358,67 @@
   gap: 12px;
 }
 
+.toolbarRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.toolbarField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.compactList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.compactListItem,
+.compactListItemStatic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.compactListItem {
+  text-decoration: none;
+}
+
+.emptyWorkflowItem {
+  padding: 14px 16px;
+  border: 1px dashed var(--color-shehealy-line-strong);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.listArrow {
+  color: var(--color-shehealy-muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.utilityLink,
+.utilityLinkStrong {
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.utilityLinkStrong {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+}
+
 .itemCard {
   padding: 18px;
   border: 1px solid var(--color-shehealy-line-soft);
@@ -415,6 +491,85 @@
   margin-top: 16px;
 }
 
+.utilityBand {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.utilityPill {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 132px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.utilityLabel {
+  color: var(--color-shehealy-muted);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.utilityValue {
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.utilityMeta {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.settingsToggle {
+  border: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settingsSummaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settingsSummaryChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.settingsHint {
+  margin: 14px 0 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.6;
+}
+
+.settingsEditorWrap {
+  margin-top: 16px;
+}
+
 .tagRow {
   display: flex;
   flex-wrap: wrap;
@@ -472,6 +627,12 @@
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-ink);
   font-weight: 700;
+}
+
+.warningTag {
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
 }
 
 .selectionSummary {
@@ -694,11 +855,23 @@
   .dashboardSummaryGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .workflowGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .utilityBand {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 720px) {
   .availabilityColumns,
-  .summaryGrid {
+  .summaryGrid,
+  .workflowGrid,
+  .twoColumnGrid,
+  .toolbarRow,
+  .utilityBand {
     grid-template-columns: 1fr;
   }
 
@@ -727,5 +900,10 @@
   .heroHeader {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .metricCard,
+  .utilityPill {
+    min-height: 0;
   }
 }

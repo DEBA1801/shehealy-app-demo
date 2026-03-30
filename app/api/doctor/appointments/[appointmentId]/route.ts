@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
+  type DoctorAppointmentOutcome,
+  type DoctorCareStatus,
+  type DoctorFollowUpTaskStatus,
+  type DoctorFollowUpTaskType,
   getDoctorConsultationDetail,
   saveDoctorConsultationDetail,
 } from '@/src/features/doctor/lib/doctorPortal';
@@ -52,6 +56,18 @@ export async function PATCH(
     note_text?: unknown;
     prescription_text?: unknown;
     follow_up_plan?: unknown;
+    presenting_concern?: unknown;
+    clinical_observations?: unknown;
+    care_plan?: unknown;
+    follow_up_at?: unknown;
+    appointment_outcome?: unknown;
+    care_status?: unknown;
+    care_status_note?: unknown;
+    next_review_due_at?: unknown;
+    follow_up_task_title?: unknown;
+    follow_up_task_notes?: unknown;
+    follow_up_task_type?: unknown;
+    follow_up_task_status?: unknown;
   };
 
   try {
@@ -67,6 +83,81 @@ export async function PATCH(
     return NextResponse.json({ error: 'A valid appointment status is required.' }, { status: 400 });
   }
 
+  const validAppointmentOutcomes: DoctorAppointmentOutcome[] = [
+    'routine_follow_up',
+    'requires_follow_up',
+    'referred_out',
+    'self_help_plan_given',
+    'urgent_review_needed',
+  ];
+  const validCareStatuses: DoctorCareStatus[] = [
+    'new_patient',
+    'ongoing_care',
+    'high_attention',
+    'awaiting_response',
+    'completed_care',
+  ];
+  const validFollowUpTaskTypes: DoctorFollowUpTaskType[] = [
+    'check_in',
+    'medication_review',
+    'reassess_sleep',
+    'follow_up_visit',
+    'care_plan_review',
+    'custom',
+  ];
+  const validFollowUpTaskStatuses: DoctorFollowUpTaskStatus[] = [
+    'open',
+    'completed',
+    'cancelled',
+  ];
+
+  if (
+    body.appointment_outcome !== undefined &&
+    body.appointment_outcome !== null &&
+    (typeof body.appointment_outcome !== 'string' ||
+      !validAppointmentOutcomes.includes(body.appointment_outcome as DoctorAppointmentOutcome))
+  ) {
+    return NextResponse.json(
+      { error: 'A valid appointment outcome is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    body.care_status !== undefined &&
+    body.care_status !== null &&
+    (typeof body.care_status !== 'string' ||
+      !validCareStatuses.includes(body.care_status as DoctorCareStatus))
+  ) {
+    return NextResponse.json({ error: 'A valid care status is required.' }, { status: 400 });
+  }
+
+  if (
+    body.follow_up_task_type !== undefined &&
+    body.follow_up_task_type !== null &&
+    (typeof body.follow_up_task_type !== 'string' ||
+      !validFollowUpTaskTypes.includes(body.follow_up_task_type as DoctorFollowUpTaskType))
+  ) {
+    return NextResponse.json(
+      { error: 'A valid follow-up task type is required.' },
+      { status: 400 }
+    );
+  }
+
+  if (
+    body.follow_up_task_status !== undefined &&
+    body.follow_up_task_status !== null &&
+    (typeof body.follow_up_task_status !== 'string' ||
+      !validFollowUpTaskStatuses.includes(
+        body.follow_up_task_status as DoctorFollowUpTaskStatus
+      ))
+  ) {
+    return NextResponse.json(
+      { error: 'A valid follow-up task status is required.' },
+      { status: 400 }
+    );
+  }
+
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
     const { appointmentId } = await context.params;
@@ -78,6 +169,36 @@ export async function PATCH(
       prescriptionText:
         typeof body.prescription_text === 'string' ? body.prescription_text : null,
       followUpPlan: typeof body.follow_up_plan === 'string' ? body.follow_up_plan : null,
+      presentingConcern:
+        typeof body.presenting_concern === 'string' ? body.presenting_concern : null,
+      clinicalObservations:
+        typeof body.clinical_observations === 'string' ? body.clinical_observations : null,
+      carePlan: typeof body.care_plan === 'string' ? body.care_plan : null,
+      followUpAt: typeof body.follow_up_at === 'string' ? body.follow_up_at : null,
+      appointmentOutcome:
+        typeof body.appointment_outcome === 'string'
+          ? (body.appointment_outcome as DoctorAppointmentOutcome)
+          : null,
+      careStatus:
+        typeof body.care_status === 'string'
+          ? (body.care_status as DoctorCareStatus)
+          : null,
+      careStatusNote:
+        typeof body.care_status_note === 'string' ? body.care_status_note : null,
+      nextReviewDueAt:
+        typeof body.next_review_due_at === 'string' ? body.next_review_due_at : null,
+      followUpTaskTitle:
+        typeof body.follow_up_task_title === 'string' ? body.follow_up_task_title : null,
+      followUpTaskNotes:
+        typeof body.follow_up_task_notes === 'string' ? body.follow_up_task_notes : null,
+      followUpTaskType:
+        typeof body.follow_up_task_type === 'string'
+          ? (body.follow_up_task_type as DoctorFollowUpTaskType)
+          : null,
+      followUpTaskStatus:
+        typeof body.follow_up_task_status === 'string'
+          ? (body.follow_up_task_status as DoctorFollowUpTaskStatus)
+          : null,
     });
 
     return NextResponse.json(detail, { status: 200 });

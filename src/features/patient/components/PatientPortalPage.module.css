@@ -81,7 +81,9 @@
 .primaryAction,
 .secondaryAction,
 .inlineLink,
-.inlineLinkMuted {
+.inlineLinkMuted,
+.inlineButton,
+.filterChip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -117,10 +119,26 @@
   color: var(--color-shehealy-muted);
 }
 
+.inlineButton,
+.filterChip {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.inlineButton {
+  min-height: 38px;
+  padding: 0 14px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
 .primaryAction:hover,
 .secondaryAction:hover,
 .inlineLink:hover,
 .inlineLinkMuted:hover,
+.inlineButton:hover,
+.filterChip:hover,
 .timelineItem:hover {
   transform: translateY(-1px);
 }
@@ -137,6 +155,50 @@
 
 .secondaryGrid {
   grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+}
+
+.appointmentStrip {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 10px;
+  padding: 24px;
+  background:
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.appointmentPreviewGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.appointmentPreviewCard {
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.previewEyebrow {
+  margin: 0;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.previewTimestamp {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
 }
 
 .panel,
@@ -224,6 +286,27 @@
   align-items: flex-start;
 }
 
+.sectionActions,
+.sectionFooter,
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sectionActions {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.sectionFooter {
+  margin-top: 2px;
+}
+
+.filterRow {
+  margin-top: -4px;
+}
+
 .sectionTitle,
 .itemTitle,
 .timelineTitle,
@@ -256,6 +339,21 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.filterChip {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.filterChipActive {
+  background: var(--color-shehealy-ink);
+  color: white;
 }
 
 .stack,
@@ -387,7 +485,8 @@
 
 @media (max-width: 920px) {
   .grid,
-  .secondaryGrid {
+  .secondaryGrid,
+  .appointmentPreviewGrid {
     grid-template-columns: 1fr;
   }
 }
@@ -399,7 +498,8 @@
 
   .hero,
   .panel,
-  .infoCard {
+  .infoCard,
+  .appointmentStrip {
     padding: 22px;
     border-radius: 10px;
   }
@@ -411,14 +511,19 @@
 
   .heroActions,
   .inlineActions,
-  .emptyActions {
+  .emptyActions,
+  .sectionActions,
+  .sectionFooter,
+  .filterRow {
     display: grid;
   }
 
   .primaryAction,
   .secondaryAction,
   .inlineLink,
-  .inlineLinkMuted {
+  .inlineLinkMuted,
+  .inlineButton,
+  .filterChip {
     width: 100%;
   }
 

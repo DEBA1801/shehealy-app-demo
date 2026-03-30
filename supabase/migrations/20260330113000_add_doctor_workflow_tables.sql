@@ -67,6 +67,9 @@ create index if not exists doctor_follow_up_tasks_due_at_idx
 create index if not exists doctor_follow_up_tasks_status_idx
   on public.doctor_follow_up_tasks (status);
 
+grant select, insert, update, delete on table public.doctor_follow_up_tasks to authenticated;
+grant select, insert, update, delete on table public.doctor_follow_up_tasks to service_role;
+
 alter table public.doctor_follow_up_tasks enable row level security;
 
 do $$
@@ -128,6 +131,9 @@ create index if not exists doctor_patient_care_statuses_care_status_idx
 
 create index if not exists doctor_patient_care_statuses_next_review_due_at_idx
   on public.doctor_patient_care_statuses (next_review_due_at);
+
+grant select, insert, update, delete on table public.doctor_patient_care_statuses to authenticated;
+grant select, insert, update, delete on table public.doctor_patient_care_statuses to service_role;
 
 alter table public.doctor_patient_care_statuses enable row level security;
 

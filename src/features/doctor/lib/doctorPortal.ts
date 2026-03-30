@@ -1,5 +1,10 @@
 import { supabaseServer } from '@/lib/supabase-server';
-import { buildAssessmentSummary } from '@/src/shared/lib/assessmentSummary';
+import {
+  buildAssessmentSummary,
+  extractAssessmentSignals,
+  type AssessmentAnswerRecord,
+  type AssessmentSignalSnapshot,
+} from '@/src/shared/lib/assessmentSummary';
 import {
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
@@ -27,6 +32,80 @@ export type DoctorAssignedPatient = {
   };
   latest_assessment_summary: string | null;
   latest_assessment_at: string | null;
+  latest_chat_severity: string | null;
+  latest_chat_escalation: boolean;
+  care_status: DoctorCareStatus;
+  care_status_note: string | null;
+  last_reviewed_at: string | null;
+  next_review_due_at: string | null;
+  open_follow_up_count: number;
+  due_follow_up_count: number;
+  last_contact_at: string | null;
+  doctor_brief: DoctorPatientBrief;
+};
+
+export type DoctorCareStatus =
+  | 'new_patient'
+  | 'ongoing_care'
+  | 'high_attention'
+  | 'awaiting_response'
+  | 'completed_care';
+
+export type DoctorFollowUpTaskType =
+  | 'check_in'
+  | 'medication_review'
+  | 'reassess_sleep'
+  | 'follow_up_visit'
+  | 'care_plan_review'
+  | 'custom';
+
+export type DoctorFollowUpTaskStatus = 'open' | 'completed' | 'cancelled';
+
+export type DoctorAppointmentOutcome =
+  | 'routine_follow_up'
+  | 'requires_follow_up'
+  | 'referred_out'
+  | 'self_help_plan_given'
+  | 'urgent_review_needed';
+
+export type DoctorPatientBrief = {
+  summary: string | null;
+  risk_flags: string[];
+  snapshot_points: string[];
+  since_last_visit: string | null;
+  latest_chat_severity: string | null;
+  latest_chat_escalation: boolean;
+  last_chat_activity_at: string | null;
+};
+
+export type DoctorPatientTimelineEvent = {
+  id: string;
+  kind: 'assessment' | 'chat' | 'appointment' | 'consultation_note' | 'follow_up';
+  title: string;
+  timestamp: string;
+  href: string | null;
+  tone: 'default' | 'attention' | 'positive';
+  meta: string | null;
+};
+
+export type DoctorFollowUpTask = {
+  id: string;
+  appointment_id: string | null;
+  task_type: DoctorFollowUpTaskType;
+  title: string;
+  notes: string | null;
+  due_at: string;
+  status: DoctorFollowUpTaskStatus;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DoctorPatientCareStatusDetail = {
+  status: DoctorCareStatus;
+  notes: string | null;
+  last_reviewed_at: string | null;
+  next_review_due_at: string | null;
 };
 
 export type DoctorConsultationNote = {
@@ -34,6 +113,11 @@ export type DoctorConsultationNote = {
   note_text: string | null;
   prescription_text: string | null;
   follow_up_plan: string | null;
+  presenting_concern: string | null;
+  clinical_observations: string | null;
+  care_plan: string | null;
+  follow_up_at: string | null;
+  appointment_outcome: DoctorAppointmentOutcome | null;
   created_at: string;
   updated_at: string;
 };
@@ -52,8 +136,27 @@ export type DoctorConsultationDetail = {
   };
   latest_assessment_summary: string | null;
   latest_assessment_at: string | null;
+  doctor_brief: DoctorPatientBrief;
   note: DoctorConsultationNote | null;
+  care_status: DoctorPatientCareStatusDetail | null;
+  follow_up_tasks: DoctorFollowUpTask[];
+  timeline: DoctorPatientTimelineEvent[];
+  prescription_history: Array<{
+    appointment_id: string;
+    starts_at: string | null;
+    prescription_text: string | null;
+    care_plan: string | null;
+    updated_at: string;
+  }>;
   notes_available: boolean;
+};
+
+export type DoctorDashboardActionItem = {
+  id: string;
+  title: string;
+  meta: string;
+  href: string;
+  tone: 'default' | 'attention' | 'positive';
 };
 
 export type DoctorDashboardData = {
@@ -61,6 +164,13 @@ export type DoctorDashboardData = {
   assigned_patients_count: number;
   upcoming_consultations_count: number;
   pending_consultations_count: number;
+  follow_ups_due_count: number;
+  notes_pending_count: number;
+  high_attention_patients_count: number;
+  today_consultations_count: number;
+  today_consultations: DoctorDashboardActionItem[];
+  due_follow_ups: DoctorDashboardActionItem[];
+  patients_requiring_review: DoctorDashboardActionItem[];
 };
 
 type RawSlotRecord = DoctorAvailabilitySlot;
@@ -94,12 +204,7 @@ type AssessmentSessionLookup = {
 
 type AssessmentAnswerLookup = {
   assessment_session_id: string;
-  response_value: {
-    question_key?: string;
-    input_type?: string;
-    value?: string;
-    label?: string | null;
-  };
+  response_value: AssessmentAnswerRecord['response_value'];
   answered_at: string;
 };
 
@@ -111,8 +216,67 @@ type ConsultationNoteRecord = {
   note_text: string | null;
   prescription_text: string | null;
   follow_up_plan: string | null;
+  presenting_concern: string | null;
+  clinical_observations: string | null;
+  care_plan: string | null;
+  follow_up_at: string | null;
+  appointment_outcome: DoctorAppointmentOutcome | null;
   created_at: string;
   updated_at: string;
+};
+
+type CareStatusRecord = {
+  patient_user_id: string;
+  latest_appointment_id: string | null;
+  care_status: DoctorCareStatus;
+  notes: string | null;
+  last_reviewed_at: string | null;
+  next_review_due_at: string | null;
+};
+
+type FollowUpTaskRecord = {
+  id: string;
+  patient_user_id: string;
+  appointment_id: string | null;
+  task_type: DoctorFollowUpTaskType;
+  title: string;
+  notes: string | null;
+  due_at: string;
+  status: DoctorFollowUpTaskStatus;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ChatSessionLookup = {
+  id: string;
+  patient_user_id: string;
+  created_at: string;
+  last_message_at: string | null;
+  context_summary: string | null;
+};
+
+type ChatMessageLookup = {
+  chat_session_id: string;
+  sender_role: 'assistant' | 'patient';
+  content: string;
+  created_at: string;
+  risk_level: string | null;
+  escalation_recommended: boolean | null;
+};
+
+type PatientAssessmentContext = {
+  latest_summary: string | null;
+  latest_timestamp: string | null;
+  latest_signals: AssessmentSignalSnapshot | null;
+  previous_signals: AssessmentSignalSnapshot | null;
+};
+
+type PatientChatContext = {
+  preview: string | null;
+  latest_chat_severity: string | null;
+  latest_chat_escalation: boolean;
+  last_chat_activity_at: string | null;
 };
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -181,11 +345,229 @@ async function getUserEmails(userIds: string[]): Promise<Map<string, string | nu
   return new Map(lookups.map((entry) => [entry.id, entry.email]));
 }
 
-async function getLatestAssessmentSummaryByPatientIds(
+function getTimestampMs(value: string | null | undefined): number {
+  if (!value) {
+    return 0;
+  }
+
+  const timestamp = Date.parse(value);
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function pickLatestTimestamp(values: Array<string | null | undefined>): string | null {
+  let latestValue: string | null = null;
+  let latestTimestamp = 0;
+
+  for (const value of values) {
+    const timestamp = getTimestampMs(value);
+
+    if (timestamp > latestTimestamp) {
+      latestTimestamp = timestamp;
+      latestValue = value ?? null;
+    }
+  }
+
+  return latestValue;
+}
+
+function truncateText(value: string | null, maxLength: number): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  if (trimmed.length <= maxLength) {
+    return trimmed;
+  }
+
+  return `${trimmed.slice(0, maxLength - 1).trimEnd()}...`;
+}
+
+function formatCareStatusLabel(status: DoctorCareStatus): string {
+  switch (status) {
+    case 'new_patient':
+      return 'New patient';
+    case 'ongoing_care':
+      return 'Ongoing care';
+    case 'high_attention':
+      return 'High attention';
+    case 'awaiting_response':
+      return 'Awaiting response';
+    case 'completed_care':
+      return 'Completed care';
+    default:
+      return 'Patient status';
+  }
+}
+
+function formatTaskTypeLabel(taskType: DoctorFollowUpTaskType): string {
+  switch (taskType) {
+    case 'check_in':
+      return 'Check-in';
+    case 'medication_review':
+      return 'Medication review';
+    case 'reassess_sleep':
+      return 'Reassess sleep';
+    case 'follow_up_visit':
+      return 'Follow-up visit';
+    case 'care_plan_review':
+      return 'Care plan review';
+    case 'custom':
+      return 'Follow-up task';
+    default:
+      return 'Follow-up task';
+  }
+}
+
+function formatModeLabel(mode: DoctorConsultationMode): string {
+  switch (mode) {
+    case 'voice':
+      return 'Voice';
+    case 'video':
+      return 'Video';
+    case 'chat':
+      return 'Chat';
+    case 'in_person':
+      return 'In person';
+    default:
+      return mode;
+  }
+}
+
+function isMissingNamedTableError(error: unknown, tableName: string): boolean {
+  return error instanceof Error && error.message.includes(`Could not find the table 'public.${tableName}'`);
+}
+
+function getAssessmentTimelineTimestamp(session: AssessmentSessionLookup): string | null {
+  return session.completed_at ?? session.last_activity_at ?? null;
+}
+
+function buildAssessmentSnapshotPoints(signals: AssessmentSignalSnapshot | null): string[] {
+  if (!signals) {
+    return [];
+  }
+
+  const points: string[] = [];
+
+  if (signals.sleep_state) {
+    points.push(`Sleep: ${signals.sleep_state}`);
+  }
+
+  if (typeof signals.energy_level === 'number') {
+    points.push(`Energy strain: ${signals.energy_level}/5`);
+  }
+
+  if (typeof signals.focus_level === 'number') {
+    points.push(`Focus strain: ${signals.focus_level}/5`);
+  }
+
+  if (signals.support_state) {
+    points.push(`Support: ${signals.support_state}`);
+  }
+
+  if (typeof signals.safety_level === 'number') {
+    points.push(`Emotional safety: ${signals.safety_level}/5`);
+  }
+
+  return points.slice(0, 4);
+}
+
+function buildAssessmentRiskFlags(params: {
+  signals: AssessmentSignalSnapshot | null;
+  latestChatEscalation: boolean;
+  latestChatSeverity: string | null;
+  careStatus: DoctorCareStatus;
+  dueFollowUpCount: number;
+}): string[] {
+  const flags: string[] = [];
+
+  if (params.latestChatEscalation) {
+    flags.push('Recent Saheli chat recommended escalation.');
+  }
+
+  if (params.latestChatSeverity && params.latestChatSeverity !== 'low') {
+    flags.push(`Latest Saheli chat risk signal: ${params.latestChatSeverity}.`);
+  }
+
+  if (params.signals?.safety_level !== null && params.signals?.safety_level !== undefined && params.signals.safety_level <= 2) {
+    flags.push('Patient reported low emotional safety in the latest assessment.');
+  }
+
+  if (params.signals?.support_state === 'Not really') {
+    flags.push('Patient reported limited available support.');
+  }
+
+  if (
+    (params.signals?.energy_level ?? 0) >= 4 &&
+    (params.signals?.focus_level ?? 0) >= 4
+  ) {
+    flags.push('High day-to-day strain across energy and focus.');
+  }
+
+  if (params.careStatus === 'high_attention') {
+    flags.push('This patient is currently marked as high attention.');
+  }
+
+  if (params.dueFollowUpCount > 0) {
+    flags.push('There are overdue follow-up tasks for this patient.');
+  }
+
+  return flags;
+}
+
+function getAssessmentStrainScore(signals: AssessmentSignalSnapshot | null): number | null {
+  if (!signals) {
+    return null;
+  }
+
+  const energy = signals.energy_level ?? 3;
+  const focus = signals.focus_level ?? 3;
+  const safety = signals.safety_level ?? 3;
+
+  return energy + focus + (6 - safety);
+}
+
+function buildSinceLastVisitSummary(params: {
+  latestSignals: AssessmentSignalSnapshot | null;
+  previousSignals: AssessmentSignalSnapshot | null;
+}): string | null {
+  if (!params.latestSignals || !params.previousSignals) {
+    return null;
+  }
+
+  const latestScore = getAssessmentStrainScore(params.latestSignals);
+  const previousScore = getAssessmentStrainScore(params.previousSignals);
+
+  if (latestScore === null || previousScore === null) {
+    return null;
+  }
+
+  const delta = latestScore - previousScore;
+
+  if (delta >= 2) {
+    return 'Since the previous assessment, overall strain appears to be worsening.';
+  }
+
+  if (delta <= -2) {
+    return 'Since the previous assessment, overall strain appears to be easing.';
+  }
+
+  if (
+    params.latestSignals.support_state !== params.previousSignals.support_state &&
+    params.latestSignals.support_state
+  ) {
+    return `Since the previous assessment, the patient's support picture has shifted to: ${params.latestSignals.support_state}.`;
+  }
+
+  return 'Since the previous assessment, symptom burden looks broadly stable.';
+}
+
+async function listAssessmentSessionsByPatientIds(
   patientUserIds: string[]
-): Promise<Map<string, { summary: string | null; timestamp: string | null }>> {
+): Promise<AssessmentSessionLookup[]> {
   if (patientUserIds.length === 0) {
-    return new Map();
+    return [];
   }
 
   const { data, error } = await withTimeout(
@@ -203,18 +585,17 @@ async function getLatestAssessmentSummaryByPatientIds(
     throw new Error(error.message || 'Failed to load assessment sessions.');
   }
 
-  const latestSessionByPatient = new Map<string, AssessmentSessionLookup>();
+  return (data ?? []) as AssessmentSessionLookup[];
+}
 
-  for (const entry of (data ?? []) as AssessmentSessionLookup[]) {
-    if (!latestSessionByPatient.has(entry.patient_user_id)) {
-      latestSessionByPatient.set(entry.patient_user_id, entry);
-    }
+async function listAssessmentAnswersBySessionIds(
+  sessionIds: string[]
+): Promise<Map<string, AssessmentAnswerLookup[]>> {
+  if (sessionIds.length === 0) {
+    return new Map();
   }
 
-  const latestSessions = [...latestSessionByPatient.values()];
-  const sessionIds = latestSessions.map((entry) => entry.id);
-
-  const { data: answerData, error: answerError } = await withTimeout(
+  const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('assessment_answers')
@@ -224,32 +605,315 @@ async function getLatestAssessmentSummaryByPatientIds(
     8000
   );
 
-  if (answerError) {
-    throw new Error(answerError.message || 'Failed to load assessment answers.');
+  if (error) {
+    throw new Error(error.message || 'Failed to load assessment answers.');
   }
 
   const answersBySessionId = new Map<string, AssessmentAnswerLookup[]>();
 
-  for (const answer of (answerData ?? []) as AssessmentAnswerLookup[]) {
+  for (const answer of (data ?? []) as AssessmentAnswerLookup[]) {
     const current = answersBySessionId.get(answer.assessment_session_id) ?? [];
     current.push(answer);
     answersBySessionId.set(answer.assessment_session_id, current);
   }
 
-  const summaryEntries = [...latestSessionByPatient.entries()].map(([patientUserId, session]) => [
-    patientUserId,
-    {
-      summary:
-        (answersBySessionId.get(session.id) ?? []).length > 0
-          ? buildAssessmentSummary(answersBySessionId.get(session.id) ?? [], {
-              audience: 'doctor',
-            })
-          : null,
-      timestamp: session.completed_at ?? session.last_activity_at ?? null,
-    },
-  ] as const);
+  return answersBySessionId;
+}
 
-  return new Map(summaryEntries);
+async function getAssessmentContextByPatientIds(
+  patientUserIds: string[]
+): Promise<Map<string, PatientAssessmentContext>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const sessions = await listAssessmentSessionsByPatientIds(patientUserIds);
+  const topSessionsByPatient = new Map<string, AssessmentSessionLookup[]>();
+
+  for (const session of sessions) {
+    const current = topSessionsByPatient.get(session.patient_user_id) ?? [];
+
+    if (current.length >= 2) {
+      continue;
+    }
+
+    current.push(session);
+    topSessionsByPatient.set(session.patient_user_id, current);
+  }
+
+  const selectedSessions = [...topSessionsByPatient.values()].flat();
+  const answersBySessionId = await listAssessmentAnswersBySessionIds(
+    selectedSessions.map((entry) => entry.id)
+  );
+  const context = new Map<string, PatientAssessmentContext>();
+
+  for (const patientUserId of patientUserIds) {
+    const sessionsForPatient = topSessionsByPatient.get(patientUserId) ?? [];
+    const latestSession = sessionsForPatient[0];
+    const previousSession = sessionsForPatient[1];
+    const latestAnswers = latestSession ? answersBySessionId.get(latestSession.id) ?? [] : [];
+    const previousAnswers = previousSession ? answersBySessionId.get(previousSession.id) ?? [] : [];
+
+    context.set(patientUserId, {
+      latest_summary:
+        latestAnswers.length > 0
+          ? buildAssessmentSummary(latestAnswers, { audience: 'doctor' })
+          : null,
+      latest_timestamp: latestSession ? getAssessmentTimelineTimestamp(latestSession) : null,
+      latest_signals: latestAnswers.length > 0 ? extractAssessmentSignals(latestAnswers) : null,
+      previous_signals:
+        previousAnswers.length > 0 ? extractAssessmentSignals(previousAnswers) : null,
+    });
+  }
+
+  return context;
+}
+
+async function listChatSessionsByPatientIds(
+  patientUserIds: string[]
+): Promise<ChatSessionLookup[]> {
+  if (patientUserIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_sessions')
+        .select('id, patient_user_id, created_at, last_message_at, context_summary')
+        .in('patient_user_id', patientUserIds)
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient chat sessions.');
+  }
+
+  return (data ?? []) as ChatSessionLookup[];
+}
+
+async function listChatMessagesBySessionIds(
+  chatSessionIds: string[]
+): Promise<Map<string, ChatMessageLookup>> {
+  if (chatSessionIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_messages')
+        .select(
+          'chat_session_id, sender_role, content, created_at, risk_level, escalation_recommended'
+        )
+        .in('chat_session_id', chatSessionIds)
+        .eq('sender_role', 'assistant')
+        .order('created_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient chat messages.');
+  }
+
+  const latestAssistantMessageByChat = new Map<string, ChatMessageLookup>();
+
+  for (const message of (data ?? []) as ChatMessageLookup[]) {
+    if (!latestAssistantMessageByChat.has(message.chat_session_id)) {
+      latestAssistantMessageByChat.set(message.chat_session_id, message);
+    }
+  }
+
+  return latestAssistantMessageByChat;
+}
+
+async function getLatestChatContextByPatientIds(
+  patientUserIds: string[]
+): Promise<Map<string, PatientChatContext>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const chatSessions = await listChatSessionsByPatientIds(patientUserIds);
+  const latestChatByPatient = new Map<string, ChatSessionLookup>();
+
+  for (const session of chatSessions) {
+    if (!latestChatByPatient.has(session.patient_user_id)) {
+      latestChatByPatient.set(session.patient_user_id, session);
+    }
+  }
+
+  const latestAssistantMessageByChat = await listChatMessagesBySessionIds(
+    [...latestChatByPatient.values()].map((entry) => entry.id)
+  );
+  const chatContextByPatient = new Map<string, PatientChatContext>();
+
+  for (const patientUserId of patientUserIds) {
+    const latestChat = latestChatByPatient.get(patientUserId);
+    const latestAssistantMessage = latestChat
+      ? latestAssistantMessageByChat.get(latestChat.id)
+      : null;
+
+    chatContextByPatient.set(patientUserId, {
+      preview: truncateText(
+        latestAssistantMessage?.content ?? latestChat?.context_summary ?? null,
+        140
+      ),
+      latest_chat_severity: latestAssistantMessage?.risk_level ?? null,
+      latest_chat_escalation: Boolean(latestAssistantMessage?.escalation_recommended),
+      last_chat_activity_at: latestChat?.last_message_at ?? latestChat?.created_at ?? null,
+    });
+  }
+
+  return chatContextByPatient;
+}
+
+async function listCareStatusesByPatientIds(
+  doctorUserId: string,
+  patientUserIds: string[]
+): Promise<Map<string, CareStatusRecord>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_patient_care_statuses')
+        .select(
+          'patient_user_id, latest_appointment_id, care_status, notes, last_reviewed_at, next_review_due_at'
+        )
+        .eq('doctor_user_id', doctorUserId)
+        .in('patient_user_id', patientUserIds))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_patient_care_statuses')) {
+      return new Map();
+    }
+
+    throw new Error(error.message || 'Failed to load patient care statuses.');
+  }
+
+  return new Map(
+    ((data ?? []) as CareStatusRecord[]).map((entry) => [entry.patient_user_id, entry])
+  );
+}
+
+async function listFollowUpTasksByPatientIds(
+  doctorUserId: string,
+  patientUserIds: string[]
+): Promise<Map<string, FollowUpTaskRecord[]>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_follow_up_tasks')
+        .select(
+          'id, patient_user_id, appointment_id, task_type, title, notes, due_at, status, completed_at, created_at, updated_at'
+        )
+        .eq('doctor_user_id', doctorUserId)
+        .in('patient_user_id', patientUserIds)
+        .order('due_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_follow_up_tasks')) {
+      return new Map();
+    }
+
+    throw new Error(error.message || 'Failed to load follow-up tasks.');
+  }
+
+  const tasksByPatient = new Map<string, FollowUpTaskRecord[]>();
+
+  for (const task of (data ?? []) as FollowUpTaskRecord[]) {
+    const current = tasksByPatient.get(task.patient_user_id) ?? [];
+    current.push(task);
+    tasksByPatient.set(task.patient_user_id, current);
+  }
+
+  return tasksByPatient;
+}
+
+async function listConsultationNotesByPatientIds(
+  doctorUserId: string,
+  patientUserIds: string[]
+): Promise<Map<string, ConsultationNoteRecord[]>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_consultation_notes')
+        .select(
+          'id, appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at'
+        )
+        .eq('doctor_user_id', doctorUserId)
+        .in('patient_user_id', patientUserIds)
+        .order('updated_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_consultation_notes')) {
+      return new Map();
+    }
+
+    throw new Error(error.message || 'Failed to load consultation notes.');
+  }
+
+  const notesByPatient = new Map<string, ConsultationNoteRecord[]>();
+
+  for (const note of (data ?? []) as ConsultationNoteRecord[]) {
+    const current = notesByPatient.get(note.patient_user_id) ?? [];
+    current.push(note);
+    notesByPatient.set(note.patient_user_id, current);
+  }
+
+  return notesByPatient;
+}
+
+function buildDoctorBrief(params: {
+  assessment: PatientAssessmentContext | undefined;
+  chat: PatientChatContext | undefined;
+  careStatus: CareStatusRecord | undefined;
+  followUpTasks: FollowUpTaskRecord[];
+}): DoctorPatientBrief {
+  const assessment = params.assessment;
+  const chat = params.chat;
+  const careStatus = params.careStatus?.care_status ?? 'new_patient';
+  const dueFollowUpCount = params.followUpTasks.filter(
+    (task) => task.status === 'open' && getTimestampMs(task.due_at) <= Date.now()
+  ).length;
+
+  return {
+    summary: assessment?.latest_summary ?? null,
+    risk_flags: buildAssessmentRiskFlags({
+      signals: assessment?.latest_signals ?? null,
+      latestChatEscalation: chat?.latest_chat_escalation ?? false,
+      latestChatSeverity: chat?.latest_chat_severity ?? null,
+      careStatus,
+      dueFollowUpCount,
+    }),
+    snapshot_points: buildAssessmentSnapshotPoints(assessment?.latest_signals ?? null),
+    since_last_visit: buildSinceLastVisitSummary({
+      latestSignals: assessment?.latest_signals ?? null,
+      previousSignals: assessment?.previous_signals ?? null,
+    }),
+    latest_chat_severity: chat?.latest_chat_severity ?? null,
+    latest_chat_escalation: chat?.latest_chat_escalation ?? false,
+    last_chat_activity_at: chat?.last_chat_activity_at ?? null,
+  };
 }
 
 export async function listDoctorAvailabilitySlots(
@@ -408,6 +1072,193 @@ async function listDoctorAppointmentsRaw(
   return (data ?? []) as RawDoctorAppointmentRecord[];
 }
 
+async function listDoctorAppointmentsByPatient(params: {
+  doctorUserId: string;
+  patientUserId: string;
+}): Promise<RawDoctorAppointmentRecord[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id, patient_user_id, starts_at, ends_at, mode, status, booking_notes')
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('patient_user_id', params.patientUserId)
+        .order('starts_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient consultation history.');
+  }
+
+  return (data ?? []) as RawDoctorAppointmentRecord[];
+}
+
+function toFollowUpTask(task: FollowUpTaskRecord): DoctorFollowUpTask {
+  return {
+    id: task.id,
+    appointment_id: task.appointment_id,
+    task_type: task.task_type,
+    title: task.title,
+    notes: task.notes,
+    due_at: task.due_at,
+    status: task.status,
+    completed_at: task.completed_at,
+    created_at: task.created_at,
+    updated_at: task.updated_at,
+  };
+}
+
+function toCareStatusDetail(
+  record: CareStatusRecord | undefined
+): DoctorPatientCareStatusDetail | null {
+  if (!record) {
+    return null;
+  }
+
+  return {
+    status: record.care_status,
+    notes: record.notes,
+    last_reviewed_at: record.last_reviewed_at,
+    next_review_due_at: record.next_review_due_at,
+  };
+}
+
+async function getDoctorPatientWorkflowBundle(params: {
+  doctorUserId: string;
+  patientUserIds: string[];
+}): Promise<{
+  assessmentsByPatient: Map<string, PatientAssessmentContext>;
+  chatsByPatient: Map<string, PatientChatContext>;
+  careStatusesByPatient: Map<string, CareStatusRecord>;
+  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+}> {
+  const uniquePatientIds = [...new Set(params.patientUserIds)];
+
+  if (uniquePatientIds.length === 0) {
+    return {
+      assessmentsByPatient: new Map(),
+      chatsByPatient: new Map(),
+      careStatusesByPatient: new Map(),
+      followUpTasksByPatient: new Map(),
+      notesByPatient: new Map(),
+    };
+  }
+
+  const [assessmentsByPatient, chatsByPatient, careStatusesByPatient, followUpTasksByPatient, notesByPatient] =
+    await Promise.all([
+      getAssessmentContextByPatientIds(uniquePatientIds),
+      getLatestChatContextByPatientIds(uniquePatientIds),
+      listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
+      listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
+      listConsultationNotesByPatientIds(params.doctorUserId, uniquePatientIds),
+    ]);
+
+  return {
+    assessmentsByPatient,
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    notesByPatient,
+  };
+}
+
+function buildPatientTimeline(params: {
+  patientUserId: string;
+  appointments: RawDoctorAppointmentRecord[];
+  noteHistory: ConsultationNoteRecord[];
+  followUpTasks: FollowUpTaskRecord[];
+  assessment: PatientAssessmentContext | undefined;
+  chat: PatientChatContext | undefined;
+}): DoctorPatientTimelineEvent[] {
+  const timeline: DoctorPatientTimelineEvent[] = [];
+
+  if (params.assessment?.latest_timestamp) {
+    timeline.push({
+      id: `assessment-${params.patientUserId}`,
+      kind: 'assessment',
+      title: 'Latest assessment completed',
+      timestamp: params.assessment.latest_timestamp,
+      href: null,
+      tone: 'default',
+      meta: params.assessment.latest_summary
+        ? truncateText(params.assessment.latest_summary, 120)
+        : null,
+    });
+  }
+
+  if (params.chat?.last_chat_activity_at) {
+    timeline.push({
+      id: `chat-${params.patientUserId}`,
+      kind: 'chat',
+      title: params.chat.latest_chat_escalation
+        ? 'Saheli conversation flagged for escalation'
+        : 'Recent Saheli conversation',
+      timestamp: params.chat.last_chat_activity_at,
+      href: null,
+      tone: params.chat.latest_chat_escalation ? 'attention' : 'default',
+      meta: params.chat.preview,
+    });
+  }
+
+  for (const appointment of params.appointments.slice(0, 4)) {
+    timeline.push({
+      id: `appointment-${appointment.id}`,
+      kind: 'appointment',
+      title: `${formatModeLabel(appointment.mode)} consultation ${appointment.status}`,
+      timestamp: appointment.starts_at,
+      href: `/doctor/consultations/${appointment.id}`,
+      tone: appointment.status === 'completed' ? 'positive' : 'default',
+      meta: appointment.booking_notes ? truncateText(appointment.booking_notes, 120) : null,
+    });
+  }
+
+  for (const note of params.noteHistory.slice(0, 3)) {
+    timeline.push({
+      id: `note-${note.id}`,
+      kind: 'consultation_note',
+      title: 'Consultation documentation updated',
+      timestamp: note.updated_at,
+      href: `/doctor/consultations/${note.appointment_id}`,
+      tone:
+        note.appointment_outcome === 'urgent_review_needed' ? 'attention' : 'positive',
+      meta: truncateText(
+        note.clinical_observations ??
+          note.care_plan ??
+          note.follow_up_plan ??
+          note.note_text ??
+          null,
+        120
+      ),
+    });
+  }
+
+  for (const task of params.followUpTasks.slice(0, 4)) {
+    timeline.push({
+      id: `follow-up-${task.id}`,
+      kind: 'follow_up',
+      title:
+        task.status === 'completed'
+          ? `${formatTaskTypeLabel(task.task_type)} completed`
+          : `${formatTaskTypeLabel(task.task_type)} due`,
+      timestamp: task.status === 'completed' ? task.completed_at ?? task.updated_at : task.due_at,
+      href: task.appointment_id ? `/doctor/consultations/${task.appointment_id}` : null,
+      tone:
+        task.status === 'open' && getTimestampMs(task.due_at) <= Date.now()
+          ? 'attention'
+          : task.status === 'completed'
+            ? 'positive'
+            : 'default',
+      meta: truncateText(task.title || task.notes, 120),
+    });
+  }
+
+  return timeline
+    .sort((left, right) => getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp))
+    .slice(0, 8);
+}
+
 export async function getDoctorDashboardData(
   doctorUserId: string
 ): Promise<DoctorDashboardData> {
@@ -418,18 +1269,36 @@ export async function getDoctorDashboardData(
 
   const now = Date.now();
   const assignedPatients = new Set<string>();
+  const appointmentsByPatient = new Map<string, RawDoctorAppointmentRecord[]>();
   let upcomingConsultationsCount = 0;
   let pendingConsultationsCount = 0;
+  let todayConsultationsCount = 0;
 
   for (const appointment of appointments) {
     assignedPatients.add(appointment.patient_user_id);
+    const current = appointmentsByPatient.get(appointment.patient_user_id) ?? [];
+    current.push(appointment);
+    appointmentsByPatient.set(appointment.patient_user_id, current);
 
     if (appointment.status === 'requested') {
       pendingConsultationsCount += 1;
     }
 
-    if (new Date(appointment.starts_at).getTime() >= now) {
+    const appointmentTime = getTimestampMs(appointment.starts_at);
+
+    if (appointmentTime >= now) {
       upcomingConsultationsCount += 1;
+    }
+
+    const appointmentDate = new Date(appointment.starts_at);
+    const nowDate = new Date();
+
+    if (
+      appointmentDate.getFullYear() === nowDate.getFullYear() &&
+      appointmentDate.getMonth() === nowDate.getMonth() &&
+      appointmentDate.getDate() === nowDate.getDate()
+    ) {
+      todayConsultationsCount += 1;
     }
   }
 
@@ -441,11 +1310,117 @@ export async function getDoctorDashboardData(
     }
   }
 
+  const patientIds = [...assignedPatients];
+  const [profiles, workflow] = await Promise.all([
+    getProfiles(patientIds),
+    getDoctorPatientWorkflowBundle({
+      doctorUserId,
+      patientUserIds: patientIds,
+    }),
+  ]);
+
+  let followUpsDueCount = 0;
+  let highAttentionPatientsCount = 0;
+  let notesPendingCount = 0;
+
+  const todayConsultations = appointments
+    .filter((appointment) => {
+      const appointmentDate = new Date(appointment.starts_at);
+      const nowDate = new Date();
+
+      return (
+        appointmentDate.getFullYear() === nowDate.getFullYear() &&
+        appointmentDate.getMonth() === nowDate.getMonth() &&
+        appointmentDate.getDate() === nowDate.getDate()
+      );
+    })
+    .slice(0, 4)
+    .map((appointment) => ({
+      id: appointment.id,
+      title: profiles.get(appointment.patient_user_id)?.full_name?.trim() || 'SheHealy patient',
+      meta: `${formatModeLabel(appointment.mode)} at ${new Date(appointment.starts_at).toLocaleTimeString('en-IN', {
+        hour: 'numeric',
+        minute: '2-digit',
+      })} • ${appointment.status}`,
+      href: `/doctor/consultations/${appointment.id}`,
+      tone: appointment.status === 'requested' ? 'attention' : 'default',
+    })) satisfies DoctorDashboardActionItem[];
+
+  const dueFollowUpActions: DoctorDashboardActionItem[] = [];
+  const patientsRequiringReview: DoctorDashboardActionItem[] = [];
+
+  for (const patientUserId of patientIds) {
+    const careStatus = workflow.careStatusesByPatient.get(patientUserId);
+    const followUpTasks = workflow.followUpTasksByPatient.get(patientUserId) ?? [];
+    const noteHistory = workflow.notesByPatient.get(patientUserId) ?? [];
+    const patientName = profiles.get(patientUserId)?.full_name?.trim() || 'SheHealy patient';
+    const dueTasks = followUpTasks.filter(
+      (task) => task.status === 'open' && getTimestampMs(task.due_at) <= now
+    );
+
+    followUpsDueCount += dueTasks.length;
+
+    if (careStatus?.care_status === 'high_attention') {
+      highAttentionPatientsCount += 1;
+    }
+
+    const mostRecentAppointment = (appointmentsByPatient.get(patientUserId) ?? [])[0];
+
+    if (
+      mostRecentAppointment &&
+      getTimestampMs(mostRecentAppointment.starts_at) < now &&
+      noteHistory.length === 0
+    ) {
+      notesPendingCount += 1;
+    }
+
+    for (const task of dueTasks.slice(0, 2)) {
+      if (dueFollowUpActions.length >= 4) {
+        break;
+      }
+
+      dueFollowUpActions.push({
+        id: task.id,
+        title: `${patientName}: ${task.title}`,
+        meta: `Due ${new Date(task.due_at).toLocaleDateString('en-IN')} • ${formatTaskTypeLabel(task.task_type)}`,
+        href: task.appointment_id
+          ? `/doctor/consultations/${task.appointment_id}`
+          : '/doctor/patients',
+        tone: 'attention',
+      });
+    }
+
+    const reviewIsDue =
+      careStatus?.care_status === 'high_attention' ||
+      (careStatus?.next_review_due_at
+        ? getTimestampMs(careStatus.next_review_due_at) <= now
+        : false);
+
+    if (reviewIsDue && patientsRequiringReview.length < 4) {
+      patientsRequiringReview.push({
+        id: patientUserId,
+        title: patientName,
+        meta: `${formatCareStatusLabel(careStatus?.care_status ?? 'new_patient')} • ${dueTasks.length} due follow-up${dueTasks.length === 1 ? '' : 's'}`,
+        href: mostRecentAppointment
+          ? `/doctor/consultations/${mostRecentAppointment.id}`
+          : '/doctor/patients',
+        tone: careStatus?.care_status === 'high_attention' ? 'attention' : 'default',
+      });
+    }
+  }
+
   return {
     availability_count: availableCount,
     assigned_patients_count: assignedPatients.size,
     upcoming_consultations_count: upcomingConsultationsCount,
     pending_consultations_count: pendingConsultationsCount,
+    follow_ups_due_count: followUpsDueCount,
+    notes_pending_count: notesPendingCount,
+    high_attention_patients_count: highAttentionPatientsCount,
+    today_consultations_count: todayConsultationsCount,
+    today_consultations: todayConsultations,
+    due_follow_ups: dueFollowUpActions,
+    patients_requiring_review: patientsRequiringReview,
   };
 }
 
@@ -454,28 +1429,58 @@ export async function listAssignedPatients(
 ): Promise<DoctorAssignedPatient[]> {
   const appointments = await listDoctorAppointmentsRaw(doctorUserId);
   const latestAppointmentByPatient = new Map<string, RawDoctorAppointmentRecord>();
+  const appointmentsByPatient = new Map<string, RawDoctorAppointmentRecord[]>();
 
   for (const appointment of appointments) {
     if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
       latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
     }
+
+    const current = appointmentsByPatient.get(appointment.patient_user_id) ?? [];
+    current.push(appointment);
+    appointmentsByPatient.set(appointment.patient_user_id, current);
   }
 
   const patientIds = [...latestAppointmentByPatient.keys()];
-  const [profiles, emails, summaries] = await Promise.all([
+  const [profiles, emails, workflow] = await Promise.all([
     getProfiles(patientIds),
     getUserEmails(patientIds),
-    getLatestAssessmentSummaryByPatientIds(patientIds),
+    getDoctorPatientWorkflowBundle({
+      doctorUserId,
+      patientUserIds: patientIds,
+    }),
   ]);
 
   return patientIds.map((patientUserId) => {
     const latestAppointment = latestAppointmentByPatient.get(patientUserId);
     const profile = profiles.get(patientUserId);
-    const summary = summaries.get(patientUserId);
+    const assessment = workflow.assessmentsByPatient.get(patientUserId);
+    const chat = workflow.chatsByPatient.get(patientUserId);
+    const careStatus = workflow.careStatusesByPatient.get(patientUserId);
+    const followUpTasks = workflow.followUpTasksByPatient.get(patientUserId) ?? [];
+    const noteHistory = workflow.notesByPatient.get(patientUserId) ?? [];
 
     if (!latestAppointment) {
       throw new Error('Missing appointment while building assigned patients.');
     }
+
+    const openFollowUpCount = followUpTasks.filter((task) => task.status === 'open').length;
+    const dueFollowUpCount = followUpTasks.filter(
+      (task) => task.status === 'open' && getTimestampMs(task.due_at) <= Date.now()
+    ).length;
+    const lastContactAt = pickLatestTimestamp([
+      latestAppointment.starts_at,
+      assessment?.latest_timestamp ?? null,
+      chat?.last_chat_activity_at ?? null,
+      noteHistory[0]?.updated_at ?? null,
+      followUpTasks[0]?.updated_at ?? null,
+    ]);
+    const doctorBrief = buildDoctorBrief({
+      assessment,
+      chat,
+      careStatus,
+      followUpTasks,
+    });
 
     return {
       patient_user_id: patientUserId,
@@ -487,8 +1492,18 @@ export async function listAssignedPatients(
         status: latestAppointment.status,
         mode: latestAppointment.mode,
       },
-      latest_assessment_summary: summary?.summary ?? null,
-      latest_assessment_at: summary?.timestamp ?? null,
+      latest_assessment_summary: assessment?.latest_summary ?? null,
+      latest_assessment_at: assessment?.latest_timestamp ?? null,
+      latest_chat_severity: chat?.latest_chat_severity ?? null,
+      latest_chat_escalation: chat?.latest_chat_escalation ?? false,
+      care_status: careStatus?.care_status ?? 'new_patient',
+      care_status_note: careStatus?.notes ?? null,
+      last_reviewed_at: careStatus?.last_reviewed_at ?? null,
+      next_review_due_at: careStatus?.next_review_due_at ?? null,
+      open_follow_up_count: openFollowUpCount,
+      due_follow_up_count: dueFollowUpCount,
+      last_contact_at: lastContactAt,
+      doctor_brief: doctorBrief,
     };
   });
 }
@@ -501,7 +1516,7 @@ async function getConsultationNoteByAppointmentId(
       supabaseServer
         .from('doctor_consultation_notes')
         .select(
-          'id, appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, created_at, updated_at'
+          'id, appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at'
         )
         .eq('appointment_id', appointmentId)
         .maybeSingle<ConsultationNoteRecord>())(),
@@ -538,10 +1553,17 @@ export async function getDoctorConsultationDetail(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  const [profiles, emails, summaries, noteResult] = await Promise.all([
+  const [profiles, emails, patientAppointments, workflow, noteResult] = await Promise.all([
     getProfiles([data.patient_user_id]),
     getUserEmails([data.patient_user_id]),
-    getLatestAssessmentSummaryByPatientIds([data.patient_user_id]),
+    listDoctorAppointmentsByPatient({
+      doctorUserId: params.doctorUserId,
+      patientUserId: data.patient_user_id,
+    }),
+    getDoctorPatientWorkflowBundle({
+      doctorUserId: params.doctorUserId,
+      patientUserIds: [data.patient_user_id],
+    }),
     (async () => {
       try {
         return {
@@ -562,7 +1584,36 @@ export async function getDoctorConsultationDetail(params: {
   ]);
 
   const profile = profiles.get(data.patient_user_id);
-  const summary = summaries.get(data.patient_user_id);
+  const assessment = workflow.assessmentsByPatient.get(data.patient_user_id);
+  const chat = workflow.chatsByPatient.get(data.patient_user_id);
+  const careStatus = workflow.careStatusesByPatient.get(data.patient_user_id);
+  const followUpTasks = workflow.followUpTasksByPatient.get(data.patient_user_id) ?? [];
+  const noteHistory = workflow.notesByPatient.get(data.patient_user_id) ?? [];
+  const doctorBrief = buildDoctorBrief({
+    assessment,
+    chat,
+    careStatus,
+    followUpTasks,
+  });
+  const timeline = buildPatientTimeline({
+    patientUserId: data.patient_user_id,
+    appointments: patientAppointments,
+    noteHistory,
+    followUpTasks,
+    assessment,
+    chat,
+  });
+  const appointmentById = new Map(patientAppointments.map((entry) => [entry.id, entry]));
+  const prescriptionHistory = noteHistory
+    .filter((entry) => entry.prescription_text?.trim() || entry.care_plan?.trim())
+    .slice(0, 6)
+    .map((entry) => ({
+      appointment_id: entry.appointment_id,
+      starts_at: appointmentById.get(entry.appointment_id)?.starts_at ?? null,
+      prescription_text: entry.prescription_text,
+      care_plan: entry.care_plan,
+      updated_at: entry.updated_at,
+    }));
 
   return {
     appointment: {
@@ -576,15 +1627,25 @@ export async function getDoctorConsultationDetail(params: {
       status: data.status,
       booking_notes: data.booking_notes,
     },
-    latest_assessment_summary: summary?.summary ?? null,
-    latest_assessment_at: summary?.timestamp ?? null,
+    latest_assessment_summary: assessment?.latest_summary ?? null,
+    latest_assessment_at: assessment?.latest_timestamp ?? null,
+    doctor_brief: doctorBrief,
     notes_available: noteResult.notesAvailable,
+    care_status: toCareStatusDetail(careStatus),
+    follow_up_tasks: followUpTasks.map(toFollowUpTask),
+    timeline,
+    prescription_history: prescriptionHistory,
     note: noteResult.note
       ? {
           id: noteResult.note.id,
           note_text: noteResult.note.note_text,
           prescription_text: noteResult.note.prescription_text,
           follow_up_plan: noteResult.note.follow_up_plan,
+          presenting_concern: noteResult.note.presenting_concern,
+          clinical_observations: noteResult.note.clinical_observations,
+          care_plan: noteResult.note.care_plan,
+          follow_up_at: noteResult.note.follow_up_at,
+          appointment_outcome: noteResult.note.appointment_outcome,
           created_at: noteResult.note.created_at,
           updated_at: noteResult.note.updated_at,
         }
@@ -599,6 +1660,18 @@ export async function saveDoctorConsultationDetail(params: {
   noteText?: string | null;
   prescriptionText?: string | null;
   followUpPlan?: string | null;
+  presentingConcern?: string | null;
+  clinicalObservations?: string | null;
+  carePlan?: string | null;
+  followUpAt?: string | null;
+  appointmentOutcome?: DoctorAppointmentOutcome | null;
+  careStatus?: DoctorCareStatus | null;
+  careStatusNote?: string | null;
+  nextReviewDueAt?: string | null;
+  followUpTaskTitle?: string | null;
+  followUpTaskNotes?: string | null;
+  followUpTaskType?: DoctorFollowUpTaskType | null;
+  followUpTaskStatus?: DoctorFollowUpTaskStatus | null;
 }): Promise<DoctorConsultationDetail> {
   const appointment = await getDoctorConsultationDetail({
     doctorUserId: params.doctorUserId,
@@ -607,7 +1680,12 @@ export async function saveDoctorConsultationDetail(params: {
   const hasNoteContent = Boolean(
     params.noteText?.trim() ||
       params.prescriptionText?.trim() ||
-      params.followUpPlan?.trim()
+      params.followUpPlan?.trim() ||
+      params.presentingConcern?.trim() ||
+      params.clinicalObservations?.trim() ||
+      params.carePlan?.trim() ||
+      params.followUpAt ||
+      params.appointmentOutcome
   );
 
   const { error: appointmentError } = await withTimeout(
@@ -635,6 +1713,11 @@ export async function saveDoctorConsultationDetail(params: {
             note_text: params.noteText?.trim() || null,
             prescription_text: params.prescriptionText?.trim() || null,
             follow_up_plan: params.followUpPlan?.trim() || null,
+            presenting_concern: params.presentingConcern?.trim() || null,
+            clinical_observations: params.clinicalObservations?.trim() || null,
+            care_plan: params.carePlan?.trim() || null,
+            follow_up_at: params.followUpAt ?? null,
+            appointment_outcome: params.appointmentOutcome ?? null,
           },
           {
             onConflict: 'appointment_id',
@@ -652,6 +1735,133 @@ export async function saveDoctorConsultationDetail(params: {
     );
   }
 
+  try {
+    const statusPayload = {
+      doctor_user_id: params.doctorUserId,
+      patient_user_id: appointment.appointment.patient_user_id,
+      latest_appointment_id: params.appointmentId,
+      care_status:
+        params.careStatus ??
+        appointment.care_status?.status ??
+        (params.status === 'completed' ? 'ongoing_care' : 'new_patient'),
+      notes:
+        params.careStatusNote !== undefined
+          ? params.careStatusNote?.trim() || null
+          : appointment.care_status?.notes ?? null,
+      last_reviewed_at: new Date().toISOString(),
+      next_review_due_at:
+        params.nextReviewDueAt ??
+        appointment.care_status?.next_review_due_at ??
+        params.followUpAt ??
+        null,
+    };
+
+    const { error: careStatusError } = await withTimeout(
+      (async () =>
+        supabaseServer.from('doctor_patient_care_statuses').upsert(statusPayload, {
+          onConflict: 'doctor_user_id,patient_user_id',
+        }))(),
+      8000
+    );
+
+    if (careStatusError && !isMissingNamedTableError(careStatusError, 'doctor_patient_care_statuses')) {
+      throw new Error(careStatusError.message || 'Failed to update patient care status.');
+    }
+  } catch (error) {
+    if (!isMissingNamedTableError(error, 'doctor_patient_care_statuses')) {
+      throw error;
+    }
+  }
+
+  if (params.followUpAt) {
+    const followUpTaskTitle =
+      params.followUpTaskTitle?.trim() ||
+      appointment.note?.follow_up_plan?.trim() ||
+      params.followUpPlan?.trim() ||
+      'Scheduled follow-up';
+    const followUpTaskType =
+      params.followUpTaskType ??
+      (params.appointmentOutcome === 'self_help_plan_given'
+        ? 'care_plan_review'
+        : params.appointmentOutcome === 'urgent_review_needed'
+          ? 'check_in'
+          : params.appointmentOutcome === 'referred_out'
+            ? 'custom'
+            : 'follow_up_visit');
+
+    try {
+      const { data: existingTask, error: existingTaskError } = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_follow_up_tasks')
+            .select('id')
+            .eq('doctor_user_id', params.doctorUserId)
+            .eq('appointment_id', params.appointmentId)
+            .eq('status', 'open')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle<{ id: string }>())(),
+        8000
+      );
+
+      if (existingTaskError && !isMissingNamedTableError(existingTaskError, 'doctor_follow_up_tasks')) {
+        throw new Error(existingTaskError.message || 'Failed to load existing follow-up tasks.');
+      }
+
+      if (existingTask?.id) {
+        const { error: updateTaskError } = await withTimeout(
+          (async () =>
+            supabaseServer
+              .from('doctor_follow_up_tasks')
+              .update({
+                task_type: followUpTaskType,
+                title: followUpTaskTitle,
+                notes: params.followUpTaskNotes?.trim() || params.carePlan?.trim() || null,
+                due_at: params.followUpAt,
+                status: params.followUpTaskStatus ?? 'open',
+                completed_at:
+                  (params.followUpTaskStatus ?? 'open') === 'completed'
+                    ? new Date().toISOString()
+                    : null,
+              })
+              .eq('id', existingTask.id))(),
+          8000
+        );
+
+        if (updateTaskError && !isMissingNamedTableError(updateTaskError, 'doctor_follow_up_tasks')) {
+          throw new Error(updateTaskError.message || 'Failed to update the follow-up task.');
+        }
+      } else {
+        const { error: insertTaskError } = await withTimeout(
+          (async () =>
+            supabaseServer.from('doctor_follow_up_tasks').insert({
+              doctor_user_id: params.doctorUserId,
+              patient_user_id: appointment.appointment.patient_user_id,
+              appointment_id: params.appointmentId,
+              task_type: followUpTaskType,
+              title: followUpTaskTitle,
+              notes: params.followUpTaskNotes?.trim() || params.carePlan?.trim() || null,
+              due_at: params.followUpAt,
+              status: params.followUpTaskStatus ?? 'open',
+              completed_at:
+                (params.followUpTaskStatus ?? 'open') === 'completed'
+                  ? new Date().toISOString()
+                  : null,
+            }))(),
+          8000
+        );
+
+        if (insertTaskError && !isMissingNamedTableError(insertTaskError, 'doctor_follow_up_tasks')) {
+          throw new Error(insertTaskError.message || 'Failed to create the follow-up task.');
+        }
+      }
+    } catch (error) {
+      if (!isMissingNamedTableError(error, 'doctor_follow_up_tasks')) {
+        throw error;
+      }
+    }
+  }
+
   const updatedDetail = await getDoctorConsultationDetail({
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
@@ -664,6 +1874,67 @@ export async function saveDoctorConsultationDetail(params: {
         notes_available: false,
         note: null,
       };
+}
+
+export async function updateDoctorPatientCareStatus(params: {
+  doctorUserId: string;
+  patientUserId: string;
+  latestAppointmentId?: string | null;
+  careStatus?: DoctorCareStatus | null;
+  notes?: string | null;
+  nextReviewDueAt?: string | null;
+  markReviewed?: boolean;
+}): Promise<DoctorPatientCareStatusDetail> {
+  const existingStatus = (
+    await listCareStatusesByPatientIds(params.doctorUserId, [params.patientUserId])
+  ).get(params.patientUserId);
+
+  const payload = {
+    doctor_user_id: params.doctorUserId,
+    patient_user_id: params.patientUserId,
+    latest_appointment_id:
+      params.latestAppointmentId ?? existingStatus?.latest_appointment_id ?? null,
+    care_status:
+      params.careStatus ?? existingStatus?.care_status ?? ('ongoing_care' as DoctorCareStatus),
+    notes:
+      params.notes !== undefined ? params.notes?.trim() || null : existingStatus?.notes ?? null,
+    next_review_due_at:
+      params.nextReviewDueAt !== undefined
+        ? params.nextReviewDueAt
+        : existingStatus?.next_review_due_at ?? null,
+    last_reviewed_at:
+      params.markReviewed === false
+        ? existingStatus?.last_reviewed_at ?? null
+        : new Date().toISOString(),
+  };
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_patient_care_statuses')
+        .upsert(payload, {
+          onConflict: 'doctor_user_id,patient_user_id',
+        })
+        .select('care_status, notes, last_reviewed_at, next_review_due_at')
+        .single<{
+          care_status: DoctorCareStatus;
+          notes: string | null;
+          last_reviewed_at: string | null;
+          next_review_due_at: string | null;
+        }>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update patient care status.');
+  }
+
+  return {
+    status: data.care_status,
+    notes: data.notes,
+    last_reviewed_at: data.last_reviewed_at,
+    next_review_due_at: data.next_review_due_at,
+  };
 }
 
 export async function listDoctorsForAdmin(): Promise<

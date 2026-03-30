@@ -94,6 +94,12 @@ type DoctorContent = {
   title?: string;
 };
 
+function isFutureAvailableSlot(slot: Pick<SlotRecord, 'starts_at'>, nowMs: number): boolean {
+  const slotStartMs = Date.parse(slot.starts_at);
+
+  return Number.isFinite(slotStartMs) && slotStartMs >= nowMs;
+}
+
 const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
   'ananya-sen': {
     title: 'Consultant Psychiatrist',
@@ -393,6 +399,9 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     return new Map();
   }
 
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.parse(nowIso);
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -402,6 +411,7 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
         )
         .in('doctor_user_id', uniqueDoctorUserIds)
         .eq('status', 'available')
+        .gte('starts_at', nowIso)
         .order('starts_at', { ascending: true }))(),
     8000
   );
@@ -413,6 +423,10 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
   const grouped = new Map<string, SlotRecord[]>();
 
   for (const slot of (data ?? []) as SlotRecord[]) {
+    if (!isFutureAvailableSlot(slot, nowMs)) {
+      continue;
+    }
+
     const current = grouped.get(slot.doctor_user_id) ?? [];
     current.push(slot);
     grouped.set(slot.doctor_user_id, current);
@@ -588,7 +602,7 @@ async function buildDoctorRecord(
     experienceYears: profile.years_experience ?? 0,
     languages: profile.languages ?? [],
     consultationModes: profile.consultation_modes ?? [],
-    availabilityLabel: firstSlot ? 'Accepting bookings' : 'More slots coming soon',
+    availabilityLabel: firstSlot ? 'Accepting bookings' : 'No open slots right now',
     nextAvailable: firstSlot ? firstSlot.label : 'No open slots right now',
     city: content.city,
     bio: profile.bio?.trim() || 'No bio available yet.',

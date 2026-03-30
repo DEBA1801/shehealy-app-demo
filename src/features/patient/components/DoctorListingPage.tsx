@@ -19,6 +19,22 @@ function formatModeLabel(mode: string): string {
   }
 }
 
+function formatFee(amount: number | null, currency: string | null): string {
+  if (amount === null) {
+    return 'Fee on request';
+  }
+
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: currency ?? 'INR',
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency ?? 'INR'} ${amount}`;
+  }
+}
+
 export default async function DoctorListingPage() {
   const doctors = await listDoctors();
 
@@ -73,19 +89,23 @@ export default async function DoctorListingPage() {
                   />
                   <div>
                     <p className={styles.city}>{doctor.city}</p>
-                    <h2 className={styles.name}>{doctor.name}</h2>
-                    <p className={styles.role}>
-                      {doctor.title} • {doctor.experienceYears} years
-                    </p>
+                    <div className={styles.nameRow}>
+                      <h2 className={styles.name}>{doctor.name}</h2>
+                      <span className={styles.experience}>{doctor.experienceYears} years</span>
+                    </div>
+                    <p className={styles.role}>{doctor.title}</p>
                   </div>
                 </div>
-                <span className={styles.availabilityPill}>{doctor.availabilityLabel}</span>
+                <div className={styles.statusStack}>
+                  <span className={styles.availabilityPill}>{doctor.availabilityLabel}</span>
+                  <p className={styles.feeBadge}>{formatFee(doctor.feeAmount, doctor.feeCurrency)}</p>
+                </div>
               </div>
 
               <p className={styles.specialization}>{doctor.specialization}</p>
               <p className={styles.bio}>{doctor.bio}</p>
 
-              <div className={styles.metaStack}>
+              <div className={styles.detailGrid}>
                 <div className={styles.metaBlock}>
                   <p className={styles.metaLabel}>Focus areas</p>
                   <div className={styles.tagRow}>
@@ -116,6 +136,7 @@ export default async function DoctorListingPage() {
               </div>
 
               <div className={styles.actions}>
+                <span className={styles.helperText}>Open profile to book a live slot.</span>
                 <Link
                   className={styles.primaryButton}
                   scroll
@@ -123,9 +144,6 @@ export default async function DoctorListingPage() {
                 >
                   View profile
                 </Link>
-                <span className={styles.helperText}>
-                  Open the profile to choose a live slot and book the consultation.
-                </span>
               </div>
             </article>
           ))}

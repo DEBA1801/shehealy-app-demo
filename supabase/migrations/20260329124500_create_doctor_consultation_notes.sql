@@ -18,6 +18,9 @@ create index if not exists doctor_consultation_notes_doctor_user_id_idx
 create index if not exists doctor_consultation_notes_patient_user_id_idx
   on public.doctor_consultation_notes (patient_user_id);
 
+grant select, insert, update, delete on table public.doctor_consultation_notes to authenticated;
+grant select, insert, update, delete on table public.doctor_consultation_notes to service_role;
+
 alter table public.doctor_consultation_notes enable row level security;
 
 do $$

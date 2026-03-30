@@ -8,7 +8,7 @@ import {
   PortalLoadingState,
 } from '@/src/features/patient/components/PatientPortalStates';
 import type { PatientDashboardAssessment } from '@/src/features/patient/lib/patientPortal';
-import { usePatientDashboardData } from '@/src/features/patient/lib/usePatientDashboardData';
+import { usePatientPaginatedCollection } from '@/src/features/patient/lib/usePatientPaginatedCollection';
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -40,14 +40,24 @@ function getAssessmentStatusCopy(assessment: PatientDashboardAssessment): string
 }
 
 export default function PatientReportsIndexPage() {
-  const { loading, error, dashboard } = usePatientDashboardData('/patient/reports');
-
-  const completedReports = (dashboard?.assessments ?? []).filter((entry) =>
-    Boolean(entry.completed_at)
-  );
-  const inProgressAssessments = (dashboard?.assessments ?? []).filter(
-    (entry) => !entry.completed_at
-  );
+  const completedReports = usePatientPaginatedCollection<PatientDashboardAssessment>({
+    endpoint: '/api/patient/assessments',
+    nextPath: '/patient/reports',
+    limit: 6,
+    query: {
+      status: 'completed',
+    },
+  });
+  const inProgressAssessments = usePatientPaginatedCollection<PatientDashboardAssessment>({
+    endpoint: '/api/patient/assessments',
+    nextPath: '/patient/reports',
+    limit: 6,
+    query: {
+      status: 'active',
+    },
+  });
+  const loading = completedReports.loading || inProgressAssessments.loading;
+  const error = completedReports.error ?? inProgressAssessments.error;
 
   return (
     <main className={styles.shell}>
@@ -86,7 +96,7 @@ export default function PatientReportsIndexPage() {
           </section>
         ) : null}
 
-        {!loading && !error && dashboard ? (
+        {!loading && !error ? (
           <>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
@@ -94,12 +104,12 @@ export default function PatientReportsIndexPage() {
                   <p className={styles.kicker}>Completed</p>
                   <h2 className={styles.sectionTitle}>Saved reports</h2>
                 </div>
-                <span className={styles.countPill}>{completedReports.length}</span>
+                <span className={styles.countPill}>{completedReports.total}</span>
               </div>
 
               <div className={styles.stack}>
-                {completedReports.length > 0 ? (
-                  completedReports.map((assessment) => (
+                {completedReports.items.length > 0 ? (
+                  completedReports.items.map((assessment) => (
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
                         <div>
@@ -150,6 +160,21 @@ export default function PatientReportsIndexPage() {
                   />
                 )}
               </div>
+
+              {completedReports.hasMore ? (
+                <div className={styles.sectionFooter}>
+                  <button
+                    className={styles.inlineButton}
+                    type="button"
+                    onClick={() => {
+                      void completedReports.loadMore();
+                    }}
+                    disabled={completedReports.loadingMore}
+                  >
+                    {completedReports.loadingMore ? 'Loading more...' : 'Show more reports'}
+                  </button>
+                </div>
+              ) : null}
             </section>
 
             <section className={styles.panel}>
@@ -158,12 +183,12 @@ export default function PatientReportsIndexPage() {
                   <p className={styles.kicker}>In Progress</p>
                   <h2 className={styles.sectionTitle}>Assessments you can resume</h2>
                 </div>
-                <span className={styles.countPill}>{inProgressAssessments.length}</span>
+                <span className={styles.countPill}>{inProgressAssessments.total}</span>
               </div>
 
               <div className={styles.stack}>
-                {inProgressAssessments.length > 0 ? (
-                  inProgressAssessments.map((assessment) => (
+                {inProgressAssessments.items.length > 0 ? (
+                  inProgressAssessments.items.map((assessment) => (
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
                         <div>
@@ -206,6 +231,23 @@ export default function PatientReportsIndexPage() {
                   />
                 )}
               </div>
+
+              {inProgressAssessments.hasMore ? (
+                <div className={styles.sectionFooter}>
+                  <button
+                    className={styles.inlineButton}
+                    type="button"
+                    onClick={() => {
+                      void inProgressAssessments.loadMore();
+                    }}
+                    disabled={inProgressAssessments.loadingMore}
+                  >
+                    {inProgressAssessments.loadingMore
+                      ? 'Loading more...'
+                      : 'Show more active assessments'}
+                  </button>
+                </div>
+              ) : null}
             </section>
           </>
         ) : null}
