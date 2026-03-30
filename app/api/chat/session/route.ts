@@ -6,11 +6,11 @@ import {
   getChatSession,
   type ChatMessageRecord,
   type ChatSessionRecord,
-} from '@/src/lib/chatStore';
+} from '@/src/features/patient/lib/chatStore';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type ChatSessionResponse =
   | {

@@ -1,5 +1,5 @@
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
-import PatientReportsIndexPage from '@/src/components/PatientReportsIndexPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import PatientReportsIndexPage from '@/src/features/patient/components/PatientReportsIndexPage';
 
 export default function PatientReportsRoute() {
   return (

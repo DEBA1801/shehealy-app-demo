@@ -1,0 +1,433 @@
+import { supabaseServer } from '@/lib/supabase-server';
+
+type AssessmentAnswerRecord = {
+  response_value: {
+    question_key?: string;
+    input_type?: string;
+    value?: string;
+    label?: string | null;
+  };
+  answered_at: string;
+};
+
+type AssessmentAnswerMap = Record<string, AssessmentAnswerRecord['response_value']>;
+export type AssessmentSummaryAudience = 'patient' | 'doctor';
+
+const ASSESSMENT_ANSWERS_CACHE_TTL_MS = 15_000;
+
+let assessmentAnswersCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    data: AssessmentAnswerRecord[];
+  }
+>();
+
+let assessmentAnswersPromiseCache = new Map<string, Promise<AssessmentAnswerRecord[]>>();
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error('Supabase request timed out.'));
+      }, timeoutMs);
+    }),
+  ]);
+}
+
+export async function fetchAssessmentAnswers(
+  assessmentSessionId: string
+): Promise<AssessmentAnswerRecord[]> {
+  const now = Date.now();
+  const cached = assessmentAnswersCache.get(assessmentSessionId);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
+  const inFlight = assessmentAnswersPromiseCache.get(assessmentSessionId);
+
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const promise = withTimeout(
+    (async () =>
+      supabaseServer
+        .from('assessment_answers')
+        .select('response_value, answered_at')
+        .eq('assessment_session_id', assessmentSessionId)
+        .order('answered_at', { ascending: true }))(),
+    8000
+  )
+    .then(({ data, error }) => {
+      if (error) {
+        throw new Error(error.message || 'Failed to fetch assessment answers.');
+      }
+
+      const records = (data ?? []) as AssessmentAnswerRecord[];
+      assessmentAnswersCache.set(assessmentSessionId, {
+        expiresAt: Date.now() + ASSESSMENT_ANSWERS_CACHE_TTL_MS,
+        data: records,
+      });
+
+      return records;
+    })
+    .finally(() => {
+      assessmentAnswersPromiseCache.delete(assessmentSessionId);
+    });
+
+  assessmentAnswersPromiseCache.set(assessmentSessionId, promise);
+  return promise;
+}
+
+function buildAnswerMap(answers: AssessmentAnswerRecord[]): AssessmentAnswerMap {
+  return answers.reduce<AssessmentAnswerMap>((accumulator, entry) => {
+    const responseValue = entry.response_value ?? {};
+    const questionKey = responseValue.question_key;
+
+    if (questionKey) {
+      accumulator[questionKey] = responseValue;
+    }
+
+    return accumulator;
+  }, {});
+}
+
+function getAnswerLabel(
+  answers: AssessmentAnswerMap,
+  questionKey: string
+): string | null {
+  const responseValue = answers[questionKey];
+  const label = responseValue?.label ?? responseValue?.value;
+
+  if (typeof label !== 'string') {
+    return null;
+  }
+
+  const trimmed = label.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function getScaleValue(
+  answers: AssessmentAnswerMap,
+  questionKey: string
+): number | null {
+  const rawValue = answers[questionKey]?.value;
+
+  if (!rawValue) {
+    return null;
+  }
+
+  const numericValue = Number(rawValue);
+  return Number.isNaN(numericValue) ? null : numericValue;
+}
+
+function isSubstantiveFreeText(value: string | null): boolean {
+  if (!value) {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+
+  return ![
+    'no',
+    'no thanks',
+    'nothing',
+    'nothing else',
+    'none',
+    'n/a',
+    'na',
+    'prefer not to say',
+  ].includes(normalized);
+}
+
+function describeEmotionalState(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const feeling = getAnswerLabel(answers, 'q1');
+  const duration = getAnswerLabel(answers, 'q2');
+  const overwhelmDetail = getAnswerLabel(answers, 'q2a');
+
+  if (!feeling && !duration) {
+    return null;
+  }
+
+  let sentence =
+    audience === 'doctor'
+      ? "From the patient's check-in, they report "
+      : 'From your check-in, it sounds like ';
+
+  if (feeling && duration) {
+    sentence +=
+      audience === 'doctor'
+        ? `feeling ${feeling.toLowerCase()} for ${duration.toLowerCase()}.`
+        : `you have been feeling ${feeling.toLowerCase()} for ${duration.toLowerCase()}.`;
+  } else if (feeling) {
+    sentence +=
+      audience === 'doctor'
+        ? `feeling ${feeling.toLowerCase()} lately.`
+        : `you have been feeling ${feeling.toLowerCase()} lately.`;
+  } else {
+    sentence +=
+      audience === 'doctor'
+        ? `these feelings have been present ${duration?.toLowerCase()}.`
+        : `these feelings have been around ${duration?.toLowerCase()}.`;
+  }
+
+  if (overwhelmDetail) {
+    sentence +=
+      audience === 'doctor'
+        ? ` During heavier moments, the patient describes that ${overwhelmDetail.charAt(0).toLowerCase()}${overwhelmDetail.slice(1)}.`
+        : ` When it becomes especially heavy, ${overwhelmDetail.charAt(0).toLowerCase()}${overwhelmDetail.slice(1)}.`;
+  }
+
+  return sentence;
+}
+
+function describeSleep(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const sleep = getAnswerLabel(answers, 'q3');
+
+  switch (sleep) {
+    case 'Mostly restful':
+      return audience === 'doctor'
+        ? 'The patient reports that sleep has been mostly restful.'
+        : 'Sleep has been mostly restful.';
+    case 'A little disturbed':
+      return audience === 'doctor'
+        ? 'The patient reports that sleep has been a little unsettled lately.'
+        : 'Sleep has been a little unsettled lately.';
+    case 'I have had trouble falling asleep':
+      return audience === 'doctor'
+        ? 'The patient reports difficulty sleeping, especially with falling asleep.'
+        : 'Sleep has been difficult, especially when it comes to falling asleep.';
+    case 'I wake up often or too early':
+      return audience === 'doctor'
+        ? 'The patient reports sleep disruption from frequent waking or waking too early.'
+        : 'Sleep has been disrupted by frequent waking or waking too early.';
+    case 'I feel tired even after sleeping':
+      return audience === 'doctor'
+        ? 'The patient reports still waking up tired even after sleeping.'
+        : 'Even after sleeping, you still wake up tired.';
+    default:
+      return null;
+  }
+}
+
+function describeEnergyAndFocus(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const lowEnergy = getScaleValue(answers, 'q4');
+  const focus = getScaleValue(answers, 'q5');
+  const details: string[] = [];
+
+  switch (lowEnergy) {
+    case 1:
+      details.push('energy has only dipped occasionally');
+      break;
+    case 2:
+      details.push('energy has been low from time to time');
+      break;
+    case 3:
+      details.push('energy has felt uneven through the day');
+      break;
+    case 4:
+      details.push('energy has been low much of the day');
+      break;
+    case 5:
+      details.push('energy has been low almost all day');
+      break;
+    default:
+      break;
+  }
+
+  switch (focus) {
+    case 1:
+      details.push('staying present and focused has still felt fairly easy');
+      break;
+    case 2:
+      details.push('focus has felt mostly manageable');
+      break;
+    case 3:
+      details.push('focus has felt on and off');
+      break;
+    case 4:
+      details.push('focus has been hard to hold onto');
+      break;
+    case 5:
+      details.push('focus has felt very difficult to hold onto');
+      break;
+    default:
+      break;
+  }
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  if (details.length === 1) {
+    return audience === 'doctor'
+      ? `The patient reports that ${details[0]}.`
+      : `Lately, ${details[0]}.`;
+  }
+
+  return audience === 'doctor'
+    ? `The patient reports that ${details[0]}, and that ${details[1]}.`
+    : `Lately, ${details[0]}, and ${details[1]}.`;
+}
+
+function describeSupportAndSafety(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const support = getAnswerLabel(answers, 'q6');
+  const supportNeed = getAnswerLabel(answers, 'q6a');
+  const coping = getAnswerLabel(answers, 'q7');
+  const safety = getScaleValue(answers, 'q8');
+  const details: string[] = [];
+
+  switch (support) {
+    case 'Yes, I feel supported':
+      details.push('you do feel supported by someone you can turn to');
+      break;
+    case 'Sometimes, but not consistently':
+      details.push('support feels inconsistent right now');
+      break;
+    case 'Not really':
+      details.push('you do not really feel you have someone to talk to');
+      break;
+    case 'I am not sure':
+      details.push('you are unsure whether you have the support you need');
+      break;
+    default:
+      break;
+  }
+
+  switch (coping) {
+    case 'Resting or taking quiet time':
+      details.push('you have mostly been coping by trying to rest and take quiet time');
+      break;
+    case 'Talking to someone I trust':
+      details.push('you have mostly been coping by talking to someone you trust');
+      break;
+    case 'Keeping busy and pushing through':
+      details.push('you have mostly been coping by staying busy and pushing through');
+      break;
+    case 'I have not really known what to do':
+      details.push('you have not really known what to do with what you are feeling');
+      break;
+    default:
+      break;
+  }
+
+  switch (safety) {
+    case 1:
+      details.push('right now, you do not feel emotionally safe in your day-to-day environment');
+      break;
+    case 2:
+      details.push(
+        'right now, you feel only a little emotionally safe in your day-to-day environment'
+      );
+      break;
+    case 3:
+      details.push('your sense of emotional safety in daily life feels mixed');
+      break;
+    case 4:
+      details.push('you mostly feel emotionally safe in daily life');
+      break;
+    case 5:
+      details.push('you feel emotionally safe in daily life');
+      break;
+    default:
+      break;
+  }
+
+  if (supportNeed && supportNeed !== 'I am not sure yet') {
+    details.push(
+      `the kind of support that may help most right now is ${supportNeed.charAt(0).toLowerCase()}${supportNeed.slice(1)}`
+    );
+  }
+
+  if (details.length === 0) {
+    return null;
+  }
+
+  if (audience === 'doctor') {
+    return `The patient reports that ${details.join(', ')}.`;
+  }
+
+  return `${details[0].charAt(0).toUpperCase()}${details[0].slice(1)}, ${details
+    .slice(1)
+    .join(', ')}.`;
+}
+
+function describeAdditionalContext(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const freeText = getAnswerLabel(answers, 'q9');
+
+  if (!isSubstantiveFreeText(freeText)) {
+    return null;
+  }
+
+  return audience === 'doctor'
+    ? `The patient also shared: "${freeText}".`
+    : `You also shared: "${freeText}".`;
+}
+
+function describePreferredNextStep(
+  answers: AssessmentAnswerMap,
+  audience: AssessmentSummaryAudience
+): string | null {
+  const nextStep = getAnswerLabel(answers, 'q10');
+
+  switch (nextStep) {
+    case 'A gentle summary of what I shared':
+      return audience === 'doctor'
+        ? 'The patient indicated that a calm summary of what they are experiencing would feel helpful next.'
+        : 'A calm summary of what you are experiencing would feel helpful next.';
+    case 'Ideas for grounding or self-care':
+      return audience === 'doctor'
+        ? 'The patient indicated that gentle grounding ideas or self-care support would feel helpful next.'
+        : 'Gentle grounding ideas or self-care support would feel helpful next.';
+    case 'Guidance on whether I should seek extra support':
+      return audience === 'doctor'
+        ? 'The patient indicated that they are looking for guidance on whether it may be time to seek extra support.'
+        : 'You are looking for gentle guidance on whether it may be time to seek extra support.';
+    case 'I am not sure yet':
+      return audience === 'doctor'
+        ? 'The patient indicated that they are not yet sure what would feel most helpful next.'
+        : 'You are not fully sure what would feel most helpful next yet.';
+    default:
+      return null;
+  }
+}
+
+export function buildAssessmentSummary(
+  answers: AssessmentAnswerRecord[],
+  options?: { audience?: AssessmentSummaryAudience }
+): string {
+  const audience = options?.audience ?? 'patient';
+  const answerMap = buildAnswerMap(answers);
+  const parts = [
+    describeEmotionalState(answerMap, audience),
+    describeSleep(answerMap, audience),
+    describeEnergyAndFocus(answerMap, audience),
+    describeSupportAndSafety(answerMap, audience),
+    describeAdditionalContext(answerMap, audience),
+    describePreferredNextStep(answerMap, audience),
+  ].filter((value): value is string => Boolean(value));
+
+  if (parts.length === 0) {
+    return 'No assessment answers were recorded.';
+  }
+
+  return parts.join(' ');
+}

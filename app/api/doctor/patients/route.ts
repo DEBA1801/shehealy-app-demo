@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/lib/doctorAuth';
-import { listAssignedPatients, type DoctorAssignedPatient } from '@/src/lib/doctorPortal';
+import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
+import { listAssignedPatients, type DoctorAssignedPatient } from '@/src/features/doctor/lib/doctorPortal';
 
 type DoctorPatientsResponse =
   | { patients: DoctorAssignedPatient[] }

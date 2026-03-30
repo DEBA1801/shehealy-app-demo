@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
-import { AuthLoadingState } from '@/src/components/AppLoadingStates';
-import PatientAuthPage from '@/src/components/PatientAuthPage';
+import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
+import PatientAuthPage from '@/src/features/patient/components/PatientAuthPage';
 
 type PatientOnboardingRouteProps = {
   searchParams?: Promise<{

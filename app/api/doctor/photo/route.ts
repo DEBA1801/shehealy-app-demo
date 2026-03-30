@@ -6,7 +6,7 @@ import { supabaseServer } from '@/lib/supabase-server';
 import {
   DoctorAuthError,
   requireAuthenticatedDoctorFromRequest,
-} from '@/src/lib/doctorAuth';
+} from '@/src/features/doctor/lib/doctorAuth';
 import {
   createDoctorProfilePhotoSignedUrl,
   DOCTOR_PROFILE_PHOTO_BUCKET,
@@ -15,7 +15,7 @@ import {
   getDoctorProfilePhotoVariantPaths,
   isAllowedDoctorPhotoMimeType,
   MAX_DOCTOR_PROFILE_PHOTO_BYTES,
-} from '@/src/lib/doctorPhotos';
+} from '@/src/features/doctor/lib/doctorPhotos';
 
 type DoctorPhotoUploadResponse =
   | {

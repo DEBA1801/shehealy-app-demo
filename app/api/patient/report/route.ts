@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
-import { getPatientAssessmentReport } from '@/src/lib/patientPortal';
+} from '@/src/features/patient/lib/patientAuth';
+import { getPatientAssessmentReport } from '@/src/features/patient/lib/patientPortal';
 
 type PatientReportResponse =
   | Awaited<ReturnType<typeof getPatientAssessmentReport>>

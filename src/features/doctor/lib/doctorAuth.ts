@@ -1,0 +1,521 @@
+import type { User } from '@supabase/supabase-js';
+
+import { supabaseServer } from '@/lib/supabase-server';
+import {
+  invalidateDoctorDirectoryCache,
+  type DoctorConsultationMode,
+} from '@/src/shared/lib/doctors';
+
+export class DoctorAuthError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 401) {
+    super(message);
+    this.name = 'DoctorAuthError';
+    this.statusCode = statusCode;
+  }
+}
+
+export type DoctorProfileRecord = {
+  user_id: string;
+  slug: string;
+  photo_path?: string | null;
+  license_number: string;
+  years_experience: number;
+  bio: string;
+  languages: string[];
+  consultation_modes: DoctorConsultationMode[];
+  verification_status: 'pending' | 'verified' | 'rejected';
+  verified_at: string | null;
+  is_accepting_patients: boolean;
+  fee_amount: number | null;
+  fee_currency: string | null;
+  rating_average?: number | null;
+  rating_count?: number | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type MedicalSpecializationRecord = {
+  id: number;
+  name: string;
+  code: string;
+  description?: string | null;
+  is_active: boolean;
+};
+
+export type DoctorSpecializationAssignmentRecord = {
+  doctor_user_id: string;
+  specialization_id: number;
+  is_primary: boolean;
+  specialization?: MedicalSpecializationRecord | null;
+};
+
+type RawDoctorSpecializationAssignmentRecord = {
+  doctor_user_id: string;
+  specialization_id: number;
+  is_primary: boolean;
+  specialization?: MedicalSpecializationRecord | MedicalSpecializationRecord[] | null;
+};
+
+const ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS = 300_000;
+const MENTAL_HEALTH_SPECIALIZATION_KEYWORDS = [
+  'mental',
+  'psychi',
+  'psychology',
+  'psychologist',
+  'psychiatrist',
+  'psychiatry',
+  'psychotherapy',
+  'psychotherapist',
+  'therapy',
+  'therapist',
+  'counsel',
+  'behaviour',
+  'behavior',
+  'addiction',
+  'de-addiction',
+  'depression',
+  'anxiety',
+  'trauma',
+  'wellbeing',
+  'well-being',
+  'adolescent',
+  'child',
+  'family',
+];
+
+let activeSpecializationsCache:
+  | {
+      expiresAt: number;
+      data: MedicalSpecializationRecord[];
+    }
+  | null = null;
+
+let activeSpecializationsPromise: Promise<MedicalSpecializationRecord[]> | null = null;
+
+function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+
+  return (
+    message.includes('photo_path') &&
+    (message.includes('column') || message.includes('schema cache'))
+  );
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error('Supabase request timed out.'));
+      }, timeoutMs);
+    }),
+  ]);
+}
+
+function getBearerToken(request: Request): string | null {
+  const authorizationHeader = request.headers.get('authorization');
+
+  if (!authorizationHeader?.startsWith('Bearer ')) {
+    return null;
+  }
+
+  const token = authorizationHeader.slice('Bearer '.length).trim();
+  return token.length > 0 ? token : null;
+}
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
+function isMentalHealthSpecialization(entry: MedicalSpecializationRecord): boolean {
+  const searchableText = [entry.name, entry.code, entry.description ?? '']
+    .join(' ')
+    .toLowerCase();
+
+  return MENTAL_HEALTH_SPECIALIZATION_KEYWORDS.some((keyword) =>
+    searchableText.includes(keyword)
+  );
+}
+
+export async function getAuthenticatedDoctorFromRequest(
+  request: Request
+): Promise<User | null> {
+  const accessToken = getBearerToken(request);
+
+  if (!accessToken) {
+    return null;
+  }
+
+  const { data, error } = await withTimeout(
+    supabaseServer.auth.getUser(accessToken),
+    8000
+  );
+
+  if (error) {
+    throw new DoctorAuthError(
+      error.message || 'Your session is invalid or expired.',
+      401
+    );
+  }
+
+  return data.user ?? null;
+}
+
+export async function requireAuthenticatedDoctorFromRequest(
+  request: Request
+): Promise<User> {
+  const user = await getAuthenticatedDoctorFromRequest(request);
+
+  if (!user) {
+    throw new DoctorAuthError('Please sign in to continue.', 401);
+  }
+
+  return user;
+}
+
+export async function getDoctorProfileByUserId(
+  userId: string
+): Promise<DoctorProfileRecord | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select(
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+        )
+        .eq('user_id', userId)
+        .maybeSingle<DoctorProfileRecord>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingDoctorPhotoColumnError(error)) {
+      const fallbackResponse = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+            )
+            .eq('user_id', userId)
+            .maybeSingle<Omit<DoctorProfileRecord, 'photo_path'>>())(),
+        8000
+      );
+
+      if (fallbackResponse.error) {
+        throw new Error(
+          fallbackResponse.error.message || 'Failed to load the doctor profile.'
+        );
+      }
+
+      return fallbackResponse.data
+        ? {
+            ...fallbackResponse.data,
+            photo_path: null,
+          }
+        : null;
+    }
+
+    throw new Error(error.message || 'Failed to load the doctor profile.');
+  }
+
+  return data ?? null;
+}
+
+export async function listActiveMedicalSpecializations(): Promise<
+  MedicalSpecializationRecord[]
+> {
+  const now = Date.now();
+
+  if (activeSpecializationsCache && activeSpecializationsCache.expiresAt > now) {
+    return activeSpecializationsCache.data;
+  }
+
+  if (activeSpecializationsPromise) {
+    return activeSpecializationsPromise;
+  }
+
+  activeSpecializationsPromise = withTimeout(
+    (async () =>
+      supabaseServer
+        .from('medical_specializations')
+        .select('id, name, code, description, is_active')
+        .eq('is_active', true)
+        .order('name', { ascending: true }))(),
+    8000
+  )
+    .then(({ data, error }) => {
+      if (error) {
+        throw new Error(error.message || 'Failed to load medical specializations.');
+      }
+
+      const records = ((data ?? []) as MedicalSpecializationRecord[]).filter(
+        isMentalHealthSpecialization
+      );
+      activeSpecializationsCache = {
+        expiresAt: Date.now() + ACTIVE_SPECIALIZATIONS_CACHE_TTL_MS,
+        data: records,
+      };
+
+      return records;
+    })
+    .finally(() => {
+      activeSpecializationsPromise = null;
+    });
+
+  return activeSpecializationsPromise;
+}
+
+export async function getDoctorSpecializationsByUserId(
+  userId: string
+): Promise<DoctorSpecializationAssignmentRecord[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_specialization_assignments')
+        .select(
+          'doctor_user_id, specialization_id, is_primary, specialization:medical_specializations(id, name, code, description, is_active)'
+        )
+        .eq('doctor_user_id', userId)
+        .order('is_primary', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load doctor specializations.');
+  }
+
+  return ((data ?? []) as RawDoctorSpecializationAssignmentRecord[])
+    .map((entry) => ({
+      doctor_user_id: entry.doctor_user_id,
+      specialization_id: entry.specialization_id,
+      is_primary: entry.is_primary,
+      specialization: Array.isArray(entry.specialization)
+        ? (entry.specialization[0] ?? null)
+        : (entry.specialization ?? null),
+    }))
+    .filter((entry) => entry.specialization?.is_active !== false);
+}
+
+async function syncDoctorSpecializations(params: {
+  userId: string;
+  specializationIds: number[];
+  primarySpecializationId: number;
+}): Promise<void> {
+  const normalizedIds = [...new Set(params.specializationIds)];
+
+  const { error: deleteError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_specialization_assignments')
+        .delete()
+        .eq('doctor_user_id', params.userId))(),
+    8000
+  );
+
+  if (deleteError) {
+    throw new Error(deleteError.message || 'Failed to reset doctor specializations.');
+  }
+
+  const { error: insertError } = await withTimeout(
+    (async () =>
+      supabaseServer.from('doctor_specialization_assignments').insert(
+        normalizedIds.map((specializationId) => ({
+          doctor_user_id: params.userId,
+          specialization_id: specializationId,
+          is_primary: specializationId === params.primarySpecializationId,
+        }))
+      ))(),
+    8000
+  );
+
+  if (insertError) {
+    throw new Error(insertError.message || 'Failed to save doctor specializations.');
+  }
+}
+
+async function updateDoctorUserMetadata(params: {
+  userId: string;
+  fullName: string;
+}): Promise<void> {
+  const normalizedFullName = params.fullName.trim();
+
+  const { data: currentUser, error: currentUserError } = await withTimeout(
+    supabaseServer.auth.admin.getUserById(params.userId),
+    8000
+  );
+
+  if (currentUserError) {
+    throw new Error(currentUserError.message || 'Failed to load the auth user.');
+  }
+
+  const existingMetadata =
+    currentUser.user?.user_metadata && typeof currentUser.user.user_metadata === 'object'
+      ? currentUser.user.user_metadata
+      : {};
+
+  const { error: updateError } = await withTimeout(
+    supabaseServer.auth.admin.updateUserById(params.userId, {
+      user_metadata: {
+        ...existingMetadata,
+        full_name: normalizedFullName,
+        role: 'doctor',
+      },
+    }),
+    8000
+  );
+
+  if (updateError) {
+    throw new Error(updateError.message || 'Failed to update the auth profile.');
+  }
+}
+
+export async function upsertDoctorProfile(params: {
+  userId: string;
+  fullName: string;
+  photoPath: string | null;
+  licenseNumber: string;
+  yearsExperience: number;
+  bio: string;
+  languages: string[];
+  consultationModes: DoctorConsultationMode[];
+  specializationIds: number[];
+  primarySpecializationId: number;
+  feeAmount: number | null;
+  feeCurrency: string | null;
+  isAcceptingPatients: boolean;
+}): Promise<DoctorProfileRecord> {
+  const existingProfile = await getDoctorProfileByUserId(params.userId);
+  const slugBase = slugify(params.fullName);
+  const generatedSlug = slugBase
+    ? `${slugBase}-${params.userId.slice(0, 6)}`
+    : `doctor-${params.userId.slice(0, 6)}`;
+
+  await updateDoctorUserMetadata({
+    userId: params.userId,
+    fullName: params.fullName,
+  });
+
+  const { error: profileError } = await withTimeout(
+    (async () =>
+      supabaseServer.from('profiles').upsert(
+        {
+          id: params.userId,
+          full_name: params.fullName.trim(),
+          status: 'active',
+          onboarding_completed: true,
+        },
+        {
+          onConflict: 'id',
+        }
+      ))(),
+    8000
+  );
+
+  if (profileError) {
+    throw new Error(profileError.message || 'Failed to save the doctor profile.');
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .upsert(
+          {
+            user_id: params.userId,
+            slug: existingProfile?.slug ?? generatedSlug,
+            photo_path: params.photoPath,
+            license_number: params.licenseNumber.trim(),
+            years_experience: params.yearsExperience,
+            bio: params.bio.trim(),
+            languages: params.languages,
+            consultation_modes: params.consultationModes,
+            verification_status: existingProfile?.verification_status ?? 'pending',
+            verified_at: existingProfile?.verified_at ?? null,
+            is_accepting_patients: params.isAcceptingPatients,
+            fee_amount: params.feeAmount,
+            fee_currency: params.feeCurrency?.trim() || null,
+          },
+          {
+            onConflict: 'user_id',
+          }
+        )
+        .select(
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+        )
+        .single<DoctorProfileRecord>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingDoctorPhotoColumnError(error)) {
+      const fallbackResponse = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .upsert(
+              {
+                user_id: params.userId,
+                slug: existingProfile?.slug ?? generatedSlug,
+                license_number: params.licenseNumber.trim(),
+                years_experience: params.yearsExperience,
+                bio: params.bio.trim(),
+                languages: params.languages,
+                consultation_modes: params.consultationModes,
+                verification_status: existingProfile?.verification_status ?? 'pending',
+                verified_at: existingProfile?.verified_at ?? null,
+                is_accepting_patients: params.isAcceptingPatients,
+                fee_amount: params.feeAmount,
+                fee_currency: params.feeCurrency?.trim() || null,
+              },
+              {
+                onConflict: 'user_id',
+              }
+            )
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+            )
+            .single<Omit<DoctorProfileRecord, 'photo_path'>>())(),
+        8000
+      );
+
+      if (fallbackResponse.error) {
+        throw new Error(
+          fallbackResponse.error.message || 'Failed to save the doctor portal profile.'
+        );
+      }
+
+      await syncDoctorSpecializations({
+        userId: params.userId,
+        specializationIds: params.specializationIds,
+        primarySpecializationId: params.primarySpecializationId,
+      });
+
+      invalidateDoctorDirectoryCache();
+
+      return {
+        ...fallbackResponse.data,
+        photo_path: null,
+      };
+    }
+
+    throw new Error(error.message || 'Failed to save the doctor portal profile.');
+  }
+
+  await syncDoctorSpecializations({
+    userId: params.userId,
+    specializationIds: params.specializationIds,
+    primarySpecializationId: params.primarySpecializationId,
+  });
+
+  invalidateDoctorDirectoryCache();
+
+  return data;
+}

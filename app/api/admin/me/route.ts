@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AdminAuthError, requireAdminUserFromRequest } from '@/src/lib/adminAuth';
+import { AdminAuthError, requireAdminUserFromRequest } from '@/src/features/admin/lib/adminAuth';
 
 type AdminMeResponse =
   | {

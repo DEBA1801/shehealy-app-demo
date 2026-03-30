@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 
-import { ChatScreenLoadingState } from '@/src/components/AppLoadingStates';
-import SaheliSessionPage from '@/src/components/SaheliSessionPage';
-import PatientPortalHeader from '@/src/components/PatientPortalHeader';
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
+import { ChatScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
+import SaheliSessionPage from '@/src/features/patient/components/SaheliSessionPage';
+import PatientPortalHeader from '@/src/features/patient/components/PatientPortalHeader';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
 type SaheliSessionRouteProps = {
   searchParams?: Promise<{

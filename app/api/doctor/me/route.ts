@@ -6,8 +6,8 @@ import {
   getDoctorSpecializationsByUserId,
   listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
-} from '@/src/lib/doctorAuth';
-import { createDoctorProfilePhotoSignedUrl } from '@/src/lib/doctorPhotos';
+} from '@/src/features/doctor/lib/doctorAuth';
+import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
 
 type DoctorMeResponse =
   | {

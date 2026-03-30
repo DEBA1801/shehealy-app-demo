@@ -1,0 +1,75 @@
+.shell {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  padding: 16px 20px 0;
+}
+
+.inner {
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 14px 18px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-start);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 44px var(--color-shehealy-shadow-soft);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.brand {
+  color: var(--color-shehealy-ink);
+  text-decoration: none;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.caption {
+  margin: 3px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.navLink,
+.accountButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.navLink {
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
+.navLinkActive {
+  background: var(--color-shehealy-ink);
+  color: white;
+}
+
+.accountButton {
+  border: 0;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  font: inherit;
+}

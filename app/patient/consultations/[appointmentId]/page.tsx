@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 
-import { DetailScreenLoadingState } from '@/src/components/AppLoadingStates';
-import PatientConsultationPage from '@/src/components/PatientConsultationPage';
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
-import ScrollToTopOnMount from '@/src/components/ScrollToTopOnMount';
+import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
+import PatientConsultationPage from '@/src/features/patient/components/PatientConsultationPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
 type ConsultationRouteProps = {
   params: Promise<{

@@ -4,8 +4,8 @@ import {
   PatientAuthError,
   getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
-import { getPatientDashboardData } from '@/src/lib/patientPortal';
+} from '@/src/features/patient/lib/patientAuth';
+import { getPatientDashboardData } from '@/src/features/patient/lib/patientPortal';
 
 type PatientDashboardResponse =
   | Awaited<ReturnType<typeof getPatientDashboardData>>

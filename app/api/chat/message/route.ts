@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { addUserMessageAndRespond, type ChatMessageRecord } from '@/src/lib/chatStore';
+import { addUserMessageAndRespond, type ChatMessageRecord } from '@/src/features/patient/lib/chatStore';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;

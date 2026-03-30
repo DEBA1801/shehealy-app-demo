@@ -1,4 +1,4 @@
-import { PortalScreenLoadingState } from '@/src/components/AppLoadingStates';
+import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export default function DoctorLoading() {
   return (

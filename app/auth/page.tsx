@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
-import { AuthLoadingState } from '@/src/components/AppLoadingStates';
-import AuthPage from '@/src/components/AuthPage';
+import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
+import AuthPage from '@/src/public/components/AuthPage';
 
 type AuthRouteProps = {
   searchParams?: Promise<{

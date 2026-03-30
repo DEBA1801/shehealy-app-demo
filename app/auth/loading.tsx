@@ -1,4 +1,4 @@
-import { AuthLoadingState } from '@/src/components/AppLoadingStates';
+import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export default function AuthLoading() {
   return (

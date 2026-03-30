@@ -4,7 +4,7 @@ import {
   PatientAuthError,
   getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type PatientMeResponse =
   | {

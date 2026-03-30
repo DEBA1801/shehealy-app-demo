@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/lib/doctorAuth';
+import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
   type DoctorAvailabilitySlot,
   updateDoctorAvailabilitySlot,
-} from '@/src/lib/doctorPortal';
+} from '@/src/features/doctor/lib/doctorPortal';
 
 type DoctorAvailabilityItemResponse =
   | { slot: DoctorAvailabilitySlot }

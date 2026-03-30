@@ -3,12 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getAssessmentSession,
   getFlowQuestionById,
-} from '@/src/lib/assessmentFlow';
-import { mentalFlow, type MentalFlowQuestion } from '@/src/lib/mentalFlow';
+} from '@/src/features/patient/lib/assessmentFlow';
+import { mentalFlow, type MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type SessionDetailResponse =
   | {

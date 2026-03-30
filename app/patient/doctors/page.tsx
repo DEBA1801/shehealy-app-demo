@@ -1,5 +1,5 @@
-import DoctorListingPage from '@/src/components/DoctorListingPage';
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
+import DoctorListingPage from '@/src/features/patient/components/DoctorListingPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
 export default function PatientDoctorsRoute() {
   return (

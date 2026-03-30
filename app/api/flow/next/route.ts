@@ -4,18 +4,17 @@ import {
   mentalFlow,
   type MentalFlowOption,
   type MentalFlowQuestion,
-} from '@/src/lib/mentalFlow';
+} from '@/src/features/patient/lib/mentalFlow';
 import {
   getAssessmentSession,
   getFlowQuestionByKey,
   updateAssessmentSessionProgress,
-} from '@/src/lib/assessmentFlow';
+} from '@/src/features/patient/lib/assessmentFlow';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
-import { saveAnswer } from '@/src/lib/saveAnswer';
-import { sessionExists } from '@/src/lib/sessionExists';
+} from '@/src/features/patient/lib/patientAuth';
+import { saveAnswer } from '@/src/features/patient/lib/saveAnswer';
 
 type FlowNextRequestBody = {
   session_id?: unknown;
@@ -93,16 +92,12 @@ export async function POST(
     );
   }
 
+  let verifiedSession:
+    | Awaited<ReturnType<typeof getAssessmentSession>>
+    | null = null;
+
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const hasSession = await sessionExists(session_id.trim());
-
-    if (!hasSession) {
-      return NextResponse.json(
-        { error: 'session_id was not found.' },
-        { status: 404 }
-      );
-    }
     const session = await getAssessmentSession(session_id.trim());
 
     if (!session) {
@@ -118,6 +113,8 @@ export async function POST(
         { status: 403 }
       );
     }
+
+    verifiedSession = session;
   } catch (error) {
     console.error('Unexpected error while verifying session:', error);
 
@@ -194,9 +191,7 @@ export async function POST(
   }
 
   try {
-    const session = await getAssessmentSession(session_id.trim());
-
-    if (!session) {
+    if (!verifiedSession) {
       return NextResponse.json(
         { error: 'session_id was not found.' },
         { status: 404 }
@@ -222,7 +217,7 @@ export async function POST(
 
     if (!nextQuestionId) {
       await updateAssessmentSessionProgress({
-        sessionId: session.id,
+        sessionId: verifiedSession.id,
         status: 'completed',
         currentQuestionId: null,
         completedAt: new Date().toISOString(),
@@ -249,7 +244,7 @@ export async function POST(
     }
 
     const nextFlowQuestion = await getFlowQuestionByKey(
-      session.flow_version_id,
+      verifiedSession.flow_version_id,
       nextQuestion.id
     );
 
@@ -261,7 +256,7 @@ export async function POST(
     }
 
     await updateAssessmentSessionProgress({
-      sessionId: session.id,
+      sessionId: verifiedSession.id,
       status: 'in_progress',
       currentQuestionId: nextFlowQuestion.id,
       completedAt: null,

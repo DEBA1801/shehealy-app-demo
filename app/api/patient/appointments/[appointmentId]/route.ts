@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAppointmentById } from '@/src/lib/appointments';
+import { getAppointmentById } from '@/src/shared/lib/appointments';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type AppointmentDetailResponse =
   | Awaited<ReturnType<typeof getAppointmentById>>

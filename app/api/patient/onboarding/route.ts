@@ -5,7 +5,7 @@ import {
   requireAuthenticatedUserFromRequest,
   updatePatientUserMetadata,
   upsertPatientProfile,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type PatientOnboardingRequestBody = {
   full_name?: unknown;

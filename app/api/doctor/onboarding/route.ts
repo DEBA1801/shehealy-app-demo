@@ -5,8 +5,8 @@ import {
   listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
   upsertDoctorProfile,
-} from '@/src/lib/doctorAuth';
-import type { DoctorConsultationMode } from '@/src/lib/doctors';
+} from '@/src/features/doctor/lib/doctorAuth';
+import { sanitizeDoctorProfileConsultationModes } from '@/src/features/doctor/lib/doctorConsultationModes';
 
 type DoctorOnboardingRequestBody = {
   full_name?: unknown;
@@ -30,16 +30,6 @@ type DoctorOnboardingResponse =
   | {
       error: string;
     };
-
-const VALID_MODES: DoctorConsultationMode[] = ['voice', 'video'];
-
-function isConsultationModeArray(value: unknown): value is DoctorConsultationMode[] {
-  return (
-    Array.isArray(value) &&
-    value.length > 0 &&
-    value.every((entry) => typeof entry === 'string' && VALID_MODES.includes(entry as DoctorConsultationMode))
-  );
-}
 
 export async function POST(
   request: NextRequest
@@ -89,6 +79,13 @@ export async function POST(
     typeof body.primary_specialization_id === 'number'
       ? body.primary_specialization_id
       : Number(body.primary_specialization_id);
+  const consultationModes = sanitizeDoctorProfileConsultationModes(
+    Array.isArray(body.consultation_modes)
+      ? body.consultation_modes.filter(
+          (entry): entry is string => typeof entry === 'string'
+        )
+      : null
+  );
 
   if (!fullName) {
     return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
@@ -136,7 +133,7 @@ export async function POST(
     );
   }
 
-  if (!isConsultationModeArray(body.consultation_modes)) {
+  if (consultationModes.length === 0) {
     return NextResponse.json(
       { error: 'At least one valid consultation mode is required.' },
       { status: 400 }
@@ -182,7 +179,7 @@ export async function POST(
       languages,
       specializationIds,
       primarySpecializationId,
-      consultationModes: body.consultation_modes,
+      consultationModes,
       feeAmount: feeAmount !== null ? Number(feeAmount) : null,
       feeCurrency,
       isAcceptingPatients: body.is_accepting_patients,

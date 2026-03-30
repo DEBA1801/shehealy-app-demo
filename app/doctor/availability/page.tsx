@@ -1,5 +1,5 @@
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
-import DoctorAvailabilityPage from '@/src/components/DoctorAvailabilityPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import DoctorAvailabilityPage from '@/src/features/doctor/components/DoctorAvailabilityPage';
 
 export default function DoctorAvailabilityRoute() {
   return (

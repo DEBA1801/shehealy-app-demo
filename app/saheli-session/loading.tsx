@@ -1,4 +1,4 @@
-import { ChatScreenLoadingState } from '@/src/components/AppLoadingStates';
+import { ChatScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export default function SaheliSessionLoading() {
   return (

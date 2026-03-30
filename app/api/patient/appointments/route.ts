@@ -4,11 +4,11 @@ import {
   type AppointmentRecord,
   createAppointment,
   listAppointmentsByUserId,
-} from '@/src/lib/appointments';
+} from '@/src/shared/lib/appointments';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type CreateAppointmentRequestBody = {
   doctor_user_id?: unknown;

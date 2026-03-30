@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 
-import { DetailScreenLoadingState } from '@/src/components/AppLoadingStates';
-import PatientReportPage from '@/src/components/PatientReportPage';
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
+import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
+import PatientReportPage from '@/src/features/patient/components/PatientReportPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
 type PatientReportRouteProps = {
   searchParams?: Promise<{

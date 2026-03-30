@@ -1,0 +1,303 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import { supabase } from '@/lib/supabase';
+import {
+  buildAuthHref,
+  buildOnboardingHref,
+  resolveAuthenticatedDestination,
+} from '@/src/shared/lib/authRouting';
+import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
+import styles from '@/src/features/patient/components/PatientAuthPage.module.css';
+
+type PatientMeResponse =
+  | {
+      authenticated: true;
+      user: {
+        id: string;
+        email: string | null;
+        full_name: string | null;
+      };
+      profile_complete: boolean;
+      profile: {
+        consent_to_ai: boolean;
+        consent_to_data_processing: boolean;
+      } | null;
+    }
+  | {
+      authenticated: false;
+      error: string;
+    };
+
+type PatientOnboardingResponse =
+  | {
+      success: true;
+    }
+  | {
+      error: string;
+    };
+
+type PatientAuthPageProps = {
+  nextPath?: string;
+};
+
+function normalizeNextPath(nextPath?: string): string {
+  if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
+    return '/patient';
+  }
+
+  return nextPath;
+}
+
+export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
+  const router = useRouter();
+  const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
+
+  const [loading, setLoading] = useState(true);
+  const [onboardingPending, setOnboardingPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [consentToAi, setConsentToAi] = useState(false);
+  const [consentToDataProcessing, setConsentToDataProcessing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function hydratePatientState() {
+      setLoading(true);
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'patient' }));
+          return;
+        }
+
+        const destination = await resolveAuthenticatedDestination({
+          accessToken: session.access_token,
+          userRole: session.user.user_metadata?.role,
+          nextPath: resolvedNextPath,
+          typeHint: 'patient',
+        });
+
+        if (destination !== buildOnboardingHref('patient', resolvedNextPath)) {
+          router.replace(destination);
+          return;
+        }
+
+        const response = await fetch('/api/patient/me', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        const data = (await response.json()) as PatientMeResponse;
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || !data.authenticated) {
+          throw new Error('Unable to load your patient onboarding state.');
+        }
+
+        setFullName(data.user.full_name ?? '');
+        setConsentToAi(data.profile?.consent_to_ai ?? false);
+        setConsentToDataProcessing(data.profile?.consent_to_data_processing ?? false);
+        setInfo('Finish your patient onboarding so Saheli can personalize the support flow.');
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while loading your account.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void hydratePatientState();
+
+    return () => {
+      active = false;
+    };
+  }, [resolvedNextPath, router]);
+
+  async function handleOnboardingSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOnboardingPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error('Please sign in again to finish onboarding.');
+      }
+
+      const response = await fetch('/api/patient/onboarding', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          full_name: fullName.trim(),
+          consent_to_ai: consentToAi,
+          consent_to_data_processing: consentToDataProcessing,
+        }),
+      });
+
+      const data = (await response.json()) as PatientOnboardingResponse;
+
+      if (!response.ok || 'error' in data) {
+        throw new Error(
+          'error' in data ? data.error : 'Failed to save your onboarding details.'
+        );
+      }
+
+      router.replace(resolvedNextPath);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while saving onboarding.'
+      );
+    } finally {
+      setOnboardingPending(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await performGlobalSignOut();
+    router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'patient' }));
+  }
+
+  return (
+    <main className={styles.shell}>
+      <div className={styles.layout}>
+        <section className={styles.panel}>
+          <div>
+            <p className={styles.eyebrow}>Patient Onboarding</p>
+            <h1 className={styles.title}>Finish setting up your patient profile</h1>
+            <p className={styles.body}>
+              This one-time onboarding step connects Saheli sessions, reports, and future
+              care support to the right patient account.
+            </p>
+          </div>
+
+          <div className={styles.featureList}>
+            <div className={styles.featureCard}>
+              <h2 className={styles.featureTitle}>Patient identity</h2>
+              <p className={styles.featureBody}>
+                Your assessment sessions and AI conversations stay attached to you.
+              </p>
+            </div>
+            <div className={styles.featureCard}>
+              <h2 className={styles.featureTitle}>Consent-driven setup</h2>
+              <p className={styles.featureBody}>
+                We collect only the consent needed to support guided care continuity.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.formCard}>
+          <div className={styles.formHeader}>
+            <h2 className={styles.formTitle}>
+              {loading ? 'Preparing onboarding' : 'Complete patient onboarding'}
+            </h2>
+            <p className={styles.formSubtext}>
+              {loading
+                ? 'Checking your session and existing patient profile.'
+                : 'A short final step so we can connect your SheHealy activity to your patient profile.'}
+            </p>
+          </div>
+
+          {error ? <div className={`${styles.statusCard} ${styles.errorCard}`}>{error}</div> : null}
+          {info ? <div className={`${styles.statusCard} ${styles.infoCard}`}>{info}</div> : null}
+
+          {!loading ? (
+            <form className={styles.form} onSubmit={handleOnboardingSubmit}>
+              <label className={styles.field}>
+                <span className={styles.label}>Full name</span>
+                <input
+                  className={styles.input}
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  placeholder="Your name"
+                  disabled={onboardingPending}
+                />
+              </label>
+
+              <div className={styles.checkboxCard}>
+                <label className={styles.checkboxRow}>
+                  <input
+                    className={styles.checkbox}
+                    type="checkbox"
+                    checked={consentToAi}
+                    onChange={(event) => setConsentToAi(event.target.checked)}
+                    disabled={onboardingPending}
+                  />
+                  <p className={styles.checkboxText}>
+                    I consent to Saheli using my assessment and chat context to provide
+                    personalized AI guidance.
+                  </p>
+                </label>
+
+                <label className={styles.checkboxRow}>
+                  <input
+                    className={styles.checkbox}
+                    type="checkbox"
+                    checked={consentToDataProcessing}
+                    onChange={(event) => setConsentToDataProcessing(event.target.checked)}
+                    disabled={onboardingPending}
+                  />
+                  <p className={styles.checkboxText}>
+                    I consent to SheHealy securely storing and processing my patient data
+                    for sessions, summaries, and future care continuity.
+                  </p>
+                </label>
+              </div>
+
+              <div className={styles.actions}>
+                <button
+                  className={styles.primaryButton}
+                  type="submit"
+                  disabled={onboardingPending}
+                >
+                  {onboardingPending ? 'Saving onboarding...' : 'Complete onboarding'}
+                </button>
+                <button
+                  className={styles.secondaryButton}
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  disabled={onboardingPending}
+                >
+                  Use another account
+                </button>
+              </div>
+            </form>
+          ) : null}
+        </section>
+      </div>
+    </main>
+  );
+}

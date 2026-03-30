@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
 import { supabaseServer } from '@/lib/supabase-server';
-import { sessionExists } from '@/src/lib/sessionExists';
+import { sessionExists } from '@/src/features/patient/lib/sessionExists';
 
 type SaheliRequestBody = {
   session_id?: unknown;

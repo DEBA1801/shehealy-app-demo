@@ -4,15 +4,16 @@ import { supabaseServer } from '@/lib/supabase-server';
 import {
   getFirstFlowQuestion,
   getPublishedMentalFlowVersionId,
-} from '@/src/lib/assessmentFlow';
+} from '@/src/features/patient/lib/assessmentFlow';
+import { mentalFlow, type MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
 import {
   getPatientProfileByUserId,
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/lib/patientAuth';
+} from '@/src/features/patient/lib/patientAuth';
 
 type StartSessionResponse =
-  | { session_id: string }
+  | { session_id: string; question: MentalFlowQuestion }
   | { error: string };
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -45,6 +46,15 @@ async function createSession(
     if (!firstQuestion?.id) {
       return NextResponse.json(
         { error: 'No first question was found for the published flow.' },
+        { status: 500 }
+      );
+    }
+
+    const initialQuestion = mentalFlow.questions[firstQuestion.question_key] ?? null;
+
+    if (!initialQuestion) {
+      return NextResponse.json(
+        { error: 'The first question is missing from the app flow definition.' },
         { status: 500 }
       );
     }
@@ -85,7 +95,7 @@ async function createSession(
     }
 
     return NextResponse.json(
-      { session_id: data.id },
+      { session_id: data.id, question: initialQuestion },
       { status: 201 }
     );
   } catch (error) {

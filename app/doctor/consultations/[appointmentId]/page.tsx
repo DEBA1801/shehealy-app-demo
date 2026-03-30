@@ -1,6 +1,6 @@
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
-import DoctorConsultationDetailPage from '@/src/components/DoctorConsultationDetailPage';
-import ScrollToTopOnMount from '@/src/components/ScrollToTopOnMount';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import DoctorConsultationDetailPage from '@/src/features/doctor/components/DoctorConsultationDetailPage';
+import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
 type DoctorConsultationRouteProps = {
   params: Promise<{

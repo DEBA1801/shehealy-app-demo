@@ -1,5 +1,5 @@
-import RequireAuthenticatedSession from '@/src/components/RequireAuthenticatedSession';
-import PatientChatsIndexPage from '@/src/components/PatientChatsIndexPage';
+import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import PatientChatsIndexPage from '@/src/features/patient/components/PatientChatsIndexPage';
 
 export default function PatientChatsRoute() {
   return (

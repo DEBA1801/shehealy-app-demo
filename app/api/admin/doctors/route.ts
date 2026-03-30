@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AdminAuthError, requireAdminUserFromRequest } from '@/src/lib/adminAuth';
+import { AdminAuthError, requireAdminUserFromRequest } from '@/src/features/admin/lib/adminAuth';
 import {
   listDoctorsForAdmin,
   restoreDoctorProfile,
   terminateDoctorProfile,
   updateDoctorVerificationStatus,
-} from '@/src/lib/doctorPortal';
+} from '@/src/features/doctor/lib/doctorPortal';
 
 type AdminDoctorsResponse =
   | { doctors: Awaited<ReturnType<typeof listDoctorsForAdmin>> }

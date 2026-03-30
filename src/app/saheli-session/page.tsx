@@ -1,3 +1,3 @@
-import SaheliSessionPage from '@/src/components/SaheliSessionPage';
+import SaheliSessionPage from '@/src/features/patient/components/SaheliSessionPage';
 
 export default SaheliSessionPage;

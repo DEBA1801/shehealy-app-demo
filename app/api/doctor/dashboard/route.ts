@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/lib/doctorAuth';
-import { getDoctorDashboardData } from '@/src/lib/doctorPortal';
+import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
+import { getDoctorDashboardData } from '@/src/features/doctor/lib/doctorPortal';
 
 type DoctorDashboardResponse =
   | Awaited<ReturnType<typeof getDoctorDashboardData>>

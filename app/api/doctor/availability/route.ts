@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/lib/doctorAuth';
+import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
   createDoctorAvailabilitySlot,
   listDoctorAvailabilitySlots,
   type DoctorAvailabilitySlot,
-} from '@/src/lib/doctorPortal';
-import type { DoctorConsultationMode } from '@/src/lib/doctors';
+} from '@/src/features/doctor/lib/doctorPortal';
+import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 
 type DoctorAvailabilityResponse =
   | { slots: DoctorAvailabilitySlot[] }

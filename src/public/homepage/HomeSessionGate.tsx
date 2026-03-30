@@ -1,0 +1,66 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
+
+import { supabase } from '@/lib/supabase';
+import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
+import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
+
+type HomeSessionGateProps = {
+  children: ReactNode;
+};
+
+export function HomeSessionGate({ children }: HomeSessionGateProps) {
+  const router = useRouter();
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function gateSignedInUsers() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          if (active) {
+            setCheckingSession(false);
+          }
+          return;
+        }
+
+        const destination = await resolveAuthenticatedDestination({
+          accessToken: session.access_token,
+          userRole: session.user.user_metadata?.role,
+          typeHint: session.user.user_metadata?.role === 'doctor' ? 'doctor' : 'patient',
+        });
+
+        router.replace(destination);
+      } catch {
+        if (active) {
+          setCheckingSession(false);
+        }
+      }
+    }
+
+    void gateSignedInUsers();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  if (checkingSession) {
+    return (
+      <AuthLoadingState
+        title="Checking your access"
+        body="Routing signed-in users to the right SheHealy experience."
+      />
+    );
+  }
+
+  return <>{children}</>;
+}
