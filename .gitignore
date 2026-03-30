@@ -20,6 +20,7 @@ yarn-error.log*
 
 # misc
 .DS_Store
+.codex/
 *.pem
 *.tsbuildinfo
 next-env.d.ts
