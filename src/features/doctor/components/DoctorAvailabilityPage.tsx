@@ -28,6 +28,7 @@ const WEEKDAY_OPTIONS: WeekdayOption[] = [
 
 const DEFAULT_CONSULTATION_MODE = "video" as const;
 const DEFAULT_LOCATION_LABEL = "Online via SheHealy";
+const CONSULTATION_SLOT_DURATION_MINUTES = 60;
 
 function formatDateTime(dateString: string): string {
   const date = new Date(dateString);
@@ -39,6 +40,19 @@ function formatDateTime(dateString: string): string {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
+  }).format(date);
+}
+
+function formatTimeOnly(dateString: string): string {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Time unavailable";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
   }).format(date);
 }
 
@@ -92,6 +106,39 @@ function isFullDayBlockedPlaceholder(slot: DoctorAvailabilitySlot): boolean {
 
 function combineDateAndTime(dateValue: string, timeValue: string): string {
   return new Date(`${dateValue}T${timeValue}:00`).toISOString();
+}
+
+function addMinutesToIso(isoString: string, minutes: number): string {
+  return new Date(new Date(isoString).getTime() + minutes * 60_000).toISOString();
+}
+
+function buildConsultationSlotPreview(
+  startTimeValue: string,
+  endTimeValue: string,
+): Array<{ key: string; label: string }> {
+  if (!startTimeValue || !endTimeValue || startTimeValue >= endTimeValue) {
+    return [];
+  }
+
+  const previewDate = "2026-01-01";
+  const windowStart = combineDateAndTime(previewDate, startTimeValue);
+  const windowEnd = combineDateAndTime(previewDate, endTimeValue);
+  const previewSlots: Array<{ key: string; label: string }> = [];
+  let slotStart = windowStart;
+
+  while (
+    new Date(addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES)).getTime() <=
+    new Date(windowEnd).getTime()
+  ) {
+    const slotEnd = addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES);
+    previewSlots.push({
+      key: slotStart,
+      label: `${formatTimeOnly(slotStart)} - ${formatTimeOnly(slotEnd)}`,
+    });
+    slotStart = slotEnd;
+  }
+
+  return previewSlots;
 }
 
 function addMonths(date: Date, amount: number): Date {
@@ -328,6 +375,10 @@ export default function DoctorAvailabilityPage() {
         : "",
     [monthReferenceDate],
   );
+  const consultationSlotPreview = useMemo(
+    () => buildConsultationSlotPreview(startTime, endTime),
+    [startTime, endTime],
+  );
   const minMonthKey = useMemo(
     () => (rangeStart ? getMonthKey(new Date(`${rangeStart}T00:00:00`)) : ""),
     [rangeStart],
@@ -482,20 +533,31 @@ export default function DoctorAvailabilityPage() {
         const dateValue = toLocalDateInputValue(currentDate);
 
         if (selectedWeekdays.includes(dayValue)) {
-          payloads.push({
-            starts_at: combineDateAndTime(dateValue, startTime),
-            ends_at: combineDateAndTime(dateValue, endTime),
-            mode: DEFAULT_CONSULTATION_MODE,
-            location_label: DEFAULT_LOCATION_LABEL,
-            meeting_provider: null,
-          });
+          const dayWindowStart = combineDateAndTime(dateValue, startTime);
+          const dayWindowEnd = combineDateAndTime(dateValue, endTime);
+          let slotStart = dayWindowStart;
+
+          while (
+            new Date(addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES)).getTime() <=
+            new Date(dayWindowEnd).getTime()
+          ) {
+            payloads.push({
+              starts_at: slotStart,
+              ends_at: addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES),
+              mode: DEFAULT_CONSULTATION_MODE,
+              location_label: DEFAULT_LOCATION_LABEL,
+              meeting_provider: null,
+            });
+
+            slotStart = addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES);
+          }
         }
 
         currentDate.setDate(currentDate.getDate() + 1);
       }
 
       if (payloads.length === 0) {
-        throw new Error("No matching dates were generated from this schedule.");
+        throw new Error("No full 60-minute consultation slots fit inside this schedule.");
       }
 
       const createdSlots = await createSlots(payloads);
@@ -506,7 +568,7 @@ export default function DoctorAvailabilityPage() {
         ),
       );
       setInfo(
-        `Added ${createdSlots.length} availability slot${createdSlots.length === 1 ? "" : "s"}.`,
+        `Added ${createdSlots.length} 60-minute availability slot${createdSlots.length === 1 ? "" : "s"}.`,
       );
       setPendingDateAction(null);
     } catch (caughtError) {
@@ -742,7 +804,7 @@ export default function DoctorAvailabilityPage() {
                   <div>
                     <p className={styles.kicker}>Step 2</p>
                     <h2 className={styles.sectionTitle}>
-                      Choose time slot window
+                      Choose daily availability window
                     </h2>
                   </div>
                 </div>
@@ -785,11 +847,30 @@ export default function DoctorAvailabilityPage() {
                     </label>
                   </div>
 
+                  <div className={styles.selectionSummary}>
+                    <span className={styles.summaryChipLabel}>
+                      60-minute consultation slots to be created
+                    </span>
+                    {consultationSlotPreview.length > 0 ? (
+                      <div className={styles.tagRow}>
+                        {consultationSlotPreview.map((slot) => (
+                          <span key={slot.key} className={styles.tag}>
+                            {slot.label}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className={styles.sectionBody}>
+                        Pick a valid daily window with at least one full 60-minute consultation.
+                      </p>
+                    )}
+                  </div>
+
                   <div className={styles.infoBanner}>
                     Consultations will be online through SheHealy. Meeting
                     details will be handled by the platform when Google Meet or
-                    Zoom is finalized. Availability will be generated for the
-                    next 30 days.
+                    Zoom is finalized. Availability will be generated as
+                    60-minute consultation slots for the next 30 days.
                   </div>
 
                   <div className={styles.inlineActions}>
@@ -991,6 +1072,40 @@ export default function DoctorAvailabilityPage() {
                 </article>
               )}
             </section>
+
+            {availableSlots.length > 0 ? (
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Bookable slots</p>
+                    <h2 className={styles.sectionTitle}>Upcoming 60-minute consultations</h2>
+                  </div>
+                </div>
+
+                <div className={styles.stack}>
+                  {availableSlots.slice(0, 12).map((slot) => (
+                    <article key={slot.id} className={styles.itemCard}>
+                      <div className={styles.itemTop}>
+                        <div>
+                          <h3 className={styles.itemTitle}>{formatDateTime(slot.starts_at)}</h3>
+                          <p className={styles.itemMeta}>
+                            {formatTimeOnly(slot.starts_at)} - {formatTimeOnly(slot.ends_at)} •{" "}
+                            60 minutes • {slot.mode}
+                          </p>
+                        </div>
+                        <button
+                          className={styles.secondaryButton}
+                          type="button"
+                          onClick={() => void updateSlotStatus(slot.id, "cancelled")}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
 
             {blockedSlots.length > 0 ? (
               <section className={styles.panel}>

@@ -39,6 +39,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [patientConsentAccepted, setPatientConsentAccepted] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -102,6 +103,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         throw new Error('Please add your full name before creating an account.');
       }
 
+      if (mode === 'signup' && userType === 'patient' && !patientConsentAccepted) {
+        throw new Error('Please accept the patient consent checkbox to create your account.');
+      }
+
       if (mode === 'signin') {
         const { data, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -133,6 +138,13 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         options: {
           data: {
             full_name: fullName.trim(),
+            ...(userType === 'patient'
+              ? {
+                  consent_to_ai: true,
+                  consent_to_data_processing: true,
+                  registration_consent_accepted_at: new Date().toISOString(),
+                }
+              : {}),
             ...(userType === 'doctor' ? { role: 'doctor' } : {}),
           },
         },
@@ -332,6 +344,22 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                     disabled={pending}
                   />
                 </label>
+
+                {mode === 'signup' && userType === 'patient' ? (
+                  <label className={styles.checkboxRow}>
+                    <input
+                      className={styles.checkbox}
+                      type="checkbox"
+                      checked={patientConsentAccepted}
+                      onChange={(event) => setPatientConsentAccepted(event.target.checked)}
+                      disabled={pending}
+                    />
+                    <span className={styles.checkboxText}>
+                      I consent to SheHealy using my information for AI support, summaries,
+                      secure data storage, and future care continuity.
+                    </span>
+                  </label>
+                ) : null}
 
                 <div className={styles.actions}>
                   <button className={styles.primaryButton} type="submit" disabled={pending}>

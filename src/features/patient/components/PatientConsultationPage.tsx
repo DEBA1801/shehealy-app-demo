@@ -6,13 +6,17 @@ import { useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/patient/components/PatientConsultationPage.module.css';
-import type { AppointmentDetail } from '@/src/shared/lib/appointments';
+import type {
+  AppointmentDetail,
+  AppointmentRecord,
+} from '@/src/shared/lib/appointments';
 
 type PatientConsultationPageProps = {
   appointmentId: string;
 };
 
 type ConsultationApiResponse = AppointmentDetail | { error: string };
+type CancelConsultationApiResponse = { appointment: AppointmentRecord } | { error: string };
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -90,6 +94,20 @@ function hasVisibleCarePlan(consultation: AppointmentDetail): boolean {
   );
 }
 
+function canCancelAppointment(appointment: AppointmentRecord): boolean {
+  if (!['requested', 'confirmed'].includes(appointment.status)) {
+    return false;
+  }
+
+  const startsAt = new Date(appointment.starts_at).getTime();
+
+  if (Number.isNaN(startsAt)) {
+    return false;
+  }
+
+  return startsAt > Date.now();
+}
+
 export default function PatientConsultationPage({
   appointmentId,
 }: PatientConsultationPageProps) {
@@ -97,6 +115,10 @@ export default function PatientConsultationPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [consultation, setConsultation] = useState<AppointmentDetail | null>(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -104,6 +126,8 @@ export default function PatientConsultationPage({
     async function loadConsultation() {
       setLoading(true);
       setError(null);
+      setActionError(null);
+      setActionNotice(null);
 
       try {
         if (!appointmentId.trim()) {
@@ -177,6 +201,73 @@ export default function PatientConsultationPage({
     return `/patient/doctors/${consultation.doctor.slug}`;
   }, [consultation]);
 
+  const canCancel = consultation ? canCancelAppointment(consultation.appointment) : false;
+
+  async function handleCancelAppointment() {
+    if (!consultation || !canCancel || isCancelling) {
+      return;
+    }
+
+    setIsCancelling(true);
+    setActionError(null);
+    setActionNotice(null);
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        router.replace(
+          `/auth?next=${encodeURIComponent(
+            `/patient/consultations/${appointmentId}`
+          )}`
+        );
+        return;
+      }
+
+      const response = await fetch(
+        `/api/patient/appointments/${encodeURIComponent(appointmentId)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        }
+      );
+
+      const data = (await response.json()) as CancelConsultationApiResponse;
+
+      if (!response.ok || 'error' in data) {
+        throw new Error(
+          'error' in data ? data.error : 'Failed to cancel your consultation.'
+        );
+      }
+
+      setConsultation((current) =>
+        current
+          ? {
+              ...current,
+              appointment: data.appointment,
+            }
+          : current
+      );
+      setIsCancelModalOpen(false);
+      setActionNotice(
+        'Your consultation has been cancelled. The reserved slot is available for booking again.'
+      );
+      router.refresh();
+    } catch (caughtError) {
+      setActionError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while cancelling your consultation.'
+      );
+    } finally {
+      setIsCancelling(false);
+    }
+  }
+
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
@@ -190,13 +281,33 @@ export default function PatientConsultationPage({
             </p>
           </div>
 
-          <div className={styles.heroActions}>
-            <Link className={styles.secondaryAction} href="/patient">
-              Back to portal
-            </Link>
-            <Link className={styles.primaryAction} scroll href={doctorProfileHref}>
-              View doctor
-            </Link>
+          <div className={styles.heroActionGroup}>
+            <div className={styles.heroActions}>
+              <Link className={styles.secondaryAction} href="/patient">
+                Back to portal
+              </Link>
+              <Link className={styles.primaryAction} scroll href={doctorProfileHref}>
+                View doctor
+              </Link>
+              {canCancel ? (
+                <button
+                  className={styles.dangerAction}
+                  type="button"
+                  onClick={() => {
+                    setIsCancelModalOpen(true);
+                  }}
+                  disabled={isCancelling}
+                >
+                  {isCancelling ? 'Cancelling...' : 'Cancel booking'}
+                </button>
+              ) : null}
+            </div>
+
+            {actionNotice ? (
+              <p className={styles.successMessage}>{actionNotice}</p>
+            ) : null}
+
+            {actionError ? <p className={styles.errorMessage}>{actionError}</p> : null}
           </div>
         </section>
 
@@ -386,6 +497,68 @@ export default function PatientConsultationPage({
           </>
         ) : null}
       </div>
+
+      {isCancelModalOpen && consultation ? (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-consultation-title"
+        >
+          <div className={styles.modalCard}>
+            <p className={styles.kicker}>Cancel consultation</p>
+            <h2 id="cancel-consultation-title" className={styles.sectionTitle}>
+              Cancel this consultation?
+            </h2>
+            <p className={styles.longBody}>
+              The reserved slot will be released for booking again. You can always
+              choose another time later from the doctor’s profile.
+            </p>
+
+            <div className={styles.modalSummary}>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Doctor</span>
+                <span className={styles.detailValue}>{consultation.doctor.name}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Starts</span>
+                <span className={styles.detailValue}>
+                  {formatDateTime(consultation.appointment.starts_at)}
+                </span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Mode</span>
+                <span className={styles.detailValue}>
+                  {formatModeLabel(consultation.appointment.consultation_mode)}
+                </span>
+              </div>
+            </div>
+
+            <div className={styles.modalActions}>
+              <button
+                className={styles.secondaryAction}
+                type="button"
+                onClick={() => {
+                  setIsCancelModalOpen(false);
+                }}
+                disabled={isCancelling}
+              >
+                Keep booking
+              </button>
+              <button
+                className={styles.dangerAction}
+                type="button"
+                onClick={() => {
+                  void handleCancelAppointment();
+                }}
+                disabled={isCancelling}
+              >
+                {isCancelling ? 'Cancelling...' : 'Yes, cancel booking'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

@@ -86,8 +86,16 @@
   gap: 12px;
 }
 
+.heroActionGroup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
 .primaryAction,
 .secondaryAction,
+.dangerAction,
 .inlineLink,
 .inlineLinkMuted {
   display: inline-flex;
@@ -112,6 +120,14 @@
   color: var(--color-shehealy-ink);
 }
 
+.dangerAction {
+  border: 0;
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+  cursor: pointer;
+  font: inherit;
+}
+
 .inlineLink {
   background: var(--color-shehealy-accent);
   color: var(--color-shehealy-rose-text);
@@ -119,9 +135,33 @@
 
 .primaryAction:hover,
 .secondaryAction:hover,
+.dangerAction:hover,
 .inlineLink:hover,
 .inlineLinkMuted:hover {
   transform: translateY(-1px);
+}
+
+.primaryAction:disabled,
+.secondaryAction:disabled,
+.dangerAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+.successMessage,
+.errorMessage {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.successMessage {
+  color: var(--color-shehealy-muted);
+}
+
+.errorMessage {
+  color: var(--color-shehealy-rose-text);
 }
 
 .errorCard {
@@ -209,6 +249,43 @@
   font-weight: 700;
 }
 
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--color-shehealy-ink) 44%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.modalCard {
+  width: min(100%, 560px);
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 16px;
+  padding: 24px;
+  background:
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
+}
+
+.modalSummary {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modalActions {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
 @media (max-width: 920px) {
   .grid {
     grid-template-columns: 1fr;
@@ -237,8 +314,13 @@
     display: grid;
   }
 
+  .heroActionGroup {
+    width: 100%;
+  }
+
   .primaryAction,
   .secondaryAction,
+  .dangerAction,
   .inlineLink,
   .inlineLinkMuted {
     width: 100%;
@@ -247,5 +329,17 @@
   .detailRow {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+
+  .modalOverlay {
+    padding: 16px;
+  }
+
+  .modalCard {
+    padding: 22px;
+  }
+
+  .modalActions {
+    display: grid;
   }
 }

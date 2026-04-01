@@ -31,9 +31,19 @@ const NAV_ITEMS: NavItem[] = [
       pathname.startsWith('/patient/chats') || pathname.startsWith('/chat'),
   },
   {
+    href: '/patient/activity',
+    label: 'Activity',
+    isActive: (pathname) => pathname.startsWith('/patient/activity'),
+  },
+  {
     href: '/patient/doctors',
     label: 'Doctors',
     isActive: (pathname) => pathname.startsWith('/patient/doctors'),
+  },
+  {
+    href: '/patient/profile',
+    label: 'Profile',
+    isActive: (pathname) => pathname.startsWith('/patient/profile'),
   },
   {
     href: '/saheli-session',

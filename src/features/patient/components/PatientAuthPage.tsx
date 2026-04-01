@@ -21,9 +21,16 @@ type PatientMeResponse =
         full_name: string | null;
       };
       profile_complete: boolean;
+      consultation_profile_complete: boolean;
       profile: {
         consent_to_ai: boolean;
         consent_to_data_processing: boolean;
+      } | null;
+      consultation_profile: {
+        date_of_birth: string | null;
+        gender: string | null;
+        gender_self_describe: string | null;
+        phone_number: string | null;
       } | null;
     }
   | {
@@ -108,8 +115,13 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         }
 
         setFullName(data.user.full_name ?? '');
-        setConsentToAi(data.profile?.consent_to_ai ?? false);
-        setConsentToDataProcessing(data.profile?.consent_to_data_processing ?? false);
+        setConsentToAi(
+          data.profile?.consent_to_ai ?? session.user.user_metadata?.consent_to_ai === true
+        );
+        setConsentToDataProcessing(
+          data.profile?.consent_to_data_processing ??
+            session.user.user_metadata?.consent_to_data_processing === true
+        );
         setInfo('Finish your patient onboarding so Saheli can personalize the support flow.');
       } catch (caughtError) {
         if (!active) {

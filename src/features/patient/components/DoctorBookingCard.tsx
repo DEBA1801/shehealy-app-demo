@@ -5,21 +5,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase';
-import type { AppointmentRecord } from '@/src/shared/lib/appointments';
 import type { DoctorRecord } from '@/src/shared/lib/doctors';
+import type {
+  PatientDashboardAppointment,
+  PatientPaginatedCollection,
+} from '@/src/features/patient/lib/patientPortal';
+import type { AppointmentRecord } from '@/src/shared/lib/appointments';
 import styles from '@/src/features/patient/components/DoctorBookingCard.module.css';
 
 type DoctorBookingCardProps = {
   doctor: DoctorRecord;
+  initialSelectedSlotId?: string;
 };
 
 type AppointmentsApiResponse =
-  | { appointments: AppointmentRecord[] }
+  | PatientPaginatedCollection<PatientDashboardAppointment>
   | { error: string };
 
 type CreateAppointmentApiResponse =
   | { appointment: AppointmentRecord }
-  | { error: string };
+  | {
+      error: string;
+      error_code?: 'consultation_profile_incomplete';
+      missing_fields?: string[];
+      redirect_to?: string;
+    };
 
 function formatModeLabel(mode: DoctorRecord['consultationModes'][number]): string {
   switch (mode) {
@@ -36,17 +46,70 @@ function formatModeLabel(mode: DoctorRecord['consultationModes'][number]): strin
   }
 }
 
+function getLocalDateKey(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value.slice(0, 10);
+  }
+
+  const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return offsetDate.toISOString().slice(0, 10);
+}
+
+function formatDateOptionLabel(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+function formatTimeRangeLabel(startsAt: string, endsAt: string): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return 'Time unavailable';
+  }
+
+  const formatter = new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  return `${formatter.format(start)} - ${formatter.format(end)}`;
+}
+
 export default function DoctorBookingCard({
   doctor,
+  initialSelectedSlotId,
 }: DoctorBookingCardProps) {
   const router = useRouter();
-  const [selectedSlotId, setSelectedSlotId] = useState(doctor.slots[0]?.id ?? '');
+  const initialSlotId =
+    doctor.slots.some((slot) => slot.id === initialSelectedSlotId)
+      ? initialSelectedSlotId ?? ''
+      : '';
+  const [selectedSlotId, setSelectedSlotId] = useState(initialSlotId);
   const [bookingNotes, setBookingNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [appointments, setAppointments] = useState<PatientDashboardAppointment[]>([]);
+  const [selectedDateKey, setSelectedDateKey] = useState(
+    initialSlotId
+      ? getLocalDateKey(
+          doctor.slots.find((slot) => slot.id === initialSlotId)?.startsAt ?? ''
+        )
+      : ''
+  );
 
   useEffect(() => {
     let active = true;
@@ -66,7 +129,7 @@ export default function DoctorBookingCard({
           return;
         }
 
-        const response = await fetch('/api/patient/appointments', {
+        const response = await fetch('/api/patient/appointments?bucket=upcoming&limit=50', {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
@@ -84,7 +147,7 @@ export default function DoctorBookingCard({
           );
         }
 
-        setAppointments(data.appointments);
+        setAppointments(Array.isArray(data.items) ? data.items : []);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -130,7 +193,64 @@ export default function DoctorBookingCard({
     [appointments, doctor.id, doctor.slots]
   );
 
+  const slotGroups = useMemo(() => {
+    const grouped = new Map<
+      string,
+      {
+        key: string;
+        label: string;
+        slots: DoctorRecord['slots'];
+      }
+    >();
+
+    for (const slot of doctor.slots) {
+      const key = getLocalDateKey(slot.startsAt);
+      const existing = grouped.get(key);
+
+      if (existing) {
+        existing.slots.push(slot);
+        continue;
+      }
+
+      grouped.set(key, {
+        key,
+        label: formatDateOptionLabel(slot.startsAt),
+        slots: [slot],
+      });
+    }
+
+    return [...grouped.values()];
+  }, [doctor.slots]);
+
+  const selectedGroup = slotGroups.find((group) => group.key === selectedDateKey) ?? null;
+  const selectedDateSlots = selectedGroup?.slots ?? [];
+
+  useEffect(() => {
+    if (!selectedGroup) {
+      if (selectedDateKey && !slotGroups.some((group) => group.key === selectedDateKey)) {
+        setSelectedDateKey('');
+      }
+      if (selectedSlotId) {
+        setSelectedSlotId('');
+      }
+      return;
+    }
+
+    const slotStillVisible = selectedDateSlots.some((slot) => slot.id === selectedSlotId);
+
+    if (slotStillVisible) {
+      return;
+    }
+    setSelectedSlotId('');
+  }, [selectedDateKey, selectedDateSlots, selectedGroup, selectedSlotId, slotGroups]);
+
   const selectedSlot = doctor.slots.find((slot) => slot.id === selectedSlotId) ?? null;
+  const canSubmitBooking =
+    Boolean(selectedDateKey) &&
+    Boolean(selectedSlotId) &&
+    !bookedSlotIds.has(selectedSlotId) &&
+    !loadingAppointments &&
+    !submitting;
 
   async function handleBook() {
     setError(null);
@@ -165,10 +285,21 @@ export default function DoctorBookingCard({
           doctor_user_id: doctor.userId,
           slot_id: selectedSlotId,
           booking_notes: bookingNotes.trim(),
+          doctor_profile_path: `/patient/doctors/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`,
         }),
       });
 
       const data = (await response.json()) as CreateAppointmentApiResponse;
+
+      if (
+        !response.ok &&
+        'error_code' in data &&
+        data.error_code === 'consultation_profile_incomplete' &&
+        data.redirect_to
+      ) {
+        router.push(data.redirect_to);
+        return;
+      }
 
       if (!response.ok || 'error' in data) {
         throw new Error(
@@ -176,7 +307,23 @@ export default function DoctorBookingCard({
         );
       }
 
-      setAppointments((current) => [...current, data.appointment]);
+      setAppointments((current) => [
+        ...current,
+        {
+          id: data.appointment.id,
+          slot_id: data.appointment.slot_id,
+          doctor_user_id: data.appointment.doctor_user_id,
+          doctor_slug: data.appointment.doctor_slug,
+          doctor_name: data.appointment.doctor_name,
+          doctor_title: data.appointment.doctor_title,
+          consultation_mode: data.appointment.consultation_mode,
+          starts_at: data.appointment.starts_at,
+          booked_at: data.appointment.booked_at,
+          updated_at: data.appointment.updated_at,
+          status: data.appointment.status,
+          booking_notes: data.appointment.booking_notes,
+        },
+      ]);
       setSuccessMessage(
         `Booked ${doctor.name} for ${selectedSlot?.label ?? 'your selected slot'}.`
       );
@@ -197,41 +344,93 @@ export default function DoctorBookingCard({
       <p className={styles.kicker}>Slot Selection</p>
       <h2 className={styles.title}>Choose a consultation slot</h2>
       <p className={styles.body}>
-        Select the time that feels right, then confirm the booking to add it to
-        your patient portal.
+        This is a two-step booking flow: first choose an available date, then select a time.
       </p>
 
-      <div className={styles.slotStack}>
-        {doctor.slots.map((slot) => {
-          const isBooked = bookedSlotIds.has(slot.id);
+      <div className={styles.selectionStack}>
+        <div className={styles.group}>
+          <p className={styles.groupLabel}>Step 1: Choose an available date</p>
+          <div className={styles.dateGrid}>
+            {slotGroups.map((group) => {
+              const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
 
-          return (
-            <label
-              key={slot.id}
-              className={`${styles.slotCard} ${selectedSlotId === slot.id ? styles.slotCardActive : ''} ${
-                isBooked ? styles.slotCardBooked : ''
-              }`.trim()}
-            >
-              <input
-                className={styles.slotInput}
-                type="radio"
-                name="doctor-slot"
-                value={slot.id}
-                checked={selectedSlotId === slot.id}
-                onChange={() => setSelectedSlotId(slot.id)}
-                disabled={isBooked || submitting}
-              />
-                  <div>
-                    <p className={styles.slotLabel}>{slot.label}</p>
-                    <p className={styles.slotMeta}>
-                  {formatModeLabel(slot.mode)} consultation
-                  {slot.locationLabel ? ` • ${slot.locationLabel}` : ''}
-                  {isBooked ? ' • already booked by you' : ''}
-                    </p>
-                  </div>
-            </label>
-          );
-        })}
+              return (
+                <button
+                  key={group.key}
+                  className={`${styles.dateCard} ${
+                    selectedGroup?.key === group.key ? styles.dateCardActive : ''
+                  }`.trim()}
+                  type="button"
+                  onClick={() => {
+                    if (selectedDateKey === group.key) {
+                      setSelectedDateKey('');
+                      setSelectedSlotId('');
+                      return;
+                    }
+
+                    setSelectedDateKey(group.key);
+                    setSelectedSlotId('');
+                  }}
+                >
+                  <span className={styles.dateTitle}>{group.label}</span>
+                  <span className={styles.dateMeta}>
+                    {availableCount} time slot{availableCount === 1 ? '' : 's'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className={styles.group}>
+          <p className={styles.groupLabel}>
+            Step 2: Choose a time {selectedGroup ? `for ${selectedGroup.label}` : ''}
+          </p>
+          {selectedGroup ? (
+            <div className={styles.timeGrid}>
+              {selectedDateSlots.map((slot) => {
+                const isBooked = bookedSlotIds.has(slot.id);
+
+                return (
+                  <label
+                    key={slot.id}
+                    className={`${styles.timeCard} ${selectedSlotId === slot.id ? styles.timeCardActive : ''} ${
+                      isBooked ? styles.slotCardBooked : ''
+                    }`.trim()}
+                  >
+                    <input
+                      className={styles.timeInput}
+                      type="checkbox"
+                      value={slot.id}
+                      checked={selectedSlotId === slot.id}
+                      onChange={() => {
+                        if (selectedSlotId === slot.id) {
+                          setSelectedSlotId('');
+                          return;
+                        }
+
+                        setSelectedSlotId(slot.id);
+                      }}
+                      disabled={isBooked || submitting}
+                    />
+                    <div>
+                      <p className={styles.timeLabel}>
+                        {formatTimeRangeLabel(slot.startsAt, slot.endsAt)}
+                      </p>
+                      <p className={styles.slotMeta}>
+                        {formatModeLabel(slot.mode)} consultation
+                        {slot.locationLabel ? ` • ${slot.locationLabel}` : ''}
+                        {isBooked ? ' • already booked by you' : ''}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          ) : (
+            <p className={styles.helperText}>Select a date in Step 1 to view available times.</p>
+          )}
+        </div>
       </div>
 
       <label className={styles.notesField}>
@@ -261,7 +460,7 @@ export default function DoctorBookingCard({
           className={styles.primaryButton}
           type="button"
           onClick={() => void handleBook()}
-          disabled={submitting || loadingAppointments || bookedSlotIds.has(selectedSlotId)}
+          disabled={!canSubmitBooking}
         >
           {submitting ? 'Booking...' : 'Book consultation'}
         </button>

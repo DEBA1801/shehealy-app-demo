@@ -43,6 +43,84 @@
   margin-top: 18px;
 }
 
+.selectionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.groupLabel {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.helperText {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dateCard {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.dateCard:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+}
+
+.dateCardActive {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+}
+
+.dateTitle {
+  font-weight: 700;
+}
+
+.dateMeta {
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+}
+
+.timeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .slotCard {
   display: flex;
   gap: 12px;
@@ -70,11 +148,43 @@
   cursor: not-allowed;
 }
 
+.timeCard {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.timeCard:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+}
+
+.timeCardActive {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+}
+
 .slotInput {
   margin-top: 4px;
 }
 
+.timeInput {
+  margin-top: 4px;
+}
+
 .slotLabel {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-weight: 700;
+}
+
+.timeLabel {
   margin: 0;
   color: var(--color-shehealy-ink);
   font-weight: 700;
@@ -162,6 +272,11 @@
   .card {
     padding: 20px;
     border-radius: 10px;
+  }
+
+  .dateGrid,
+  .timeGrid {
+    grid-template-columns: 1fr;
   }
 
   .actions {

@@ -70,6 +70,8 @@ type SlotRecord = {
   meeting_provider: string | null;
 };
 
+const CONSULTATION_SLOT_DURATION_MINUTES = 60;
+
 type DoctorSpecializationAssignmentRecord = {
   doctor_user_id: string;
   specialization_id: number;
@@ -201,6 +203,146 @@ function formatDateTime(dateString: string): string {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date);
+}
+
+function formatSlotLabel(startsAt: string, endsAt: string): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return formatDateTime(startsAt);
+  }
+
+  const startLabel = new Intl.DateTimeFormat('en-IN', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(start);
+  const endLabel = new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(end);
+
+  return `${startLabel} - ${endLabel}`;
+}
+
+function getSlotDurationMinutes(slot: Pick<SlotRecord, 'starts_at' | 'ends_at'>): number | null {
+  const startsAtMs = Date.parse(slot.starts_at);
+  const endsAtMs = Date.parse(slot.ends_at);
+
+  if (!Number.isFinite(startsAtMs) || !Number.isFinite(endsAtMs) || endsAtMs <= startsAtMs) {
+    return null;
+  }
+
+  return Math.round((endsAtMs - startsAtMs) / 60_000);
+}
+
+function addMinutesToIso(isoString: string, minutes: number): string {
+  return new Date(new Date(isoString).getTime() + minutes * 60_000).toISOString();
+}
+
+export async function normalizeLegacyAvailableSlots(
+  slots: SlotRecord[]
+): Promise<SlotRecord[]> {
+  const legacySlots = slots.filter((slot) => {
+    if (slot.status !== 'available') {
+      return false;
+    }
+
+    const durationMinutes = getSlotDurationMinutes(slot);
+    return (
+      durationMinutes !== null &&
+      durationMinutes > CONSULTATION_SLOT_DURATION_MINUTES &&
+      durationMinutes % CONSULTATION_SLOT_DURATION_MINUTES === 0
+    );
+  });
+
+  if (legacySlots.length === 0) {
+    return slots;
+  }
+
+  const normalizedSlots = [...slots];
+
+  for (const legacySlot of legacySlots) {
+    const durationMinutes = getSlotDurationMinutes(legacySlot);
+
+    if (!durationMinutes) {
+      continue;
+    }
+
+    const replacementPayload: Array<{
+      doctor_user_id: string;
+      starts_at: string;
+      ends_at: string;
+      mode: DoctorConsultationMode;
+      status: string | null;
+      location_label: string | null;
+      meeting_provider: string | null;
+      metadata: Record<string, never>;
+    }> = [];
+
+    let slotStart = legacySlot.starts_at;
+
+    while (
+      Date.parse(addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES)) <=
+      Date.parse(legacySlot.ends_at)
+    ) {
+      const slotEnd = addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES);
+      replacementPayload.push({
+        doctor_user_id: legacySlot.doctor_user_id,
+        starts_at: slotStart,
+        ends_at: slotEnd,
+        mode: legacySlot.mode,
+        status: legacySlot.status,
+        location_label: legacySlot.location_label,
+        meeting_provider: legacySlot.meeting_provider,
+        metadata: {},
+      });
+      slotStart = slotEnd;
+    }
+
+    if (replacementPayload.length === 0) {
+      continue;
+    }
+
+    const { error: deleteError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('doctor_availability_slots')
+          .delete()
+          .eq('id', legacySlot.id)
+          .eq('doctor_user_id', legacySlot.doctor_user_id))(),
+      8000
+    );
+
+    if (deleteError) {
+      continue;
+    }
+
+    const { data: insertedSlots, error: insertError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('doctor_availability_slots')
+          .insert(replacementPayload)
+          .select(
+            'id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider'
+          ))(),
+      8000
+    );
+
+    if (insertError) {
+      continue;
+    }
+
+    const withoutLegacy = normalizedSlots.filter((slot) => slot.id !== legacySlot.id);
+    withoutLegacy.push(...((insertedSlots ?? []) as SlotRecord[]));
+    normalizedSlots.splice(0, normalizedSlots.length, ...withoutLegacy);
+  }
+
+  normalizedSlots.sort((left, right) => left.starts_at.localeCompare(right.starts_at));
+  invalidateDoctorDirectoryCache();
+  return normalizedSlots;
 }
 
 function formatModeLabel(mode: DoctorConsultationMode): string {
@@ -420,9 +562,10 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     throw new Error(error.message || 'Failed to load doctor availability slots.');
   }
 
+  const normalizedSlots = await normalizeLegacyAvailableSlots((data ?? []) as SlotRecord[]);
   const grouped = new Map<string, SlotRecord[]>();
 
-  for (const slot of (data ?? []) as SlotRecord[]) {
+  for (const slot of normalizedSlots) {
     if (!isFutureAvailableSlot(slot, nowMs)) {
       continue;
     }
@@ -579,7 +722,7 @@ async function buildDoctorRecord(
 
   const mappedSlots = slots.map<DoctorSlotRecord>((slot) => ({
     id: slot.id,
-    label: formatDateTime(slot.starts_at),
+    label: formatSlotLabel(slot.starts_at, slot.ends_at),
     startsAt: slot.starts_at,
     endsAt: slot.ends_at,
     mode: slot.mode,

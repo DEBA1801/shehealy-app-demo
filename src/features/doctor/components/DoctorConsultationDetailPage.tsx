@@ -156,6 +156,28 @@ function formatTaskTypeLabel(taskType: DoctorFollowUpTaskType): string {
   }
 }
 
+function formatPatientContact(detail: DoctorConsultationDetail): string {
+  const parts = [
+    detail.appointment.patient_phone_number
+      ? `Phone ${detail.appointment.patient_phone_number}`
+      : 'Phone unavailable',
+    detail.appointment.patient_email ?? 'Email unavailable',
+  ];
+
+  return parts.join(' • ');
+}
+
+function formatPatientDemographics(detail: DoctorConsultationDetail): string {
+  const parts = [
+    detail.appointment.patient_age !== null
+      ? `${detail.appointment.patient_age} years`
+      : 'Age unavailable',
+    detail.appointment.patient_gender ?? 'Gender unavailable',
+  ];
+
+  return parts.join(' • ');
+}
+
 export default function DoctorConsultationDetailPage({
   appointmentId,
 }: DoctorConsultationDetailPageProps) {
@@ -410,6 +432,14 @@ export default function DoctorConsultationDetailPage({
                     <span className={styles.detailValue}>{detail.doctor_brief.since_last_visit}</span>
                   </div>
                 ) : null}
+                <div className={styles.detailRowCompact}>
+                  <span className={styles.detailLabel}>Contact</span>
+                  <span className={styles.detailValue}>{formatPatientContact(detail)}</span>
+                </div>
+                <div className={styles.detailRowCompact}>
+                  <span className={styles.detailLabel}>Profile</span>
+                  <span className={styles.detailValue}>{formatPatientDemographics(detail)}</span>
+                </div>
                 <div className={styles.detailRowCompact}>
                   <span className={styles.detailLabel}>Latest chat signal</span>
                   <span className={styles.detailValue}>

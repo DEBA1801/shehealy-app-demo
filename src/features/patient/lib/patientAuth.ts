@@ -1,6 +1,11 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import {
+  getPatientConsultationProfileMissingFields,
+  type PatientConsultationGender,
+  type PatientConsultationMissingField,
+} from '@/src/features/patient/lib/patientProfile';
 
 export class PatientAuthError extends Error {
   statusCode: number;
@@ -16,8 +21,22 @@ export type PatientProfileRecord = {
   user_id: string;
   consent_to_ai: boolean;
   consent_to_data_processing: boolean;
+  date_of_birth: string | null;
+  gender: PatientConsultationGender | null;
+  gender_self_describe: string | null;
+  phone_number: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+type LegacyPatientProfileRecord = {
+  user_id: string;
+  consent_to_ai: boolean;
+  consent_to_data_processing: boolean;
   created_at?: string;
 };
+
+let patientProfilesSupportConsultationFields = true;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   return Promise.race([
@@ -28,6 +47,42 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
       }, timeoutMs);
     }),
   ]);
+}
+
+function isMissingPatientConsultationProfileColumnError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    combinedMessage.includes('patient_profiles.date_of_birth') ||
+    combinedMessage.includes('patient_profiles.gender') ||
+    combinedMessage.includes('patient_profiles.gender_self_describe') ||
+    combinedMessage.includes('patient_profiles.phone_number') ||
+    combinedMessage.includes('patient_profiles.updated_at') ||
+    combinedMessage.includes('column date_of_birth does not exist') ||
+    combinedMessage.includes('column gender does not exist') ||
+    combinedMessage.includes('column gender_self_describe does not exist') ||
+    combinedMessage.includes('column phone_number does not exist') ||
+    combinedMessage.includes('column updated_at does not exist')
+  );
+}
+
+function normalizeLegacyPatientProfileRecord(
+  entry: LegacyPatientProfileRecord
+): PatientProfileRecord {
+  return {
+    user_id: entry.user_id,
+    consent_to_ai: entry.consent_to_ai,
+    consent_to_data_processing: entry.consent_to_data_processing,
+    date_of_birth: null,
+    gender: null,
+    gender_self_describe: null,
+    phone_number: null,
+    created_at: entry.created_at,
+    updated_at: undefined,
+  };
 }
 
 function getBearerToken(request: Request): string | null {
@@ -80,13 +135,37 @@ export async function requireAuthenticatedUserFromRequest(
 export async function getPatientProfileByUserId(
   userId: string
 ): Promise<PatientProfileRecord | null> {
+  if (patientProfilesSupportConsultationFields) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('patient_profiles')
+          .select(
+            'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
+          )
+          .eq('user_id', userId)
+          .maybeSingle<PatientProfileRecord>())(),
+      8000
+    );
+
+    if (!error) {
+      return data ?? null;
+    }
+
+    if (!isMissingPatientConsultationProfileColumnError(error)) {
+      throw new Error(error.message || 'Failed to load the patient profile.');
+    }
+
+    patientProfilesSupportConsultationFields = false;
+  }
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('patient_profiles')
         .select('user_id, consent_to_ai, consent_to_data_processing, created_at')
         .eq('user_id', userId)
-        .maybeSingle<PatientProfileRecord>())(),
+        .maybeSingle<LegacyPatientProfileRecord>())(),
     8000
   );
 
@@ -94,7 +173,7 @@ export async function getPatientProfileByUserId(
     throw new Error(error.message || 'Failed to load the patient profile.');
   }
 
-  return data ?? null;
+  return data ? normalizeLegacyPatientProfileRecord(data) : null;
 }
 
 export async function upsertPatientProfile(params: {
@@ -102,6 +181,40 @@ export async function upsertPatientProfile(params: {
   consentToAi: boolean;
   consentToDataProcessing: boolean;
 }): Promise<PatientProfileRecord> {
+  if (patientProfilesSupportConsultationFields) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('patient_profiles')
+          .upsert(
+            {
+              user_id: params.userId,
+              consent_to_ai: params.consentToAi,
+              consent_to_data_processing: params.consentToDataProcessing,
+              updated_at: new Date().toISOString(),
+            },
+            {
+              onConflict: 'user_id',
+            }
+          )
+          .select(
+            'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
+          )
+          .single<PatientProfileRecord>())(),
+      8000
+    );
+
+    if (!error) {
+      return data;
+    }
+
+    if (!isMissingPatientConsultationProfileColumnError(error)) {
+      throw new Error(error.message || 'Failed to save the patient profile.');
+    }
+
+    patientProfilesSupportConsultationFields = false;
+  }
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -117,7 +230,7 @@ export async function upsertPatientProfile(params: {
           }
         )
         .select('user_id, consent_to_ai, consent_to_data_processing, created_at')
-        .single<PatientProfileRecord>())(),
+        .single<LegacyPatientProfileRecord>())(),
     8000
   );
 
@@ -125,7 +238,87 @@ export async function upsertPatientProfile(params: {
     throw new Error(error.message || 'Failed to save the patient profile.');
   }
 
+  return normalizeLegacyPatientProfileRecord(data);
+}
+
+export async function upsertPatientConsultationProfile(params: {
+  userId: string;
+  dateOfBirth: string;
+  gender: PatientConsultationGender;
+  genderSelfDescribe?: string | null;
+  phoneNumber: string;
+}): Promise<PatientProfileRecord> {
+  if (!patientProfilesSupportConsultationFields) {
+    throw new Error(
+      'Consultation profile fields are not available yet because the latest patient profile migration has not been applied.'
+    );
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('patient_profiles')
+        .upsert(
+          {
+            user_id: params.userId,
+            date_of_birth: params.dateOfBirth,
+            gender: params.gender,
+            gender_self_describe: params.genderSelfDescribe?.trim() || null,
+            phone_number: params.phoneNumber.trim(),
+            updated_at: new Date().toISOString(),
+          },
+          {
+            onConflict: 'user_id',
+          }
+        )
+        .select(
+          'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
+        )
+        .single<PatientProfileRecord>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingPatientConsultationProfileColumnError(error)) {
+      patientProfilesSupportConsultationFields = false;
+      throw new Error(
+        'Consultation profile fields are not available yet because the latest patient profile migration has not been applied.'
+      );
+    }
+
+    throw new Error(error.message || 'Failed to save the consultation profile.');
+  }
+
   return data;
+}
+
+export function getPatientFullNameFromUser(
+  user: Pick<User, 'user_metadata'>
+): string | null {
+  return typeof user.user_metadata?.full_name === 'string'
+    ? user.user_metadata.full_name
+    : null;
+}
+
+export function getPatientConsultationProfileStatus(params: {
+  fullName: string | null;
+  profile: PatientProfileRecord | null;
+}): {
+  complete: boolean;
+  missingFields: PatientConsultationMissingField[];
+} {
+  const missingFields = getPatientConsultationProfileMissingFields({
+    full_name: params.fullName,
+    date_of_birth: params.profile?.date_of_birth ?? null,
+    gender: params.profile?.gender ?? null,
+    gender_self_describe: params.profile?.gender_self_describe ?? null,
+    phone_number: params.profile?.phone_number ?? null,
+  });
+
+  return {
+    complete: missingFields.length === 0,
+    missingFields,
+  };
 }
 
 export async function updatePatientUserMetadata(params: {

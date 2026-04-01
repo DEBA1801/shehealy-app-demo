@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import {
   PatientAuthError,
+  getPatientConsultationProfileStatus,
+  getPatientFullNameFromUser,
   getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
@@ -9,10 +11,30 @@ import {
   getPatientAppointmentHistory,
   type PatientAppointmentBucket,
 } from '@/src/features/patient/lib/patientPortal';
+import { createAppointment, type AppointmentRecord } from '@/src/shared/lib/appointments';
+import type { PatientConsultationMissingField } from '@/src/features/patient/lib/patientProfile';
 
 type PatientAppointmentsResponse =
   | Awaited<ReturnType<typeof getPatientAppointmentHistory>>
   | { error: string };
+
+type CreateAppointmentRequestBody = {
+  doctor_user_id?: unknown;
+  slot_id?: unknown;
+  booking_notes?: unknown;
+  doctor_profile_path?: unknown;
+};
+
+type CreateAppointmentResponse =
+  | {
+      appointment: AppointmentRecord;
+    }
+  | {
+      error: string;
+      error_code?: 'consultation_profile_incomplete';
+      missing_fields?: PatientConsultationMissingField[];
+      redirect_to?: string;
+    };
 
 function parseNumberParam(value: string | null, fallback: number): number {
   const parsed = Number(value);
@@ -52,6 +74,89 @@ export async function GET(
     return NextResponse.json(appointments, { status: 200 });
   } catch (error) {
     console.error('Unexpected error while loading patient appointments:', error);
+
+    if (error instanceof PatientAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    }
+
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      { status: 500 }
+    );
+  }
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isSafePath(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
+}
+
+function buildConsultationProfileRedirect(params: { nextPath: string }): string {
+  return `/patient/profile?next=${encodeURIComponent(params.nextPath)}`;
+}
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<CreateAppointmentResponse>> {
+  let body: CreateAppointmentRequestBody;
+
+  try {
+    body = (await request.json()) as CreateAppointmentRequestBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  if (!isNonEmptyString(body.doctor_user_id)) {
+    return NextResponse.json({ error: 'doctor_user_id is required.' }, { status: 400 });
+  }
+
+  if (!isNonEmptyString(body.slot_id)) {
+    return NextResponse.json({ error: 'slot_id is required.' }, { status: 400 });
+  }
+
+  try {
+    const user = await requireAuthenticatedUserFromRequest(request);
+    const profile = await getPatientProfileByUserId(user.id);
+
+    if (!profile) {
+      return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
+    }
+
+    const consultationProfile = getPatientConsultationProfileStatus({
+      fullName: getPatientFullNameFromUser(user),
+      profile,
+    });
+
+    if (!consultationProfile.complete) {
+      return NextResponse.json(
+        {
+          error:
+            'Please complete your consultation profile before booking a doctor consultation.',
+          error_code: 'consultation_profile_incomplete',
+          missing_fields: consultationProfile.missingFields,
+          redirect_to: buildConsultationProfileRedirect({
+            nextPath: isSafePath(body.doctor_profile_path)
+              ? body.doctor_profile_path
+              : '/patient/doctors',
+          }),
+        },
+        { status: 403 }
+      );
+    }
+
+    const appointment = await createAppointment({
+      userId: user.id,
+      doctorUserId: body.doctor_user_id.trim(),
+      slotId: body.slot_id.trim(),
+      bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
+    });
+
+    return NextResponse.json({ appointment }, { status: 201 });
+  } catch (error) {
+    console.error('Unexpected error while creating patient appointment:', error);
 
     if (error instanceof PatientAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

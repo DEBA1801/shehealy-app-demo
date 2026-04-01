@@ -358,6 +358,59 @@ async function insertAppointment(
   return normalizeRawAppointmentRecord(data);
 }
 
+async function updateAppointmentStatusRecord(params: {
+  appointmentId: string;
+  userId: string;
+  status: AppointmentStatus;
+}): Promise<RawAppointmentRecord> {
+  const updatePayload = {
+    status: params.status,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (appointmentsSupportPricingColumns) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .update(updatePayload)
+          .eq('id', params.appointmentId)
+          .eq('patient_user_id', params.userId)
+          .select(pricingAppointmentsSelect())
+          .single<RawAppointmentRecord>())(),
+      8000
+    );
+
+    if (!error && data) {
+      return normalizeRawAppointmentRecord(data);
+    }
+
+    if (error && !isMissingAppointmentsPricingColumnError(error)) {
+      throw new Error(error.message || 'Failed to update the appointment.');
+    }
+
+    appointmentsSupportPricingColumns = false;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .update(updatePayload)
+        .eq('id', params.appointmentId)
+        .eq('patient_user_id', params.userId)
+        .select(baseAppointmentsSelect())
+        .single<RawAppointmentRecordWithoutPricing>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update the appointment.');
+  }
+
+  return normalizeRawAppointmentRecord(data);
+}
+
 async function enrichAppointments(
   rawAppointments: RawAppointmentRecord[]
 ): Promise<AppointmentRecord[]> {
@@ -591,5 +644,56 @@ export async function createAppointment(params: {
 
   invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([data]);
+  return enriched[0];
+}
+
+export async function cancelAppointment(params: {
+  userId: string;
+  appointmentId: string;
+}): Promise<AppointmentRecord> {
+  const appointment = await selectAppointmentById({
+    userId: params.userId,
+    appointmentId: params.appointmentId,
+  });
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (!['requested', 'confirmed'].includes(appointment.status)) {
+    throw new Error('Only requested or confirmed consultations can be cancelled.');
+  }
+
+  if (new Date(appointment.starts_at).getTime() <= Date.now()) {
+    throw new Error('This consultation can no longer be cancelled because it has already started.');
+  }
+
+  const updatedAppointment = await updateAppointmentStatusRecord({
+    appointmentId: appointment.id,
+    userId: params.userId,
+    status: 'cancelled',
+  });
+
+  if (appointment.slot_id) {
+    const { error: slotUpdateError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('doctor_availability_slots')
+          .update({ status: 'available' })
+          .eq('id', appointment.slot_id)
+          .eq('doctor_user_id', appointment.doctor_user_id))(),
+      8000
+    );
+
+    if (slotUpdateError) {
+      throw new Error(
+        slotUpdateError.message ||
+          'Consultation was cancelled, but the slot could not be reopened.'
+      );
+    }
+  }
+
+  invalidateDoctorDirectoryCache();
+  const enriched = await enrichAppointments([updatedAppointment]);
   return enriched[0];
 }

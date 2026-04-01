@@ -42,6 +42,24 @@ function formatCareStatusLabel(status: DoctorAssignedPatient['care_status']): st
   }
 }
 
+function formatPatientContact(patient: DoctorAssignedPatient): string {
+  const parts = [
+    patient.patient_phone_number ? `Phone ${patient.patient_phone_number}` : 'Phone unavailable',
+    patient.patient_email ?? 'Email unavailable',
+  ];
+
+  return parts.join(' • ');
+}
+
+function formatPatientDemographics(patient: DoctorAssignedPatient): string {
+  const parts = [
+    patient.patient_age !== null ? `${patient.patient_age} years` : 'Age unavailable',
+    patient.patient_gender ?? 'Gender unavailable',
+  ];
+
+  return parts.join(' • ');
+}
+
 export default function DoctorPatientsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -328,7 +346,7 @@ export default function DoctorPatientsPage() {
                       <div>
                         <h3 className={styles.itemTitle}>{patient.patient_name}</h3>
                         <p className={styles.itemMeta}>
-                          {patient.patient_email ?? 'Email unavailable'} • Latest consultation{' '}
+                          {formatPatientContact(patient)} • Latest consultation{' '}
                           {patient.latest_appointment.status}
                         </p>
                       </div>
@@ -367,6 +385,12 @@ export default function DoctorPatientsPage() {
                           </span>
                         </div>
                       ) : null}
+                      <div className={styles.detailRowCompact}>
+                        <span className={styles.detailLabel}>Profile</span>
+                        <span className={styles.detailValue}>
+                          {formatPatientDemographics(patient)}
+                        </span>
+                      </div>
                       <div className={styles.detailRowCompact}>
                         <span className={styles.detailLabel}>Workflow</span>
                         <span className={styles.detailValue}>

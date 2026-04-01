@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import {
   PatientAuthError,
+  getPatientConsultationProfileStatus,
+  getPatientFullNameFromUser,
   getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
+import type { PatientConsultationGender } from '@/src/features/patient/lib/patientProfile';
 
 type PatientMeResponse =
   | {
@@ -15,9 +18,16 @@ type PatientMeResponse =
         full_name: string | null;
       };
       profile_complete: boolean;
+      consultation_profile_complete: boolean;
       profile: {
         consent_to_ai: boolean;
         consent_to_data_processing: boolean;
+      } | null;
+      consultation_profile: {
+        date_of_birth: string | null;
+        gender: PatientConsultationGender | null;
+        gender_self_describe: string | null;
+        phone_number: string | null;
       } | null;
     }
   | {
@@ -31,6 +41,11 @@ export async function GET(
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
     const profile = await getPatientProfileByUserId(user.id);
+    const fullName = getPatientFullNameFromUser(user);
+    const consultationStatus = getPatientConsultationProfileStatus({
+      fullName,
+      profile,
+    });
 
     return NextResponse.json(
       {
@@ -38,16 +53,22 @@ export async function GET(
         user: {
           id: user.id,
           email: user.email ?? null,
-          full_name:
-            typeof user.user_metadata?.full_name === 'string'
-              ? user.user_metadata.full_name
-              : null,
+          full_name: fullName,
         },
         profile_complete: Boolean(profile),
+        consultation_profile_complete: consultationStatus.complete,
         profile: profile
           ? {
               consent_to_ai: profile.consent_to_ai,
               consent_to_data_processing: profile.consent_to_data_processing,
+            }
+          : null,
+        consultation_profile: profile
+          ? {
+              date_of_birth: profile.date_of_birth,
+              gender: profile.gender,
+              gender_self_describe: profile.gender_self_describe,
+              phone_number: profile.phone_number,
             }
           : null,
       },

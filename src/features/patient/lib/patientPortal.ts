@@ -79,7 +79,8 @@ export type PatientDashboardTimelineEvent = {
     | 'assessment_completed'
     | 'chat_started'
     | 'chat_active'
-    | 'appointment_booked';
+    | 'appointment_booked'
+    | 'appointment_cancelled';
   title: string;
   timestamp: string;
   href: string;
@@ -87,12 +88,15 @@ export type PatientDashboardTimelineEvent = {
 
 export type PatientDashboardAppointment = {
   id: string;
+  slot_id: string | null;
   doctor_user_id: string;
   doctor_slug: string | null;
   doctor_name: string;
   doctor_title: string;
   consultation_mode: string;
   starts_at: string;
+  booked_at: string | null;
+  updated_at: string;
   status: string;
   booking_notes: string | null;
 };
@@ -525,15 +529,28 @@ function formatChatListItem(
 function formatAppointmentListItem(entry: AppointmentRecord): PatientDashboardAppointment {
   return {
     id: entry.id,
+    slot_id: entry.slot_id,
     doctor_user_id: entry.doctor_user_id,
     doctor_slug: entry.doctor_slug,
     doctor_name: entry.doctor_name,
     doctor_title: entry.doctor_title,
     consultation_mode: entry.consultation_mode,
     starts_at: entry.starts_at,
+    booked_at: entry.booked_at,
+    updated_at: entry.updated_at,
     status: entry.status,
     booking_notes: entry.booking_notes,
   };
+}
+
+function getAppointmentActivityTimestamp(
+  appointment: Pick<PatientDashboardAppointment, 'status' | 'booked_at' | 'updated_at' | 'starts_at'>
+): string {
+  if (appointment.status === 'cancelled') {
+    return appointment.updated_at;
+  }
+
+  return appointment.booked_at ?? appointment.starts_at;
 }
 
 function buildAssessmentTimelineEvents(
@@ -592,11 +609,21 @@ function buildChatTimelineEvents(chat: PatientDashboardChat): PatientDashboardTi
 function buildAppointmentTimelineEvent(
   appointment: PatientDashboardAppointment
 ): PatientDashboardTimelineEvent {
+  if (appointment.status === 'cancelled') {
+    return {
+      id: `appointment-cancelled-${appointment.id}`,
+      kind: 'appointment_cancelled',
+      title: `Cancelled ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+      timestamp: getAppointmentActivityTimestamp(appointment),
+      href: `/patient/consultations/${appointment.id}`,
+    };
+  }
+
   return {
-    id: `appointment-${appointment.id}`,
+    id: `appointment-booked-${appointment.id}`,
     kind: 'appointment_booked',
     title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
-    timestamp: appointment.starts_at,
+    timestamp: getAppointmentActivityTimestamp(appointment),
     href: `/patient/consultations/${appointment.id}`,
   };
 }
@@ -719,7 +746,14 @@ export async function getPatientAppointmentHistory(params: {
       return true;
     })
     .sort((left, right) => {
-      if (bucket === 'past' || bucket === 'all') {
+      if (bucket === 'all') {
+        return (
+          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(right))).getTime() -
+          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(left))).getTime()
+        );
+      }
+
+      if (bucket === 'past') {
         return (
           new Date(right.starts_at).getTime() - new Date(left.starts_at).getTime()
         );

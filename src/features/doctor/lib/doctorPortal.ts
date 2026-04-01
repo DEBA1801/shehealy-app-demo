@@ -1,5 +1,10 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import {
+  computeAgeFromDateOfBirth,
+  formatPatientGenderLabel,
+  type PatientConsultationGender,
+} from '@/src/features/patient/lib/patientProfile';
+import {
   buildAssessmentSummary,
   extractAssessmentSignals,
   type AssessmentAnswerRecord,
@@ -7,6 +12,7 @@ import {
 } from '@/src/shared/lib/assessmentSummary';
 import {
   invalidateDoctorDirectoryCache,
+  normalizeLegacyAvailableSlots,
   type DoctorConsultationMode,
 } from '@/src/shared/lib/doctors';
 
@@ -24,6 +30,9 @@ export type DoctorAssignedPatient = {
   patient_user_id: string;
   patient_name: string;
   patient_email: string | null;
+  patient_age: number | null;
+  patient_gender: string | null;
+  patient_phone_number: string | null;
   latest_appointment: {
     id: string;
     starts_at: string;
@@ -128,6 +137,9 @@ export type DoctorConsultationDetail = {
     patient_user_id: string;
     patient_name: string;
     patient_email: string | null;
+    patient_age: number | null;
+    patient_gender: string | null;
+    patient_phone_number: string | null;
     starts_at: string;
     ends_at: string | null;
     mode: DoctorConsultationMode;
@@ -173,7 +185,9 @@ export type DoctorDashboardData = {
   patients_requiring_review: DoctorDashboardActionItem[];
 };
 
-type RawSlotRecord = DoctorAvailabilitySlot;
+type RawSlotRecord = DoctorAvailabilitySlot & {
+  doctor_user_id: string;
+};
 
 type RawDoctorAppointmentRecord = {
   id: string;
@@ -193,7 +207,18 @@ type ProfileRecord = {
 type AuthUserLookup = {
   id: string;
   email: string | null;
+  full_name: string | null;
 };
+
+type PatientConsultationProfileRecord = {
+  user_id: string;
+  date_of_birth: string | null;
+  gender: PatientConsultationGender | null;
+  gender_self_describe: string | null;
+  phone_number: string | null;
+};
+
+let patientProfilesSupportConsultationFields = true;
 
 type AssessmentSessionLookup = {
   id: string;
@@ -297,6 +322,24 @@ function isMissingConsultationNotesTableError(error: unknown): boolean {
   );
 }
 
+function isMissingPatientConsultationProfileColumnError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    combinedMessage.includes('patient_profiles.date_of_birth') ||
+    combinedMessage.includes('patient_profiles.gender') ||
+    combinedMessage.includes('patient_profiles.gender_self_describe') ||
+    combinedMessage.includes('patient_profiles.phone_number') ||
+    combinedMessage.includes('column date_of_birth does not exist') ||
+    combinedMessage.includes('column gender does not exist') ||
+    combinedMessage.includes('column gender_self_describe does not exist') ||
+    combinedMessage.includes('column phone_number does not exist')
+  );
+}
+
 async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord>> {
   const uniqueUserIds = [...new Set(userIds)];
 
@@ -317,7 +360,7 @@ async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord
   return new Map(((data ?? []) as ProfileRecord[]).map((entry) => [entry.id, entry]));
 }
 
-async function getUserEmails(userIds: string[]): Promise<Map<string, string | null>> {
+async function getAuthUsers(userIds: string[]): Promise<Map<string, AuthUserLookup>> {
   const uniqueUserIds = [...new Set(userIds)];
 
   if (uniqueUserIds.length === 0) {
@@ -326,10 +369,7 @@ async function getUserEmails(userIds: string[]): Promise<Map<string, string | nu
 
   const lookups = await Promise.all(
     uniqueUserIds.map(async (userId) => {
-      const { data, error } = await withTimeout(
-        supabaseServer.auth.admin.getUserById(userId),
-        8000
-      );
+      const { data, error } = await withTimeout(supabaseServer.auth.admin.getUserById(userId), 8000);
 
       if (error) {
         throw new Error(error.message || 'Failed to load auth user.');
@@ -338,11 +378,50 @@ async function getUserEmails(userIds: string[]): Promise<Map<string, string | nu
       return {
         id: userId,
         email: data.user?.email ?? null,
+        full_name:
+          typeof data.user?.user_metadata?.full_name === 'string'
+            ? data.user.user_metadata.full_name
+            : null,
       } satisfies AuthUserLookup;
     })
   );
 
-  return new Map(lookups.map((entry) => [entry.id, entry.email]));
+  return new Map(lookups.map((entry) => [entry.id, entry]));
+}
+
+async function getPatientConsultationProfiles(
+  userIds: string[]
+): Promise<Map<string, PatientConsultationProfileRecord>> {
+  const uniqueUserIds = [...new Set(userIds)];
+
+  if (uniqueUserIds.length === 0) {
+    return new Map();
+  }
+
+  if (patientProfilesSupportConsultationFields) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('patient_profiles')
+          .select('user_id, date_of_birth, gender, gender_self_describe, phone_number')
+          .in('user_id', uniqueUserIds))(),
+      8000
+    );
+
+    if (!error) {
+      return new Map(
+        ((data ?? []) as PatientConsultationProfileRecord[]).map((entry) => [entry.user_id, entry])
+      );
+    }
+
+    if (!isMissingPatientConsultationProfileColumnError(error)) {
+      throw new Error(error.message || 'Failed to load patient consultation profiles.');
+    }
+
+    patientProfilesSupportConsultationFields = false;
+  }
+
+  return new Map();
 }
 
 function getTimestampMs(value: string | null | undefined): number {
@@ -923,7 +1002,9 @@ export async function listDoctorAvailabilitySlots(
     (async () =>
       supabaseServer
         .from('doctor_availability_slots')
-        .select('id, starts_at, ends_at, mode, status, location_label, meeting_provider')
+        .select(
+          'id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider'
+        )
         .eq('doctor_user_id', doctorUserId)
         .order('starts_at', { ascending: true }))(),
     8000
@@ -933,7 +1014,23 @@ export async function listDoctorAvailabilitySlots(
     throw new Error(error.message || 'Failed to load availability slots.');
   }
 
-  return (data ?? []) as RawSlotRecord[];
+  const normalizedSlots = await normalizeLegacyAvailableSlots((data ?? []) as RawSlotRecord[]);
+
+  return normalizedSlots.map<DoctorAvailabilitySlot>((slot) => ({
+    id: slot.id,
+    starts_at: slot.starts_at,
+    ends_at: slot.ends_at,
+    mode: slot.mode,
+    status:
+      slot.status === 'available' ||
+      slot.status === 'blocked' ||
+      slot.status === 'booked' ||
+      slot.status === 'cancelled'
+        ? slot.status
+        : 'available',
+    location_label: slot.location_label,
+    meeting_provider: slot.meeting_provider,
+  }));
 }
 
 export async function createDoctorAvailabilitySlot(params: {
@@ -1442,9 +1539,10 @@ export async function listAssignedPatients(
   }
 
   const patientIds = [...latestAppointmentByPatient.keys()];
-  const [profiles, emails, workflow] = await Promise.all([
+  const [profiles, authUsers, consultationProfiles, workflow] = await Promise.all([
     getProfiles(patientIds),
-    getUserEmails(patientIds),
+    getAuthUsers(patientIds),
+    getPatientConsultationProfiles(patientIds),
     getDoctorPatientWorkflowBundle({
       doctorUserId,
       patientUserIds: patientIds,
@@ -1454,6 +1552,8 @@ export async function listAssignedPatients(
   return patientIds.map((patientUserId) => {
     const latestAppointment = latestAppointmentByPatient.get(patientUserId);
     const profile = profiles.get(patientUserId);
+    const authUser = authUsers.get(patientUserId);
+    const consultationProfile = consultationProfiles.get(patientUserId);
     const assessment = workflow.assessmentsByPatient.get(patientUserId);
     const chat = workflow.chatsByPatient.get(patientUserId);
     const careStatus = workflow.careStatusesByPatient.get(patientUserId);
@@ -1484,8 +1584,15 @@ export async function listAssignedPatients(
 
     return {
       patient_user_id: patientUserId,
-      patient_name: profile?.full_name?.trim() || 'SheHealy patient',
-      patient_email: emails.get(patientUserId) ?? null,
+      patient_name:
+        authUser?.full_name?.trim() || profile?.full_name?.trim() || 'SheHealy patient',
+      patient_email: authUser?.email ?? null,
+      patient_age: computeAgeFromDateOfBirth(consultationProfile?.date_of_birth ?? null),
+      patient_gender: formatPatientGenderLabel(
+        consultationProfile?.gender,
+        consultationProfile?.gender_self_describe
+      ),
+      patient_phone_number: consultationProfile?.phone_number?.trim() || null,
       latest_appointment: {
         id: latestAppointment.id,
         starts_at: latestAppointment.starts_at,
@@ -1553,9 +1660,11 @@ export async function getDoctorConsultationDetail(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  const [profiles, emails, patientAppointments, workflow, noteResult] = await Promise.all([
+  const [profiles, authUsers, consultationProfiles, patientAppointments, workflow, noteResult] =
+    await Promise.all([
     getProfiles([data.patient_user_id]),
-    getUserEmails([data.patient_user_id]),
+    getAuthUsers([data.patient_user_id]),
+    getPatientConsultationProfiles([data.patient_user_id]),
     listDoctorAppointmentsByPatient({
       doctorUserId: params.doctorUserId,
       patientUserId: data.patient_user_id,
@@ -1584,6 +1693,8 @@ export async function getDoctorConsultationDetail(params: {
   ]);
 
   const profile = profiles.get(data.patient_user_id);
+  const authUser = authUsers.get(data.patient_user_id);
+  const consultationProfile = consultationProfiles.get(data.patient_user_id);
   const assessment = workflow.assessmentsByPatient.get(data.patient_user_id);
   const chat = workflow.chatsByPatient.get(data.patient_user_id);
   const careStatus = workflow.careStatusesByPatient.get(data.patient_user_id);
@@ -1619,8 +1730,15 @@ export async function getDoctorConsultationDetail(params: {
     appointment: {
       id: data.id,
       patient_user_id: data.patient_user_id,
-      patient_name: profile?.full_name?.trim() || 'SheHealy patient',
-      patient_email: emails.get(data.patient_user_id) ?? null,
+      patient_name:
+        authUser?.full_name?.trim() || profile?.full_name?.trim() || 'SheHealy patient',
+      patient_email: authUser?.email ?? null,
+      patient_age: computeAgeFromDateOfBirth(consultationProfile?.date_of_birth ?? null),
+      patient_gender: formatPatientGenderLabel(
+        consultationProfile?.gender,
+        consultationProfile?.gender_self_describe
+      ),
+      patient_phone_number: consultationProfile?.phone_number?.trim() || null,
       starts_at: data.starts_at,
       ends_at: data.ends_at,
       mode: data.mode,

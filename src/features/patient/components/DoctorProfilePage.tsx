@@ -8,6 +8,7 @@ import { getDoctorById, listDoctors } from '@/src/shared/lib/doctors';
 
 type DoctorProfilePageProps = {
   doctorId: string;
+  initialSelectedSlotId?: string;
 };
 
 function formatModeLabel(mode: string): string {
@@ -27,6 +28,7 @@ function formatModeLabel(mode: string): string {
 
 export default async function DoctorProfilePage({
   doctorId,
+  initialSelectedSlotId,
 }: DoctorProfilePageProps) {
   const doctor = await getDoctorById(doctorId);
 
@@ -128,7 +130,10 @@ export default async function DoctorProfilePage({
           </div>
 
           <aside className={styles.sideColumn}>
-            <DoctorBookingCard doctor={doctor} />
+            <DoctorBookingCard
+              doctor={doctor}
+              initialSelectedSlotId={initialSelectedSlotId}
+            />
 
             <article className={styles.sectionCard}>
               <p className={styles.sectionKicker}>Focus Areas</p>
