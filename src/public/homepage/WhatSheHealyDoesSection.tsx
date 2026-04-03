@@ -10,6 +10,7 @@ export function WhatSheHealyDoesSection() {
   return (
     <SectionReveal
       as="section"
+      id="what-shehealy-does"
       className="bg-[linear-gradient(180deg,#fbf8ff_0%,#f6f0fb_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32"
     >
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">

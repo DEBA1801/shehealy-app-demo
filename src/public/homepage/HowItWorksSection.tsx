@@ -10,6 +10,7 @@ export function HowItWorksSection() {
   return (
     <SectionReveal
       as="section"
+      id="how-it-works"
       className="bg-[linear-gradient(180deg,#fffafc_0%,#f8f1fb_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32"
     >
       <div className="mx-auto max-w-7xl">

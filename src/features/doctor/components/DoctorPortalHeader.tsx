@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -8,6 +9,12 @@ import styles from '@/src/features/doctor/components/DoctorPortalHeader.module.c
 
 export default function DoctorPortalHeader() {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
   const hidden =
     !pathname ||
     pathname.startsWith('/doctor/auth') ||
@@ -21,19 +28,42 @@ export default function DoctorPortalHeader() {
   return (
     <header className={styles.shell}>
       <div className={styles.inner}>
-        <div>
-          <Link className={styles.brand} href="/doctor">
-            SheHealy Doctor Portal
-          </Link>
-          <p className={styles.caption}>Manage your profile and services</p>
+        <div className={styles.topRow}>
+          <div className={styles.brandBlock}>
+            <Link className={styles.brand} href="/doctor">
+              SheHealy Doctor Portal
+            </Link>
+            <p className={styles.caption}>Manage your profile and services</p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close doctor navigation menu' : 'Open doctor navigation menu'}
+            className={styles.menuButton}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <span className={styles.menuIcon}>
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
+            </span>
+          </button>
         </div>
 
-        <nav className={styles.nav}>
+        <nav className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ''}`.trim()}>
           <Link
             className={`${styles.navLink} ${pathname === '/doctor' ? styles.navLinkActive : ''}`.trim()}
             href="/doctor"
           >
             Dashboard
+          </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/doctor/work-queue') ? styles.navLinkActive : ''
+            }`.trim()}
+            href="/doctor/work-queue"
+          >
+            Work queue
           </Link>
           <Link
             className={`${styles.navLink} ${
@@ -54,11 +84,13 @@ export default function DoctorPortalHeader() {
           >
             Patients
           </Link>
+        </nav>
+        <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
           <GlobalSignOutButton
             className={styles.accountButton}
             redirectTo="/auth?type=doctor"
           />
-        </nav>
+        </div>
       </div>
     </header>
   );

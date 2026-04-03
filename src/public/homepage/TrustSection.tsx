@@ -32,6 +32,7 @@ export function TrustSection() {
     <>
       <SectionReveal
         as="section"
+        id="trust"
         className="bg-[linear-gradient(180deg,#f2eaf8_0%,#f7f2fb_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32"
       >
         <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:items-start">

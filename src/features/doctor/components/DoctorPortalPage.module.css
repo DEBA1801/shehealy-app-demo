@@ -450,6 +450,62 @@
   font-size: 0.92rem;
 }
 
+.timelineItemHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timelineItemContent {
+  position: relative;
+  width: 100%;
+  padding-right: 150px;
+}
+
+.timelineSourceBadge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.timelineSourceDoctor {
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+}
+
+.timelineSourceAssistant {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+}
+
+.timelineSourcePatient {
+  border-color: var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-tint-strong);
+}
+
+.timelineSourceSystem {
+  border-color: var(--color-shehealy-line-soft);
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
+}
+
 .detailListCompact {
   display: flex;
   flex-direction: column;
@@ -890,6 +946,19 @@
   .scheduleRow {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .timelineItemHeader {
+    align-items: flex-start;
+  }
+
+  .timelineItemContent {
+    padding-right: 0;
+    padding-top: 40px;
+  }
+
+  .timelineSourceBadge {
+    white-space: normal;
   }
 
   .monthHeaderRow {

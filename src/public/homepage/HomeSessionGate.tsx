@@ -53,6 +53,40 @@ export function HomeSessionGate({ children }: HomeSessionGateProps) {
     };
   }, [router]);
 
+  useEffect(() => {
+    if (checkingSession || typeof window === 'undefined' || !window.location.hash) {
+      return;
+    }
+
+    const hash = window.location.hash.slice(1);
+    if (!hash) {
+      return;
+    }
+
+    let frameId = 0;
+
+    const scrollToHashTarget = () => {
+      const target = document.getElementById(hash);
+      if (!target) {
+        return;
+      }
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    };
+
+    frameId = window.requestAnimationFrame(() => {
+      scrollToHashTarget();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [checkingSession]);
+
   if (checkingSession) {
     return (
       <AuthLoadingState

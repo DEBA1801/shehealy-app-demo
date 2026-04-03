@@ -76,6 +76,22 @@ function formatDateTime(dateString: string | null): string {
   }).format(date);
 }
 
+function getTimelineSourceBadgeClass(kind: DoctorConsultationDetail['timeline'][number]['kind']): string {
+  switch (kind) {
+    case 'consultation_note':
+    case 'follow_up':
+      return styles.timelineSourceDoctor;
+    case 'chat':
+      return styles.timelineSourceAssistant;
+    case 'assessment':
+      return styles.timelineSourcePatient;
+    case 'appointment':
+      return styles.timelineSourceSystem;
+    default:
+      return styles.timelineSourceBadge;
+  }
+}
+
 function toDateTimeLocalValue(dateString: string | null): string {
   if (!dateString) {
     return '';
@@ -489,12 +505,19 @@ export default function DoctorConsultationDetailPage({
                   {detail.timeline.length > 0 ? (
                     detail.timeline.map((event) => (
                       <article key={event.id} className={styles.compactListItemStatic}>
-                        <div>
-                          <p className={styles.itemTitle}>{event.title}</p>
-                          <p className={styles.itemMeta}>
-                            {formatDateTime(event.timestamp)}
-                            {event.meta ? ` • ${event.meta}` : ''}
-                          </p>
+                        <div className={styles.timelineItemContent}>
+                          {event.source ? (
+                            <span
+                              className={`${styles.timelineSourceBadge} ${getTimelineSourceBadgeClass(event.kind)}`}
+                            >
+                              {event.source}
+                            </span>
+                          ) : null}
+                          <div className={styles.timelineItemHeader}>
+                            <p className={styles.itemTitle}>{event.title}</p>
+                          </div>
+                          <p className={styles.itemMeta}>{formatDateTime(event.timestamp)}</p>
+                          {event.meta ? <p className={styles.itemBody}>{event.meta}</p> : null}
                         </div>
                       </article>
                     ))

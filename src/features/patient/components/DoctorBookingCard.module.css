@@ -74,6 +74,21 @@
   line-height: 1.6;
 }
 
+.noticeCard {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.noticeTitle {
+  margin: 0 0 10px;
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 .dateGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

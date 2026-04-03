@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -54,6 +55,11 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function PatientPortalHeader() {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
     return null;
@@ -62,14 +68,32 @@ export default function PatientPortalHeader() {
   return (
     <header className={styles.shell}>
       <div className={styles.inner}>
-        <div className={styles.brandBlock}>
-          <Link className={styles.brand} scroll href="/patient">
-            SheHealy
-          </Link>
-          <p className={styles.caption}>Patient portal navigation</p>
+        <div className={styles.topRow}>
+          <div className={styles.brandBlock}>
+            <Link className={styles.brand} scroll href="/patient">
+              SheHealy
+            </Link>
+            <p className={styles.caption}>Patient portal navigation</p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close patient navigation menu' : 'Open patient navigation menu'}
+            className={styles.menuButton}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <span className={styles.menuIcon}>
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
+              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
+            </span>
+          </button>
         </div>
 
-        <nav className={styles.nav} aria-label="Patient portal sections">
+        <nav
+          className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ''}`.trim()}
+          aria-label="Patient portal sections"
+        >
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
@@ -84,7 +108,7 @@ export default function PatientPortalHeader() {
           ))}
         </nav>
 
-        <div className={styles.meta}>
+        <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
           <GlobalSignOutButton
             className={styles.accountButton}
             redirectTo="/auth"

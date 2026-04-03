@@ -92,6 +92,7 @@ export default function DoctorBookingCard({
   initialSelectedSlotId,
 }: DoctorBookingCardProps) {
   const router = useRouter();
+  const hasOpenSlots = doctor.slots.length > 0;
   const initialSlotId =
     doctor.slots.some((slot) => slot.id === initialSelectedSlotId)
       ? initialSelectedSlotId ?? ''
@@ -344,106 +345,119 @@ export default function DoctorBookingCard({
       <p className={styles.kicker}>Slot Selection</p>
       <h2 className={styles.title}>Choose a consultation slot</h2>
       <p className={styles.body}>
-        This is a two-step booking flow: first choose an available date, then select a time.
+        {hasOpenSlots
+          ? 'This is a two-step booking flow: first choose an available date, then select a time.'
+          : "This doctor doesn't have an open slot right now. Please check back later."}
       </p>
 
-      <div className={styles.selectionStack}>
-        <div className={styles.group}>
-          <p className={styles.groupLabel}>Step 1: Choose an available date</p>
-          <div className={styles.dateGrid}>
-            {slotGroups.map((group) => {
-              const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
+      {hasOpenSlots ? (
+        <>
+          <div className={styles.selectionStack}>
+            <div className={styles.group}>
+              <p className={styles.groupLabel}>Step 1: Choose an available date</p>
+              <div className={styles.dateGrid}>
+                {slotGroups.map((group) => {
+                  const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
 
-              return (
-                <button
-                  key={group.key}
-                  className={`${styles.dateCard} ${
-                    selectedGroup?.key === group.key ? styles.dateCardActive : ''
-                  }`.trim()}
-                  type="button"
-                  onClick={() => {
-                    if (selectedDateKey === group.key) {
-                      setSelectedDateKey('');
-                      setSelectedSlotId('');
-                      return;
-                    }
-
-                    setSelectedDateKey(group.key);
-                    setSelectedSlotId('');
-                  }}
-                >
-                  <span className={styles.dateTitle}>{group.label}</span>
-                  <span className={styles.dateMeta}>
-                    {availableCount} time slot{availableCount === 1 ? '' : 's'}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className={styles.group}>
-          <p className={styles.groupLabel}>
-            Step 2: Choose a time {selectedGroup ? `for ${selectedGroup.label}` : ''}
-          </p>
-          {selectedGroup ? (
-            <div className={styles.timeGrid}>
-              {selectedDateSlots.map((slot) => {
-                const isBooked = bookedSlotIds.has(slot.id);
-
-                return (
-                  <label
-                    key={slot.id}
-                    className={`${styles.timeCard} ${selectedSlotId === slot.id ? styles.timeCardActive : ''} ${
-                      isBooked ? styles.slotCardBooked : ''
-                    }`.trim()}
-                  >
-                    <input
-                      className={styles.timeInput}
-                      type="checkbox"
-                      value={slot.id}
-                      checked={selectedSlotId === slot.id}
-                      onChange={() => {
-                        if (selectedSlotId === slot.id) {
+                  return (
+                    <button
+                      key={group.key}
+                      className={`${styles.dateCard} ${
+                        selectedGroup?.key === group.key ? styles.dateCardActive : ''
+                      }`.trim()}
+                      type="button"
+                      onClick={() => {
+                        if (selectedDateKey === group.key) {
+                          setSelectedDateKey('');
                           setSelectedSlotId('');
                           return;
                         }
 
-                        setSelectedSlotId(slot.id);
+                        setSelectedDateKey(group.key);
+                        setSelectedSlotId('');
                       }}
-                      disabled={isBooked || submitting}
-                    />
-                    <div>
-                      <p className={styles.timeLabel}>
-                        {formatTimeRangeLabel(slot.startsAt, slot.endsAt)}
-                      </p>
-                      <p className={styles.slotMeta}>
-                        {formatModeLabel(slot.mode)} consultation
-                        {slot.locationLabel ? ` • ${slot.locationLabel}` : ''}
-                        {isBooked ? ' • already booked by you' : ''}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
+                    >
+                      <span className={styles.dateTitle}>{group.label}</span>
+                      <span className={styles.dateMeta}>
+                        {availableCount} time slot{availableCount === 1 ? '' : 's'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          ) : (
-            <p className={styles.helperText}>Select a date in Step 1 to view available times.</p>
-          )}
-        </div>
-      </div>
 
-      <label className={styles.notesField}>
-        <span className={styles.notesLabel}>Booking note (optional)</span>
-        <textarea
-          className={styles.notesInput}
-          value={bookingNotes}
-          onChange={(event) => setBookingNotes(event.target.value)}
-          placeholder="Share what you'd like support with so the doctor has context."
-          rows={4}
-          disabled={submitting}
-        />
-      </label>
+            <div className={styles.group}>
+              <p className={styles.groupLabel}>
+                Step 2: Choose a time {selectedGroup ? `for ${selectedGroup.label}` : ''}
+              </p>
+              {selectedGroup ? (
+                <div className={styles.timeGrid}>
+                  {selectedDateSlots.map((slot) => {
+                    const isBooked = bookedSlotIds.has(slot.id);
+
+                    return (
+                      <label
+                        key={slot.id}
+                        className={`${styles.timeCard} ${selectedSlotId === slot.id ? styles.timeCardActive : ''} ${
+                          isBooked ? styles.slotCardBooked : ''
+                        }`.trim()}
+                      >
+                        <input
+                          className={styles.timeInput}
+                          type="checkbox"
+                          value={slot.id}
+                          checked={selectedSlotId === slot.id}
+                          onChange={() => {
+                            if (selectedSlotId === slot.id) {
+                              setSelectedSlotId('');
+                              return;
+                            }
+
+                            setSelectedSlotId(slot.id);
+                          }}
+                          disabled={isBooked || submitting}
+                        />
+                        <div>
+                          <p className={styles.timeLabel}>
+                            {formatTimeRangeLabel(slot.startsAt, slot.endsAt)}
+                          </p>
+                          <p className={styles.slotMeta}>
+                            {formatModeLabel(slot.mode)} consultation
+                            {slot.locationLabel ? ` • ${slot.locationLabel}` : ''}
+                            {isBooked ? ' • already booked by you' : ''}
+                          </p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className={styles.helperText}>Select a date in Step 1 to view available times.</p>
+              )}
+            </div>
+          </div>
+
+          <label className={styles.notesField}>
+            <span className={styles.notesLabel}>Booking note (optional)</span>
+            <textarea
+              className={styles.notesInput}
+              value={bookingNotes}
+              onChange={(event) => setBookingNotes(event.target.value)}
+              placeholder="Share what you'd like support with so the doctor has context."
+              rows={4}
+              disabled={submitting}
+            />
+          </label>
+        </>
+      ) : (
+        <div className={styles.noticeCard}>
+          <p className={styles.noticeTitle}>No open slots right now</p>
+          <p className={styles.helperText}>
+            This doctor doesn&apos;t have an open slot right now. Please check back later.
+          </p>
+        </div>
+      )}
 
       {error ? <div className={styles.errorCard}>{error}</div> : null}
       {successMessage ? (
@@ -455,16 +469,18 @@ export default function DoctorBookingCard({
         </div>
       ) : null}
 
-      <div className={styles.actions}>
-        <button
-          className={styles.primaryButton}
-          type="button"
-          onClick={() => void handleBook()}
-          disabled={!canSubmitBooking}
-        >
-          {submitting ? 'Booking...' : 'Book consultation'}
-        </button>
-      </div>
+      {hasOpenSlots ? (
+        <div className={styles.actions}>
+          <button
+            className={styles.primaryButton}
+            type="button"
+            onClick={() => void handleBook()}
+            disabled={!canSubmitBooking}
+          >
+            {submitting ? 'Booking...' : 'Book consultation'}
+          </button>
+        </div>
+      ) : null}
     </article>
   );
 }

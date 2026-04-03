@@ -40,6 +40,19 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+
+#what-shehealy-does,
+#how-it-works,
+#trust {
+  scroll-margin-top: clamp(24px, 6vh, 64px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
