@@ -2,51 +2,51 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  padding: 16px 20px 0;
+  padding: 10px 16px 0;
 }
 
 .inner {
   width: min(100%, 1100px);
   margin: 0 auto;
-  padding: 14px 18px;
+  padding: 10px 14px;
   border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--color-shehealy-surface-start);
   backdrop-filter: blur(14px);
-  box-shadow: 0 16px 44px var(--color-shehealy-shadow-soft);
+  box-shadow: 0 10px 28px var(--color-shehealy-shadow-soft);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 14px 18px;
+  gap: 10px 14px;
 }
 
 .topRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
 }
 
 .brandBlock {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .brand {
   color: var(--color-shehealy-ink);
   text-decoration: none;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
 
 .caption {
-  margin: 3px 0 0;
+  margin: 2px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -109,7 +109,7 @@
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
 .navOpen {
@@ -121,11 +121,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 0 12px;
   border-radius: 999px;
   text-decoration: none;
-  font-size: 0.94rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -150,7 +150,7 @@
 .meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .metaOpen {
@@ -191,12 +191,12 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 12px 14px 0;
+    padding: 10px 12px 0;
   }
 
   .inner {
-    padding: 14px;
-    border-radius: 10px;
+    padding: 12px;
+    border-radius: 12px;
   }
 
   .navLink,

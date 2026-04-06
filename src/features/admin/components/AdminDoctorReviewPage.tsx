@@ -1,359 +1,454 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
-import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
+import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
+import {
+  formatAdminDoctorFee,
+  formatAdminDoctorStatus,
+  getAdminDoctorDirectoryLabel,
+  getAdminDoctorSearchHaystack,
+  matchesAdminDoctorView,
+  normalizeAdminDoctorView,
+  type AdminDoctorRecord,
+  type AdminDoctorView,
+} from '@/src/features/admin/lib/adminDoctors';
+import { useAdminDoctors } from '@/src/features/admin/lib/useAdminDoctors';
 
-type AdminDoctorRecord = {
-  user_id: string;
-  full_name: string;
-  slug: string;
-  license_number: string;
-  years_experience: number;
-  verification_status: 'pending' | 'verified' | 'rejected';
-  is_accepting_patients: boolean;
-  terminated: boolean;
-  fee_amount: number | null;
-  fee_currency: string | null;
+const sectionLabels: Record<Exclude<AdminDoctorView, 'all'>, string> = {
+  pending: 'Pending review',
+  verified: 'Approved',
+  rejected: 'Needs changes',
+  terminated: 'Terminated',
 };
 
-type AdminDoctorsResponse =
-  | { doctors: AdminDoctorRecord[] }
-  | { success: true }
-  | { error: string };
+function getDoctorCardTone(doctor: AdminDoctorRecord): string {
+  if (doctor.terminated || doctor.verification_status === 'rejected') {
+    return styles.doctorCardDanger;
+  }
+
+  if (doctor.verification_status === 'verified') {
+    return styles.doctorCardSuccess;
+  }
+
+  return styles.doctorCardAttention;
+}
+
+function getStatusBadgeClassName(doctor: AdminDoctorRecord): string {
+  if (doctor.terminated || doctor.verification_status === 'rejected') {
+    return styles.badgeDanger;
+  }
+
+  if (doctor.verification_status === 'verified') {
+    return styles.badgeSuccess;
+  }
+
+  return styles.badgeAccent;
+}
+
+type DoctorActionDraft = {
+  reason: string;
+};
 
 export default function AdminDoctorReviewPage() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [doctors, setDoctors] = useState<AdminDoctorRecord[]>([]);
-  const [actioningDoctorId, setActioningDoctorId] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const requestedView = normalizeAdminDoctorView(searchParams.get('view'));
+
+  const [activeView, setActiveView] = useState<AdminDoctorView>(requestedView);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, DoctorActionDraft>>({});
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
+  const { loading, error, doctors, actioningDoctorId, updateVerification, terminateDoctor, restoreDoctor } =
+    useAdminDoctors('/admin/doctors');
 
   useEffect(() => {
-    let active = true;
+    setActiveView(requestedView);
+  }, [requestedView]);
 
-    async function loadDoctors() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
-          return;
+  const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
+  const filteredDoctors = useMemo(
+    () =>
+      doctors.filter((doctor) => {
+        if (!matchesAdminDoctorView(doctor, activeView)) {
+          return false;
         }
 
-        const response = await fetch('/api/admin/doctors', {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-
-        const data = (await response.json()) as AdminDoctorsResponse;
-
-        if (!active) {
-          return;
+        if (!normalizedQuery) {
+          return true;
         }
 
-        if (!response.ok || !('doctors' in data)) {
-          throw new Error('error' in data ? data.error : 'Failed to load doctor review.');
-        }
+        return getAdminDoctorSearchHaystack(doctor).includes(normalizedQuery);
+      }),
+    [activeView, doctors, normalizedQuery]
+  );
 
-        setDoctors(data.doctors);
-      } catch (caughtError) {
-        if (!active) {
-          return;
-        }
+  const totalPendingCount = doctors.filter(
+    (doctor) => !doctor.terminated && doctor.verification_status === 'pending'
+  ).length;
+  const totalVerifiedCount = doctors.filter(
+    (doctor) => !doctor.terminated && doctor.verification_status === 'verified'
+  ).length;
+  const totalRejectedCount = doctors.filter(
+    (doctor) => !doctor.terminated && doctor.verification_status === 'rejected'
+  ).length;
+  const totalTerminatedCount = doctors.filter((doctor) => doctor.terminated).length;
+  const liveDirectoryCount = doctors.filter(
+    (doctor) =>
+      !doctor.terminated &&
+      doctor.verification_status === 'verified' &&
+      doctor.is_accepting_patients &&
+      doctor.readiness.ready_for_directory
+  ).length;
 
-        setError(
-          caughtError instanceof Error
-            ? caughtError.message
-            : 'Something went wrong while loading doctor review.'
-        );
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
+  function getDraft(doctorUserId: string): DoctorActionDraft {
+    return drafts[doctorUserId] ?? { reason: '' };
+  }
 
-    void loadDoctors();
+  function updateDraft(doctorUserId: string, nextDraft: Partial<DoctorActionDraft>) {
+    setDrafts((current) => ({
+      ...current,
+      [doctorUserId]: {
+        ...getDraft(doctorUserId),
+        ...nextDraft,
+      },
+    }));
+  }
 
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function updateVerification(
-    doctorUserId: string,
-    verificationStatus: 'verified' | 'rejected'
+  async function handleVerificationAction(
+    doctor: AdminDoctorRecord,
+    verificationStatus: 'pending' | 'verified' | 'rejected'
   ) {
-    setError(null);
-    setActioningDoctorId(doctorUserId);
+    const reason = getDraft(doctor.user_id).reason.trim();
+    await updateVerification(doctor.user_id, verificationStatus, reason || undefined);
 
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
-        return;
-      }
-
-      const response = await fetch('/api/admin/doctors', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          doctor_user_id: doctorUserId,
-          verification_status: verificationStatus,
-        }),
-      });
-
-      const data = (await response.json()) as AdminDoctorsResponse;
-
-      if (!response.ok || ('error' in data && data.error)) {
-        throw new Error('error' in data ? data.error : 'Failed to update doctor review.');
-      }
-
-      setDoctors((current) =>
-        current.map((entry) =>
-          entry.user_id === doctorUserId
-            ? { ...entry, verification_status: verificationStatus }
-            : entry
-        )
-      );
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while updating doctor review.'
-      );
-    } finally {
-      setActioningDoctorId(null);
+    if (verificationStatus !== 'rejected') {
+      updateDraft(doctor.user_id, { reason: '' });
     }
   }
 
-  async function terminateDoctor(doctorUserId: string) {
-    setError(null);
-    setActioningDoctorId(doctorUserId);
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
-        return;
-      }
-
-      const response = await fetch('/api/admin/doctors', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          doctor_user_id: doctorUserId,
-          action: 'terminate',
-        }),
-      });
-
-      const data = (await response.json()) as AdminDoctorsResponse;
-
-      if (!response.ok || ('error' in data && data.error)) {
-        throw new Error('error' in data ? data.error : 'Failed to terminate doctor.');
-      }
-
-      setDoctors((current) =>
-        current.map((entry) =>
-          entry.user_id === doctorUserId
-            ? {
-                ...entry,
-                is_accepting_patients: false,
-                terminated: true,
-              }
-            : entry
-        )
-      );
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while terminating doctor access.'
-      );
-    } finally {
-      setActioningDoctorId(null);
-    }
+  async function handleTerminate(doctor: AdminDoctorRecord) {
+    const reason = getDraft(doctor.user_id).reason.trim();
+    await terminateDoctor(doctor.user_id, reason);
   }
 
-  async function restoreDoctor(doctorUserId: string) {
-    setError(null);
-    setActioningDoctorId(doctorUserId);
-
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        window.location.href = '/auth?next=%2Fadmin%2Fdoctors';
-        return;
-      }
-
-      const response = await fetch('/api/admin/doctors', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          doctor_user_id: doctorUserId,
-          action: 'restore',
-        }),
-      });
-
-      const data = (await response.json()) as AdminDoctorsResponse;
-
-      if (!response.ok || ('error' in data && data.error)) {
-        throw new Error('error' in data ? data.error : 'Failed to re-enable doctor.');
-      }
-
-      setDoctors((current) =>
-        current.map((entry) =>
-          entry.user_id === doctorUserId
-            ? {
-                ...entry,
-                is_accepting_patients: true,
-                terminated: false,
-              }
-            : entry
-        )
-      );
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while re-enabling doctor access.'
-      );
-    } finally {
-      setActioningDoctorId(null);
-    }
+  async function handleRestore(doctor: AdminDoctorRecord) {
+    const reason = getDraft(doctor.user_id).reason.trim();
+    await restoreDoctor(doctor.user_id, reason);
   }
 
-  function renderActionBlock(doctor: AdminDoctorRecord) {
-    const isBusy = actioningDoctorId === doctor.user_id;
-
-    if (doctor.terminated) {
-      return (
-        <div className={styles.inlineActions}>
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={() => void restoreDoctor(doctor.user_id)}
-            disabled={isBusy}
-          >
-            {isBusy ? 'Saving...' : 'Restore doctor access'}
-          </button>
-        </div>
-      );
-    }
-
-    if (doctor.verification_status === 'pending') {
-      return (
-        <div className={styles.inlineActions}>
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={() => void updateVerification(doctor.user_id, 'verified')}
-            disabled={isBusy}
-          >
-            {isBusy ? 'Saving...' : 'Verify'}
-          </button>
-          <button
-            className={styles.secondaryButton}
-            type="button"
-            onClick={() => void updateVerification(doctor.user_id, 'rejected')}
-            disabled={isBusy}
-          >
-            {isBusy ? 'Saving...' : 'Reject'}
-          </button>
-        </div>
-      );
-    }
-
-    return (
-      <div className={styles.inlineActions}>
-        <button
-          className={styles.secondaryButton}
-          type="button"
-          onClick={() => void terminateDoctor(doctor.user_id)}
-          disabled={isBusy}
-        >
-          {isBusy ? 'Saving...' : 'Terminate doctor'}
-        </button>
-      </div>
-    );
-  }
+  const sections = [
+    {
+      id: 'pending' as const,
+      doctors: filteredDoctors.filter(
+        (doctor) => !doctor.terminated && doctor.verification_status === 'pending'
+      ),
+      description: 'Profiles waiting on an admin verification decision.',
+    },
+    {
+      id: 'verified' as const,
+      doctors: filteredDoctors.filter(
+        (doctor) => !doctor.terminated && doctor.verification_status === 'verified'
+      ),
+      description: 'Approved doctors who remain active on the platform.',
+    },
+    {
+      id: 'rejected' as const,
+      doctors: filteredDoctors.filter(
+        (doctor) => !doctor.terminated && doctor.verification_status === 'rejected'
+      ),
+      description: 'Profiles that need more information or remediation before approval.',
+    },
+    {
+      id: 'terminated' as const,
+      doctors: filteredDoctors.filter((doctor) => doctor.terminated),
+      description: 'Doctors whose access has been disabled and can be restored manually.',
+    },
+  ].filter((section) => (activeView === 'all' ? section.doctors.length > 0 : section.id === activeView));
 
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
         <section className={styles.hero}>
-          <div>
-            <p className={styles.eyebrow}>Admin</p>
-            <h1 className={styles.title}>Doctor verification review</h1>
-            <p className={styles.body}>
-              Review pending doctor listings, approve or reject them, and terminate
-              reviewed doctors if needed later.
-            </p>
+          <div className={styles.heroRow}>
+            <div>
+              <p className={styles.eyebrow}>Doctor operations</p>
+              <h1 className={styles.title}>Manage doctor operations</h1>
+              <p className={styles.body}>
+                Review access, profile readiness, and provider health from one compact roster.
+              </p>
+            </div>
+
+            <div className={styles.heroActions}>
+              <Link className={styles.secondaryButton} href="/admin">
+                Back to command center
+              </Link>
+            </div>
           </div>
         </section>
 
         {loading ? (
           <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading review queue</h2>
-            <p className={styles.sectionBody}>Pulling together doctor profiles for review.</p>
+            <h2 className={styles.sectionTitle}>Loading doctor operations</h2>
+            <p className={styles.sectionBody}>Pulling provider roster and workflow metrics.</p>
           </section>
         ) : null}
 
         {!loading && error ? (
           <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <h2 className={styles.sectionTitle}>Admin issue</h2>
+            <p className={styles.noticeTitle}>Admin issue</p>
             <p className={styles.sectionBody}>{error}</p>
           </section>
         ) : null}
 
         {!loading && !error ? (
-          <section className={styles.panel}>
-            <div className={styles.stack}>
-              {doctors.map((doctor) => (
-                <article key={doctor.user_id} className={styles.itemCard}>
-                  <div className={styles.itemTop}>
-                    <div>
-                      <h3 className={styles.itemTitle}>{doctor.full_name}</h3>
-                      <p className={styles.itemMeta}>
-                        {doctor.license_number} • {doctor.years_experience} years •{' '}
-                        {doctor.terminated ? 'terminated' : doctor.verification_status}
-                      </p>
-                    </div>
+          <>
+            <section className={styles.metricsGrid}>
+              <article className={styles.metricCard}>
+                <p className={styles.metricLabel}>Pending reviews</p>
+                <p className={styles.metricValue}>{totalPendingCount}</p>
+                <p className={styles.metricMeta}>Providers waiting for an admin decision.</p>
+              </article>
+              <article className={styles.metricCard}>
+                <p className={styles.metricLabel}>Approved doctors</p>
+                <p className={styles.metricValue}>{totalVerifiedCount}</p>
+                <p className={styles.metricMeta}>Doctors currently verified in the system.</p>
+              </article>
+              <article className={styles.metricCard}>
+                <p className={styles.metricLabel}>Live in directory</p>
+                <p className={styles.metricValue}>{liveDirectoryCount}</p>
+                <p className={styles.metricMeta}>Verified, accepting, and profile-ready for discovery.</p>
+              </article>
+              <article className={styles.metricCard}>
+                <p className={styles.metricLabel}>Flagged or disabled</p>
+                <p className={styles.metricValue}>{totalRejectedCount + totalTerminatedCount}</p>
+                <p className={styles.metricMeta}>Rejected profiles plus terminated access states.</p>
+              </article>
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.sectionHeader}>
+                <div>
+                  <p className={styles.sectionEyebrow}>Workspace controls</p>
+                  <h2 className={styles.sectionTitle}>Filter the roster</h2>
+                </div>
+                <p className={styles.resultsMeta}>
+                  Showing {filteredDoctors.length} of {doctors.length} doctors.
+                </p>
+              </div>
+
+              <div className={styles.toolbar}>
+                <div className={styles.searchCard}>
+                  <div className={styles.tabRow}>
+                    {[
+                      ['all', doctors.length],
+                      ['pending', totalPendingCount],
+                      ['verified', totalVerifiedCount],
+                      ['rejected', totalRejectedCount],
+                      ['terminated', totalTerminatedCount],
+                    ].map(([value, count]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`${styles.tabButton} ${
+                          activeView === value ? styles.tabButtonActive : ''
+                        }`.trim()}
+                        onClick={() => setActiveView(value as AdminDoctorView)}
+                      >
+                        {value === 'all' ? 'All' : sectionLabels[value as Exclude<AdminDoctorView, 'all'>]}
+                        <span className={styles.tabCount}>{count}</span>
+                      </button>
+                    ))}
                   </div>
-                  <p className={styles.itemBody}>
-                    Accepting patients: {doctor.is_accepting_patients ? 'Yes' : 'No'} • Fee:{' '}
-                    {doctor.fee_amount && doctor.fee_currency
-                      ? `${doctor.fee_currency} ${doctor.fee_amount}`
-                      : 'Not listed'}
+                </div>
+
+                <div className={styles.searchCard}>
+                  <label className={styles.searchLabel} htmlFor="admin-doctor-search">
+                    Search the roster
+                  </label>
+                  <input
+                    id="admin-doctor-search"
+                    className={styles.searchInput}
+                    type="search"
+                    placeholder="Search by name, slug, license, or specialization"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {sections.length === 0 ? (
+              <section className={styles.panel}>
+                <div className={styles.emptyState}>
+                  <p className={styles.noticeTitle}>No doctors matched this view</p>
+                  <p className={styles.helperText}>
+                    Try a different filter or clear your search to bring more of the roster back into view.
                   </p>
-                  {renderActionBlock(doctor)}
-                </article>
-              ))}
-            </div>
-          </section>
+                </div>
+              </section>
+            ) : null}
+
+            {sections.map((section) => (
+              <section key={section.id} className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>{sectionLabels[section.id]}</p>
+                    <h2 className={styles.sectionTitle}>{sectionLabels[section.id]}</h2>
+                    <p className={styles.sectionBody}>{section.description}</p>
+                  </div>
+                  <p className={styles.resultsMeta}>
+                    {section.doctors.length} doctor{section.doctors.length === 1 ? '' : 's'}
+                  </p>
+                </div>
+
+                <div className={styles.list}>
+                  {section.doctors.map((doctor) => {
+                    const draft = getDraft(doctor.user_id);
+                    const busy = actioningDoctorId === doctor.user_id;
+
+                    return (
+                      <article
+                        key={doctor.user_id}
+                        className={`${styles.doctorCard} ${getDoctorCardTone(doctor)}`.trim()}
+                      >
+                        <div className={styles.doctorHeader}>
+                          <div>
+                            <div className={styles.badgeRow}>
+                              <span className={getStatusBadgeClassName(doctor)}>
+                                {formatAdminDoctorStatus(doctor)}
+                              </span>
+                              <span className={styles.badgeMuted}>
+                                {getAdminDoctorDirectoryLabel(doctor)}
+                              </span>
+                            </div>
+                            <h3 className={styles.doctorName}>{doctor.full_name}</h3>
+                            <p className={styles.doctorMeta}>
+                              License {doctor.license_number} • @{doctor.slug}
+                            </p>
+                          </div>
+                          <div className={styles.actionRow}>
+                            <Link className={styles.ghostButton} href={`/admin/doctors/${doctor.user_id}`}>
+                              Open detail
+                            </Link>
+                          </div>
+                        </div>
+
+                        <p className={styles.doctorBody}>
+                          {doctor.specialization_names.length > 0
+                            ? doctor.specialization_names.join(' • ')
+                            : 'No specialization linked yet.'}
+                        </p>
+
+                        <div className={styles.detailsGrid}>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Consultation fee</p>
+                            <p className={styles.detailValue}>{formatAdminDoctorFee(doctor)}</p>
+                          </div>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Available slots</p>
+                            <p className={styles.detailValue}>{doctor.performance.available_slots_count}</p>
+                          </div>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Assigned patients</p>
+                            <p className={styles.detailValue}>{doctor.performance.assigned_patients_count}</p>
+                          </div>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Completed consultations</p>
+                            <p className={styles.detailValue}>{doctor.performance.completed_appointments_count}</p>
+                          </div>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Missing notes</p>
+                            <p className={styles.detailValue}>{doctor.performance.notes_missing_count}</p>
+                          </div>
+                          <div className={styles.detailCard}>
+                            <p className={styles.detailTerm}>Overdue follow-ups</p>
+                            <p className={styles.detailValue}>{doctor.performance.overdue_follow_ups_count}</p>
+                          </div>
+                        </div>
+
+                        <div className={styles.formSection}>
+                          <label className={styles.field}>
+                            <span className={styles.fieldLabel}>Admin reason</span>
+                            <textarea
+                              className={styles.textArea}
+                              rows={3}
+                              value={draft.reason}
+                              onChange={(event) =>
+                                updateDraft(doctor.user_id, { reason: event.target.value })
+                              }
+                              placeholder="Required for reject, restore, or terminate."
+                            />
+                          </label>
+
+                          {doctor.admin_review_reason ? (
+                            <div className={styles.statusNotice}>
+                              <p className={styles.noticeTitle}>Latest review reason</p>
+                              <p className={styles.helperText}>{doctor.admin_review_reason}</p>
+                            </div>
+                          ) : null}
+
+                          <div className={styles.actionRow}>
+                            {!doctor.terminated && doctor.verification_status !== 'verified' ? (
+                              <button
+                                className={styles.primaryButton}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleVerificationAction(doctor, 'verified')}
+                              >
+                                {busy ? 'Saving...' : 'Approve doctor'}
+                              </button>
+                            ) : null}
+                            {!doctor.terminated && doctor.verification_status !== 'rejected' ? (
+                              <button
+                                className={styles.secondaryButton}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleVerificationAction(doctor, 'rejected')}
+                              >
+                                {busy ? 'Saving...' : 'Reject for changes'}
+                              </button>
+                            ) : null}
+                            {!doctor.terminated && doctor.verification_status === 'rejected' ? (
+                              <button
+                                className={styles.ghostButton}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleVerificationAction(doctor, 'pending')}
+                              >
+                                {busy ? 'Saving...' : 'Move to pending'}
+                              </button>
+                            ) : null}
+                            {doctor.terminated ? (
+                              <button
+                                className={styles.secondaryButton}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleRestore(doctor)}
+                              >
+                                {busy ? 'Saving...' : 'Restore access'}
+                              </button>
+                            ) : (
+                              <button
+                                className={styles.ghostButton}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleTerminate(doctor)}
+                              >
+                                {busy ? 'Saving...' : 'Terminate access'}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </>
         ) : null}
       </div>
     </main>

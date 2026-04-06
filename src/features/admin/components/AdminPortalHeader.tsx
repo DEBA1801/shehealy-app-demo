@@ -24,10 +24,10 @@ export default function AdminPortalHeader() {
       <div className={styles.inner}>
         <div className={styles.topRow}>
           <div className={styles.brandBlock}>
-            <Link className={styles.brand} href="/admin/doctors">
+            <Link className={styles.brand} href="/admin">
               SheHealy Admin
             </Link>
-            <p className={styles.caption}>Review and verify platform access</p>
+            <p className={styles.caption}>Ops console</p>
           </div>
           <button
             type="button"
@@ -46,12 +46,34 @@ export default function AdminPortalHeader() {
 
         <nav className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ''}`.trim()}>
           <Link
+            className={`${styles.navLink} ${pathname === '/admin' ? styles.navLinkActive : ''}`.trim()}
+            href="/admin"
+          >
+            Overview
+          </Link>
+          <Link
             className={`${styles.navLink} ${
               pathname.startsWith('/admin/doctors') ? styles.navLinkActive : ''
             }`.trim()}
             href="/admin/doctors"
           >
-            Doctor reviews
+            Doctors
+          </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/admin/patients') ? styles.navLinkActive : ''
+            }`.trim()}
+            href="/admin/patients"
+          >
+            Patients
+          </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/admin/appointments') ? styles.navLinkActive : ''
+            }`.trim()}
+            href="/admin/appointments"
+          >
+            Appointments
           </Link>
         </nav>
         <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
