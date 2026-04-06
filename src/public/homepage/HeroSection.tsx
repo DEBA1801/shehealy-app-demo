@@ -24,6 +24,10 @@ const entryLinks = [
 
 const navLinks = [
   {
+    label: 'About',
+    href: '/about',
+  },
+  {
     label: 'Patient Access',
     href: '/auth?type=patient',
   },

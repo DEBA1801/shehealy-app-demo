@@ -28,6 +28,20 @@
   gap: 14px;
 }
 
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.desktopNotificationOnly {
+  display: contents;
+}
+
+.mobileNotificationOnly {
+  display: none;
+}
+
 .brandBlock {
   display: flex;
   flex-direction: column;
@@ -60,6 +74,168 @@
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-ink);
   cursor: pointer;
+}
+
+.notificationWrap {
+  position: relative;
+}
+
+.notificationButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 999px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+}
+
+.notificationIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.notificationIcon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.notificationBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.notificationPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(320px, calc(100vw - 40px));
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 16px;
+  background: var(--color-shehealy-surface-start);
+  box-shadow: 0 22px 44px var(--color-shehealy-shadow-soft);
+  z-index: 10;
+}
+
+.notificationPanelHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.notificationPanelActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.notificationEyebrow,
+.notificationTitle,
+.notificationItemTitle,
+.notificationItemBody,
+.notificationItemMeta,
+.notificationEmpty {
+  margin: 0;
+}
+
+.notificationEyebrow {
+  color: var(--color-shehealy-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.notificationTitle {
+  margin-top: 4px;
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.notificationCount {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.notificationClearButton {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-shehealy-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notificationList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.notificationItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: var(--color-shehealy-surface-card);
+  text-decoration: none;
+}
+
+.notificationItemTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.notificationItemBody,
+.notificationItemMeta,
+.notificationEmpty {
+  color: var(--color-shehealy-muted);
+  line-height: 1.5;
+}
+
+.notificationItemMeta {
+  font-size: 0.8rem;
+}
+
+.notificationEmpty {
+  padding: 8px 2px;
+  font-size: 0.92rem;
 }
 
 .menuIcon {
@@ -113,11 +289,18 @@
   gap: 10px;
 }
 
+.navGroup {
+  display: flex;
+  align-items: center;
+}
+
 .navOpen {
   display: flex;
 }
 
 .navLink,
+.navDropdownTrigger,
+.navDropdownItem,
 .accountButton {
   display: inline-flex;
   align-items: center;
@@ -128,12 +311,81 @@
   text-decoration: none;
   font-size: 0.94rem;
   font-weight: 700;
-  transition: transform 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 
 .navLink {
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
+}
+
+.navDropdownGroup {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.navDropdownTrigger {
+  border: 0;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  font: inherit;
+  gap: 8px;
+}
+
+.navDropdownChevron {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease;
+}
+
+.navDropdownChevron svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.navDropdownChevronOpen {
+  transform: rotate(180deg);
+}
+
+.navDropdownPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  min-width: 220px;
+  padding: 10px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-start);
+  box-shadow: 0 18px 40px var(--color-shehealy-shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 12;
+}
+
+.navDropdownItem {
+  justify-content: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  border: 1px solid var(--color-shehealy-line);
+  font-size: 0.88rem;
+}
+
+.navDropdownItemActive {
+  background: var(--color-shehealy-accent);
+  border-color: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
 }
 
 .navLinkActive {
@@ -162,7 +414,11 @@
 }
 
 .navLink:hover,
-.accountButton:hover {
+.navDropdownTrigger:hover,
+.navDropdownItem:hover,
+.accountButton:hover,
+.notificationButton:hover,
+.notificationItem:hover {
   transform: translateY(-1px);
 }
 
@@ -181,6 +437,14 @@
     justify-content: center;
   }
 
+  .desktopNotificationOnly {
+    display: none;
+  }
+
+  .mobileNotificationOnly {
+    display: block;
+  }
+
   .nav,
   .meta {
     display: none;
@@ -192,12 +456,60 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .navGroup {
+    width: 100%;
+  }
+
+  .navDropdownGroup {
+    width: 100%;
+    position: static;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .navDropdownTrigger {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .navDropdownPanel {
+    position: static;
+    min-width: 0;
+    width: 100%;
+    padding: 0 0 0 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    gap: 8px;
+  }
+
+  .navDropdownItem {
+    width: 100%;
+    justify-content: flex-start;
+    min-height: 34px;
+    background: var(--color-shehealy-surface-card);
+    color: var(--color-shehealy-muted);
+  }
+
   .metaOpen {
     display: flex;
   }
 
   .meta {
     justify-content: flex-start;
+  }
+
+  .notificationPanel {
+    position: fixed;
+    top: 88px;
+    left: 50%;
+    right: auto;
+    width: calc(100vw - 40px);
+    max-width: 440px;
+    transform: translateX(-50%);
   }
 }
 
@@ -216,7 +528,19 @@
   }
 
   .navLink,
+  .navDropdownTrigger,
+  .navDropdownItem,
   .accountButton {
     width: 100%;
   }
+
+  .notificationPanel {
+    top: 78px;
+    left: 50%;
+    right: auto;
+    width: calc(100vw - 28px);
+    max-width: none;
+    transform: translateX(-50%);
+  }
+
 }

@@ -907,6 +907,357 @@
   border-color: var(--color-shehealy-rose-border);
 }
 
+.consultationWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.consultationWorkflowPanel {
+  padding: 22px;
+}
+
+.consultationUtilityStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.prescriptionPad {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 251, 255, 0.96) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.prescriptionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+}
+
+.prescriptionBrandBlock,
+.prescriptionMeta {
+  display: flex;
+  flex-direction: column;
+}
+
+.prescriptionBrandBlock {
+  gap: 6px;
+}
+
+.prescriptionLetterhead {
+  margin: 0;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.prescriptionTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.prescriptionSubtitle,
+.prescriptionMetaLine {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.6;
+}
+
+.prescriptionMeta {
+  gap: 6px;
+  min-width: 220px;
+}
+
+.prescriptionSectionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.prescriptionSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prescriptionSectionLabel {
+  color: var(--color-shehealy-ink);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.prescriptionTextarea {
+  min-height: 112px;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 255, 0.94) 100%);
+}
+
+.prescriptionFooter {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+}
+
+.prescriptionDateField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.consultationTimelineRail {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+}
+
+.consultationTimelinePanel {
+  padding: 20px;
+}
+
+.timelineScrollArea {
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.timelineCard {
+  align-items: flex-start;
+  padding: 16px;
+}
+
+.timelineCard .itemMeta {
+  font-size: 0.84rem;
+}
+
+.rosterControls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rosterSearchField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filterChipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filterChip,
+.sectionToggle,
+.expandButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.filterChip:hover,
+.sectionToggle:hover,
+.expandButton:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+}
+
+.filterChipActive,
+.expandButtonActive {
+  background: var(--color-shehealy-ink);
+  border-color: var(--color-shehealy-ink);
+  color: white;
+}
+
+.rosterToolbarRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-end;
+}
+
+.rosterResults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.rosterSectionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.rosterSection {
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-card);
+  overflow: hidden;
+}
+
+.rosterSectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 18px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+}
+
+.rosterSectionCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rosterSectionTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.rosterSectionCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-surface-card-strong);
+  border: 1px solid var(--color-shehealy-line-strong);
+  color: var(--color-shehealy-ink);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.rosterList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+}
+
+.patientRow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-card-strong);
+}
+
+.patientRowExpanded {
+  box-shadow: 0 20px 44px var(--color-shehealy-shadow-soft);
+}
+
+.patientRowTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.patientIdentityBlock {
+  flex: 1 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.patientIdentityHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.patientSubline,
+.patientDetailsLabel {
+  margin: 6px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.patientSummary {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  line-height: 1.7;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.patientActionGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+  flex: 0 0 auto;
+}
+
+.patientDetailsPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+}
+
+.patientDetailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.patientDetailsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 @media (max-width: 960px) and (min-width: 721px) {
   .dashboardSummaryGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -916,18 +1267,22 @@
     grid-template-columns: 1fr;
   }
 
-  .utilityBand {
+  .utilityBand,
+  .consultationUtilityStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
+  .consultationWorkspace,
   .availabilityColumns,
   .summaryGrid,
   .workflowGrid,
   .twoColumnGrid,
   .toolbarRow,
-  .utilityBand {
+  .utilityBand,
+  .patientDetailsGrid,
+  .consultationUtilityStrip {
     grid-template-columns: 1fr;
   }
 
@@ -969,6 +1324,36 @@
   .heroHeader {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .prescriptionHeader,
+  .rosterToolbarRow,
+  .rosterResults,
+  .patientRowTop,
+  .patientIdentityHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .consultationTimelineRail {
+    position: static;
+  }
+
+  .timelineScrollArea {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .patientActionGroup {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .filterChip,
+  .sectionToggle,
+  .expandButton {
+    width: 100%;
   }
 
   .metricCard,

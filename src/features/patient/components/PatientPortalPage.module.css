@@ -162,57 +162,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.appointmentStrip {
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  padding: 24px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.appointmentPreviewScroller {
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.appointmentPreviewRow {
-  display: flex;
-  gap: 14px;
-  min-width: max-content;
-}
-
-.appointmentPreviewCard {
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(320px, calc(100vw - 80px));
-  min-width: 280px;
-}
-
-.previewEyebrow {
-  margin: 0;
-  color: var(--color-shehealy-lilac-500);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.previewTimestamp {
-  margin: 0;
-  color: var(--color-shehealy-ink);
-  font-size: 0.95rem;
-  font-weight: 700;
-}
-
 .panel,
 .infoCard {
   padding: 24px;
@@ -563,7 +512,6 @@
   .hero,
   .panel,
   .infoCard,
-  .appointmentStrip,
   .summaryMetricCard {
     padding: 22px;
     border-radius: 10px;

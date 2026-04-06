@@ -49,6 +49,13 @@ type ChatMessageListRecord = {
   escalation_recommended: boolean | null;
 };
 
+type PatientConsultationNotificationNote = {
+  appointment_id: string;
+  prescription_text: string | null;
+  follow_up_plan: string | null;
+  updated_at: string;
+};
+
 export type PatientDashboardAssessment = {
   id: string;
   status: string;
@@ -82,6 +89,15 @@ export type PatientDashboardTimelineEvent = {
     | 'appointment_booked'
     | 'appointment_cancelled';
   title: string;
+  timestamp: string;
+  href: string;
+};
+
+export type PatientNotification = {
+  id: string;
+  kind: 'doctor_note' | 'consultation_status';
+  title: string;
+  message: string;
   timestamp: string;
   href: string;
 };
@@ -186,6 +202,15 @@ function truncateText(value: string | null, maxLength: number): string | null {
   }
 
   return `${trimmed.slice(0, maxLength - 1).trimEnd()}...`;
+}
+
+function isMissingConsultationNotesTableError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return combinedMessage.includes("could not find the table 'public.doctor_consultation_notes'");
 }
 
 async function mapChatSessionIdsByJourneyId(
@@ -628,6 +653,122 @@ function buildAppointmentTimelineEvent(
   };
 }
 
+function buildConsultationStatusNotification(
+  appointment: PatientDashboardAppointment
+): PatientNotification | null {
+  if (!['confirmed', 'completed', 'cancelled', 'no_show'].includes(appointment.status)) {
+    return null;
+  }
+
+  const consultationTime = new Date(appointment.starts_at);
+  const consultationLabel = Number.isNaN(consultationTime.getTime())
+    ? appointment.doctor_name
+    : `${appointment.doctor_name} on ${new Intl.DateTimeFormat('en-IN', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(consultationTime)}`;
+
+  switch (appointment.status) {
+    case 'confirmed':
+      return {
+        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
+        kind: 'consultation_status',
+        title: 'Consultation confirmed',
+        message: `${consultationLabel} has been confirmed by your doctor.`,
+        timestamp: appointment.updated_at,
+        href: `/patient/consultations/${appointment.id}`,
+      };
+    case 'completed':
+      return {
+        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
+        kind: 'consultation_status',
+        title: 'Consultation completed',
+        message: `${consultationLabel} was marked complete and is now part of your care history.`,
+        timestamp: appointment.updated_at,
+        href: `/patient/consultations/${appointment.id}`,
+      };
+    case 'cancelled':
+      return {
+        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
+        kind: 'consultation_status',
+        title: 'Consultation updated',
+        message: `${consultationLabel} was cancelled by your doctor.`,
+        timestamp: appointment.updated_at,
+        href: `/patient/consultations/${appointment.id}`,
+      };
+    case 'no_show':
+      return {
+        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
+        kind: 'consultation_status',
+        title: 'Consultation updated',
+        message: `${consultationLabel} was marked as missed.`,
+        timestamp: appointment.updated_at,
+        href: `/patient/consultations/${appointment.id}`,
+      };
+    default:
+      return null;
+  }
+}
+
+async function listPatientConsultationNotificationNotes(
+  userId: string
+): Promise<PatientConsultationNotificationNote[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_consultation_notes')
+        .select('appointment_id, prescription_text, follow_up_plan, updated_at')
+        .eq('patient_user_id', userId)
+        .order('updated_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingConsultationNotesTableError(error)) {
+      return [];
+    }
+
+    throw new Error(error.message || 'Failed to load doctor note notifications.');
+  }
+
+  return (data ?? []) as PatientConsultationNotificationNote[];
+}
+
+function buildDoctorNoteNotification(params: {
+  appointment: PatientDashboardAppointment;
+  note: PatientConsultationNotificationNote;
+}): PatientNotification | null {
+  const hasPrescription = Boolean(params.note.prescription_text?.trim());
+  const hasFollowUpPlan = Boolean(params.note.follow_up_plan?.trim());
+
+  if (!hasPrescription && !hasFollowUpPlan) {
+    return null;
+  }
+
+  let title = 'Doctor updated your consultation';
+  let message = `${params.appointment.doctor_name} added an update to your consultation notes.`;
+
+  if (hasPrescription && hasFollowUpPlan) {
+    title = 'Prescription and follow-up added';
+    message = `${params.appointment.doctor_name} added your prescription and follow-up guidance.`;
+  } else if (hasPrescription) {
+    title = 'Prescription added';
+    message = `${params.appointment.doctor_name} added a prescription to your consultation.`;
+  } else if (hasFollowUpPlan) {
+    title = 'Follow-up plan added';
+    message = `${params.appointment.doctor_name} added follow-up guidance for your consultation.`;
+  }
+
+  return {
+    id: `doctor-note-${params.appointment.id}-${params.note.updated_at}`,
+    kind: 'doctor_note',
+    title,
+    message,
+    timestamp: params.note.updated_at,
+    href: `/patient/consultations/${params.appointment.id}`,
+  };
+}
+
 function isPastAppointmentRecord(appointment: AppointmentRecord): boolean {
   if (['completed', 'cancelled', 'no_show'].includes(appointment.status)) {
     return true;
@@ -931,6 +1072,53 @@ export async function getPatientDashboardData(params: {
     recent_activity: recentActivity.items,
     recent_activity_has_more: recentActivity.has_more,
   };
+}
+
+export async function getPatientNotifications(params: {
+  userId: string;
+  limit?: number;
+}): Promise<PatientNotification[]> {
+  const [appointments, notes] = await Promise.all([
+    getPatientAppointmentHistory({
+      userId: params.userId,
+      limit: 100,
+      bucket: 'all',
+    }),
+    listPatientConsultationNotificationNotes(params.userId),
+  ]);
+
+  const appointmentMap = new Map(
+    appointments.items.map((appointment) => [appointment.id, appointment])
+  );
+  const notifications: PatientNotification[] = [];
+
+  for (const appointment of appointments.items) {
+    const notification = buildConsultationStatusNotification(appointment);
+
+    if (notification) {
+      notifications.push(notification);
+    }
+  }
+
+  for (const note of notes) {
+    const appointment = appointmentMap.get(note.appointment_id);
+
+    if (!appointment) {
+      continue;
+    }
+
+    const notification = buildDoctorNoteNotification({ appointment, note });
+
+    if (notification) {
+      notifications.push(notification);
+    }
+  }
+
+  notifications.sort(
+    (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
+  );
+
+  return notifications.slice(0, params.limit ?? 8);
 }
 
 export async function getPatientAssessmentReport(params: {

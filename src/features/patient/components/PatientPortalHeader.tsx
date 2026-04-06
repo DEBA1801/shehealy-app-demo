@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { supabase } from '@/lib/supabase';
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import styles from '@/src/features/patient/components/PatientPortalHeader.module.css';
+import type { PatientNotification } from '@/src/features/patient/lib/patientPortal';
 
 type NavItem = {
   href: string;
@@ -20,16 +22,9 @@ const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) => pathname === '/patient',
   },
   {
-    href: '/patient/reports',
-    label: 'Reports',
-    isActive: (pathname) =>
-      pathname.startsWith('/patient/reports') || pathname.startsWith('/patient/report'),
-  },
-  {
-    href: '/patient/chats',
-    label: 'Chats',
-    isActive: (pathname) =>
-      pathname.startsWith('/patient/chats') || pathname.startsWith('/chat'),
+    href: '/patient/consultations',
+    label: 'Consultations',
+    isActive: (pathname) => pathname.startsWith('/patient/consultations'),
   },
   {
     href: '/patient/activity',
@@ -46,24 +41,370 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Profile',
     isActive: (pathname) => pathname.startsWith('/patient/profile'),
   },
+];
+
+const CHECK_IN_ITEMS: NavItem[] = [
   {
     href: '/saheli-session',
-    label: 'Check-in',
+    label: 'Start check-in',
     isActive: (pathname) => pathname.startsWith('/saheli-session'),
   },
+  {
+    href: '/patient/reports',
+    label: 'Reports',
+    isActive: (pathname) =>
+      pathname.startsWith('/patient/reports') || pathname.startsWith('/patient/report'),
+  },
+  {
+    href: '/patient/chats',
+    label: 'Chats',
+    isActive: (pathname) =>
+      pathname.startsWith('/patient/chats') || pathname.startsWith('/chat'),
+  },
 ];
+
+function isCheckInRoute(pathname: string): boolean {
+  return CHECK_IN_ITEMS.some((item) => item.isActive(pathname));
+}
+
+type NotificationsApiResponse = PatientNotification[] | { error: string };
+
+function formatNotificationTimestamp(dateString: string): string {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Recently';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function renderNotificationBell(params: {
+  notificationsOpen: boolean;
+  toggleNotifications: () => void;
+  unreadCount: number;
+  notificationCount: number;
+  canClearNotifications: boolean;
+  clearAllNotifications: () => void;
+  notificationsLoading: boolean;
+  notificationsError: string | null;
+  notifications: PatientNotification[];
+  closeNotifications: () => void;
+}) {
+  return (
+    <div className={styles.notificationWrap}>
+      <button
+        type="button"
+        aria-expanded={params.notificationsOpen}
+        aria-label="Open patient notifications"
+        className={styles.notificationButton}
+        onClick={params.toggleNotifications}
+      >
+        <span className={styles.notificationIcon} aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path
+              d="M12 3a4 4 0 0 0-4 4v1.1c0 .72-.2 1.42-.57 2.04L6.2 12.2A4 4 0 0 0 5.6 14v1h12.8v-1a4 4 0 0 0-.6-1.8l-1.23-2.06A4 4 0 0 1 16 8.1V7a4 4 0 0 0-4-4Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M9.5 18a2.5 2.5 0 0 0 5 0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        {params.unreadCount > 0 ? (
+          <span className={styles.notificationBadge}>
+            {params.unreadCount > 9 ? '9+' : params.unreadCount}
+          </span>
+        ) : null}
+      </button>
+
+      {params.notificationsOpen ? (
+        <div className={styles.notificationPanel} role="dialog" aria-label="Doctor updates">
+          <div className={styles.notificationPanelHeader}>
+            <div>
+              <p className={styles.notificationEyebrow}>Notifications</p>
+              <p className={styles.notificationTitle}>Doctor updates</p>
+            </div>
+            <div className={styles.notificationPanelActions}>
+              {params.notificationCount > 0 ? (
+                <span className={styles.notificationCount}>
+                  {params.unreadCount > 0
+                    ? `${params.unreadCount} new`
+                    : `${params.notificationCount} total`}
+                </span>
+              ) : null}
+              {params.canClearNotifications ? (
+                <button
+                  type="button"
+                  className={styles.notificationClearButton}
+                  onClick={params.clearAllNotifications}
+                >
+                  Clear all
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className={styles.notificationList}>
+            {params.notificationsLoading ? (
+              <p className={styles.notificationEmpty}>Loading notifications...</p>
+            ) : params.notificationsError ? (
+              <p className={styles.notificationEmpty}>{params.notificationsError}</p>
+            ) : params.notifications.length > 0 ? (
+              params.notifications.map((notification) => (
+                <Link
+                  key={notification.id}
+                  className={styles.notificationItem}
+                  href={notification.href}
+                  onClick={params.closeNotifications}
+                >
+                  <p className={styles.notificationItemTitle}>{notification.title}</p>
+                  <p className={styles.notificationItemBody}>{notification.message}</p>
+                  <p className={styles.notificationItemMeta}>
+                    {formatNotificationTimestamp(notification.timestamp)}
+                  </p>
+                </Link>
+              ))
+            ) : (
+              <p className={styles.notificationEmpty}>
+                No doctor updates yet. When your doctor confirms, completes, or adds care
+                guidance, it will show up here.
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export default function PatientPortalHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [checkInMenuOpen, setCheckInMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<PatientNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(null);
+  const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<string | null>(null);
+  const [notificationClearedStorageKey, setNotificationClearedStorageKey] = useState<string | null>(null);
+  const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
+  const checkInMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setCheckInMenuOpen(false);
+    setNotificationsOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!checkInMenuOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!checkInMenuRef.current?.contains(event.target as Node)) {
+        setCheckInMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setCheckInMenuOpen(false);
+      }
+    }
+
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [checkInMenuOpen]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadNotifications() {
+      setNotificationsLoading(true);
+      setNotificationsError(null);
+
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session?.access_token) {
+          return;
+        }
+
+        const seenStorageKey = `patient-portal-notifications-seen-at:${session.user.id}`;
+        const clearedStorageKey = `patient-portal-notifications-cleared-at:${session.user.id}`;
+        const storedSeenAt = window.localStorage.getItem(seenStorageKey);
+        const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
+
+        if (!active) {
+          return;
+        }
+
+        setNotificationSeenStorageKey(seenStorageKey);
+        setNotificationClearedStorageKey(clearedStorageKey);
+        setNotificationsSeenAt(storedSeenAt);
+        setNotificationsClearedAt(storedClearedAt);
+
+        const response = await fetch('/api/patient/notifications', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
+
+        const data = (await response.json()) as NotificationsApiResponse;
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || 'error' in data) {
+          throw new Error(
+            'error' in data ? data.error : 'Failed to load your notifications.'
+          );
+        }
+
+        setNotifications(data);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setNotificationsError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while loading notifications.'
+        );
+      } finally {
+        if (active) {
+          setNotificationsLoading(false);
+        }
+      }
+    }
+
+    void loadNotifications();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visibleNotifications = useMemo(() => {
+    if (!notificationsClearedAt) {
+      return notifications;
+    }
+
+    const clearedAt = new Date(notificationsClearedAt).getTime();
+
+    if (Number.isNaN(clearedAt)) {
+      return notifications;
+    }
+
+    return notifications.filter((notification) => {
+      const notificationTime = new Date(notification.timestamp).getTime();
+      return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
+    });
+  }, [notifications, notificationsClearedAt]);
+
+  const unreadCount = useMemo(() => {
+    if (!notificationsSeenAt) {
+      return visibleNotifications.length;
+    }
+
+    const seenAt = new Date(notificationsSeenAt).getTime();
+
+    if (Number.isNaN(seenAt)) {
+      return visibleNotifications.length;
+    }
+
+    return visibleNotifications.filter((notification) => {
+      const notificationTime = new Date(notification.timestamp).getTime();
+      return !Number.isNaN(notificationTime) && notificationTime > seenAt;
+    }).length;
+  }, [visibleNotifications, notificationsSeenAt]);
+
+  const notificationCount = visibleNotifications.length;
+
+  function markNotificationsSeen() {
+    const latestTimestamp = visibleNotifications[0]?.timestamp;
+
+    if (!latestTimestamp || !notificationSeenStorageKey) {
+      return;
+    }
+
+    window.localStorage.setItem(notificationSeenStorageKey, latestTimestamp);
+    setNotificationsSeenAt(latestTimestamp);
+  }
+
+  function clearAllNotifications() {
+    const latestTimestamp = visibleNotifications[0]?.timestamp;
+
+    if (!latestTimestamp) {
+      return;
+    }
+
+    if (notificationClearedStorageKey) {
+      window.localStorage.setItem(notificationClearedStorageKey, latestTimestamp);
+    }
+
+    if (notificationSeenStorageKey) {
+      window.localStorage.setItem(notificationSeenStorageKey, latestTimestamp);
+    }
+
+    setNotificationsClearedAt(latestTimestamp);
+    setNotificationsSeenAt(latestTimestamp);
+  }
+
+  function toggleNotifications() {
+    setNotificationsOpen((current) => {
+      const next = !current;
+
+      if (next) {
+        markNotificationsSeen();
+      }
+
+      return next;
+    });
+  }
+
+  const notificationBell = renderNotificationBell({
+    notificationsOpen,
+    toggleNotifications,
+    unreadCount,
+    notificationCount,
+    canClearNotifications: visibleNotifications.length > 0,
+    clearAllNotifications,
+    notificationsLoading,
+    notificationsError,
+    notifications: visibleNotifications,
+    closeNotifications: () => setNotificationsOpen(false),
+  });
 
   if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
     return null;
   }
+
+  const checkInActive = isCheckInRoute(pathname);
 
   return (
     <header className={styles.shell}>
@@ -75,19 +416,32 @@ export default function PatientPortalHeader() {
             </Link>
             <p className={styles.caption}>Patient portal navigation</p>
           </div>
-          <button
-            type="button"
-            aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? 'Close patient navigation menu' : 'Open patient navigation menu'}
-            className={styles.menuButton}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <span className={styles.menuIcon}>
-              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
-              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
-              <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
-            </span>
-          </button>
+          <div className={styles.topActions}>
+            <div className={styles.mobileNotificationOnly}>{notificationBell}</div>
+            <button
+              type="button"
+              aria-expanded={mobileMenuOpen}
+              aria-label={mobileMenuOpen ? 'Close patient navigation menu' : 'Open patient navigation menu'}
+              className={styles.menuButton}
+              onClick={() =>
+                setMobileMenuOpen((open) => {
+                  const next = !open;
+
+                  if (!next) {
+                    setCheckInMenuOpen(false);
+                  }
+
+                  return next;
+                })
+              }
+            >
+              <span className={styles.menuIcon}>
+                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
+                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
+                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
+              </span>
+            </button>
+          </div>
         </div>
 
         <nav
@@ -95,20 +449,74 @@ export default function PatientPortalHeader() {
           aria-label="Patient portal sections"
         >
           {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              className={`${styles.navLink} ${
-                item.isActive(pathname) ? styles.navLinkActive : ''
-              }`.trim()}
-              scroll
-              href={item.href}
-            >
-              {item.label}
-            </Link>
+            <div key={item.href} className={styles.navGroup}>
+              <Link
+                className={`${styles.navLink} ${
+                  item.isActive(pathname) ? styles.navLinkActive : ''
+                }`.trim()}
+                scroll
+                href={item.href}
+              >
+                {item.label}
+              </Link>
+            </div>
           ))}
+
+          <div ref={checkInMenuRef} className={styles.navDropdownGroup}>
+            <button
+              type="button"
+              className={`${styles.navDropdownTrigger} ${
+                checkInActive ? styles.navLinkActive : ''
+              }`.trim()}
+              aria-expanded={checkInMenuOpen}
+              aria-controls="patient-check-in-menu"
+              onClick={() => setCheckInMenuOpen((open) => !open)}
+            >
+              <span>Check-in</span>
+              <span
+                aria-hidden="true"
+                className={`${styles.navDropdownChevron} ${
+                  checkInMenuOpen ? styles.navDropdownChevronOpen : ''
+                }`.trim()}
+              >
+                <svg viewBox="0 0 12 12" focusable="false">
+                  <path
+                    d="M2.25 4.5 6 8.25 9.75 4.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </button>
+
+            {checkInMenuOpen ? (
+              <div
+                id="patient-check-in-menu"
+                className={styles.navDropdownPanel}
+              >
+                {CHECK_IN_ITEMS.map((item) => (
+                  <Link
+                    key={item.href}
+                    className={`${styles.navDropdownItem} ${
+                      item.isActive(pathname) ? styles.navDropdownItemActive : ''
+                    }`.trim()}
+                    scroll
+                    href={item.href}
+                    onClick={() => setCheckInMenuOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </nav>
 
         <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
+          <div className={styles.desktopNotificationOnly}>{notificationBell}</div>
           <GlobalSignOutButton
             className={styles.accountButton}
             redirectTo="/auth"
