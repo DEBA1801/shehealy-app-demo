@@ -109,11 +109,6 @@ export default function AdminAppointmentOperationsPage() {
                 Work cancellations, no-shows, reassignment needs, and missing notes from one queue.
               </p>
             </div>
-            <div className={styles.heroActions}>
-              <Link className={styles.secondaryButton} href="/admin">
-                Back to command center
-              </Link>
-            </div>
           </div>
         </section>
 

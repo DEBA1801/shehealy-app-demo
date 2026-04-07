@@ -1,38 +1,89 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
-import type { AdminDoctorRecord, AdminDoctorsResponse } from '@/src/features/admin/lib/adminDoctors';
+import { adminFetchJson } from "@/src/features/admin/lib/adminFetch";
+import type {
+  AdminDoctorListItem,
+  AdminDoctorsResponse,
+  AdminDoctorView,
+} from "@/src/features/admin/lib/adminDoctors";
 
-export function useAdminDoctors(nextPath: string) {
+type UseAdminDoctorsParams = {
+  nextPath: string;
+  status: AdminDoctorView;
+  search: string;
+  page: number;
+  limit: number;
+};
+
+type RosterState = {
+  items: AdminDoctorListItem[];
+  summary: Record<AdminDoctorView, number>;
+  page: number;
+  limit: number;
+  total: number;
+  has_more: boolean;
+  status: AdminDoctorView;
+  search: string;
+};
+
+const EMPTY_SUMMARY: Record<AdminDoctorView, number> = {
+  all: 0,
+  pending: 0,
+  verified: 0,
+  rejected: 0,
+  terminated: 0,
+};
+
+export function useAdminDoctors(params: UseAdminDoctorsParams) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [doctors, setDoctors] = useState<AdminDoctorRecord[]>([]);
-  const [actioningDoctorId, setActioningDoctorId] = useState<string | null>(null);
+  const [roster, setRoster] = useState<RosterState>({
+    items: [],
+    summary: EMPTY_SUMMARY,
+    page: params.page,
+    limit: params.limit,
+    total: 0,
+    has_more: false,
+    status: params.status,
+    search: params.search,
+  });
+  const [actioningDoctorId, setActioningDoctorId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     let active = true;
 
-    async function loadDoctors() {
+    async function loadRoster() {
       setLoading(true);
       setError(null);
 
       try {
-        const data = await adminFetchJson<AdminDoctorsResponse>('/api/admin/doctors', {
-          nextPath,
-          method: 'GET',
+        const query = new URLSearchParams({
+          status: params.status,
+          search: params.search,
+          page: String(params.page),
+          limit: String(params.limit),
         });
+        const data = await adminFetchJson<AdminDoctorsResponse>(
+          `/api/admin/doctors?${query.toString()}`,
+          {
+            nextPath: params.nextPath,
+            method: "GET",
+          },
+        );
 
         if (!active) {
           return;
         }
 
-        if (!('doctors' in data)) {
-          throw new Error('Failed to load the admin doctor directory.');
+        if (!("items" in data)) {
+          throw new Error("Failed to load the admin doctor directory.");
         }
 
-        setDoctors(data.doctors);
+        setRoster(data);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -41,7 +92,7 @@ export function useAdminDoctors(nextPath: string) {
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading the admin workspace.'
+            : "Something went wrong while loading the admin workspace.",
         );
       } finally {
         if (active) {
@@ -50,27 +101,54 @@ export function useAdminDoctors(nextPath: string) {
       }
     }
 
-    void loadDoctors();
+    void loadRoster();
 
     return () => {
       active = false;
     };
-  }, [nextPath]);
+  }, [
+    params.limit,
+    params.nextPath,
+    params.page,
+    params.search,
+    params.status,
+  ]);
+
+  async function reloadRoster() {
+    const query = new URLSearchParams({
+      status: params.status,
+      search: params.search,
+      page: String(params.page),
+      limit: String(params.limit),
+    });
+    const data = await adminFetchJson<AdminDoctorsResponse>(
+      `/api/admin/doctors?${query.toString()}`,
+      {
+        nextPath: params.nextPath,
+        method: "GET",
+      },
+    );
+
+    if (!("items" in data)) {
+      throw new Error("Failed to load the admin doctor directory.");
+    }
+
+    setRoster(data);
+  }
 
   async function patchDoctor(
     doctorUserId: string,
     body: Record<string, unknown>,
-    updater: (doctor: AdminDoctorRecord) => AdminDoctorRecord
   ) {
     setError(null);
     setActioningDoctorId(doctorUserId);
 
     try {
-      await adminFetchJson<{ success: true }>('/api/admin/doctors', {
-        nextPath,
-        method: 'PATCH',
+      await adminFetchJson<{ success: true }>("/api/admin/doctors", {
+        nextPath: params.nextPath,
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           doctor_user_id: doctorUserId,
@@ -78,17 +156,14 @@ export function useAdminDoctors(nextPath: string) {
         }),
       });
 
-      setDoctors((current) =>
-        current.map((doctor) =>
-          doctor.user_id === doctorUserId ? updater(doctor) : doctor
-        )
-      );
+      await reloadRoster();
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while updating the doctor profile.'
+          : "Something went wrong while updating the doctor profile.",
       );
+      throw caughtError;
     } finally {
       setActioningDoctorId(null);
     }
@@ -97,55 +172,30 @@ export function useAdminDoctors(nextPath: string) {
   return {
     loading,
     error,
-    doctors,
+    roster,
     actioningDoctorId,
+    reloadRoster,
     updateVerification(
       doctorUserId: string,
-      verificationStatus: 'pending' | 'verified' | 'rejected',
-      reason?: string
+      verificationStatus: "pending" | "verified" | "rejected",
+      reason?: string,
     ) {
-      return patchDoctor(
-        doctorUserId,
-        {
-          verification_status: verificationStatus,
-          reason: reason ?? null,
-        },
-        (doctor) => ({
-          ...doctor,
-          verification_status: verificationStatus,
-          admin_review_reason:
-            verificationStatus === 'rejected' ? reason?.trim() ?? null : null,
-          admin_reviewed_at: new Date().toISOString(),
-        })
-      );
+      return patchDoctor(doctorUserId, {
+        verification_status: verificationStatus,
+        reason: reason ?? null,
+      });
     },
     terminateDoctor(doctorUserId: string, reason: string) {
-      return patchDoctor(
-        doctorUserId,
-        {
-          action: 'terminate',
-          reason,
-        },
-        (doctor) => ({
-          ...doctor,
-          is_accepting_patients: false,
-          terminated: true,
-        })
-      );
+      return patchDoctor(doctorUserId, {
+        action: "terminate",
+        reason,
+      });
     },
     restoreDoctor(doctorUserId: string, reason: string) {
-      return patchDoctor(
-        doctorUserId,
-        {
-          action: 'restore',
-          reason,
-        },
-        (doctor) => ({
-          ...doctor,
-          is_accepting_patients: true,
-          terminated: false,
-        })
-      );
+      return patchDoctor(doctorUserId, {
+        action: "restore",
+        reason,
+      });
     },
   };
 }

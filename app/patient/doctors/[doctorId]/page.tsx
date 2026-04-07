@@ -2,8 +2,6 @@ import DoctorProfilePage from '@/src/features/patient/components/DoctorProfilePa
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
-export const dynamic = 'force-dynamic';
-
 type DoctorProfileRouteProps = {
   params: Promise<{
     doctorId: string;

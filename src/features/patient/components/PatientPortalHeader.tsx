@@ -237,6 +237,11 @@ export default function PatientPortalHeader() {
   }, [checkInMenuOpen]);
 
   useEffect(() => {
+    // Skip notification fetch on pages where the header won't render
+    if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
+      return;
+    }
+
     let active = true;
 
     async function loadNotifications() {
@@ -307,7 +312,7 @@ export default function PatientPortalHeader() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [pathname]);
 
   const visibleNotifications = useMemo(() => {
     if (!notificationsClearedAt) {

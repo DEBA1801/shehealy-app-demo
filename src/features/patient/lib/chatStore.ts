@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
 import {
   buildAssessmentSummary,
@@ -35,17 +36,6 @@ export type ChatMessageRecord = {
     recommend_self_help?: boolean;
   } | null;
 };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function getFallbackWelcome(assessmentSummary: string): SaheliChatResult {
   return {

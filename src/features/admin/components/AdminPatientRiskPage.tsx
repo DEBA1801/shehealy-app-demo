@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+} from 'react';
 
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
@@ -15,6 +23,125 @@ import {
   type AdminPatientRiskView,
 } from '@/src/features/admin/lib/adminDoctors';
 
+type AdminPatientRiskResponse =
+  | { items: AdminPatientRiskItem[]; admin_user_id: string }
+  | { error: string };
+
+type PatientRiskViewCounts = Record<AdminPatientRiskView, number>;
+
+const FILTER_OPTIONS: Array<{ value: AdminPatientRiskView; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'urgent', label: 'Urgent' },
+  { value: 'high', label: 'High' },
+  { value: 'open', label: 'Open' },
+  { value: 'resolved', label: 'Resolved' },
+  { value: 'owned_by_me', label: 'Owned by me' },
+  { value: 'unowned', label: 'Unowned' },
+];
+
+const EMPTY_VIEW_COUNTS: PatientRiskViewCounts = {
+  all: 0,
+  urgent: 0,
+  high: 0,
+  open: 0,
+  resolved: 0,
+  owned_by_me: 0,
+  unowned: 0,
+};
+
+const PatientRiskCard = memo(function PatientRiskCard({
+  item,
+  isUpdating,
+  onUpdateCase,
+}: {
+  item: AdminPatientRiskItem;
+  isUpdating: boolean;
+  onUpdateCase: (patientUserId: string, body: Record<string, unknown>) => Promise<void>;
+}) {
+  return (
+    <article className={`${styles.doctorCard} ${styles.doctorCardAttention}`}>
+      <div className={styles.doctorHeader}>
+        <div>
+          <div className={styles.badgeRow}>
+            <span className={styles.badgeDanger}>{formatAdminCasePriority(item.priority)}</span>
+            {item.case_record ? (
+              <span className={styles.badgeMuted}>
+                {formatAdminCaseStatus(item.case_record.status)}
+              </span>
+            ) : null}
+            <span className={styles.badgeMuted}>
+              {item.case_record?.assigned_admin_name
+                ? `Owned by ${item.case_record.assigned_admin_name}`
+                : 'Unowned'}
+            </span>
+          </div>
+          <h3 className={styles.doctorName}>{item.patient_name}</h3>
+          <p className={styles.doctorMeta}>
+            {item.patient_email ?? 'No email on file'}{' '}
+            {item.care_status ? `• ${item.care_status.replace(/_/g, ' ')}` : ''}
+          </p>
+        </div>
+        <div className={styles.actionRow}>
+          <Link className={styles.ghostButton} href={`/admin/patients/${item.patient_user_id}`}>
+            Open detail
+          </Link>
+        </div>
+      </div>
+
+      <div className={styles.detailList}>
+        {item.risk_reasons.map((reason) => (
+          <p key={reason} className={styles.helperText}>
+            {reason}
+          </p>
+        ))}
+      </div>
+
+      <div className={styles.detailsGrid}>
+        <div className={styles.detailCard}>
+          <p className={styles.detailTerm}>Severity</p>
+          <p className={styles.detailValue}>{item.latest_chat_severity ?? 'No recent chat'}</p>
+        </div>
+        <div className={styles.detailCard}>
+          <p className={styles.detailTerm}>Overdue follow-ups</p>
+          <p className={styles.detailValue}>{item.due_follow_up_count}</p>
+        </div>
+        <div className={styles.detailCard}>
+          <p className={styles.detailTerm}>No-shows</p>
+          <p className={styles.detailValue}>{item.no_show_appointments_count}</p>
+        </div>
+      </div>
+
+      <div className={styles.actionRow}>
+        <button
+          className={styles.ghostButton}
+          type="button"
+          disabled={isUpdating}
+          onClick={() =>
+            void onUpdateCase(item.patient_user_id, {
+              status: 'in_progress',
+              acknowledge: true,
+            })
+          }
+        >
+          {isUpdating ? 'Saving...' : 'Mark in progress'}
+        </button>
+        <button
+          className={styles.ghostButton}
+          type="button"
+          disabled={isUpdating}
+          onClick={() =>
+            void onUpdateCase(item.patient_user_id, {
+              status: 'resolved',
+            })
+          }
+        >
+          {isUpdating ? 'Saving...' : 'Resolve case'}
+        </button>
+      </div>
+    </article>
+  );
+});
+
 export default function AdminPatientRiskPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +149,8 @@ export default function AdminPatientRiskPage() {
   const [adminUserId, setAdminUserId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<AdminPatientRiskView>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [updatingCaseIds, setUpdatingCaseIds] = useState<Record<string, boolean>>({});
+  const [isFilterPending, startFilterTransition] = useTransition();
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   useEffect(() => {
@@ -32,26 +161,21 @@ export default function AdminPatientRiskPage() {
       setError(null);
 
       try {
-        const [queue, session] = await Promise.all([
-          adminFetchJson<{ items: AdminPatientRiskItem[] }>('/api/admin/patients/risk', {
-            nextPath: '/admin/patients',
-            method: 'GET',
-          }),
-          adminFetchJson<{ authenticated: true; user: { id: string; email: string | null } }>(
-            '/api/admin/me',
-            {
-              nextPath: '/admin/patients',
-              method: 'GET',
-            }
-          ),
-        ]);
+        const queue = await adminFetchJson<AdminPatientRiskResponse>('/api/admin/patients/risk', {
+          nextPath: '/admin/patients',
+          method: 'GET',
+        });
 
         if (!active) {
           return;
         }
 
+        if (!('items' in queue)) {
+          throw new Error(queue.error);
+        }
+
         setItems(queue.items);
-        setAdminUserId(session.user.id);
+        setAdminUserId(queue.admin_user_id);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -76,50 +200,115 @@ export default function AdminPatientRiskPage() {
     };
   }, []);
 
-  const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
-  const filteredItems = useMemo(
+  const indexedItems = useMemo(
     () =>
-      items.filter((item) => {
-        if (!matchesAdminPatientRiskView(item, activeView, adminUserId)) {
-          return false;
-        }
-
-        if (!normalizedQuery) {
-          return true;
-        }
-
-        return getAdminPatientSearchHaystack(item).includes(normalizedQuery);
-      }),
-    [activeView, adminUserId, items, normalizedQuery]
+      items.map((item) => ({
+        item,
+        searchHaystack: getAdminPatientSearchHaystack(item),
+      })),
+    [items]
   );
 
-  async function updateCase(
+  const viewCounts = useMemo(() => {
+    const nextCounts: PatientRiskViewCounts = {
+      ...EMPTY_VIEW_COUNTS,
+      all: items.length,
+    };
+
+    for (const item of items) {
+      if (item.priority === 'urgent') {
+        nextCounts.urgent += 1;
+      }
+
+      if (item.priority === 'high' || item.priority === 'urgent') {
+        nextCounts.high += 1;
+      }
+
+      if (item.case_record?.status === 'resolved') {
+        nextCounts.resolved += 1;
+      } else {
+        nextCounts.open += 1;
+      }
+
+      if (!item.case_record?.assigned_admin_user_id) {
+        nextCounts.unowned += 1;
+      } else if (
+        adminUserId &&
+        item.case_record.assigned_admin_user_id === adminUserId
+      ) {
+        nextCounts.owned_by_me += 1;
+      }
+    }
+
+    return nextCounts;
+  }, [adminUserId, items]);
+
+  const normalizedQuery = deferredSearchQuery.trim().toLowerCase();
+  const filteredItems = useMemo(
+    () => {
+      const nextItems: AdminPatientRiskItem[] = [];
+
+      for (const { item, searchHaystack } of indexedItems) {
+        if (!matchesAdminPatientRiskView(item, activeView, adminUserId)) {
+          continue;
+        }
+
+        if (normalizedQuery && !searchHaystack.includes(normalizedQuery)) {
+          continue;
+        }
+
+        nextItems.push(item);
+      }
+
+      return nextItems;
+    },
+    [activeView, adminUserId, indexedItems, normalizedQuery]
+  );
+
+  const updateCase = useCallback(async function updateCase(
     patientUserId: string,
     body: Record<string, unknown>
   ) {
-    const response = await adminFetchJson<{ case_record: AdminPatientRiskItem['case_record'] }>(
-      `/api/admin/patients/${patientUserId}/case`,
-      {
-        nextPath: '/admin/patients',
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-      }
-    );
+    setUpdatingCaseIds((current) => ({ ...current, [patientUserId]: true }));
+    setError(null);
 
-    setItems((current) =>
-      current.map((item) =>
-        item.patient_user_id === patientUserId
-          ? {
-              ...item,
-              case_record: response.case_record,
-            }
-          : item
-      )
-    );
-  }
+    try {
+      const response = await adminFetchJson<{ case_record: AdminPatientRiskItem['case_record'] }>(
+        `/api/admin/patients/${patientUserId}/case`,
+        {
+          nextPath: '/admin/patients',
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        }
+      );
+
+      setItems((current) =>
+        current.map((item) =>
+          item.patient_user_id === patientUserId
+            ? {
+                ...item,
+                case_record: response.case_record,
+              }
+            : item
+        )
+      );
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while updating the case.'
+      );
+    } finally {
+      setUpdatingCaseIds((current) => {
+        const nextState = { ...current };
+        delete nextState[patientUserId];
+        return nextState;
+      });
+    }
+  }, []);
 
   return (
     <main className={styles.shell}>
@@ -132,11 +321,6 @@ export default function AdminPatientRiskPage() {
               <p className={styles.body}>
                 Surface escalations, overdue reviews, no-shows, and follow-up debt early.
               </p>
-            </div>
-            <div className={styles.heroActions}>
-              <Link className={styles.secondaryButton} href="/admin">
-                Back to command center
-              </Link>
             </div>
           </div>
         </section>
@@ -164,42 +348,29 @@ export default function AdminPatientRiskPage() {
                   <h2 className={styles.sectionTitle}>Filter the queue</h2>
                 </div>
                 <p className={styles.resultsMeta}>
-                  Showing {filteredItems.length} of {items.length} patients.
+                  Showing {filteredItems.length} of {items.length} patients
+                  {isFilterPending ? ' - updating view...' : '.'}
                 </p>
               </div>
 
               <div className={styles.toolbar}>
                 <div className={styles.searchCard}>
                   <div className={styles.tabRow}>
-                    {([
-                      ['all', items.length],
-                      ['urgent', items.filter((item) => item.priority === 'urgent').length],
-                      ['high', items.filter((item) => ['high', 'urgent'].includes(item.priority)).length],
-                      ['open', items.filter((item) => item.case_record?.status !== 'resolved').length],
-                      ['resolved', items.filter((item) => item.case_record?.status === 'resolved').length],
-                      [
-                        'owned_by_me',
-                        adminUserId
-                          ? items.filter(
-                              (item) => item.case_record?.assigned_admin_user_id === adminUserId
-                            ).length
-                          : 0,
-                      ],
-                      [
-                        'unowned',
-                        items.filter((item) => !item.case_record?.assigned_admin_user_id).length,
-                      ],
-                    ] as Array<[string, number]>).map(([value, count]) => (
+                    {FILTER_OPTIONS.map(({ value, label }) => (
                       <button
                         key={value}
                         type="button"
                         className={`${styles.tabButton} ${
                           activeView === value ? styles.tabButtonActive : ''
                         }`.trim()}
-                        onClick={() => setActiveView(normalizeAdminPatientRiskView(value))}
+                        onClick={() =>
+                          startFilterTransition(() =>
+                            setActiveView(normalizeAdminPatientRiskView(value))
+                          )
+                        }
                       >
-                        {value === 'all' ? 'All' : value.replace(/_/g, ' ')}
-                        <span className={styles.tabCount}>{count}</span>
+                        {label}
+                        <span className={styles.tabCount}>{viewCounts[value]}</span>
                       </button>
                     ))}
                   </div>
@@ -234,84 +405,12 @@ export default function AdminPatientRiskPage() {
               <section className={styles.panel}>
                 <div className={styles.list}>
                   {filteredItems.map((item) => (
-                    <article key={item.patient_user_id} className={`${styles.doctorCard} ${styles.doctorCardAttention}`}>
-                      <div className={styles.doctorHeader}>
-                        <div>
-                          <div className={styles.badgeRow}>
-                            <span className={styles.badgeDanger}>{formatAdminCasePriority(item.priority)}</span>
-                            {item.case_record ? (
-                              <span className={styles.badgeMuted}>
-                                {formatAdminCaseStatus(item.case_record.status)}
-                              </span>
-                            ) : null}
-                            <span className={styles.badgeMuted}>
-                              {item.case_record?.assigned_admin_name
-                                ? `Owned by ${item.case_record.assigned_admin_name}`
-                                : 'Unowned'}
-                            </span>
-                          </div>
-                          <h3 className={styles.doctorName}>{item.patient_name}</h3>
-                          <p className={styles.doctorMeta}>
-                            {item.patient_email ?? 'No email on file'}{' '}
-                            {item.care_status ? `• ${item.care_status.replace(/_/g, ' ')}` : ''}
-                          </p>
-                        </div>
-                        <div className={styles.actionRow}>
-                          <Link className={styles.ghostButton} href={`/admin/patients/${item.patient_user_id}`}>
-                            Open detail
-                          </Link>
-                        </div>
-                      </div>
-
-                      <div className={styles.detailList}>
-                        {item.risk_reasons.map((reason) => (
-                          <p key={reason} className={styles.helperText}>
-                            {reason}
-                          </p>
-                        ))}
-                      </div>
-
-                      <div className={styles.detailsGrid}>
-                        <div className={styles.detailCard}>
-                          <p className={styles.detailTerm}>Severity</p>
-                          <p className={styles.detailValue}>{item.latest_chat_severity ?? 'No recent chat'}</p>
-                        </div>
-                        <div className={styles.detailCard}>
-                          <p className={styles.detailTerm}>Overdue follow-ups</p>
-                          <p className={styles.detailValue}>{item.due_follow_up_count}</p>
-                        </div>
-                        <div className={styles.detailCard}>
-                          <p className={styles.detailTerm}>No-shows</p>
-                          <p className={styles.detailValue}>{item.no_show_appointments_count}</p>
-                        </div>
-                      </div>
-
-                      <div className={styles.actionRow}>
-                        <button
-                          className={styles.ghostButton}
-                          type="button"
-                          onClick={() =>
-                            void updateCase(item.patient_user_id, {
-                              status: 'in_progress',
-                              acknowledge: true,
-                            })
-                          }
-                        >
-                          Mark in progress
-                        </button>
-                        <button
-                          className={styles.ghostButton}
-                          type="button"
-                          onClick={() =>
-                            void updateCase(item.patient_user_id, {
-                              status: 'resolved',
-                            })
-                          }
-                        >
-                          Resolve case
-                        </button>
-                      </div>
-                    </article>
+                    <PatientRiskCard
+                      key={item.patient_user_id}
+                      item={item}
+                      isUpdating={Boolean(updatingCaseIds[item.patient_user_id])}
+                      onUpdateCase={updateCase}
+                    />
                   ))}
                 </div>
               </section>

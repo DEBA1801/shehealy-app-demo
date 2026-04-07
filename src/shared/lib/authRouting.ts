@@ -12,6 +12,13 @@ type DoctorMeResponse = {
 
 type ProfileResponse = PatientMeResponse | DoctorMeResponse;
 
+const ROUTING_CACHE_TTL_MS = 30_000;
+
+type CacheEntry<T> = {
+  expiresAt: number;
+  value: T;
+};
+
 const destinationConfig = {
   patient: {
     meEndpoint: '/api/patient/me',
@@ -77,7 +84,44 @@ function getAdminDestination(nextPath: string | undefined): string {
   return '/admin/doctors';
 }
 
+const adminSessionCache = new Map<string, CacheEntry<boolean>>();
+const profileCompletionCache = new Map<string, CacheEntry<boolean | null>>();
+
+function getCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
+  const entry = cache.get(key);
+
+  if (!entry) {
+    return undefined;
+  }
+
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return undefined;
+  }
+
+  return entry.value;
+}
+
+function setCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T): T {
+  cache.set(key, {
+    value,
+    expiresAt: Date.now() + ROUTING_CACHE_TTL_MS,
+  });
+
+  return value;
+}
+
+function isAdminRole(role: unknown): boolean {
+  return role === 'admin';
+}
+
 async function isAdminSession(accessToken: string): Promise<boolean> {
+  const cached = getCacheValue(adminSessionCache, accessToken);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
   const response = await fetch('/api/admin/me', {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -85,11 +129,11 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
   });
 
   if (!response.ok) {
-    return false;
+    return setCacheValue(adminSessionCache, accessToken, false);
   }
 
   const data = (await response.json()) as { authenticated?: boolean };
-  return data.authenticated === true;
+  return setCacheValue(adminSessionCache, accessToken, data.authenticated === true);
 }
 
 export function buildAuthHref(params?: {
@@ -134,6 +178,13 @@ async function fetchProfileCompletion(
   type: AuthUserType,
   accessToken: string
 ): Promise<boolean | null> {
+  const cacheKey = `${type}:${accessToken}`;
+  const cached = getCacheValue(profileCompletionCache, cacheKey);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
   const response = await fetch(destinationConfig[type].meEndpoint, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -141,11 +192,11 @@ async function fetchProfileCompletion(
   });
 
   if (!response.ok) {
-    return null;
+    return setCacheValue(profileCompletionCache, cacheKey, null);
   }
 
   const data = (await response.json()) as ProfileResponse;
-  return Boolean(data.profile_complete);
+  return setCacheValue(profileCompletionCache, cacheKey, Boolean(data.profile_complete));
 }
 
 export async function resolveAuthenticatedDestination(params: {
@@ -154,7 +205,12 @@ export async function resolveAuthenticatedDestination(params: {
   nextPath?: string;
   typeHint?: AuthUserType;
 }): Promise<string> {
-  if (await isAdminSession(params.accessToken)) {
+  const shouldCheckAdmin =
+    isAdminRole(params.userRole) ||
+    (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, '/admin')) ||
+    (!isDoctorRole(params.userRole) && params.userRole !== 'patient');
+
+  if (shouldCheckAdmin && (await isAdminSession(params.accessToken))) {
     return getAdminDestination(params.nextPath);
   }
 

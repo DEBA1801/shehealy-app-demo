@@ -3,13 +3,19 @@ import type { ReactElement } from 'react';
 export type EmailTemplateKey =
   | 'doctor_review_submitted'
   | 'doctor_review_approved'
+  | 'doctor_review_changes_requested'
   | 'doctor_review_rejected'
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
   | 'doctor_review_required'
   | 'appointment_requested'
+  | 'doctor_appointment_requested'
   | 'appointment_status_changed'
+  | 'doctor_appointment_status_changed'
+  | 'appointment_rescheduled'
+  | 'appointment_reminder'
   | 'consultation_note_available'
+  | 'follow_up_reminder'
   | 'urgent_patient_case_opened'
   | 'appointment_exception_opened';
 
@@ -55,6 +61,11 @@ export type EmailNotificationPayloadMap = {
     doctor_name: string;
     doctor_dashboard_url: string;
   };
+  doctor_review_changes_requested: {
+    doctor_name: string;
+    reason: string;
+    doctor_onboarding_url: string;
+  };
   doctor_review_rejected: {
     doctor_name: string;
     reason: string;
@@ -80,6 +91,13 @@ export type EmailNotificationPayloadMap = {
     consultation_mode: string;
     consultation_url: string;
   };
+  doctor_appointment_requested: {
+    doctor_name: string;
+    patient_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    consultation_url: string;
+  };
   appointment_status_changed: {
     patient_name: string;
     doctor_name: string;
@@ -88,12 +106,46 @@ export type EmailNotificationPayloadMap = {
     status: AppointmentStatusEmailValue;
     consultation_url: string;
   };
+  doctor_appointment_status_changed: {
+    doctor_name: string;
+    patient_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    status: AppointmentStatusEmailValue;
+    consultation_url: string;
+  };
+  appointment_rescheduled: {
+    audience: 'patient' | 'doctor';
+    recipient_name: string;
+    counterpart_name: string;
+    previous_starts_at: string;
+    next_starts_at: string;
+    consultation_mode: string;
+    consultation_url: string;
+  };
+  appointment_reminder: {
+    audience: 'patient' | 'doctor';
+    recipient_name: string;
+    counterpart_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    reminder_window: '24h' | '1h';
+    consultation_url: string;
+  };
   consultation_note_available: {
     patient_name: string;
     doctor_name: string;
     starts_at: string;
     consultation_url: string;
     follow_up_plan: string | null;
+  };
+  follow_up_reminder: {
+    patient_name: string;
+    doctor_name: string;
+    due_at: string;
+    follow_up_title: string;
+    follow_up_notes: string | null;
+    consultation_url: string;
   };
   urgent_patient_case_opened: {
     patient_name: string;

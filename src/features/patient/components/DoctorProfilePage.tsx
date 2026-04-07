@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import DoctorBookingCard from '@/src/features/patient/components/DoctorBookingCard';
 import styles from '@/src/features/patient/components/DoctorProfilePage.module.css';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
-import { getDoctorById, listDoctors } from '@/src/shared/lib/doctors';
+import { listDoctors } from '@/src/shared/lib/doctors';
 
 type DoctorProfilePageProps = {
   doctorId: string;
@@ -30,15 +30,14 @@ export default async function DoctorProfilePage({
   doctorId,
   initialSelectedSlotId,
 }: DoctorProfilePageProps) {
-  const doctor = await getDoctorById(doctorId);
+  const doctors = await listDoctors();
+  const doctor = doctors.find((entry) => entry.id === doctorId || entry.userId === doctorId);
 
   if (!doctor) {
     notFound();
   }
 
-  const relatedDoctors = (await listDoctors())
-    .filter((entry) => entry.id !== doctor.id)
-    .slice(0, 3);
+  const relatedDoctors = doctors.filter((entry) => entry.id !== doctor.id).slice(0, 3);
 
   return (
     <main className={styles.shell}>

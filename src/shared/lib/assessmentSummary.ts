@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 
 export type AssessmentAnswerRecord = {
   response_value: {
@@ -38,17 +39,6 @@ let assessmentAnswersCache = new Map<
 >();
 
 let assessmentAnswersPromiseCache = new Map<string, Promise<AssessmentAnswerRecord[]>>();
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 export async function fetchAssessmentAnswers(
   assessmentSessionId: string
@@ -94,6 +84,80 @@ export async function fetchAssessmentAnswers(
 
   assessmentAnswersPromiseCache.set(assessmentSessionId, promise);
   return promise;
+}
+
+export async function fetchAssessmentAnswersBatch(
+  assessmentSessionIds: string[]
+): Promise<Map<string, AssessmentAnswerRecord[]>> {
+  const uniqueAssessmentSessionIds = [...new Set(assessmentSessionIds.filter(Boolean))];
+
+  if (uniqueAssessmentSessionIds.length === 0) {
+    return new Map();
+  }
+
+  const now = Date.now();
+  const result = new Map<string, AssessmentAnswerRecord[]>();
+  const missingAssessmentSessionIds: string[] = [];
+
+  for (const assessmentSessionId of uniqueAssessmentSessionIds) {
+    const cached = assessmentAnswersCache.get(assessmentSessionId);
+
+    if (cached && cached.expiresAt > now) {
+      result.set(assessmentSessionId, cached.data);
+      continue;
+    }
+
+    missingAssessmentSessionIds.push(assessmentSessionId);
+  }
+
+  if (missingAssessmentSessionIds.length === 0) {
+    return result;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('assessment_answers')
+        .select('assessment_session_id, response_value, answered_at')
+        .in('assessment_session_id', missingAssessmentSessionIds)
+        .order('answered_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to fetch assessment answers.');
+  }
+
+  const groupedRecords = new Map<string, AssessmentAnswerRecord[]>();
+
+  for (const assessmentSessionId of missingAssessmentSessionIds) {
+    groupedRecords.set(assessmentSessionId, []);
+  }
+
+  for (const entry of (data ?? []) as Array<
+    AssessmentAnswerRecord & { assessment_session_id: string }
+  >) {
+    const sessionRecords = groupedRecords.get(entry.assessment_session_id);
+
+    if (!sessionRecords) {
+      continue;
+    }
+
+    sessionRecords.push({
+      response_value: entry.response_value,
+      answered_at: entry.answered_at,
+    });
+  }
+
+  for (const [assessmentSessionId, records] of groupedRecords.entries()) {
+    assessmentAnswersCache.set(assessmentSessionId, {
+      expiresAt: Date.now() + ASSESSMENT_ANSWERS_CACHE_TTL_MS,
+      data: records,
+    });
+    result.set(assessmentSessionId, records);
+  }
+
+  return result;
 }
 
 function buildAnswerMap(answers: AssessmentAnswerRecord[]): AssessmentAnswerMap {

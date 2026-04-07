@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import { queueDoctorReviewSubmittedNotifications } from '@/src/shared/lib/notifications';
 import {
   invalidateDoctorDirectoryCache,
@@ -102,17 +103,6 @@ function isMissingDoctorPhotoColumnError(error: { message?: string } | null | un
     message.includes('photo_path') &&
     (message.includes('column') || message.includes('schema cache'))
   );
-}
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
 }
 
 function getBearerToken(request: Request): string | null {

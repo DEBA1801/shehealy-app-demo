@@ -12,12 +12,14 @@ import {
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
 
-type AuthMode = "signin" | "signup";
+type AuthMode = "signin" | "signup" | "forgot";
 
 type AuthPageProps = {
   nextPath?: string;
   typeHint?: string;
 };
+
+type FieldIconName = "doctor" | "email" | "lock" | "patient" | "user";
 
 const publicNavLinks = [
   { label: "Back to home", href: "/" },
@@ -32,6 +34,120 @@ function normalizeNextPath(nextPath?: string): string | undefined {
   }
 
   return nextPath;
+}
+
+function FieldIcon({ name }: { name: FieldIconName }) {
+  if (name === "doctor") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M9 5v5a3 3 0 0 0 6 0V5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <path
+          d="M12 13v2.5a3.5 3.5 0 1 0 7 0V14"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <circle cx="19" cy="14" r="1.75" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      </svg>
+    );
+  }
+
+  if (name === "email") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <path
+          d="m5 8 6.136 4.602a1.5 1.5 0 0 0 1.728 0L19 8"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
+  if (name === "lock") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M8 10V8a4 4 0 1 1 8 0v2"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <rect
+          x="5"
+          y="10"
+          width="14"
+          height="10"
+          rx="2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+        <path
+          d="M12 13.5v3"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
+  if (name === "patient") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 20.25s-6.75-4.2-6.75-9.18A3.82 3.82 0 0 1 9.07 7.25c1.18 0 2.3.55 2.93 1.48.63-.93 1.75-1.48 2.93-1.48a3.82 3.82 0 0 1 3.82 3.82c0 4.98-6.75 9.18-6.75 9.18Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M5 19a7 7 0 0 1 14 0"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
 }
 
 export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
@@ -109,6 +225,26 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     setInfo(null);
 
     try {
+      if (mode === "forgot") {
+        if (!email.trim()) {
+          throw new Error("Please enter your email address.");
+        }
+
+        const { error: resetError } =
+          await supabase.auth.resetPasswordForEmail(email.trim(), {
+            redirectTo: `${window.location.origin}/auth/reset-password`,
+          });
+
+        if (resetError) {
+          throw resetError;
+        }
+
+        setInfo(
+          "If an account exists for that email, you will receive a password reset link shortly. Please check your inbox and spam folder.",
+        );
+        return;
+      }
+
       if (!email.trim() || !password.trim()) {
         throw new Error("Email and password are required.");
       }
@@ -245,46 +381,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         </nav>
       </div>
       <div className={styles.layout}>
-        <section className={styles.panel}>
-          <div>
-            <p className={styles.eyebrow}>Unified Access</p>
-            <h1 className={styles.title}>
-              One sign-in for patients and doctors
-            </h1>
-            <p className={styles.body}>
-              Choose how you use SheHealy, then continue with a single account
-              entrypoint that routes you to the right experience automatically.
-            </p>
-          </div>
-
-          <div className={styles.featureList}>
-            <div className={styles.featureCard}>
-              <h2 className={styles.featureTitle}>Shared authentication</h2>
-              <p className={styles.featureBody}>
-                Patients and doctors both enter through the same secure access
-                flow.
-              </p>
-            </div>
-            <div className={styles.featureCard}>
-              <h2 className={styles.featureTitle}>Role-aware routing</h2>
-              <p className={styles.featureBody}>
-                Admins, doctors, and patients are redirected to the right portal
-                after sign-in.
-              </p>
-            </div>
-            <div className={styles.featureCard}>
-              <h2 className={styles.featureTitle}>Separate onboarding</h2>
-              <p className={styles.featureBody}>
-                Patients and doctors still complete their own role-specific
-                onboarding after auth.
-              </p>
-            </div>
-          </div>
-        </section>
-
         <section className={styles.formCard}>
           {loading ? (
             <div className={styles.formHeader}>
+              <p className={styles.eyebrow}>Unified Access</p>
+              <h1 className={styles.pageTitle}>Access your SheHealy account</h1>
               <h2 className={styles.formTitle}>Preparing your access</h2>
               <p className={styles.formSubtext}>
                 Checking whether you already have an active SheHealy session.
@@ -293,15 +394,25 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           ) : (
             <>
               <div className={styles.formHeader}>
+                <p className={styles.eyebrow}>Unified Access</p>
+                <h1 className={styles.pageTitle}>
+                  {mode === "forgot"
+                    ? "Reset access to your SheHealy account"
+                    : "Access your SheHealy account"}
+                </h1>
                 <h2 className={styles.formTitle}>
-                  {mode === "signup"
-                    ? "Create your account"
-                    : "Sign in to continue"}
+                  {mode === "forgot"
+                    ? "Reset your password"
+                    : mode === "signup"
+                      ? "Create your account"
+                      : "Sign in to continue"}
                 </h2>
                 <p className={styles.formSubtext}>
-                  {mode === "signup"
-                    ? "Choose your user type first so we can send you into the right onboarding flow."
-                    : "Choose the access type you want to continue with, then sign in with your existing SheHealy account."}
+                  {mode === "forgot"
+                    ? "Enter the email address linked to your SheHealy account and we\u2019ll send you a secure link to set a new password."
+                    : mode === "signup"
+                      ? "Choose your user type first so we can send you into the right onboarding flow."
+                      : "Choose the access type you want to continue with, then sign in with your existing SheHealy account."}
                 </p>
                 <Link href="/" className={styles.formHelpLink}>
                   Need to understand SheHealy first? See how it works
@@ -319,161 +430,252 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                 </div>
               ) : null}
 
-              <div className={styles.modeRow}>
-                <button
-                  className={`${styles.modeButton} ${mode === "signup" ? styles.modeButtonActive : ""}`.trim()}
-                  type="button"
-                  onClick={() => setMode("signup")}
-                >
-                  Sign up
-                </button>
-                <button
-                  className={`${styles.modeButton} ${mode === "signin" ? styles.modeButtonActive : ""}`.trim()}
-                  type="button"
-                  onClick={() => setMode("signin")}
-                >
-                  Sign in
-                </button>
-              </div>
-
-              {mode === "signup" ? (
-                <div className={styles.roleGrid}>
+              {mode !== "forgot" ? (
+                <div className={styles.modeRow}>
                   <button
-                    className={`${styles.roleCard} ${
-                      userType === "patient" ? styles.roleCardActive : ""
-                    }`.trim()}
+                    className={`${styles.modeButton} ${mode === "signup" ? styles.modeButtonActive : ""}`.trim()}
                     type="button"
-                    onClick={() => setUserType("patient")}
+                    onClick={() => setMode("signup")}
                   >
-                    <span className={styles.roleLabel}>Patient</span>
-                    <span className={styles.roleCopy}>
-                      Saheli, reports, doctor booking, and care follow-up
-                    </span>
+                    Sign up
                   </button>
                   <button
-                    className={`${styles.roleCard} ${
-                      userType === "doctor" ? styles.roleCardActive : ""
-                    }`.trim()}
+                    className={`${styles.modeButton} ${mode === "signin" ? styles.modeButtonActive : ""}`.trim()}
                     type="button"
-                    onClick={() => setUserType("doctor")}
+                    onClick={() => setMode("signin")}
                   >
-                    <span className={styles.roleLabel}>Doctor</span>
-                    <span className={styles.roleCopy}>
-                      Profile onboarding, availability, patients, and
-                      consultations
-                    </span>
+                    Sign in
                   </button>
                 </div>
-              ) : (
-                <div className={styles.signInChoiceRow}>
-                  <button
-                    className={`${styles.signInChoiceButton} ${
-                      userType === "patient"
-                        ? styles.signInChoiceButtonActive
-                        : ""
-                    }`.trim()}
-                    type="button"
-                    onClick={() => setUserType("patient")}
-                  >
-                    Sign in as patient
-                  </button>
-                  <button
-                    className={`${styles.signInChoiceButton} ${
-                      userType === "doctor"
-                        ? styles.signInChoiceButtonActive
-                        : ""
-                    }`.trim()}
-                    type="button"
-                    onClick={() => setUserType("doctor")}
-                  >
-                    Sign in as doctor
-                  </button>
-                </div>
-              )}
+              ) : null}
 
-              <form className={styles.form} onSubmit={handleSubmit}>
-                {mode === "signup" ? (
+              {mode === "forgot" ? (
+                <form className={styles.form} onSubmit={handleSubmit}>
                   <label className={styles.field}>
-                    <span className={styles.label}>Full name</span>
-                    <input
-                      className={styles.input}
-                      type="text"
-                      autoComplete="name"
-                      value={fullName}
-                      onChange={(event) => setFullName(event.target.value)}
-                      placeholder={
-                        userType === "doctor"
-                          ? "Dr. Jane Doe"
-                          : "How should SheHealy address you?"
-                      }
-                      disabled={pending}
-                    />
+                    <span className={styles.label}>Email</span>
+                    <div className={styles.inputShell}>
+                      <span className={styles.inputIcon}>
+                        <FieldIcon name="email" />
+                      </span>
+                      <input
+                        className={`${styles.input} ${styles.inputWithIcon}`}
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="you@example.com"
+                        disabled={pending}
+                      />
+                    </div>
                   </label>
-                ) : null}
 
-                <label className={styles.field}>
-                  <span className={styles.label}>Email</span>
-                  <input
-                    className={styles.input}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
-                    disabled={pending}
-                  />
-                </label>
-
-                <label className={styles.field}>
-                  <span className={styles.label}>Password</span>
-                  <input
-                    className={styles.input}
-                    type="password"
-                    autoComplete={
-                      mode === "signup" ? "new-password" : "current-password"
-                    }
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="At least 6 characters"
-                    disabled={pending}
-                  />
-                </label>
-
-                {mode === "signup" && userType === "patient" ? (
-                  <label className={styles.checkboxRow}>
-                    <input
-                      className={styles.checkbox}
-                      type="checkbox"
-                      checked={patientConsentAccepted}
-                      onChange={(event) =>
-                        setPatientConsentAccepted(event.target.checked)
-                      }
+                  <div className={styles.actions}>
+                    <button
+                      className={styles.primaryButton}
+                      type="submit"
                       disabled={pending}
-                    />
-                    <span className={styles.checkboxText}>
-                      I consent to SheHealy using my information for AI support,
-                      summaries, secure data storage, and future care
-                      continuity.
-                    </span>
-                  </label>
-                ) : null}
+                    >
+                      {pending
+                        ? "Sending reset link..."
+                        : "Send password reset link"}
+                    </button>
+                  </div>
 
-                <div className={styles.actions}>
                   <button
-                    className={styles.primaryButton}
-                    type="submit"
-                    disabled={pending}
+                    type="button"
+                    className={styles.forgotLink}
+                    onClick={() => {
+                      setMode("signin");
+                      setError(null);
+                      setInfo(null);
+                    }}
                   >
-                    {pending
-                      ? mode === "signup"
-                        ? "Creating account..."
-                        : "Signing in..."
-                      : mode === "signup"
-                        ? `Create ${userType} account`
-                        : `Sign in as ${userType}`}
+                    Back to sign in
                   </button>
-                </div>
-              </form>
+                </form>
+              ) : (
+                <>
+                  {mode === "signup" ? (
+                    <div className={styles.roleGrid}>
+                      <button
+                        className={`${styles.roleCard} ${
+                          userType === "patient" ? styles.roleCardActive : ""
+                        }`.trim()}
+                        type="button"
+                        onClick={() => setUserType("patient")}
+                      >
+                        <span className={styles.roleIcon}>
+                          <FieldIcon name="patient" />
+                        </span>
+                        <span className={styles.roleLabel}>Patient</span>
+                        <span className={styles.roleCopy}>
+                          Saheli, reports, doctor booking, and care follow-up
+                        </span>
+                      </button>
+                      <button
+                        className={`${styles.roleCard} ${
+                          userType === "doctor" ? styles.roleCardActive : ""
+                        }`.trim()}
+                        type="button"
+                        onClick={() => setUserType("doctor")}
+                      >
+                        <span className={styles.roleIcon}>
+                          <FieldIcon name="doctor" />
+                        </span>
+                        <span className={styles.roleLabel}>Doctor</span>
+                        <span className={styles.roleCopy}>
+                          Profile onboarding, availability, patients, and
+                          consultations
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className={styles.signInChoiceRow}>
+                      <button
+                        className={`${styles.signInChoiceButton} ${
+                          userType === "patient"
+                            ? styles.signInChoiceButtonActive
+                            : ""
+                        }`.trim()}
+                        type="button"
+                        onClick={() => setUserType("patient")}
+                      >
+                        <span className={styles.signInChoiceIcon}>
+                          <FieldIcon name="patient" />
+                        </span>
+                        Sign in as patient
+                      </button>
+                      <button
+                        className={`${styles.signInChoiceButton} ${
+                          userType === "doctor"
+                            ? styles.signInChoiceButtonActive
+                            : ""
+                        }`.trim()}
+                        type="button"
+                        onClick={() => setUserType("doctor")}
+                      >
+                        <span className={styles.signInChoiceIcon}>
+                          <FieldIcon name="doctor" />
+                        </span>
+                        Sign in as doctor
+                      </button>
+                    </div>
+                  )}
+
+                  <form className={styles.form} onSubmit={handleSubmit}>
+                    {mode === "signup" ? (
+                      <label className={styles.field}>
+                        <span className={styles.label}>Full name</span>
+                        <div className={styles.inputShell}>
+                          <span className={styles.inputIcon}>
+                            <FieldIcon name="user" />
+                          </span>
+                          <input
+                            className={`${styles.input} ${styles.inputWithIcon}`}
+                            type="text"
+                            autoComplete="name"
+                            value={fullName}
+                            onChange={(event) => setFullName(event.target.value)}
+                            placeholder={
+                              userType === "doctor"
+                                ? "Dr. Jane Doe"
+                                : "How should SheHealy address you?"
+                            }
+                            disabled={pending}
+                          />
+                        </div>
+                      </label>
+                    ) : null}
+
+                    <label className={styles.field}>
+                      <span className={styles.label}>Email</span>
+                      <div className={styles.inputShell}>
+                        <span className={styles.inputIcon}>
+                          <FieldIcon name="email" />
+                        </span>
+                        <input
+                          className={`${styles.input} ${styles.inputWithIcon}`}
+                          type="email"
+                          autoComplete="email"
+                          value={email}
+                          onChange={(event) => setEmail(event.target.value)}
+                          placeholder="you@example.com"
+                          disabled={pending}
+                        />
+                      </div>
+                    </label>
+
+                    <label className={styles.field}>
+                      <span className={styles.label}>Password</span>
+                      <div className={styles.inputShell}>
+                        <span className={styles.inputIcon}>
+                          <FieldIcon name="lock" />
+                        </span>
+                        <input
+                          className={`${styles.input} ${styles.inputWithIcon}`}
+                          type="password"
+                          autoComplete={
+                            mode === "signup" ? "new-password" : "current-password"
+                          }
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          placeholder="At least 6 characters"
+                          disabled={pending}
+                        />
+                      </div>
+                    </label>
+
+                    {mode === "signin" ? (
+                      <button
+                        type="button"
+                        className={styles.forgotLink}
+                        onClick={() => {
+                          setMode("forgot");
+                          setError(null);
+                          setInfo(null);
+                        }}
+                      >
+                        Forgot your password?
+                      </button>
+                    ) : null}
+
+                    {mode === "signup" && userType === "patient" ? (
+                      <label className={styles.checkboxRow}>
+                        <input
+                          className={styles.checkbox}
+                          type="checkbox"
+                          checked={patientConsentAccepted}
+                          onChange={(event) =>
+                            setPatientConsentAccepted(event.target.checked)
+                          }
+                          disabled={pending}
+                        />
+                        <span className={styles.checkboxText}>
+                          I consent to SheHealy using my information for AI support,
+                          summaries, secure data storage, and future care
+                          continuity.
+                        </span>
+                      </label>
+                    ) : null}
+
+                    <div className={styles.actions}>
+                      <button
+                        className={styles.primaryButton}
+                        type="submit"
+                        disabled={pending}
+                      >
+                        {pending
+                          ? mode === "signup"
+                            ? "Creating account..."
+                            : "Signing in..."
+                          : mode === "signup"
+                            ? `Create ${userType} account`
+                            : `Sign in as ${userType}`}
+                      </button>
+                    </div>
+                  </form>
+                </>
+              )}
             </>
           )}
         </section>

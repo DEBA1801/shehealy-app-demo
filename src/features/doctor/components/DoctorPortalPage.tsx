@@ -269,32 +269,13 @@ export default function DoctorPortalPage() {
         setDoctor(data);
         setSpecializationOptions(data.available_specializations);
 
-        const [dashboardResponse, adminResponse] = await Promise.all([
-          fetch('/api/doctor/dashboard', {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          }),
-          fetch('/api/admin/me', {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          }),
-        ]);
+        const dashboardResponse = await fetch('/api/doctor/dashboard', {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
 
         const dashboardData = (await dashboardResponse.json()) as DoctorDashboardData | { error: string };
-        const adminData = (await adminResponse.json()) as
-          | {
-              authenticated: true;
-              user: {
-                id: string;
-                email: string | null;
-              };
-            }
-          | {
-              authenticated: false;
-              error: string;
-            };
 
         if (!dashboardResponse.ok || 'error' in dashboardData) {
           throw new Error(
@@ -303,7 +284,32 @@ export default function DoctorPortalPage() {
         }
 
         setDashboard(dashboardData);
-        setIsAdmin(adminResponse.ok && adminData.authenticated === true);
+
+        if (session.user.user_metadata?.role === 'admin') {
+          const adminResponse = await fetch('/api/admin/me', {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          });
+          const adminData = (await adminResponse.json()) as
+            | {
+                authenticated: true;
+                user: {
+                  id: string;
+                  email: string | null;
+                };
+              }
+            | {
+                authenticated: false;
+                error: string;
+              };
+
+          if (active) {
+            setIsAdmin(adminResponse.ok && adminData.authenticated === true);
+          }
+        } else if (active) {
+          setIsAdmin(false);
+        }
       } catch (caughtError) {
         if (!active) {
           return;

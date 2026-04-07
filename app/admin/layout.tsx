@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
 
-import AdminPortalHeader from '@/src/features/admin/components/AdminPortalHeader';
+import AdminShell from '@/src/features/admin/components/AdminShell';
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      <AdminPortalHeader />
-      {children}
-    </>
+    <AdminShell>{children}</AdminShell>
   );
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import { sessionExists } from '@/src/features/patient/lib/sessionExists';
 
 type SaheliRequestBody = {
@@ -21,17 +22,6 @@ type StoredAnswer = {
 type SaheliResponse =
   | { message: string }
   | { error: string };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import {
   getFirstFlowQuestion,
   getPublishedMentalFlowVersionId,
@@ -15,17 +16,6 @@ import {
 type StartSessionResponse =
   | { session_id: string; question: MentalFlowQuestion }
   | { error: string };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 async function createSession(
   request: NextRequest

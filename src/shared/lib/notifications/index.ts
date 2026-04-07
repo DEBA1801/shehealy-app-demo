@@ -2,6 +2,7 @@ import { render } from '@react-email/render';
 import { Resend } from 'resend';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import {
   assertEmailDispatchConfiguration,
   buildAppUrl,
@@ -70,6 +71,17 @@ type AppointmentLookup = {
   status: string;
 };
 
+type FollowUpTaskLookup = {
+  id: string;
+  doctor_user_id: string;
+  patient_user_id: string;
+  appointment_id: string | null;
+  title: string;
+  notes: string | null;
+  due_at: string;
+  status: string;
+};
+
 type EmailNotificationRow = EmailNotificationRecord;
 
 type EmailNotificationEventRow = EmailNotificationEventRecord;
@@ -80,18 +92,17 @@ type ResendWebhookPayload = ReturnType<Resend['webhooks']['verify']>;
 
 const MAX_DISPATCH_BATCH_SIZE = 20;
 const RETRY_DELAYS_MINUTES = [5, 15, 60, 360, 1440] as const;
-const CURRENT_EMAIL_TEMPLATE_VERSION = 2;
+const CURRENT_EMAIL_TEMPLATE_VERSION = 3;
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
+const APPOINTMENT_REMINDER_WINDOWS = [
+  { key: '24h' as const, targetMinutesBefore: 24 * 60, toleranceMinutes: 30 },
+  { key: '1h' as const, targetMinutesBefore: 60, toleranceMinutes: 10 },
+] as const;
+
+const FOLLOW_UP_REMINDER_WINDOWS = [
+  { key: '24h' as const, targetMinutesBefore: 24 * 60, toleranceMinutes: 30 },
+  { key: '1h' as const, targetMinutesBefore: 60, toleranceMinutes: 10 },
+] as const;
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -171,6 +182,35 @@ function getDeliveryStatusForProviderEvent(
   }
 }
 
+function getTimestampMs(value: string | null | undefined): number {
+  if (!value) {
+    return Number.NaN;
+  }
+
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : Number.NaN;
+}
+
+function isReminderWindowDue(
+  startsAt: string,
+  targetMinutesBefore: number,
+  toleranceMinutes: number
+): boolean {
+  const startsAtMs = getTimestampMs(startsAt);
+
+  if (!Number.isFinite(startsAtMs)) {
+    return false;
+  }
+
+  const deltaMinutes = (startsAtMs - Date.now()) / 60_000;
+
+  return (
+    deltaMinutes > 0 &&
+    deltaMinutes <= targetMinutesBefore + toleranceMinutes &&
+    deltaMinutes >= targetMinutesBefore - toleranceMinutes
+  );
+}
+
 async function getAuthUserContact(userId: string): Promise<AuthUserContact | null> {
   const { data, error } = await withTimeout(
     supabaseServer.auth.admin.getUserById(userId),
@@ -244,6 +284,53 @@ async function getAppointmentLookup(appointmentId: string): Promise<AppointmentL
   }
 
   return data ?? null;
+}
+
+async function listUpcomingAppointmentsForReminderScan(): Promise<AppointmentLookup[]> {
+  const upperBound = new Date(Date.now() + 25 * 60 * 60_000).toISOString();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id, patient_user_id, doctor_user_id, starts_at, mode, status')
+        .in('status', ['requested', 'confirmed'])
+        .gte('starts_at', new Date().toISOString())
+        .lte('starts_at', upperBound)
+        .order('starts_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load upcoming appointments for reminders.');
+  }
+
+  return (data ?? []) as AppointmentLookup[];
+}
+
+async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskLookup[]> {
+  const upperBound = new Date(Date.now() + 25 * 60 * 60_000).toISOString();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_follow_up_tasks')
+        .select('id, doctor_user_id, patient_user_id, appointment_id, title, notes, due_at, status')
+        .eq('status', 'open')
+        .gte('due_at', new Date().toISOString())
+        .lte('due_at', upperBound)
+        .order('due_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    const message = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
+    if (message.includes("could not find the table 'public.doctor_follow_up_tasks'")) {
+      return [];
+    }
+
+    throw new Error(error.message || 'Failed to load follow-up reminders.');
+  }
+
+  return (data ?? []) as FollowUpTaskLookup[];
 }
 
 async function getEmailNotificationById(
@@ -814,6 +901,7 @@ export async function dispatchPendingEmailNotifications(params?: {
     Math.max(params?.batchSize ?? MAX_DISPATCH_BATCH_SIZE, 1),
     MAX_DISPATCH_BATCH_SIZE
   );
+  await primeOperationalReminderNotifications();
   const { resendApiKey, fromAddress } = assertEmailDispatchConfiguration();
   const resend = new Resend(resendApiKey);
   const replyTo = getEmailReplyToAddress();
@@ -1214,6 +1302,7 @@ export async function queueDoctorReviewSubmittedNotifications(params: {
 export async function queueDoctorReviewOutcomeNotification(params: {
   templateKey:
     | 'doctor_review_approved'
+    | 'doctor_review_changes_requested'
     | 'doctor_review_rejected'
     | 'doctor_access_restored'
     | 'doctor_access_terminated';
@@ -1247,6 +1336,7 @@ export async function queueDoctorReviewOutcomeNotification(params: {
       });
       return;
     case 'doctor_review_rejected':
+    case 'doctor_review_changes_requested':
       await queueEmailNotification({
         templateKey: params.templateKey,
         recipientRole: 'doctor',
@@ -1257,7 +1347,7 @@ export async function queueDoctorReviewOutcomeNotification(params: {
           reason: params.reason?.trim() || 'Please review your profile details and try again.',
           doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
         },
-        idempotencyKey: `doctor_review_rejected:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
       });
       return;
     case 'doctor_access_restored':
@@ -1322,6 +1412,39 @@ export async function queueAppointmentRequestedNotification(params: {
   });
 }
 
+export async function queueDoctorAppointmentRequestedNotification(params: {
+  appointmentId: string;
+  doctorUserId: string;
+  patientUserId: string;
+  doctorName: string;
+  patientName?: string | null;
+  startsAt: string;
+  consultationMode: string;
+}): Promise<void> {
+  const doctor = await getAuthUserContact(params.doctorUserId);
+
+  if (!doctor?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'doctor_appointment_requested',
+    recipientRole: 'doctor',
+    recipientUserId: params.doctorUserId,
+    toEmail: doctor.email,
+    payload: {
+      doctor_name: params.doctorName,
+      patient_name:
+        params.patientName?.trim() ||
+        (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient')),
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `doctor_appointment_requested:${params.appointmentId}`,
+  });
+}
+
 export async function queueAppointmentStatusChangedNotification(params: {
   appointmentId: string;
   patientUserId: string;
@@ -1360,6 +1483,104 @@ export async function queueAppointmentStatusChangedNotification(params: {
     },
     idempotencyKey: `appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
   });
+}
+
+export async function queueDoctorAppointmentStatusChangedNotification(params: {
+  appointmentId: string;
+  doctorUserId: string;
+  patientUserId: string;
+  doctorName: string;
+  patientName?: string | null;
+  startsAt: string;
+  consultationMode: string;
+  previousStatus: string;
+  nextStatus: string;
+}): Promise<void> {
+  if (params.previousStatus === params.nextStatus) {
+    return;
+  }
+
+  if (!['confirmed', 'cancelled', 'no_show'].includes(params.nextStatus)) {
+    return;
+  }
+
+  const doctor = await getAuthUserContact(params.doctorUserId);
+
+  if (!doctor?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'doctor_appointment_status_changed',
+    recipientRole: 'doctor',
+    recipientUserId: params.doctorUserId,
+    toEmail: doctor.email,
+    payload: {
+      doctor_name: params.doctorName,
+      patient_name:
+        params.patientName?.trim() ||
+        (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient')),
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      status: params.nextStatus as AppointmentStatusEmailValue,
+      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `doctor_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
+  });
+}
+
+export async function queueAppointmentRescheduledNotifications(params: {
+  appointmentId: string;
+  patientUserId: string;
+  doctorUserId: string;
+  patientName: string;
+  doctorName: string;
+  previousStartsAt: string;
+  nextStartsAt: string;
+  consultationMode: string;
+}): Promise<void> {
+  const [patient, doctor] = await Promise.all([
+    getAuthUserContact(params.patientUserId),
+    getAuthUserContact(params.doctorUserId),
+  ]);
+
+  if (patient?.email) {
+    await queueEmailNotification({
+      templateKey: 'appointment_rescheduled',
+      recipientRole: 'patient',
+      recipientUserId: params.patientUserId,
+      toEmail: patient.email,
+      payload: {
+        audience: 'patient',
+        recipient_name: patient.full_name ?? params.patientName,
+        counterpart_name: params.doctorName,
+        previous_starts_at: params.previousStartsAt,
+        next_starts_at: params.nextStartsAt,
+        consultation_mode: params.consultationMode,
+        consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      },
+      idempotencyKey: `appointment_rescheduled:${params.appointmentId}:patient:${params.doctorUserId}:${params.nextStartsAt}`,
+    });
+  }
+
+  if (doctor?.email) {
+    await queueEmailNotification({
+      templateKey: 'appointment_rescheduled',
+      recipientRole: 'doctor',
+      recipientUserId: params.doctorUserId,
+      toEmail: doctor.email,
+      payload: {
+        audience: 'doctor',
+        recipient_name: params.doctorName,
+        counterpart_name: params.patientName,
+        previous_starts_at: params.previousStartsAt,
+        next_starts_at: params.nextStartsAt,
+        consultation_mode: params.consultationMode,
+        consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+      },
+      idempotencyKey: `appointment_rescheduled:${params.appointmentId}:doctor:${params.doctorUserId}:${params.nextStartsAt}`,
+    });
+  }
 }
 
 export async function queueConsultationNoteAvailableNotification(params: {
@@ -1471,6 +1692,137 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
   }
 }
 
+async function queueDueAppointmentReminderNotifications(): Promise<void> {
+  const appointments = await listUpcomingAppointmentsForReminderScan();
+
+  for (const appointment of appointments) {
+    for (const window of APPOINTMENT_REMINDER_WINDOWS) {
+      if (
+        !isReminderWindowDue(
+          appointment.starts_at,
+          window.targetMinutesBefore,
+          window.toleranceMinutes
+        )
+      ) {
+        continue;
+      }
+
+      const [patient, doctor] = await Promise.all([
+        getAuthUserContact(appointment.patient_user_id),
+        getAuthUserContact(appointment.doctor_user_id),
+      ]);
+      const doctorName = await getDisplayNameForUser(
+        appointment.doctor_user_id,
+        'SheHealy doctor'
+      );
+      const patientName =
+        patient?.full_name ??
+        (await getDisplayNameForUser(appointment.patient_user_id, 'SheHealy patient'));
+
+      if (patient?.email) {
+        await queueEmailNotification({
+          templateKey: 'appointment_reminder',
+          recipientRole: 'patient',
+          recipientUserId: appointment.patient_user_id,
+          toEmail: patient.email,
+          payload: {
+            audience: 'patient',
+            recipient_name: patient.full_name ?? patientName,
+            counterpart_name: doctorName,
+            starts_at: appointment.starts_at,
+            consultation_mode: appointment.mode,
+            reminder_window: window.key,
+            consultation_url: buildAppUrl(`/patient/consultations/${appointment.id}`),
+          },
+          idempotencyKey: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
+        });
+      }
+
+      if (doctor?.email) {
+        await queueEmailNotification({
+          templateKey: 'appointment_reminder',
+          recipientRole: 'doctor',
+          recipientUserId: appointment.doctor_user_id,
+          toEmail: doctor.email,
+          payload: {
+            audience: 'doctor',
+            recipient_name: doctor.full_name ?? doctorName,
+            counterpart_name: patientName,
+            starts_at: appointment.starts_at,
+            consultation_mode: appointment.mode,
+            reminder_window: window.key,
+            consultation_url: buildAppUrl(`/doctor/consultations/${appointment.id}`),
+          },
+          idempotencyKey: `appointment_reminder:${appointment.id}:doctor:${window.key}:${appointment.starts_at}`,
+        });
+      }
+    }
+  }
+}
+
+async function queueDueFollowUpReminderNotifications(): Promise<void> {
+  const tasks = await listUpcomingFollowUpTasksForReminderScan();
+
+  for (const task of tasks) {
+    for (const window of FOLLOW_UP_REMINDER_WINDOWS) {
+      if (
+        !isReminderWindowDue(task.due_at, window.targetMinutesBefore, window.toleranceMinutes)
+      ) {
+        continue;
+      }
+
+      const patient = await getAuthUserContact(task.patient_user_id);
+
+      if (!patient?.email) {
+        continue;
+      }
+
+      const doctorName = await getDisplayNameForUser(task.doctor_user_id, 'SheHealy doctor');
+
+      await queueEmailNotification({
+        templateKey: 'follow_up_reminder',
+        recipientRole: 'patient',
+        recipientUserId: task.patient_user_id,
+        toEmail: patient.email,
+        payload: {
+          patient_name: patient.full_name ?? 'SheHealy patient',
+          doctor_name: doctorName,
+          due_at: task.due_at,
+          follow_up_title: task.title,
+          follow_up_notes: task.notes?.trim() || null,
+          consultation_url: task.appointment_id
+            ? buildAppUrl(`/patient/consultations/${task.appointment_id}`)
+            : buildAppUrl('/patient/consultations'),
+        },
+        idempotencyKey: `follow_up_reminder:${task.id}:${window.key}:${task.due_at}`,
+      });
+    }
+  }
+}
+
+async function primeOperationalReminderNotifications(): Promise<void> {
+  const jobs = [
+    {
+      name: 'appointment reminders',
+      run: queueDueAppointmentReminderNotifications,
+    },
+    {
+      name: 'follow-up reminders',
+      run: queueDueFollowUpReminderNotifications,
+    },
+  ] as const;
+
+  for (const job of jobs) {
+    try {
+      await job.run();
+    } catch (error) {
+      logEmailEvent('error', `Failed to queue ${job.name}.`, {
+        error: getSafeErrorMessage(error),
+      });
+    }
+  }
+}
+
 export const emailTemplatePreviewExamples: {
   templateKey: EmailTemplateKey;
   recipientRole: EmailRecipientRole;
@@ -1494,6 +1846,15 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
+    templateKey: 'doctor_review_changes_requested',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      reason: 'Please add your license number and expand your clinical bio before resubmitting.',
+      doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+    },
+  },
+  {
     templateKey: 'appointment_requested',
     recipientRole: 'patient',
     payload: {
@@ -1501,6 +1862,30 @@ export const emailTemplatePreviewExamples: {
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'doctor_appointment_requested',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      patient_name: 'Aanya',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'appointment_reminder',
+    recipientRole: 'patient',
+    payload: {
+      audience: 'patient',
+      recipient_name: 'Aanya',
+      counterpart_name: 'Dr. Maya Kapoor',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      reminder_window: '24h',
       consultation_url: buildAppUrl('/patient/consultations/demo'),
     },
   },
@@ -1513,6 +1898,18 @@ export const emailTemplatePreviewExamples: {
       starts_at: new Date().toISOString(),
       consultation_url: buildAppUrl('/patient/consultations/demo'),
       follow_up_plan: 'Follow the care plan and check back in one week.',
+    },
+  },
+  {
+    templateKey: 'follow_up_reminder',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      due_at: new Date().toISOString(),
+      follow_up_title: 'One-week emotional check-in',
+      follow_up_notes: 'Please review your care plan and come prepared with any symptom changes.',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
     },
   },
 ];

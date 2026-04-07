@@ -161,6 +161,25 @@ function formatConsultationSummary(payload: {
   return `${payload.doctor_name} • ${formatAdminDateTime(payload.starts_at)} • ${payload.consultation_mode}`;
 }
 
+function formatAppointmentStatusLabel(
+  status: EmailNotificationPayloadMap['appointment_status_changed']['status']
+): string {
+  switch (status) {
+    case 'confirmed':
+      return 'confirmed';
+    case 'cancelled':
+      return 'cancelled';
+    case 'no_show':
+      return 'marked as no-show';
+    default:
+      return status;
+  }
+}
+
+function formatReminderWindowLabel(window: '24h' | '1h'): string {
+  return window === '24h' ? 'tomorrow' : 'in about an hour';
+}
+
 function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
   templateKey: TTemplateKey,
   payload: EmailNotificationPayloadMap[TTemplateKey]
@@ -225,6 +244,39 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             )}
             {actionReminder(
               'Open the doctor dashboard to confirm your details and begin using your SheHealy account.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_review_changes_requested': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['doctor_review_changes_requested'];
+
+      return {
+        templateKey,
+        subject: 'Changes were requested for your SheHealy doctor profile',
+        textFallback: `Hi ${typedPayload.doctor_name}, the SheHealy admin team requested changes to your doctor profile. Note: ${typedPayload.reason}. Update your profile here: ${typedPayload.doctor_onboarding_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="The admin team requested changes to your doctor profile."
+            eyebrow="Doctor onboarding"
+            heading="Changes are needed before approval"
+            intro={`Hi ${typedPayload.doctor_name}, the admin team reviewed your profile and requested a few updates before approval can move forward.`}
+            ctaLabel="Update doctor profile"
+            ctaHref={typedPayload.doctor_onboarding_url}
+          >
+            {card('Admin review note', paragraph(typedPayload.reason), 'alert')}
+            {card(
+              'What to do next',
+              bulletList([
+                'Review the admin note and update the requested profile details.',
+                'Double-check your credentials, onboarding information, and any incomplete fields.',
+                'Save and resubmit your profile once the requested changes are complete.',
+              ])
+            )}
+            {actionReminder(
+              'Open your doctor profile to make the requested updates and submit it again for review.'
             )}
           </EmailLayout>
         ),
@@ -381,27 +433,58 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
-    case 'appointment_status_changed': {
+    case 'doctor_appointment_requested': {
       const typedPayload =
-        payload as EmailNotificationPayloadMap['appointment_status_changed'];
-      const statusLabelMap: Record<
-        EmailNotificationPayloadMap['appointment_status_changed']['status'],
-        string
-      > = {
-        confirmed: 'confirmed',
-        cancelled: 'cancelled',
-        no_show: 'marked as no-show',
-      };
+        payload as EmailNotificationPayloadMap['doctor_appointment_requested'];
 
       return {
         templateKey,
-        subject: `Your SheHealy consultation was ${statusLabelMap[typedPayload.status]}`,
-        textFallback: `Hi ${typedPayload.patient_name}, your consultation with ${typedPayload.doctor_name} was ${statusLabelMap[typedPayload.status]}. View it at ${typedPayload.consultation_url}.`,
+        subject: 'A new consultation request was booked with you on SheHealy',
+        textFallback: `Hi ${typedPayload.doctor_name}, ${typedPayload.patient_name} booked a consultation with you. ${typedPayload.patient_name} • ${formatAdminDateTime(typedPayload.starts_at)} • ${typedPayload.consultation_mode}. Review it at ${typedPayload.consultation_url}.`,
         reactNode: (
           <EmailLayout
-            preview={`Your consultation was ${statusLabelMap[typedPayload.status]}.`}
+            preview="A new consultation request was booked with you."
+            eyebrow="Doctor consultation"
+            heading="A new consultation request was booked"
+            intro={`Hi ${typedPayload.doctor_name}, ${typedPayload.patient_name} has booked a consultation with you in SheHealy.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation details',
+              detailList([
+                { label: 'Patient', value: typedPayload.patient_name },
+                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {card(
+              'What to do next',
+              bulletList([
+                'Review the consultation details from your doctor workspace.',
+                'Keep an eye on any follow-up status changes before the consultation starts.',
+                'Return to the consultation record later to document notes and care guidance.',
+              ])
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_status_changed': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['appointment_status_changed'];
+      const statusLabel = formatAppointmentStatusLabel(typedPayload.status);
+
+      return {
+        templateKey,
+        subject: `Your SheHealy consultation was ${statusLabel}`,
+        textFallback: `Hi ${typedPayload.patient_name}, your consultation with ${typedPayload.doctor_name} was ${statusLabel}. View it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your consultation was ${statusLabel}.`}
             eyebrow="Patient consultation"
-            heading={`Your consultation was ${statusLabelMap[typedPayload.status]}`}
+            heading={`Your consultation was ${statusLabel}`}
             intro={`Hi ${typedPayload.patient_name}, there has been an update to your consultation with ${typedPayload.doctor_name}.`}
             ctaLabel="View consultation"
             ctaHref={typedPayload.consultation_url}
@@ -412,7 +495,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
                 { label: 'Doctor', value: typedPayload.doctor_name },
                 { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
-                { label: 'Current status', value: statusLabelMap[typedPayload.status] },
+                { label: 'Current status', value: statusLabel },
               ]),
               typedPayload.status === 'cancelled' || typedPayload.status === 'no_show'
                 ? 'alert'
@@ -422,6 +505,127 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               typedPayload.status === 'confirmed'
                 ? 'Keep this consultation on your schedule and return to the portal if you need the latest details.'
                 : 'Open the consultation page to review the latest status and any follow-up actions available to you.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_appointment_status_changed': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['doctor_appointment_status_changed'];
+      const statusLabel = formatAppointmentStatusLabel(typedPayload.status);
+
+      return {
+        templateKey,
+        subject: `A SheHealy consultation with ${typedPayload.patient_name} was ${statusLabel}`,
+        textFallback: `Hi ${typedPayload.doctor_name}, your consultation with ${typedPayload.patient_name} was ${statusLabel}. Review it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your consultation with ${typedPayload.patient_name} was ${statusLabel}.`}
+            eyebrow="Doctor consultation"
+            heading={`Your consultation was ${statusLabel}`}
+            intro={`Hi ${typedPayload.doctor_name}, there has been an update to your consultation with ${typedPayload.patient_name}.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Updated consultation details',
+              detailList([
+                { label: 'Patient', value: typedPayload.patient_name },
+                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+                { label: 'Current status', value: statusLabel },
+              ]),
+              typedPayload.status === 'cancelled' || typedPayload.status === 'no_show'
+                ? 'alert'
+                : 'soft'
+            )}
+            {actionReminder(
+              typedPayload.status === 'confirmed'
+                ? 'Keep this consultation on your calendar and return to the doctor portal if details change.'
+                : 'Open the consultation record to review the latest status and any next operational step.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_rescheduled': {
+      const typedPayload = payload as EmailNotificationPayloadMap['appointment_rescheduled'];
+      const counterpartLabel =
+        typedPayload.audience === 'patient' ? 'Doctor' : 'Patient';
+      const ctaLabel =
+        typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy consultation schedule has changed',
+        textFallback: `Hi ${typedPayload.recipient_name}, your consultation schedule changed from ${formatAdminDateTime(typedPayload.previous_starts_at)} to ${formatAdminDateTime(typedPayload.next_starts_at)}. Review it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your consultation schedule has changed."
+            eyebrow={
+              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Doctor consultation'
+            }
+            heading="Your consultation was rescheduled"
+            intro={`Hi ${typedPayload.recipient_name}, the consultation schedule has been updated in SheHealy.`}
+            ctaLabel={ctaLabel}
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Updated consultation details',
+              detailList([
+                { label: counterpartLabel, value: typedPayload.counterpart_name },
+                { label: 'Previous time', value: formatAdminDateTime(typedPayload.previous_starts_at) },
+                { label: 'New time', value: formatAdminDateTime(typedPayload.next_starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              typedPayload.audience === 'patient'
+                ? 'Open the consultation page to review the updated schedule and stay aligned with your doctor.'
+                : 'Open the consultation record to confirm the new schedule and prepare for the updated visit.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_reminder': {
+      const typedPayload = payload as EmailNotificationPayloadMap['appointment_reminder'];
+      const counterpartLabel =
+        typedPayload.audience === 'patient' ? 'Doctor' : 'Patient';
+      const ctaLabel =
+        typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
+      const reminderWindow = formatReminderWindowLabel(typedPayload.reminder_window);
+
+      return {
+        templateKey,
+        subject: `Reminder: your SheHealy consultation is ${reminderWindow}`,
+        textFallback: `Hi ${typedPayload.recipient_name}, this is a reminder that your consultation is ${reminderWindow}. Review it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your consultation is ${reminderWindow}.`}
+            eyebrow={
+              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Doctor consultation'
+            }
+            heading={`Your consultation is ${reminderWindow}`}
+            intro={`Hi ${typedPayload.recipient_name}, this is a quick reminder about your upcoming SheHealy consultation.`}
+            ctaLabel={ctaLabel}
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation reminder',
+              detailList([
+                { label: counterpartLabel, value: typedPayload.counterpart_name },
+                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              typedPayload.audience === 'patient'
+                ? 'Open the consultation page if you need the latest details before your session begins.'
+                : 'Open the consultation record if you need to review the schedule or prepare before the session.'
             )}
           </EmailLayout>
         ),
@@ -457,6 +661,41 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               : null}
             {actionReminder(
               'Open the consultation to review your note, follow-up guidance, and any care plan shared with you.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'follow_up_reminder': {
+      const typedPayload = payload as EmailNotificationPayloadMap['follow_up_reminder'];
+
+      return {
+        templateKey,
+        subject: 'Reminder: a SheHealy follow-up is coming up',
+        textFallback: `Hi ${typedPayload.patient_name}, you have a follow-up from ${typedPayload.doctor_name} due on ${formatAdminDateTime(typedPayload.due_at)}. Review it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="You have an upcoming follow-up reminder."
+            eyebrow="Patient follow-up"
+            heading="You have a follow-up coming up"
+            intro={`Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} set a follow-up for you in SheHealy.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Follow-up details',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Due', value: formatAdminDateTime(typedPayload.due_at) },
+                { label: 'Follow-up', value: typedPayload.follow_up_title },
+              ]),
+              'soft'
+            )}
+            {typedPayload.follow_up_notes
+              ? card('Follow-up note', paragraph(typedPayload.follow_up_notes))
+              : null}
+            {actionReminder(
+              'Open the consultation to review your follow-up plan and any care guidance before the due date.'
             )}
           </EmailLayout>
         ),

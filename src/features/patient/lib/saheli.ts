@@ -9,25 +9,40 @@ export type SaheliChatResult = {
   recommend_self_help: boolean;
 };
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error("OpenAI request timed out."));
-      }, timeoutMs);
-    }),
-  ]);
+function withOpenAITimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("OpenAI request timed out."));
+    }, timeoutMs);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }
 
+let openaiSingleton: OpenAI | null = null;
+
 function getOpenAIClient(): OpenAI {
+  if (openaiSingleton) {
+    return openaiSingleton;
+  }
+
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
     throw new Error("Missing env var: OPENAI_API_KEY");
   }
 
-  return new OpenAI({ apiKey });
+  openaiSingleton = new OpenAI({ apiKey });
+  return openaiSingleton;
 }
 
 function getStructuredFormat() {
@@ -101,7 +116,7 @@ export async function generateSaheliChatReply(params: {
     )
     .join("\n");
 
-  const response = await withTimeout(
+  const response = await withOpenAITimeout(
     openai.responses.parse({
       model: "gpt-5.2",
       instructions: `You are Saheli, a compassionate emotional support assistant for women using SheHealy.

@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 
 export class AdminAuthError extends Error {
   statusCode: number;
@@ -10,17 +11,6 @@ export class AdminAuthError extends Error {
     this.name = 'AdminAuthError';
     this.statusCode = statusCode;
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
 }
 
 function getBearerToken(request: Request): string | null {

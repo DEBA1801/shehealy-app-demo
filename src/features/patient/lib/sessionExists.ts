@@ -1,15 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
+import { withTimeout } from '@/lib/withTimeout';
 
 export async function sessionExists(sessionId: string): Promise<boolean> {
   const { data, error } = await withTimeout(

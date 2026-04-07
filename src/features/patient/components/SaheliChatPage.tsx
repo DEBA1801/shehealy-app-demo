@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { supabase } from '@/lib/supabase';
@@ -496,8 +496,14 @@ export default function SaheliChatPage() {
     }
   }
 
-  const latestAssistantMessage = getLastAssistantMessage(messages);
-  const statusCopy = getStatusCopy(latestAssistantMessage);
+  const latestAssistantMessage = useMemo(
+    () => getLastAssistantMessage(messages),
+    [messages]
+  );
+  const statusCopy = useMemo(
+    () => getStatusCopy(latestAssistantMessage),
+    [latestAssistantMessage]
+  );
   const shouldShowDoctorBookingCta = Boolean(
     latestAssistantMessage?.content_json?.recommend_doctor ||
       latestAssistantMessage?.escalation_recommended

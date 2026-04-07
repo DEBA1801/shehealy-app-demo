@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
+import AdminWorkspaceFrame from '@/src/features/admin/components/AdminWorkspaceFrame';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import type { AdminDashboardResponse, AdminQueuePreviewItem } from '@/src/features/admin/lib/adminDoctors';
@@ -89,34 +90,24 @@ export default function AdminOverviewPage() {
   }, []);
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.layout}>
-        <section className={styles.hero}>
-          <div className={styles.heroRow}>
-            <div>
-              <p className={styles.eyebrow}>Command center</p>
-              <h1 className={styles.title}>Run platform operations</h1>
-              <p className={styles.body}>
-                Review doctors, monitor risk, and work patient consultations from one place.
-              </p>
-            </div>
-
-            <div className={styles.heroActions}>
-              <Link className={styles.primaryButton} href="/admin/doctors">
-                Doctor operations
-              </Link>
-              <Link className={styles.secondaryButton} href="/admin/patients">
-                Patient risk queue
-              </Link>
-              <Link className={styles.ghostButton} href="/admin/appointments">
-                Appointment exceptions
-              </Link>
-              <Link className={styles.ghostButton} href="/admin/email">
-                Email operations
-              </Link>
-            </div>
-          </div>
-        </section>
+    <AdminWorkspaceFrame
+      eyebrow="Command center"
+      title="Run platform operations"
+      description="Review doctors, monitor risk, and work patient consultations from one place."
+      actions={
+        <>
+          <Link className={styles.primaryButton} href="/admin/doctors">
+            Doctor operations
+          </Link>
+          <Link className={styles.secondaryButton} href="/admin/patients">
+            Patient risk queue
+          </Link>
+          <Link className={styles.ghostButton} href="/admin/appointments">
+            Appointment exceptions
+          </Link>
+        </>
+      }
+    >
 
         {loading ? (
           <section className={styles.infoCard}>
@@ -193,7 +184,6 @@ export default function AdminOverviewPage() {
             </section>
           </>
         ) : null}
-      </div>
-    </main>
+    </AdminWorkspaceFrame>
   );
 }

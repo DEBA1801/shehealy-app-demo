@@ -1,4 +1,7 @@
+import { revalidateTag, unstable_cache } from 'next/cache';
+
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
@@ -7,6 +10,7 @@ import {
 import {
   queueAppointmentStatusChangedNotification,
   queueConsultationNoteAvailableNotification,
+  queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import {
   buildAssessmentSummary,
@@ -29,6 +33,16 @@ export type DoctorAvailabilitySlot = {
   location_label: string | null;
   meeting_provider: string | null;
 };
+
+const DOCTOR_WORKSPACE_REVALIDATE_SECONDS = 30;
+
+function getDoctorWorkspaceTag(doctorUserId: string): string {
+  return `doctor-workspace:${doctorUserId}`;
+}
+
+export function invalidateDoctorWorkspaceCache(doctorUserId: string): void {
+  revalidateTag(getDoctorWorkspaceTag(doctorUserId), 'max');
+}
 
 export type DoctorAssignedPatient = {
   patient_user_id: string;
@@ -352,17 +366,6 @@ type PatientChatContext = {
   latest_chat_escalation: boolean;
   last_chat_activity_at: string | null;
 };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function isMissingConsultationNotesTableError(error: unknown): boolean {
   return (
@@ -1250,7 +1253,7 @@ export async function listDoctorAvailabilitySlots(
     throw new Error(error.message || 'Failed to load availability slots.');
   }
 
-  const normalizedSlots = await normalizeLegacyAvailableSlots((data ?? []) as RawSlotRecord[]);
+  const { slots: normalizedSlots } = await normalizeLegacyAvailableSlots((data ?? []) as RawSlotRecord[]);
 
   return normalizedSlots.map<DoctorAvailabilitySlot>((slot) => ({
     id: slot.id,
@@ -1351,6 +1354,7 @@ export async function createDoctorAvailabilitySlot(params: {
   }
 
   invalidateDoctorDirectoryCache();
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
   return data;
 }
 
@@ -1382,6 +1386,7 @@ export async function updateDoctorAvailabilitySlot(params: {
   }
 
   invalidateDoctorDirectoryCache();
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
   return data;
 }
 
@@ -1597,7 +1602,7 @@ function buildPatientTimeline(params: {
     .slice(0, 8);
 }
 
-export async function getDoctorDashboardData(
+async function buildDoctorDashboardData(
   doctorUserId: string
 ): Promise<DoctorDashboardData> {
   const [slots, appointments] = await Promise.all([
@@ -1762,7 +1767,7 @@ export async function getDoctorDashboardData(
   };
 }
 
-export async function listAssignedPatients(
+async function buildAssignedPatients(
   doctorUserId: string
 ): Promise<DoctorAssignedPatient[]> {
   const appointments = await listDoctorAppointmentsRaw(doctorUserId);
@@ -1800,7 +1805,7 @@ export async function listAssignedPatients(
   });
 }
 
-export async function getDoctorWorkQueue(
+async function buildDoctorWorkQueue(
   doctorUserId: string
 ): Promise<DoctorWorkQueueResponse> {
   const appointments = await listDoctorAppointmentsRaw(doctorUserId);
@@ -2108,6 +2113,51 @@ export async function getDoctorWorkQueue(
       },
     ],
   };
+}
+
+export async function getDoctorDashboardData(
+  doctorUserId: string
+): Promise<DoctorDashboardData> {
+  const cached = unstable_cache(
+    async () => buildDoctorDashboardData(doctorUserId),
+    ['doctor-dashboard', doctorUserId],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(doctorUserId)],
+    }
+  );
+
+  return cached();
+}
+
+export async function listAssignedPatients(
+  doctorUserId: string
+): Promise<DoctorAssignedPatient[]> {
+  const cached = unstable_cache(
+    async () => buildAssignedPatients(doctorUserId),
+    ['doctor-patients', doctorUserId],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(doctorUserId)],
+    }
+  );
+
+  return cached();
+}
+
+export async function getDoctorWorkQueue(
+  doctorUserId: string
+): Promise<DoctorWorkQueueResponse> {
+  const cached = unstable_cache(
+    async () => buildDoctorWorkQueue(doctorUserId),
+    ['doctor-work-queue', doctorUserId],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(doctorUserId)],
+    }
+  );
+
+  return cached();
 }
 
 async function getConsultationNoteByAppointmentId(
@@ -2495,6 +2545,17 @@ export async function saveDoctorConsultationDetail(params: {
         previousStatus: appointment.appointment.status,
         nextStatus: updatedDetail.appointment.status,
       });
+      await queueDoctorAppointmentStatusChangedNotification({
+        appointmentId: params.appointmentId,
+        doctorUserId: params.doctorUserId,
+        patientUserId: updatedDetail.appointment.patient_user_id,
+        doctorName,
+        patientName: updatedDetail.appointment.patient_name,
+        startsAt: updatedDetail.appointment.starts_at,
+        consultationMode: updatedDetail.appointment.mode,
+        previousStatus: appointment.appointment.status,
+        nextStatus: updatedDetail.appointment.status,
+      });
     } catch (notificationError) {
       console.error('Failed to queue consultation status notification.', {
         appointmentId: params.appointmentId,
@@ -2533,6 +2594,8 @@ export async function saveDoctorConsultationDetail(params: {
       });
     }
   }
+
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
 
   return appointment.notes_available
     ? updatedDetail
@@ -2595,6 +2658,8 @@ export async function updateDoctorPatientCareStatus(params: {
   if (error) {
     throw new Error(error.message || 'Failed to update patient care status.');
   }
+
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
 
   return {
     status: data.care_status,

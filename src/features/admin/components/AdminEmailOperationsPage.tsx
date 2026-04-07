@@ -235,11 +235,6 @@ export default function AdminEmailOperationsPage() {
                 one admin workspace.
               </p>
             </div>
-            <div className={styles.heroActions}>
-              <Link className={styles.secondaryButton} href="/admin">
-                Back to command center
-              </Link>
-            </div>
           </div>
         </section>
 

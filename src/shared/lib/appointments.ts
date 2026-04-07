@@ -1,13 +1,18 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import {
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
+  queueDoctorAppointmentRequestedNotification,
+  queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import {
   getDoctorById,
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
 } from '@/src/shared/lib/doctors';
+import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
+import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
 
 export type AppointmentStatus =
   | 'requested'
@@ -115,17 +120,6 @@ type ConsultationNoteLookup = {
 };
 
 let appointmentsSupportPricingColumns = true;
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function isMissingAppointmentsPricingColumnError(error: {
   message?: string | null;
@@ -649,12 +643,23 @@ export async function createAppointment(params: {
   invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([data]);
   const createdAppointment = enriched[0];
+  invalidateDoctorWorkspaceCache(createdAppointment.doctor_user_id);
+  invalidateAdminWorkspaceCache();
 
   try {
     await queueAppointmentRequestedNotification({
       appointmentId: createdAppointment.id,
       patientUserId: createdAppointment.patient_user_id,
       doctorName: createdAppointment.doctor_name,
+      startsAt: createdAppointment.starts_at,
+      consultationMode: createdAppointment.consultation_mode,
+    });
+    await queueDoctorAppointmentRequestedNotification({
+      appointmentId: createdAppointment.id,
+      doctorUserId: createdAppointment.doctor_user_id,
+      patientUserId: createdAppointment.patient_user_id,
+      doctorName: createdAppointment.doctor_name,
+      patientName: null,
       startsAt: createdAppointment.starts_at,
       consultationMode: createdAppointment.consultation_mode,
     });
@@ -720,10 +725,22 @@ export async function cancelAppointment(params: {
   invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([updatedAppointment]);
   const cancelledAppointment = enriched[0];
+  invalidateDoctorWorkspaceCache(cancelledAppointment.doctor_user_id);
+  invalidateAdminWorkspaceCache();
 
   try {
     await queueAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
+      patientUserId: cancelledAppointment.patient_user_id,
+      doctorName: cancelledAppointment.doctor_name,
+      startsAt: cancelledAppointment.starts_at,
+      consultationMode: cancelledAppointment.consultation_mode,
+      previousStatus: appointment.status,
+      nextStatus: cancelledAppointment.status,
+    });
+    await queueDoctorAppointmentStatusChangedNotification({
+      appointmentId: cancelledAppointment.id,
+      doctorUserId: cancelledAppointment.doctor_user_id,
       patientUserId: cancelledAppointment.patient_user_id,
       doctorName: cancelledAppointment.doctor_name,
       startsAt: cancelledAppointment.starts_at,

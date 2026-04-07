@@ -138,6 +138,23 @@ export type AdminDoctorRecord = {
   performance: AdminDoctorPerformanceSummary;
 };
 
+export type AdminDoctorListItem = {
+  user_id: string;
+  full_name: string;
+  slug: string;
+  license_number: string;
+  verification_status: 'pending' | 'verified' | 'rejected';
+  is_accepting_patients: boolean;
+  terminated: boolean;
+  admin_review_reason: string | null;
+  specialization_names: string[];
+  readiness: AdminDoctorReadiness;
+  notes_missing_count: number;
+  overdue_follow_ups_count: number;
+  fee_amount: number | null;
+  fee_currency: string | null;
+};
+
 export type AdminDoctorDetail = {
   doctor: AdminDoctorRecord;
   available_slots: Array<{
@@ -304,7 +321,16 @@ export type AdminAuditLogListResponse = {
 };
 
 export type AdminDoctorsResponse =
-  | { doctors: AdminDoctorRecord[] }
+  | {
+      items: AdminDoctorListItem[];
+      summary: Record<AdminDoctorView, number>;
+      page: number;
+      limit: number;
+      total: number;
+      has_more: boolean;
+      status: AdminDoctorView;
+      search: string;
+    }
   | { success: true }
   | { error: string };
 
@@ -434,7 +460,7 @@ export function normalizeAdminEmailView(
 }
 
 export function matchesAdminDoctorView(
-  doctor: AdminDoctorRecord,
+  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>,
   view: AdminDoctorView
 ): boolean {
   if (view === 'all') {
@@ -516,7 +542,9 @@ export function matchesAdminEmailView(
   return notification.delivery_status === view;
 }
 
-export function formatAdminDoctorStatus(doctor: AdminDoctorRecord): string {
+export function formatAdminDoctorStatus(
+  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>
+): string {
   if (doctor.terminated) {
     return 'Access terminated';
   }
@@ -534,7 +562,7 @@ export function formatAdminDoctorStatus(doctor: AdminDoctorRecord): string {
 }
 
 export function getAdminDoctorDirectoryLabel(
-  doctor: AdminDoctorRecord
+  doctor: Pick<AdminDoctorListItem, 'terminated' | 'is_accepting_patients' | 'readiness' | 'verification_status'>
 ): string {
   if (doctor.terminated) {
     return 'Access disabled';
@@ -583,8 +611,8 @@ export function formatAdminDateTime(value: string | null | undefined): string {
 
 export function getAdminDoctorSearchHaystack(
   doctor: Pick<
-    AdminDoctorRecord,
-    'full_name' | 'slug' | 'license_number' | 'verification_status' | 'fee_currency' | 'specialization_names'
+    AdminDoctorListItem,
+    'full_name' | 'slug' | 'license_number' | 'verification_status' | 'specialization_names'
   >
 ): string {
   return [
@@ -592,7 +620,6 @@ export function getAdminDoctorSearchHaystack(
     doctor.slug,
     doctor.license_number,
     doctor.verification_status,
-    doctor.fee_currency ?? '',
     ...doctor.specialization_names,
   ]
     .join(' ')
@@ -723,6 +750,8 @@ export function formatEmailTemplateKey(templateKey: EmailTemplateKey): string {
       return 'Doctor review submitted';
     case 'doctor_review_approved':
       return 'Doctor review approved';
+    case 'doctor_review_changes_requested':
+      return 'Doctor changes requested';
     case 'doctor_review_rejected':
       return 'Doctor review rejected';
     case 'doctor_access_restored':
@@ -733,10 +762,20 @@ export function formatEmailTemplateKey(templateKey: EmailTemplateKey): string {
       return 'Doctor review required';
     case 'appointment_requested':
       return 'Appointment requested';
+    case 'doctor_appointment_requested':
+      return 'Doctor appointment requested';
     case 'appointment_status_changed':
       return 'Appointment status changed';
+    case 'doctor_appointment_status_changed':
+      return 'Doctor appointment status changed';
+    case 'appointment_rescheduled':
+      return 'Appointment rescheduled';
+    case 'appointment_reminder':
+      return 'Appointment reminder';
     case 'consultation_note_available':
       return 'Consultation note available';
+    case 'follow_up_reminder':
+      return 'Follow-up reminder';
     case 'urgent_patient_case_opened':
       return 'Urgent patient case opened';
     case 'appointment_exception_opened':

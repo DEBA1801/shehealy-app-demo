@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import { listAppointmentsByUserId, type AppointmentRecord } from '@/src/shared/lib/appointments';
 import {
   buildAssessmentSummary,
@@ -179,16 +180,6 @@ const DASHBOARD_UPCOMING_APPOINTMENT_LIMIT = 3;
 const DASHBOARD_PAST_APPOINTMENT_LIMIT = 3;
 const DASHBOARD_ACTIVITY_LIMIT = 6;
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function truncateText(value: string | null, maxLength: number): string | null {
   if (!value) {
@@ -925,7 +916,6 @@ export async function getPatientActivityFeed(params: {
     completedAssessmentCount,
     chatCount,
     activeChatCount,
-    appointmentCount,
   ] = await Promise.all([
     filter === 'consultations'
       ? Promise.resolve({ items: [] as PatientDashboardAssessment[] })
@@ -941,7 +931,7 @@ export async function getPatientActivityFeed(params: {
           limit: fetchWindow,
         }),
     filter === 'reports' || filter === 'chats'
-      ? Promise.resolve({ items: [] as PatientDashboardAppointment[] })
+      ? Promise.resolve({ items: [] as PatientDashboardAppointment[], total: 0 })
       : getPatientAppointmentHistory({
           userId: params.userId,
           limit: fetchWindow,
@@ -959,14 +949,10 @@ export async function getPatientActivityFeed(params: {
     filter === 'consultations' || filter === 'reports'
       ? Promise.resolve(0)
       : countChatActivityEvents(params.userId),
-    filter === 'reports' || filter === 'chats'
-      ? Promise.resolve(0)
-      : getPatientAppointmentHistory({
-          userId: params.userId,
-          limit: 1,
-          bucket: 'all',
-        }).then((result) => result.total),
   ]);
+
+  // Reuse .total from appointmentHistory instead of a second getPatientAppointmentHistory call
+  const appointmentCount = appointmentHistory.total;
 
   const events: PatientDashboardTimelineEvent[] = [];
 
@@ -1021,7 +1007,6 @@ export async function getPatientDashboardData(params: {
     chatPreview,
     upcomingAppointments,
     pastAppointments,
-    recentActivity,
   ] = await Promise.all([
     getPatientAssessmentHistory({
       userId: params.userId,
@@ -1042,12 +1027,39 @@ export async function getPatientDashboardData(params: {
       limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
       bucket: 'past',
     }),
-    getPatientActivityFeed({
-      userId: params.userId,
-      limit: DASHBOARD_ACTIVITY_LIMIT,
-      filter: 'all',
-    }),
   ]);
+
+  // Build the activity timeline from already-fetched data instead of calling
+  // getPatientActivityFeed, which would re-fetch assessments, chats, and
+  // appointments — duplicating all queries above.
+  const recentActivityEvents: PatientDashboardTimelineEvent[] = [];
+
+  for (const assessment of assessmentPreview.items) {
+    recentActivityEvents.push(...buildAssessmentTimelineEvents(assessment));
+  }
+
+  for (const chat of chatPreview.items) {
+    recentActivityEvents.push(...buildChatTimelineEvents(chat));
+  }
+
+  // Combine upcoming + past appointment previews for timeline events
+  const allPreviewAppointments = [
+    ...upcomingAppointments.items,
+    ...pastAppointments.items,
+  ];
+
+  for (const appointment of allPreviewAppointments) {
+    recentActivityEvents.push(buildAppointmentTimelineEvent(appointment));
+  }
+
+  recentActivityEvents.sort(
+    (left, right) =>
+      new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
+  );
+
+  const slicedActivity = recentActivityEvents.slice(0, DASHBOARD_ACTIVITY_LIMIT);
+  const totalActivity =
+    assessmentPreview.total * 2 + chatPreview.total * 2 + upcomingAppointments.total + pastAppointments.total;
 
   return {
     user: {
@@ -1069,8 +1081,8 @@ export async function getPatientDashboardData(params: {
     upcoming_appointments_has_more: upcomingAppointments.has_more,
     past_appointments_preview: pastAppointments.items,
     past_appointments_has_more: pastAppointments.has_more,
-    recent_activity: recentActivity.items,
-    recent_activity_has_more: recentActivity.has_more,
+    recent_activity: slicedActivity,
+    recent_activity_has_more: slicedActivity.length < recentActivityEvents.length || totalActivity > DASHBOARD_ACTIVITY_LIMIT,
   };
 }
 
@@ -1078,21 +1090,69 @@ export async function getPatientNotifications(params: {
   userId: string;
   limit?: number;
 }): Promise<PatientNotification[]> {
-  const [appointments, notes] = await Promise.all([
-    getPatientAppointmentHistory({
-      userId: params.userId,
-      limit: 100,
-      bucket: 'all',
-    }),
+  // Lightweight notification-specific appointment fetch:
+  // Only fetch appointments with statuses that generate notifications,
+  // and only fetch the fields needed for notification building.
+  // This avoids the heavy getPatientAppointmentHistory which fetches ALL
+  // appointments, enriches them with doctor profiles/slugs, and sorts them.
+  const [appointmentResult, notes] = await Promise.all([
+    withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .select(
+            'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
+          )
+          .eq('patient_user_id', params.userId)
+          .in('status', ['confirmed', 'completed', 'cancelled', 'no_show'])
+          .order('updated_at', { ascending: false })
+          .limit(50))(),
+      8000
+    ),
     listPatientConsultationNotificationNotes(params.userId),
   ]);
 
+  if (appointmentResult.error) {
+    throw new Error(appointmentResult.error.message || 'Failed to load appointment notifications.');
+  }
+
+  const rawAppointments = (appointmentResult.data ?? []) as Array<{
+    id: string;
+    patient_user_id: string;
+    doctor_user_id: string;
+    slot_id: string | null;
+    starts_at: string;
+    ends_at: string | null;
+    mode: string;
+    status: string;
+    booking_notes: string | null;
+    booked_at: string | null;
+    created_at: string;
+    updated_at: string;
+  }>;
+
+  // Build lightweight appointment objects for notification building
+  const appointments: PatientDashboardAppointment[] = rawAppointments.map((entry) => ({
+    id: entry.id,
+    slot_id: entry.slot_id,
+    doctor_user_id: entry.doctor_user_id,
+    doctor_slug: null,
+    doctor_name: 'Your doctor',
+    doctor_title: '',
+    consultation_mode: entry.mode,
+    starts_at: entry.starts_at,
+    booked_at: entry.booked_at,
+    updated_at: entry.updated_at,
+    status: entry.status,
+    booking_notes: entry.booking_notes,
+  }));
+
   const appointmentMap = new Map(
-    appointments.items.map((appointment) => [appointment.id, appointment])
+    appointments.map((appointment) => [appointment.id, appointment])
   );
   const notifications: PatientNotification[] = [];
 
-  for (const appointment of appointments.items) {
+  for (const appointment of appointments) {
     const notification = buildConsultationStatusNotification(appointment);
 
     if (notification) {

@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 
 const MENTAL_FLOW_CODE = 'mental_health_checkin';
 
@@ -41,17 +42,6 @@ export type FlowOptionRecord = {
   value: unknown;
   order_index: number;
 };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 export async function getPublishedMentalFlowVersionId(): Promise<string> {
   if (publishedMentalFlowVersionIdPromise) {

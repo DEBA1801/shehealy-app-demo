@@ -1,4 +1,7 @@
+import { revalidateTag, unstable_cache } from 'next/cache';
+
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
 
@@ -159,16 +162,8 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
   },
 };
 
-const DOCTOR_DIRECTORY_CACHE_TTL_MS = 15_000;
-
-let doctorDirectoryCache:
-  | {
-      expiresAt: number;
-      data: DoctorRecord[];
-    }
-  | null = null;
-
-let doctorDirectoryPromise: Promise<DoctorRecord[]> | null = null;
+const DOCTOR_DIRECTORY_CACHE_TAG = 'doctor-directory';
+const DOCTOR_DIRECTORY_REVALIDATE_SECONDS = 300;
 
 function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
@@ -177,17 +172,6 @@ function isMissingDoctorPhotoColumnError(error: { message?: string } | null | un
     message.includes('photo_path') &&
     (message.includes('column') || message.includes('schema cache'))
   );
-}
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
 }
 
 function formatDateTime(dateString: string): string {
@@ -244,7 +228,7 @@ function addMinutesToIso(isoString: string, minutes: number): string {
 
 export async function normalizeLegacyAvailableSlots(
   slots: SlotRecord[]
-): Promise<SlotRecord[]> {
+): Promise<{ slots: SlotRecord[]; didNormalize: boolean }> {
   const legacySlots = slots.filter((slot) => {
     if (slot.status !== 'available') {
       return false;
@@ -259,7 +243,7 @@ export async function normalizeLegacyAvailableSlots(
   });
 
   if (legacySlots.length === 0) {
-    return slots;
+    return { slots, didNormalize: false };
   }
 
   const normalizedSlots = [...slots];
@@ -341,8 +325,9 @@ export async function normalizeLegacyAvailableSlots(
   }
 
   normalizedSlots.sort((left, right) => left.starts_at.localeCompare(right.starts_at));
-  invalidateDoctorDirectoryCache();
-  return normalizedSlots;
+  // NOTE: revalidateTag was removed from here because this function runs inside
+  // unstable_cache callbacks. Callers invalidate the cache outside the cached boundary.
+  return { slots: normalizedSlots, didNormalize: true };
 }
 
 function formatModeLabel(mode: DoctorConsultationMode): string {
@@ -562,7 +547,7 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     throw new Error(error.message || 'Failed to load doctor availability slots.');
   }
 
-  const normalizedSlots = await normalizeLegacyAvailableSlots((data ?? []) as SlotRecord[]);
+  const { slots: normalizedSlots } = await normalizeLegacyAvailableSlots((data ?? []) as SlotRecord[]);
   const grouped = new Map<string, SlotRecord[]>();
 
   for (const slot of normalizedSlots) {
@@ -694,9 +679,20 @@ async function hydrateDoctorRecords(
   );
 }
 
+const getCachedDoctorDirectory = unstable_cache(
+  async (): Promise<DoctorRecord[]> => {
+    const doctorProfiles = await loadDoctorProfiles();
+    return hydrateDoctorRecords(doctorProfiles);
+  },
+  ['doctor-directory'],
+  {
+    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
+    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
+  }
+);
+
 export function invalidateDoctorDirectoryCache(): void {
-  doctorDirectoryCache = null;
-  doctorDirectoryPromise = null;
+  revalidateTag(DOCTOR_DIRECTORY_CACHE_TAG, 'max');
 }
 
 async function buildDoctorRecord(
@@ -763,34 +759,18 @@ async function buildDoctorRecord(
 }
 
 export async function listDoctors(): Promise<DoctorRecord[]> {
-  const now = Date.now();
-
-  if (doctorDirectoryCache && doctorDirectoryCache.expiresAt > now) {
-    return doctorDirectoryCache.data;
-  }
-
-  if (doctorDirectoryPromise) {
-    return doctorDirectoryPromise;
-  }
-
-  const doctorProfiles = await loadDoctorProfiles();
-  doctorDirectoryPromise = hydrateDoctorRecords(doctorProfiles)
-    .then((records) => {
-      doctorDirectoryCache = {
-        expiresAt: Date.now() + DOCTOR_DIRECTORY_CACHE_TTL_MS,
-        data: records,
-      };
-
-      return records;
-    })
-    .finally(() => {
-      doctorDirectoryPromise = null;
-    });
-
-  return doctorDirectoryPromise;
+  return getCachedDoctorDirectory();
 }
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {
+  const cachedDoctor = (await listDoctors()).find(
+    (entry) => entry.id === doctorId || entry.userId === doctorId
+  );
+
+  if (cachedDoctor) {
+    return cachedDoctor;
+  }
+
   const doctorProfile = await loadDoctorProfileById(doctorId);
 
   if (!doctorProfile) {

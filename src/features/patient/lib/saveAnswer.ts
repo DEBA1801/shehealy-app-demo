@@ -1,4 +1,5 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 import {
   getAssessmentSession,
   getFlowOptions,
@@ -10,17 +11,6 @@ type SaveAnswerInput = {
   questionId: string;
   answerValue: string;
 };
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error('Supabase request timed out.'));
-      }, timeoutMs);
-    }),
-  ]);
-}
 
 function normalizeSaveAnswerError(message: string): string {
   if (message.includes("Could not find the table 'public.assessment_answers'")) {
