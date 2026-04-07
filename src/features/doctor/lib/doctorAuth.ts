@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
+import { queueDoctorReviewSubmittedNotifications } from '@/src/shared/lib/notifications';
 import {
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
@@ -393,6 +394,8 @@ export async function upsertDoctorProfile(params: {
   isAcceptingPatients: boolean;
 }): Promise<DoctorProfileRecord> {
   const existingProfile = await getDoctorProfileByUserId(params.userId);
+  const shouldNotifyReviewSubmitted =
+    existingProfile?.verification_status !== 'pending';
   const slugBase = slugify(params.fullName);
   const generatedSlug = slugBase
     ? `${slugBase}-${params.userId.slice(0, 6)}`
@@ -422,6 +425,8 @@ export async function upsertDoctorProfile(params: {
   if (profileError) {
     throw new Error(profileError.message || 'Failed to save the doctor profile.');
   }
+
+  let savedProfile: DoctorProfileRecord;
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -500,13 +505,15 @@ export async function upsertDoctorProfile(params: {
 
       invalidateDoctorDirectoryCache();
 
-      return {
+      savedProfile = {
         ...fallbackResponse.data,
         photo_path: null,
       };
+    } else {
+      throw new Error(error.message || 'Failed to save the doctor portal profile.');
     }
-
-    throw new Error(error.message || 'Failed to save the doctor portal profile.');
+  } else {
+    savedProfile = data;
   }
 
   await syncDoctorSpecializations({
@@ -517,5 +524,22 @@ export async function upsertDoctorProfile(params: {
 
   invalidateDoctorDirectoryCache();
 
-  return data;
+  if (shouldNotifyReviewSubmitted && savedProfile.verification_status === 'pending') {
+    try {
+      await queueDoctorReviewSubmittedNotifications({
+        doctorUserId: params.userId,
+        doctorName: params.fullName.trim(),
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue doctor review submitted notifications.', {
+        doctorUserId: params.userId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
+
+  return savedProfile;
 }

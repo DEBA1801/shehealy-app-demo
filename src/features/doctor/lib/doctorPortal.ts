@@ -5,6 +5,10 @@ import {
   type PatientConsultationGender,
 } from '@/src/features/patient/lib/patientProfile';
 import {
+  queueAppointmentStatusChangedNotification,
+  queueConsultationNoteAvailableNotification,
+} from '@/src/shared/lib/notifications';
+import {
   buildAssessmentSummary,
   extractAssessmentSignals,
   type AssessmentAnswerRecord,
@@ -2475,6 +2479,60 @@ export async function saveDoctorConsultationDetail(params: {
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
   });
+
+  const doctorProfiles = await getProfiles([params.doctorUserId]);
+  const doctorName =
+    doctorProfiles.get(params.doctorUserId)?.full_name?.trim() || 'SheHealy doctor';
+
+  if (appointment.appointment.status !== updatedDetail.appointment.status) {
+    try {
+      await queueAppointmentStatusChangedNotification({
+        appointmentId: params.appointmentId,
+        patientUserId: updatedDetail.appointment.patient_user_id,
+        doctorName,
+        startsAt: updatedDetail.appointment.starts_at,
+        consultationMode: updatedDetail.appointment.mode,
+        previousStatus: appointment.appointment.status,
+        nextStatus: updatedDetail.appointment.status,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue consultation status notification.', {
+        appointmentId: params.appointmentId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
+
+  if (
+    updatedDetail.notes_available &&
+    hasNoteContent &&
+    updatedDetail.appointment.status === 'completed' &&
+    updatedDetail.note?.updated_at
+  ) {
+    try {
+      await queueConsultationNoteAvailableNotification({
+        appointmentId: params.appointmentId,
+        patientUserId: updatedDetail.appointment.patient_user_id,
+        patientName: updatedDetail.appointment.patient_name,
+        patientEmail: updatedDetail.appointment.patient_email,
+        doctorName,
+        startsAt: updatedDetail.appointment.starts_at,
+        followUpPlan: updatedDetail.note.follow_up_plan ?? null,
+        noteUpdatedAt: updatedDetail.note.updated_at,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue consultation note notification.', {
+        appointmentId: params.appointmentId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
 
   return appointment.notes_available
     ? updatedDetail

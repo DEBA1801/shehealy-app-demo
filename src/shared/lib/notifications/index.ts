@@ -1,0 +1,1520 @@
+import { render } from '@react-email/render';
+import { Resend } from 'resend';
+
+import { supabaseServer } from '@/lib/supabase-server';
+import {
+  assertEmailDispatchConfiguration,
+  buildAppUrl,
+  getAdminAlertEmails,
+  getEmailProviderName,
+  getEmailReplyToAddress,
+  getResendWebhookSecret,
+} from '@/src/shared/lib/notifications/config';
+import { renderEmailTemplate } from '@/src/shared/lib/notifications/templates';
+import type {
+  AppointmentStatusEmailValue,
+  EmailDeliveryStatus,
+  EmailDispatchResult,
+  EmailNotificationDetail,
+  EmailNotificationEventRecord,
+  EmailNotificationFilters,
+  EmailNotificationListItem,
+  EmailNotificationPayloadMap,
+  EmailNotificationRecord,
+  EmailProviderEventType,
+  EmailQueueStatus,
+  EmailRecipientRole,
+  EmailRecipientSuppressionRecord,
+  EmailTemplateKey,
+  IngestEmailProviderEventResult,
+  QueueEmailNotificationInput,
+  QueueEmailNotificationResult,
+} from '@/src/shared/lib/notifications/types';
+
+export type {
+  EmailDeliveryStatus,
+  EmailDispatchResult,
+  EmailNotificationDetail,
+  EmailNotificationEventRecord,
+  EmailNotificationFilters,
+  EmailNotificationListItem,
+  EmailNotificationPayloadMap,
+  EmailNotificationRecord,
+  EmailProviderEventType,
+  EmailQueueStatus,
+  EmailRecipientRole,
+  EmailRecipientSuppressionRecord,
+  EmailTemplateKey,
+  IngestEmailProviderEventResult,
+  QueueEmailNotificationInput,
+  QueueEmailNotificationResult,
+} from '@/src/shared/lib/notifications/types';
+
+type AuthUserContact = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+};
+
+type ProfileContact = {
+  id: string;
+  full_name: string | null;
+};
+
+type AppointmentLookup = {
+  id: string;
+  patient_user_id: string;
+  doctor_user_id: string;
+  starts_at: string;
+  mode: string;
+  status: string;
+};
+
+type EmailNotificationRow = EmailNotificationRecord;
+
+type EmailNotificationEventRow = EmailNotificationEventRecord;
+
+type EmailSuppressionRow = EmailRecipientSuppressionRecord;
+
+type ResendWebhookPayload = ReturnType<Resend['webhooks']['verify']>;
+
+const MAX_DISPATCH_BATCH_SIZE = 20;
+const RETRY_DELAYS_MINUTES = [5, 15, 60, 360, 1440] as const;
+const CURRENT_EMAIL_TEMPLATE_VERSION = 2;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error('Supabase request timed out.'));
+      }, timeoutMs);
+    }),
+  ]);
+}
+
+function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function isDuplicateKeyError(error: { code?: string | null } | null | undefined): boolean {
+  return error?.code === '23505';
+}
+
+function getRetryDelayMs(retryCount: number): number {
+  const delayMinutes =
+    RETRY_DELAYS_MINUTES[Math.min(retryCount, RETRY_DELAYS_MINUTES.length - 1)];
+  return delayMinutes * 60_000;
+}
+
+function getSafeErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown email delivery error.';
+}
+
+function logEmailEvent(
+  level: 'info' | 'warn' | 'error',
+  message: string,
+  metadata: Record<string, unknown>
+): void {
+  const payload = {
+    scope: 'email_notifications',
+    ...metadata,
+  };
+
+  if (level === 'error') {
+    console.error(message, payload);
+    return;
+  }
+
+  if (level === 'warn') {
+    console.warn(message, payload);
+    return;
+  }
+
+  console.info(message, payload);
+}
+
+function mapSupportedProviderEventType(
+  eventType: string
+): EmailProviderEventType | null {
+  switch (eventType) {
+    case 'email.sent':
+    case 'email.delivered':
+    case 'email.bounced':
+    case 'email.complained':
+    case 'email.suppressed':
+    case 'email.failed':
+      return eventType;
+    default:
+      return null;
+  }
+}
+
+function getDeliveryStatusForProviderEvent(
+  eventType: EmailProviderEventType
+): EmailDeliveryStatus | null {
+  switch (eventType) {
+    case 'email.sent':
+      return 'sent';
+    case 'email.delivered':
+      return 'delivered';
+    case 'email.bounced':
+      return 'bounced';
+    case 'email.complained':
+      return 'complained';
+    case 'email.suppressed':
+      return 'suppressed';
+    case 'email.failed':
+      return 'unknown';
+    default:
+      return null;
+  }
+}
+
+async function getAuthUserContact(userId: string): Promise<AuthUserContact | null> {
+  const { data, error } = await withTimeout(
+    supabaseServer.auth.admin.getUserById(userId),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the auth user.');
+  }
+
+  if (!data.user) {
+    return null;
+  }
+
+  const metadata =
+    data.user.user_metadata && typeof data.user.user_metadata === 'object'
+      ? data.user.user_metadata
+      : {};
+
+  return {
+    id: data.user.id,
+    email: data.user.email ?? null,
+    full_name:
+      typeof metadata.full_name === 'string' && metadata.full_name.trim().length > 0
+        ? metadata.full_name.trim()
+        : null,
+  };
+}
+
+async function getProfileName(userId: string): Promise<string | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('profiles')
+        .select('id, full_name')
+        .eq('id', userId)
+        .maybeSingle<ProfileContact>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the profile contact.');
+  }
+
+  return data?.full_name?.trim() || null;
+}
+
+async function getDisplayNameForUser(userId: string, fallback: string): Promise<string> {
+  const authUser = await getAuthUserContact(userId);
+
+  if (authUser?.full_name) {
+    return authUser.full_name;
+  }
+
+  return (await getProfileName(userId)) ?? fallback;
+}
+
+async function getAppointmentLookup(appointmentId: string): Promise<AppointmentLookup | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id, patient_user_id, doctor_user_id, starts_at, mode, status')
+        .eq('id', appointmentId)
+        .maybeSingle<AppointmentLookup>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the appointment lookup.');
+  }
+
+  return data ?? null;
+}
+
+async function getEmailNotificationById(
+  notificationId: string
+): Promise<EmailNotificationRow | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .eq('id', notificationId)
+        .maybeSingle<EmailNotificationRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load the email notification.');
+  }
+
+  return data ?? null;
+}
+
+async function getEmailNotificationByProviderMessageId(
+  providerMessageId: string
+): Promise<EmailNotificationRow | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .eq('provider_message_id', providerMessageId)
+        .maybeSingle<EmailNotificationRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to match the email notification.');
+  }
+
+  return data ?? null;
+}
+
+async function listEmailNotificationChildren(
+  parentIds: string[]
+): Promise<EmailNotificationRow[]> {
+  if (parentIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .in('replayed_from_notification_id', parentIds)
+        .order('created_at', { ascending: true }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load replay history.');
+  }
+
+  return (data ?? []) as EmailNotificationRow[];
+}
+
+async function listReplayFamily(
+  notification: EmailNotificationRow
+): Promise<EmailNotificationRow[]> {
+  const family = new Map<string, EmailNotificationRow>();
+  let current: EmailNotificationRow | null = notification;
+
+  while (current) {
+    family.set(current.id, current);
+
+    if (!current.replayed_from_notification_id) {
+      break;
+    }
+
+    current = await getEmailNotificationById(current.replayed_from_notification_id);
+  }
+
+  const queue = [...family.values()].map((entry) => entry.id);
+
+  while (queue.length > 0) {
+    const batch = [...queue];
+    queue.length = 0;
+    const children = await listEmailNotificationChildren(batch);
+
+    for (const child of children) {
+      if (family.has(child.id)) {
+        continue;
+      }
+
+      family.set(child.id, child);
+      queue.push(child.id);
+    }
+  }
+
+  return [...family.values()].sort(
+    (left, right) =>
+      new Date(left.created_at).getTime() - new Date(right.created_at).getTime()
+  );
+}
+
+async function listEmailNotificationEventsByNotificationId(
+  notificationId: string
+): Promise<EmailNotificationEventRow[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notification_events')
+        .select(
+          'id, notification_id, provider_name, provider_event_id, provider_message_id, event_type, event_at, recipient_email, payload, created_at'
+        )
+        .eq('notification_id', notificationId)
+        .order('event_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load notification events.');
+  }
+
+  return (data ?? []) as EmailNotificationEventRow[];
+}
+
+async function listActiveSuppressionsByEmails(
+  emails: string[]
+): Promise<Map<string, EmailSuppressionRow>> {
+  const normalizedEmails = [...new Set(emails.map(normalizeEmail).filter(Boolean))];
+
+  if (normalizedEmails.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_recipient_suppressions')
+        .select(
+          'id, email, reason, source, provider_name, suppressed_at, cleared_at, cleared_by_admin_user_id, created_at, updated_at'
+        )
+        .in('email', normalizedEmails)
+        .is('cleared_at', null)
+        .order('suppressed_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load recipient suppressions.');
+  }
+
+  return new Map(
+    ((data ?? []) as EmailSuppressionRow[]).map((entry) => [
+      normalizeEmail(entry.email),
+      {
+        ...entry,
+        email: normalizeEmail(entry.email),
+      },
+    ])
+  );
+}
+
+async function getActiveSuppressionByEmail(
+  email: string
+): Promise<EmailSuppressionRow | null> {
+  const suppressions = await listActiveSuppressionsByEmails([email]);
+  return suppressions.get(normalizeEmail(email)) ?? null;
+}
+
+async function createOrUpdateSuppression(params: {
+  email: string;
+  reason: string | null;
+  source: string;
+  providerName: string;
+  suppressedAt: string;
+}): Promise<void> {
+  const normalizedEmail = normalizeEmail(params.email);
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer.from('email_recipient_suppressions').upsert(
+        {
+          email: normalizedEmail,
+          reason: params.reason,
+          source: params.source,
+          provider_name: params.providerName,
+          suppressed_at: params.suppressedAt,
+          cleared_at: null,
+          cleared_by_admin_user_id: null,
+        },
+        {
+          onConflict: 'email',
+        }
+      ))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update recipient suppression.');
+  }
+}
+
+async function recordNotificationEvent(params: {
+  notificationId?: string | null;
+  providerName: string;
+  providerEventId?: string | null;
+  providerMessageId?: string | null;
+  eventType: string;
+  eventAt: string;
+  recipientEmail?: string | null;
+  payload: Record<string, unknown>;
+}): Promise<boolean> {
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer.from('email_notification_events').insert({
+        notification_id: params.notificationId ?? null,
+        provider_name: params.providerName,
+        provider_event_id: params.providerEventId ?? null,
+        provider_message_id: params.providerMessageId ?? null,
+        event_type: params.eventType,
+        event_at: params.eventAt,
+        recipient_email: params.recipientEmail ? normalizeEmail(params.recipientEmail) : null,
+        payload: params.payload,
+      }))(),
+    8000
+  );
+
+  if (error) {
+    if (isDuplicateKeyError(error)) {
+      return false;
+    }
+
+    throw new Error(error.message || 'Failed to record the notification event.');
+  }
+
+  return true;
+}
+
+async function updateEmailNotificationState(
+  notificationId: string,
+  values: Partial<EmailNotificationRow> & {
+    queue_status?: EmailQueueStatus;
+    delivery_status?: EmailDeliveryStatus;
+    provider_last_event_type?: string | null;
+    provider_last_event_at?: string | null;
+  }
+): Promise<void> {
+  const payload: Record<string, unknown> = {};
+
+  if (values.queue_status !== undefined) {
+    payload.queue_status = values.queue_status;
+    payload.status = values.queue_status;
+  }
+
+  if (values.delivery_status !== undefined) {
+    payload.delivery_status = values.delivery_status;
+  }
+
+  if (values.processing_started_at !== undefined) {
+    payload.processing_started_at = values.processing_started_at;
+  }
+
+  if (values.sent_at !== undefined) {
+    payload.sent_at = values.sent_at;
+  }
+
+  if (values.last_attempted_at !== undefined) {
+    payload.last_attempted_at = values.last_attempted_at;
+  }
+
+  if (values.retry_count !== undefined) {
+    payload.retry_count = values.retry_count;
+  }
+
+  if (values.scheduled_for !== undefined) {
+    payload.scheduled_for = values.scheduled_for;
+  }
+
+  if (values.provider_message_id !== undefined) {
+    payload.provider_message_id = values.provider_message_id;
+  }
+
+  if (values.provider_last_event_type !== undefined) {
+    payload.provider_last_event_type = values.provider_last_event_type;
+  }
+
+  if (values.provider_last_event_at !== undefined) {
+    payload.provider_last_event_at = values.provider_last_event_at;
+  }
+
+  if (values.last_error !== undefined) {
+    payload.last_error = values.last_error;
+  }
+
+  if (values.html_snapshot !== undefined) {
+    payload.html_snapshot = values.html_snapshot;
+  }
+
+  if (values.text_snapshot !== undefined) {
+    payload.text_snapshot = values.text_snapshot;
+  }
+
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .update(payload)
+        .eq('id', notificationId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update the email notification.');
+  }
+}
+
+function mapRowToListItem(
+  row: EmailNotificationRow,
+  activeSuppression: EmailSuppressionRow | null
+): EmailNotificationListItem {
+  return {
+    id: row.id,
+    template_key: row.template_key,
+    template_version: row.template_version,
+    recipient_role: row.recipient_role,
+    recipient_user_id: row.recipient_user_id,
+    to_email: row.to_email,
+    subject: row.subject,
+    queue_status: row.queue_status,
+    delivery_status: row.delivery_status,
+    provider_last_event_type: row.provider_last_event_type,
+    provider_last_event_at: row.provider_last_event_at,
+    retry_count: row.retry_count,
+    created_at: row.created_at,
+    sent_at: row.sent_at,
+    last_error: row.last_error,
+    active_suppression: activeSuppression,
+  };
+}
+
+export async function queueEmailNotification<TTemplateKey extends EmailTemplateKey>(
+  input: QueueEmailNotificationInput<TTemplateKey>
+): Promise<QueueEmailNotificationResult> {
+  const rendered = renderEmailTemplate(input.templateKey, input.payload);
+  const payload = {
+    template_key: input.templateKey,
+    template_version: input.templateVersion ?? CURRENT_EMAIL_TEMPLATE_VERSION,
+    recipient_role: input.recipientRole,
+    recipient_user_id: input.recipientUserId ?? null,
+    to_email: normalizeEmail(input.toEmail),
+    subject: rendered.subject,
+    payload: input.payload,
+    idempotency_key: input.idempotencyKey,
+    queue_status: 'pending' as EmailQueueStatus,
+    delivery_status: 'queued' as EmailDeliveryStatus,
+    status: 'pending' as EmailQueueStatus,
+    scheduled_for: input.scheduledFor ?? new Date().toISOString(),
+    provider_name: getEmailProviderName(),
+    replayed_from_notification_id: input.replayedFromNotificationId ?? null,
+    replayed_by_admin_user_id: input.replayedByAdminUserId ?? null,
+    replayed_at: input.replayedAt ?? null,
+  };
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .insert(payload)
+        .select('id')
+        .single<{ id: string }>())(),
+    8000
+  );
+
+  if (error) {
+    if (isDuplicateKeyError(error)) {
+      logEmailEvent('info', 'Skipped duplicate email notification.', {
+        idempotencyKey: input.idempotencyKey,
+        templateKey: input.templateKey,
+        toEmail: input.toEmail,
+      });
+
+      return {
+        queued: false,
+        recordId: null,
+        duplicate: true,
+      };
+    }
+
+    throw new Error(error.message || 'Failed to queue the email notification.');
+  }
+
+  if (input.replayedFromNotificationId) {
+    await recordNotificationEvent({
+      notificationId: data.id,
+      providerName: getEmailProviderName(),
+      eventType: 'internal.replayed',
+      eventAt: input.replayedAt ?? new Date().toISOString(),
+      recipientEmail: input.toEmail,
+      payload: {
+        replayed_from_notification_id: input.replayedFromNotificationId,
+        replayed_by_admin_user_id: input.replayedByAdminUserId ?? null,
+      },
+    });
+  }
+
+  logEmailEvent('info', 'Queued email notification.', {
+    recordId: data.id,
+    idempotencyKey: input.idempotencyKey,
+    templateKey: input.templateKey,
+    toEmail: input.toEmail,
+  });
+
+  return {
+    queued: true,
+    recordId: data.id,
+    duplicate: false,
+  };
+}
+
+async function listPendingEmailNotifications(
+  batchSize: number
+): Promise<EmailNotificationRow[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .eq('queue_status', 'pending')
+        .lte('scheduled_for', new Date().toISOString())
+        .order('scheduled_for', { ascending: true })
+        .order('created_at', { ascending: true })
+        .limit(batchSize))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to list pending email notifications.');
+  }
+
+  return (data ?? []) as EmailNotificationRow[];
+}
+
+async function claimEmailNotification(
+  record: EmailNotificationRow
+): Promise<EmailNotificationRow | null> {
+  const now = new Date().toISOString();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .update({
+          queue_status: 'processing',
+          status: 'processing',
+          processing_started_at: now,
+          last_attempted_at: now,
+        })
+        .eq('id', record.id)
+        .eq('queue_status', 'pending')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .maybeSingle<EmailNotificationRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to claim the email notification.');
+  }
+
+  return data ?? null;
+}
+
+async function markEmailNotificationSent(params: {
+  record: EmailNotificationRow;
+  providerMessageId: string | null;
+  htmlSnapshot: string;
+  textSnapshot: string;
+}): Promise<void> {
+  const now = new Date().toISOString();
+  await updateEmailNotificationState(params.record.id, {
+    queue_status: 'sent',
+    delivery_status: 'sent',
+    sent_at: now,
+    provider_message_id: params.providerMessageId,
+    provider_last_event_type: 'email.sent',
+    provider_last_event_at: now,
+    html_snapshot: params.htmlSnapshot,
+    text_snapshot: params.textSnapshot,
+    last_error: null,
+    processing_started_at: null,
+  });
+
+  await recordNotificationEvent({
+    notificationId: params.record.id,
+    providerName: params.record.provider_name,
+    providerMessageId: params.providerMessageId,
+    eventType: 'internal.sent',
+    eventAt: now,
+    recipientEmail: params.record.to_email,
+    payload: {
+      subject: params.record.subject,
+      template_key: params.record.template_key,
+    },
+  });
+}
+
+async function markEmailNotificationSuppressed(
+  record: EmailNotificationRow,
+  reason: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  await updateEmailNotificationState(record.id, {
+    queue_status: 'cancelled',
+    delivery_status: 'suppressed',
+    provider_last_event_type: 'internal.suppressed',
+    provider_last_event_at: now,
+    last_error: reason,
+    processing_started_at: null,
+  });
+
+  await recordNotificationEvent({
+    notificationId: record.id,
+    providerName: record.provider_name,
+    eventType: 'internal.suppressed',
+    eventAt: now,
+    recipientEmail: record.to_email,
+    payload: {
+      reason,
+    },
+  });
+}
+
+async function markEmailNotificationFailed(
+  record: EmailNotificationRow,
+  errorMessage: string
+): Promise<void> {
+  const nextRetryCount = record.retry_count + 1;
+  const shouldRetry = nextRetryCount < RETRY_DELAYS_MINUTES.length;
+  const now = new Date().toISOString();
+  const scheduledFor = shouldRetry
+    ? new Date(Date.now() + getRetryDelayMs(record.retry_count)).toISOString()
+    : record.scheduled_for;
+
+  await updateEmailNotificationState(record.id, {
+    queue_status: shouldRetry ? 'pending' : 'failed',
+    delivery_status: shouldRetry ? record.delivery_status : 'unknown',
+    retry_count: nextRetryCount,
+    scheduled_for: scheduledFor,
+    last_error: errorMessage,
+    processing_started_at: null,
+    last_attempted_at: now,
+  } as Partial<EmailNotificationRow>);
+}
+
+export async function dispatchPendingEmailNotifications(params?: {
+  batchSize?: number;
+}): Promise<EmailDispatchResult> {
+  const batchSize = Math.min(
+    Math.max(params?.batchSize ?? MAX_DISPATCH_BATCH_SIZE, 1),
+    MAX_DISPATCH_BATCH_SIZE
+  );
+  const { resendApiKey, fromAddress } = assertEmailDispatchConfiguration();
+  const resend = new Resend(resendApiKey);
+  const replyTo = getEmailReplyToAddress();
+  const pending = await listPendingEmailNotifications(batchSize);
+  const suppressions = await listActiveSuppressionsByEmails(
+    pending.map((entry) => entry.to_email)
+  );
+  const result: EmailDispatchResult = {
+    claimed: 0,
+    sent: 0,
+    failed: 0,
+    skipped: 0,
+    suppressed: 0,
+  };
+
+  for (const pendingRecord of pending) {
+    const claimedRecord = await claimEmailNotification(pendingRecord);
+
+    if (!claimedRecord) {
+      result.skipped += 1;
+      continue;
+    }
+
+    const activeSuppression =
+      suppressions.get(normalizeEmail(claimedRecord.to_email)) ?? null;
+
+    if (activeSuppression) {
+      await markEmailNotificationSuppressed(
+        claimedRecord,
+        activeSuppression.reason || 'Recipient is actively suppressed.'
+      );
+      result.suppressed += 1;
+
+      logEmailEvent('warn', 'Skipped suppressed email notification.', {
+        recordId: claimedRecord.id,
+        toEmail: claimedRecord.to_email,
+      });
+      continue;
+    }
+
+    result.claimed += 1;
+
+    try {
+      const rendered = renderEmailTemplate(
+        claimedRecord.template_key,
+        claimedRecord.payload as EmailNotificationPayloadMap[EmailTemplateKey]
+      );
+      const html = await render(rendered.reactNode);
+      const sendResult = await resend.emails.send({
+        from: fromAddress,
+        to: claimedRecord.to_email,
+        subject: rendered.subject,
+        html,
+        text: rendered.textFallback,
+        ...(replyTo ? { replyTo } : {}),
+      });
+
+      if (sendResult.error) {
+        throw new Error(sendResult.error.message || 'Resend failed to send the email.');
+      }
+
+      await markEmailNotificationSent({
+        record: claimedRecord,
+        providerMessageId: sendResult.data?.id ?? null,
+        htmlSnapshot: html,
+        textSnapshot: rendered.textFallback,
+      });
+      result.sent += 1;
+
+      logEmailEvent('info', 'Sent email notification.', {
+        recordId: claimedRecord.id,
+        templateKey: claimedRecord.template_key,
+        toEmail: claimedRecord.to_email,
+        providerMessageId: sendResult.data?.id ?? null,
+      });
+    } catch (error) {
+      const errorMessage = getSafeErrorMessage(error);
+      await markEmailNotificationFailed(claimedRecord, errorMessage);
+      result.failed += 1;
+
+      logEmailEvent('error', 'Failed to send email notification.', {
+        recordId: claimedRecord.id,
+        templateKey: claimedRecord.template_key,
+        toEmail: claimedRecord.to_email,
+        error: errorMessage,
+      });
+    }
+  }
+
+  return result;
+}
+
+export async function listEmailNotificationsForAdmin(
+  filters?: EmailNotificationFilters
+): Promise<EmailNotificationListItem[]> {
+  let query = supabaseServer
+    .from('email_notifications')
+    .select(
+      'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+    )
+    .order('created_at', { ascending: false });
+
+  if (filters?.queueStatus && filters.queueStatus !== 'all') {
+    query = query.eq('queue_status', filters.queueStatus);
+  }
+
+  if (filters?.deliveryStatus && filters.deliveryStatus !== 'all') {
+    query = query.eq('delivery_status', filters.deliveryStatus);
+  }
+
+  if (filters?.templateKey && filters.templateKey !== 'all') {
+    query = query.eq('template_key', filters.templateKey);
+  }
+
+  if (filters?.recipientRole && filters.recipientRole !== 'all') {
+    query = query.eq('recipient_role', filters.recipientRole);
+  }
+
+  if (filters?.recipientEmail?.trim()) {
+    query = query.ilike('to_email', `%${normalizeEmail(filters.recipientEmail)}%`);
+  }
+
+  if (filters?.dateFrom) {
+    query = query.gte('created_at', `${filters.dateFrom}T00:00:00.000Z`);
+  }
+
+  if (filters?.dateTo) {
+    query = query.lte('created_at', `${filters.dateTo}T23:59:59.999Z`);
+  }
+
+  const { data, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load email notifications.');
+  }
+
+  const rows = (data ?? []) as EmailNotificationRow[];
+  const suppressions = await listActiveSuppressionsByEmails(rows.map((entry) => entry.to_email));
+
+  return rows.map((row) =>
+    mapRowToListItem(row, suppressions.get(normalizeEmail(row.to_email)) ?? null)
+  );
+}
+
+export async function getEmailNotificationDetailForAdmin(
+  notificationId: string
+): Promise<EmailNotificationDetail> {
+  const notification = await getEmailNotificationById(notificationId);
+
+  if (!notification) {
+    throw new Error('notification_id was not found.');
+  }
+
+  const [events, replayHistory, activeSuppression] = await Promise.all([
+    listEmailNotificationEventsByNotificationId(notificationId),
+    listReplayFamily(notification),
+    getActiveSuppressionByEmail(notification.to_email),
+  ]);
+
+  return {
+    notification,
+    events,
+    replay_history: replayHistory,
+    active_suppression: activeSuppression,
+  };
+}
+
+export async function listEmailRecipientSuppressionsForAdmin(): Promise<
+  EmailRecipientSuppressionRecord[]
+> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_recipient_suppressions')
+        .select(
+          'id, email, reason, source, provider_name, suppressed_at, cleared_at, cleared_by_admin_user_id, created_at, updated_at'
+        )
+        .order('suppressed_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load email suppressions.');
+  }
+
+  return ((data ?? []) as EmailSuppressionRow[]).map((entry) => ({
+    ...entry,
+    email: normalizeEmail(entry.email),
+  }));
+}
+
+export async function clearEmailRecipientSuppressionForAdmin(params: {
+  adminUserId: string;
+  email: string;
+}): Promise<EmailRecipientSuppressionRecord> {
+  const normalizedEmail = normalizeEmail(params.email);
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_recipient_suppressions')
+        .update({
+          cleared_at: new Date().toISOString(),
+          cleared_by_admin_user_id: params.adminUserId,
+        })
+        .eq('email', normalizedEmail)
+        .is('cleared_at', null)
+        .select(
+          'id, email, reason, source, provider_name, suppressed_at, cleared_at, cleared_by_admin_user_id, created_at, updated_at'
+        )
+        .single<EmailSuppressionRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to clear the email suppression.');
+  }
+
+  logEmailEvent('info', 'Cleared email suppression.', {
+    email: normalizedEmail,
+    adminUserId: params.adminUserId,
+  });
+
+  return {
+    ...data,
+    email: normalizedEmail,
+  };
+}
+
+export async function replayEmailNotificationForAdmin(params: {
+  adminUserId: string;
+  notificationId: string;
+}): Promise<QueueEmailNotificationResult> {
+  const notification = await getEmailNotificationById(params.notificationId);
+
+  if (!notification) {
+    throw new Error('notification_id was not found.');
+  }
+
+  const activeSuppression = await getActiveSuppressionByEmail(notification.to_email);
+
+  if (activeSuppression) {
+    throw new Error(
+      'This recipient is actively suppressed. Clear the suppression before replaying the email.'
+    );
+  }
+
+  return queueEmailNotification({
+    templateKey: notification.template_key,
+    recipientRole: notification.recipient_role,
+    recipientUserId: notification.recipient_user_id,
+    toEmail: notification.to_email,
+    payload: notification.payload as EmailNotificationPayloadMap[EmailTemplateKey],
+    idempotencyKey: `replay:${notification.id}:${Date.now()}:${params.adminUserId}`,
+    templateVersion: notification.template_version,
+    replayedFromNotificationId: notification.id,
+    replayedByAdminUserId: params.adminUserId,
+    replayedAt: new Date().toISOString(),
+  });
+}
+
+export async function ingestResendWebhook(params: {
+  rawPayload: string;
+  headers: {
+    id: string;
+    timestamp: string;
+    signature: string;
+  };
+}): Promise<IngestEmailProviderEventResult> {
+  const webhookSecret = getResendWebhookSecret();
+
+  if (!webhookSecret) {
+    throw new Error('Missing env var: RESEND_WEBHOOK_SECRET');
+  }
+
+  const resend = new Resend();
+  const event = resend.webhooks.verify({
+    payload: params.rawPayload,
+    headers: params.headers,
+    webhookSecret,
+  }) as ResendWebhookPayload;
+
+  const supportedType = mapSupportedProviderEventType(event.type);
+
+  if (!supportedType || !('data' in event) || !('email_id' in event.data)) {
+    return {
+      handled: false,
+      notificationId: null,
+      deliveryStatus: null,
+      suppressed: false,
+    };
+  }
+
+  const notification = await getEmailNotificationByProviderMessageId(event.data.email_id);
+  const recipientEmail = Array.isArray(event.data.to) ? event.data.to[0] ?? null : null;
+  const recorded = await recordNotificationEvent({
+    notificationId: notification?.id ?? null,
+    providerName: getEmailProviderName(),
+    providerEventId: params.headers.id,
+    providerMessageId: event.data.email_id,
+    eventType: supportedType,
+    eventAt: event.created_at,
+    recipientEmail,
+    payload: event as unknown as Record<string, unknown>,
+  });
+
+  if (!recorded) {
+    return {
+      handled: true,
+      notificationId: notification?.id ?? null,
+      deliveryStatus: notification?.delivery_status ?? null,
+      suppressed: false,
+    };
+  }
+
+  const deliveryStatus = getDeliveryStatusForProviderEvent(supportedType);
+  const shouldSuppress =
+    supportedType === 'email.bounced' ||
+    supportedType === 'email.complained' ||
+    supportedType === 'email.suppressed';
+
+  if (shouldSuppress && recipientEmail) {
+    const reason =
+      supportedType === 'email.bounced' && 'bounce' in event.data
+        ? `${event.data.bounce.type}: ${event.data.bounce.message}`
+        : supportedType === 'email.suppressed' && 'suppressed' in event.data
+          ? event.data.suppressed.message
+          : supportedType === 'email.complained'
+            ? 'Recipient reported the email as spam or abuse.'
+            : null;
+
+    await createOrUpdateSuppression({
+      email: recipientEmail,
+      reason,
+      source: supportedType,
+      providerName: getEmailProviderName(),
+      suppressedAt: event.created_at,
+    });
+  }
+
+  if (notification && deliveryStatus) {
+    await updateEmailNotificationState(notification.id, {
+      delivery_status: deliveryStatus,
+      provider_last_event_type: supportedType,
+      provider_last_event_at: event.created_at,
+    });
+  }
+
+  logEmailEvent('info', 'Processed Resend webhook.', {
+    providerEventType: supportedType,
+    providerMessageId: event.data.email_id,
+    notificationId: notification?.id ?? null,
+  });
+
+  return {
+    handled: true,
+    notificationId: notification?.id ?? null,
+    deliveryStatus,
+    suppressed: shouldSuppress,
+  };
+}
+
+export async function queueDoctorReviewSubmittedNotifications(params: {
+  doctorUserId: string;
+  doctorName: string;
+}): Promise<void> {
+  const doctor = await getAuthUserContact(params.doctorUserId);
+  const adminEmails = getAdminAlertEmails();
+
+  if (doctor?.email) {
+    await queueEmailNotification({
+      templateKey: 'doctor_review_submitted',
+      recipientRole: 'doctor',
+      recipientUserId: params.doctorUserId,
+      toEmail: doctor.email,
+      payload: {
+        doctor_name: params.doctorName,
+        doctor_dashboard_url: buildAppUrl('/doctor'),
+      },
+      idempotencyKey: `doctor_review_submitted:${params.doctorUserId}:pending_submission`,
+    });
+  }
+
+  for (const adminEmail of adminEmails) {
+    await queueEmailNotification({
+      templateKey: 'doctor_review_required',
+      recipientRole: 'admin',
+      toEmail: adminEmail,
+      payload: {
+        doctor_name: params.doctorName,
+        doctor_email: doctor?.email ?? null,
+        admin_doctor_url: buildAppUrl(`/admin/doctors/${params.doctorUserId}`),
+      },
+      idempotencyKey: `doctor_review_required:${params.doctorUserId}:${adminEmail}:pending_submission`,
+    });
+  }
+}
+
+export async function queueDoctorReviewOutcomeNotification(params: {
+  templateKey:
+    | 'doctor_review_approved'
+    | 'doctor_review_rejected'
+    | 'doctor_access_restored'
+    | 'doctor_access_terminated';
+  doctorUserId: string;
+  doctorName: string;
+  reason?: string | null;
+  reviewTimestamp: string;
+}): Promise<void> {
+  const doctor = await getAuthUserContact(params.doctorUserId);
+
+  if (!doctor?.email) {
+    logEmailEvent('warn', 'Skipped doctor email notification because no email exists.', {
+      doctorUserId: params.doctorUserId,
+      templateKey: params.templateKey,
+    });
+    return;
+  }
+
+  switch (params.templateKey) {
+    case 'doctor_review_approved':
+      await queueEmailNotification({
+        templateKey: params.templateKey,
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          doctor_name: params.doctorName,
+          doctor_dashboard_url: buildAppUrl('/doctor'),
+        },
+        idempotencyKey: `doctor_review_approved:${params.doctorUserId}:${params.reviewTimestamp}`,
+      });
+      return;
+    case 'doctor_review_rejected':
+      await queueEmailNotification({
+        templateKey: params.templateKey,
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          doctor_name: params.doctorName,
+          reason: params.reason?.trim() || 'Please review your profile details and try again.',
+          doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+        },
+        idempotencyKey: `doctor_review_rejected:${params.doctorUserId}:${params.reviewTimestamp}`,
+      });
+      return;
+    case 'doctor_access_restored':
+      await queueEmailNotification({
+        templateKey: params.templateKey,
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          doctor_name: params.doctorName,
+          doctor_dashboard_url: buildAppUrl('/doctor'),
+        },
+        idempotencyKey: `doctor_access_restored:${params.doctorUserId}:${params.reviewTimestamp}`,
+      });
+      return;
+    case 'doctor_access_terminated':
+      await queueEmailNotification({
+        templateKey: params.templateKey,
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          doctor_name: params.doctorName,
+          reason: params.reason?.trim() || 'Please contact the SheHealy team for more details.',
+        },
+        idempotencyKey: `doctor_access_terminated:${params.doctorUserId}:${params.reviewTimestamp}`,
+      });
+      return;
+    default: {
+      const exhaustiveCheck: never = params.templateKey;
+      throw new Error(`Unsupported doctor review outcome template: ${exhaustiveCheck}`);
+    }
+  }
+}
+
+export async function queueAppointmentRequestedNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  doctorName: string;
+  startsAt: string;
+  consultationMode: string;
+}): Promise<void> {
+  const patient = await getAuthUserContact(params.patientUserId);
+
+  if (!patient?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'appointment_requested',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: patient.email,
+    payload: {
+      patient_name: patient.full_name ?? 'SheHealy patient',
+      doctor_name: params.doctorName,
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `appointment_requested:${params.appointmentId}`,
+  });
+}
+
+export async function queueAppointmentStatusChangedNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  doctorName: string;
+  startsAt: string;
+  consultationMode: string;
+  previousStatus: string;
+  nextStatus: string;
+}): Promise<void> {
+  if (params.previousStatus === params.nextStatus) {
+    return;
+  }
+
+  if (!['confirmed', 'cancelled', 'no_show'].includes(params.nextStatus)) {
+    return;
+  }
+
+  const patient = await getAuthUserContact(params.patientUserId);
+
+  if (!patient?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'appointment_status_changed',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: patient.email,
+    payload: {
+      patient_name: patient.full_name ?? 'SheHealy patient',
+      doctor_name: params.doctorName,
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      status: params.nextStatus as AppointmentStatusEmailValue,
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
+  });
+}
+
+export async function queueConsultationNoteAvailableNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  patientName?: string | null;
+  patientEmail?: string | null;
+  doctorName: string;
+  startsAt: string;
+  followUpPlan?: string | null;
+  noteUpdatedAt: string;
+}): Promise<void> {
+  const patient =
+    params.patientEmail || params.patientName
+      ? {
+          id: params.patientUserId,
+          email: params.patientEmail ?? null,
+          full_name: params.patientName ?? null,
+        }
+      : await getAuthUserContact(params.patientUserId);
+
+  if (!patient?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'consultation_note_available',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: patient.email,
+    payload: {
+      patient_name: patient.full_name ?? 'SheHealy patient',
+      doctor_name: params.doctorName,
+      starts_at: params.startsAt,
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      follow_up_plan: params.followUpPlan?.trim() || null,
+    },
+    idempotencyKey: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
+  });
+}
+
+export async function queueUrgentPatientCaseOpenedNotification(params: {
+  patientUserId: string;
+  summary: string;
+  caseUpdatedAt: string;
+}): Promise<void> {
+  const adminEmails = getAdminAlertEmails();
+
+  if (adminEmails.length === 0) {
+    return;
+  }
+
+  const patientName = await getDisplayNameForUser(params.patientUserId, 'SheHealy patient');
+
+  for (const adminEmail of adminEmails) {
+    await queueEmailNotification({
+      templateKey: 'urgent_patient_case_opened',
+      recipientRole: 'admin',
+      toEmail: adminEmail,
+      payload: {
+        patient_name: patientName,
+        admin_patient_url: buildAppUrl(`/admin/patients/${params.patientUserId}`),
+        summary: params.summary,
+      },
+      idempotencyKey: `urgent_patient_case_opened:${params.patientUserId}:${adminEmail}:${params.caseUpdatedAt}`,
+    });
+  }
+}
+
+export async function queueAppointmentExceptionOpenedNotification(params: {
+  appointmentId: string;
+  summary: string;
+  caseUpdatedAt: string;
+}): Promise<void> {
+  const adminEmails = getAdminAlertEmails();
+
+  if (adminEmails.length === 0) {
+    return;
+  }
+
+  const appointment = await getAppointmentLookup(params.appointmentId);
+
+  if (!appointment) {
+    return;
+  }
+
+  const patientName = await getDisplayNameForUser(
+    appointment.patient_user_id,
+    'SheHealy patient'
+  );
+  const doctorName = await getDisplayNameForUser(
+    appointment.doctor_user_id,
+    'SheHealy doctor'
+  );
+
+  for (const adminEmail of adminEmails) {
+    await queueEmailNotification({
+      templateKey: 'appointment_exception_opened',
+      recipientRole: 'admin',
+      toEmail: adminEmail,
+      payload: {
+        patient_name: patientName,
+        doctor_name: doctorName,
+        admin_appointment_url: buildAppUrl(`/admin/appointments/${params.appointmentId}`),
+        summary: params.summary,
+      },
+      idempotencyKey: `appointment_exception_opened:${params.appointmentId}:${adminEmail}:${params.caseUpdatedAt}`,
+    });
+  }
+}
+
+export const emailTemplatePreviewExamples: {
+  templateKey: EmailTemplateKey;
+  recipientRole: EmailRecipientRole;
+  payload: EmailNotificationPayloadMap[EmailTemplateKey];
+}[] = [
+  {
+    templateKey: 'doctor_review_submitted',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      doctor_dashboard_url: buildAppUrl('/doctor'),
+    },
+  },
+  {
+    templateKey: 'doctor_review_required',
+    recipientRole: 'admin',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      doctor_email: 'maya@example.com',
+      admin_doctor_url: buildAppUrl('/admin/doctors/demo'),
+    },
+  },
+  {
+    templateKey: 'appointment_requested',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'consultation_note_available',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      starts_at: new Date().toISOString(),
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      follow_up_plan: 'Follow the care plan and check back in one week.',
+    },
+  },
+];
+
+export { renderEmailTemplate };

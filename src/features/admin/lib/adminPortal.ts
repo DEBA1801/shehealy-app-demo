@@ -26,6 +26,12 @@ import {
   getPatientDashboardData,
   type PatientDashboardTimelineEvent,
 } from '@/src/features/patient/lib/patientPortal';
+import {
+  queueAppointmentExceptionOpenedNotification,
+  queueAppointmentStatusChangedNotification,
+  queueDoctorReviewOutcomeNotification,
+  queueUrgentPatientCaseOpenedNotification,
+} from '@/src/shared/lib/notifications';
 import type {
   AdminActionLogRecord,
   AdminAuditCaseItem,
@@ -575,13 +581,26 @@ export async function upsertAdminCase(params: {
   const existing = existingCases.find(
     (entry) => entry.entity_type === params.entityType && entry.entity_id === params.entityId
   );
+  const nextStatus = params.status ?? existing?.status ?? ('open' as AdminCaseStatus);
+  const nextPriority = params.priority ?? existing?.priority ?? ('medium' as AdminCasePriority);
+  const shouldNotifyUrgentPatientCaseOpened =
+    params.queueType === 'patient_risk' &&
+    params.entityType === 'patient' &&
+    nextStatus !== 'resolved' &&
+    nextPriority === 'urgent' &&
+    (!existing || existing.status === 'resolved' || existing.priority !== 'urgent');
+  const shouldNotifyAppointmentExceptionOpened =
+    params.queueType === 'appointment_exception' &&
+    params.entityType === 'appointment' &&
+    nextStatus !== 'resolved' &&
+    (!existing || existing.status === 'resolved');
 
   const payload = {
     entity_type: params.entityType,
     entity_id: params.entityId,
     queue_type: params.queueType,
-    status: params.status ?? existing?.status ?? ('open' as AdminCaseStatus),
-    priority: params.priority ?? existing?.priority ?? ('medium' as AdminCasePriority),
+    status: nextStatus,
+    priority: nextPriority,
     assigned_admin_user_id:
       params.assignedAdminUserId !== undefined
         ? params.assignedAdminUserId
@@ -627,6 +646,42 @@ export async function upsertAdminCase(params: {
       assigned_admin_user_id: data.assigned_admin_user_id,
     },
   });
+
+  if (shouldNotifyUrgentPatientCaseOpened) {
+    try {
+      await queueUrgentPatientCaseOpenedNotification({
+        patientUserId: params.entityId,
+        summary: 'An urgent patient case was opened and needs immediate admin attention.',
+        caseUpdatedAt: data.updated_at,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue urgent patient case notification.', {
+        entityId: params.entityId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
+
+  if (shouldNotifyAppointmentExceptionOpened) {
+    try {
+      await queueAppointmentExceptionOpenedNotification({
+        appointmentId: params.entityId,
+        summary: 'An appointment exception case was opened and needs admin review.',
+        caseUpdatedAt: data.updated_at,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue appointment exception notification.', {
+        entityId: params.entityId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
 
   const assignedUsers = data.assigned_admin_user_id
     ? await getAuthUsers([data.assigned_admin_user_id])
@@ -1181,6 +1236,9 @@ export async function mutateAdminDoctor(
   params: AdminDoctorMutationParams
 ): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
+  const doctorProfileLookup = await getProfiles([params.doctorUserId]);
+  const doctorName =
+    doctorProfileLookup.get(params.doctorUserId)?.full_name?.trim() || 'Doctor';
 
   if ((params.action === 'terminate' || params.action === 'restore') && !normalizedReason) {
     throw new Error('A reason is required for this admin action.');
@@ -1191,6 +1249,8 @@ export async function mutateAdminDoctor(
   }
 
   if (params.action === 'terminate') {
+    const reviewTimestamp = new Date().toISOString();
+
     await terminateDoctorProfile({
       doctorUserId: params.doctorUserId,
     });
@@ -1213,10 +1273,30 @@ export async function mutateAdminDoctor(
       priority: 'high',
     });
 
+    try {
+      await queueDoctorReviewOutcomeNotification({
+        templateKey: 'doctor_access_terminated',
+        doctorUserId: params.doctorUserId,
+        doctorName,
+        reason: normalizedReason,
+        reviewTimestamp,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue doctor terminated notification.', {
+        doctorUserId: params.doctorUserId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+
     return;
   }
 
   if (params.action === 'restore') {
+    const reviewTimestamp = new Date().toISOString();
+
     await restoreDoctorProfile({
       doctorUserId: params.doctorUserId,
     });
@@ -1230,12 +1310,32 @@ export async function mutateAdminDoctor(
       reason: normalizedReason,
     });
 
+    try {
+      await queueDoctorReviewOutcomeNotification({
+        templateKey: 'doctor_access_restored',
+        doctorUserId: params.doctorUserId,
+        doctorName,
+        reason: normalizedReason,
+        reviewTimestamp,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue doctor restored notification.', {
+        doctorUserId: params.doctorUserId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+
     return;
   }
 
   if (!params.verificationStatus) {
     throw new Error('verification_status is required.');
   }
+
+  const reviewTimestamp = new Date().toISOString();
 
   await updateDoctorVerificationStatus({
     doctorUserId: params.doctorUserId,
@@ -1250,7 +1350,7 @@ export async function mutateAdminDoctor(
           admin_review_reason:
             params.verificationStatus === 'rejected' ? normalizedReason : null,
           admin_reviewed_by: params.adminUserId,
-          admin_reviewed_at: new Date().toISOString(),
+          admin_reviewed_at: reviewTimestamp,
         })
         .eq('user_id', params.doctorUserId))(),
     8000
@@ -1277,6 +1377,30 @@ export async function mutateAdminDoctor(
     status: params.verificationStatus === 'verified' ? 'resolved' : 'open',
     priority: params.verificationStatus === 'rejected' ? 'high' : 'medium',
   });
+
+  if (params.verificationStatus === 'verified' || params.verificationStatus === 'rejected') {
+    try {
+      await queueDoctorReviewOutcomeNotification({
+        templateKey:
+          params.verificationStatus === 'verified'
+            ? 'doctor_review_approved'
+            : 'doctor_review_rejected',
+        doctorUserId: params.doctorUserId,
+        doctorName,
+        reason: normalizedReason,
+        reviewTimestamp,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue doctor review outcome notification.', {
+        doctorUserId: params.doctorUserId,
+        verificationStatus: params.verificationStatus,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
 }
 
 async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>> {
@@ -1851,6 +1975,10 @@ export async function mutateAdminAppointment(
     throw new Error('appointment_id was not found.');
   }
 
+  const doctorProfiles = await getProfiles([appointment.doctor_user_id]);
+  const doctorName =
+    doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() || 'SheHealy doctor';
+
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -1912,6 +2040,26 @@ export async function mutateAdminAppointment(
     status: ['cancelled', 'no_show'].includes(status) ? 'open' : 'in_progress',
     priority: status === 'no_show' ? 'high' : 'medium',
   });
+
+  try {
+    await queueAppointmentStatusChangedNotification({
+      appointmentId: params.appointmentId,
+      patientUserId: appointment.patient_user_id,
+      doctorName,
+      startsAt: appointment.starts_at,
+      consultationMode: appointment.mode,
+      previousStatus: appointment.status,
+      nextStatus: status,
+    });
+  } catch (notificationError) {
+    console.error('Failed to queue admin appointment status notification.', {
+      appointmentId: params.appointmentId,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
 }
 
 export async function reassignAdminAppointment(

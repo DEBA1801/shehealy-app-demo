@@ -1,0 +1,748 @@
+import {
+  Body,
+  Button,
+  Container,
+  Head,
+  Heading,
+  Hr,
+  Html,
+  Preview,
+  Section,
+  Text,
+} from '@react-email/components';
+import type { ReactElement, ReactNode } from 'react';
+
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import type {
+  EmailNotificationPayloadMap,
+  EmailTemplateKey,
+  RenderedEmailTemplate,
+} from '@/src/shared/lib/notifications/types';
+
+type EmailLayoutProps = {
+  preview: string;
+  eyebrow: string;
+  heading: string;
+  intro: string;
+  children: ReactNode;
+  ctaLabel?: string;
+  ctaHref?: string | null;
+};
+
+type DetailRowProps = {
+  label: string;
+  value: string;
+};
+
+function EmailLayout({
+  preview,
+  eyebrow,
+  heading,
+  intro,
+  children,
+  ctaLabel,
+  ctaHref,
+}: EmailLayoutProps): ReactElement {
+  return (
+    <Html>
+      <Head />
+      <Preview>{preview}</Preview>
+      <Body style={bodyStyle}>
+        <Section style={canvasStyle}>
+          <Container style={containerStyle}>
+            <Section style={heroStyle}>
+              <Text style={brandStyle}>SheHealy</Text>
+              <Text style={eyebrowStyle}>{eyebrow}</Text>
+              <Heading style={headingStyle}>{heading}</Heading>
+              <Text style={introStyle}>{intro}</Text>
+              {ctaHref && ctaLabel ? (
+                <Section style={heroCtaSectionStyle}>
+                  <Button href={ctaHref} style={buttonStyle}>
+                    {ctaLabel}
+                  </Button>
+                </Section>
+              ) : null}
+            </Section>
+
+            <Section style={contentStyle}>{children}</Section>
+
+            <Hr style={dividerStyle} />
+
+            <Section style={footerSectionStyle}>
+              <Text style={footerHeadingStyle}>Why you received this</Text>
+              <Text style={footerTextStyle}>
+                This is a transactional SheHealy email sent because of account,
+                consultation, or case activity that needs your attention.
+              </Text>
+              <Text style={footerTextStyle}>
+                If you were not expecting this email, please review your account
+                activity or contact the SheHealy team before taking further action.
+              </Text>
+            </Section>
+          </Container>
+        </Section>
+      </Body>
+    </Html>
+  );
+}
+
+function paragraph(text: string): ReactElement {
+  return <Text style={paragraphStyle}>{text}</Text>;
+}
+
+function card(
+  title: string,
+  children: ReactElement | ReactElement[],
+  tone: 'default' | 'soft' | 'alert' = 'default'
+): ReactElement {
+  const toneStyle =
+    tone === 'alert'
+      ? cardAlertStyle
+      : tone === 'soft'
+        ? cardSoftStyle
+        : cardDefaultStyle;
+
+  return (
+    <Section style={{ ...cardBaseStyle, ...toneStyle }}>
+      <Text style={cardTitleStyle}>{title}</Text>
+      {children}
+    </Section>
+  );
+}
+
+function detailRow({ label, value }: DetailRowProps): ReactElement {
+  return (
+    <Section style={detailRowStyle}>
+      <Text style={detailLabelStyle}>{label}</Text>
+      <Text style={detailValueStyle}>{value}</Text>
+    </Section>
+  );
+}
+
+function detailList(rows: DetailRowProps[]): ReactElement {
+  return (
+    <Section>
+      {rows.map((row) => (
+        <Section key={`${row.label}-${row.value}`} style={detailRowWrapperStyle}>
+          {detailRow(row)}
+        </Section>
+      ))}
+    </Section>
+  );
+}
+
+function bulletList(items: string[]): ReactElement {
+  return (
+    <Section>
+      {items.map((item) => (
+        <Section key={item} style={bulletRowStyle}>
+          <Text style={bulletDotStyle}>•</Text>
+          <Text style={bulletTextStyle}>{item}</Text>
+        </Section>
+      ))}
+    </Section>
+  );
+}
+
+function actionReminder(text: string): ReactElement {
+  return (
+    <Section style={actionReminderStyle}>
+      <Text style={actionReminderLabelStyle}>Next step</Text>
+      <Text style={actionReminderTextStyle}>{text}</Text>
+    </Section>
+  );
+}
+
+function formatConsultationSummary(payload: {
+  doctor_name: string;
+  starts_at: string;
+  consultation_mode: string;
+}): string {
+  return `${payload.doctor_name} • ${formatAdminDateTime(payload.starts_at)} • ${payload.consultation_mode}`;
+}
+
+function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
+  templateKey: TTemplateKey,
+  payload: EmailNotificationPayloadMap[TTemplateKey]
+): RenderedEmailTemplate<TTemplateKey> {
+  switch (templateKey) {
+    case 'doctor_review_submitted': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_review_submitted'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy doctor profile is now under review',
+        textFallback: `Hi ${typedPayload.doctor_name}, your SheHealy doctor profile was submitted and is now under review. Open your dashboard at ${typedPayload.doctor_dashboard_url} to track progress.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your doctor profile is now under review."
+            eyebrow="Doctor onboarding"
+            heading="Your profile is now under review"
+            intro={`Hi ${typedPayload.doctor_name}, your doctor onboarding details were received successfully and are now waiting for admin review.`}
+            ctaLabel="Open doctor dashboard"
+            ctaHref={typedPayload.doctor_dashboard_url}
+          >
+            {card(
+              'What happens next',
+              bulletList([
+                'The SheHealy admin team will review your profile details, credentials, and directory readiness.',
+                'If anything needs to be updated, you will receive a follow-up email with the requested changes.',
+                'Once approved, you can continue working from the doctor portal immediately.',
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Keep your dashboard handy in case the review team requests any updates to your profile.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_review_approved': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_review_approved'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy doctor profile has been approved',
+        textFallback: `Hi ${typedPayload.doctor_name}, your SheHealy doctor profile has been approved. Open your dashboard at ${typedPayload.doctor_dashboard_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your doctor profile has been approved."
+            eyebrow="Doctor onboarding"
+            heading="Your profile has been approved"
+            intro={`Hi ${typedPayload.doctor_name}, your SheHealy doctor profile has been approved and your account is ready for the next step.`}
+            ctaLabel="Open doctor dashboard"
+            ctaHref={typedPayload.doctor_dashboard_url}
+          >
+            {card(
+              'You can now',
+              bulletList([
+                'Sign in to the doctor portal and review your dashboard.',
+                'Manage your consultation workflow and patient activity.',
+                'Complete any remaining operational setup from your account.',
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Open the doctor dashboard to confirm your details and begin using your SheHealy account.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_review_rejected': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_review_rejected'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy doctor profile needs updates before approval',
+        textFallback: `Hi ${typedPayload.doctor_name}, your doctor profile needs updates before approval. Reason: ${typedPayload.reason}. Update it here: ${typedPayload.doctor_onboarding_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your doctor profile needs updates before approval."
+            eyebrow="Doctor onboarding"
+            heading="Your profile needs updates"
+            intro={`Hi ${typedPayload.doctor_name}, the admin team reviewed your profile and needs a few updates before approval can be completed.`}
+            ctaLabel="Update doctor profile"
+            ctaHref={typedPayload.doctor_onboarding_url}
+          >
+            {card('Admin review note', paragraph(typedPayload.reason), 'alert')}
+            {card(
+              'Recommended next steps',
+              bulletList([
+                'Review the requested change carefully before resubmitting.',
+                'Update any profile sections, credentials, or onboarding details that may be incomplete.',
+                'Resubmit your profile once the requested changes are complete.',
+              ])
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_access_restored': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_access_restored'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy doctor access has been restored',
+        textFallback: `Hi ${typedPayload.doctor_name}, your SheHealy doctor access has been restored. Open your dashboard at ${typedPayload.doctor_dashboard_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your doctor access has been restored."
+            eyebrow="Doctor account"
+            heading="Your access has been restored"
+            intro={`Hi ${typedPayload.doctor_name}, your doctor access has been restored and you can return to the SheHealy doctor portal.`}
+            ctaLabel="Open doctor dashboard"
+            ctaHref={typedPayload.doctor_dashboard_url}
+          >
+            {card(
+              'Before you continue',
+              bulletList([
+                'Sign in and confirm your account details look correct.',
+                'Review any outstanding consultations, follow-ups, or portal actions.',
+                'Reach out to the admin team if anything still seems restricted.',
+              ]),
+              'soft'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_access_terminated': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_access_terminated'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy doctor access has been disabled',
+        textFallback: `Hi ${typedPayload.doctor_name}, your SheHealy doctor access has been disabled. Reason: ${typedPayload.reason}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your doctor access has been disabled."
+            eyebrow="Doctor account"
+            heading="Your access has been disabled"
+            intro={`Hi ${typedPayload.doctor_name}, your SheHealy doctor access has been disabled by the admin team.`}
+          >
+            {card('Admin reason', paragraph(typedPayload.reason), 'alert')}
+            {paragraph(
+              'If you believe this was unexpected or need clarification, please reply using your normal SheHealy support channel so the team can review your case.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_review_required': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_review_required'];
+
+      return {
+        templateKey,
+        subject: 'Doctor review required in the SheHealy admin portal',
+        textFallback: `${typedPayload.doctor_name} (${typedPayload.doctor_email ?? 'no email on file'}) is waiting for review. Open the case at ${typedPayload.admin_doctor_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="A doctor profile is waiting for admin review."
+            eyebrow="Admin queue"
+            heading="Doctor review required"
+            intro="A doctor profile has been submitted and is now waiting for admin review in the SheHealy admin portal."
+            ctaLabel="Open doctor case"
+            ctaHref={typedPayload.admin_doctor_url}
+          >
+            {card(
+              'Doctor details',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                {
+                  label: 'Email on file',
+                  value: typedPayload.doctor_email ?? 'No email on file',
+                },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Open the doctor case to review the profile, complete the verification decision, and keep the onboarding queue moving.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_requested': {
+      const typedPayload = payload as EmailNotificationPayloadMap['appointment_requested'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy consultation request has been submitted',
+        textFallback: `Hi ${typedPayload.patient_name}, your consultation request has been submitted. ${formatConsultationSummary(typedPayload)}. View details at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your consultation request has been submitted."
+            eyebrow="Patient consultation"
+            heading="Your consultation request is in"
+            intro={`Hi ${typedPayload.patient_name}, your consultation request has been submitted successfully and is now reflected in your SheHealy account.`}
+            ctaLabel="View consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation details',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {card(
+              'What to expect',
+              bulletList([
+                'Your consultation status will update in the portal if it is confirmed, changed, or cancelled.',
+                'You can return to the consultation page anytime to review the latest status.',
+                'If your doctor shares consultation notes later, SheHealy will notify you again.',
+              ])
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_status_changed': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['appointment_status_changed'];
+      const statusLabelMap: Record<
+        EmailNotificationPayloadMap['appointment_status_changed']['status'],
+        string
+      > = {
+        confirmed: 'confirmed',
+        cancelled: 'cancelled',
+        no_show: 'marked as no-show',
+      };
+
+      return {
+        templateKey,
+        subject: `Your SheHealy consultation was ${statusLabelMap[typedPayload.status]}`,
+        textFallback: `Hi ${typedPayload.patient_name}, your consultation with ${typedPayload.doctor_name} was ${statusLabelMap[typedPayload.status]}. View it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your consultation was ${statusLabelMap[typedPayload.status]}.`}
+            eyebrow="Patient consultation"
+            heading={`Your consultation was ${statusLabelMap[typedPayload.status]}`}
+            intro={`Hi ${typedPayload.patient_name}, there has been an update to your consultation with ${typedPayload.doctor_name}.`}
+            ctaLabel="View consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Updated consultation details',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+                { label: 'Current status', value: statusLabelMap[typedPayload.status] },
+              ]),
+              typedPayload.status === 'cancelled' || typedPayload.status === 'no_show'
+                ? 'alert'
+                : 'soft'
+            )}
+            {actionReminder(
+              typedPayload.status === 'confirmed'
+                ? 'Keep this consultation on your schedule and return to the portal if you need the latest details.'
+                : 'Open the consultation page to review the latest status and any follow-up actions available to you.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'consultation_note_available': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['consultation_note_available'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy consultation note is now available',
+        textFallback: `Hi ${typedPayload.patient_name}, your consultation note from ${typedPayload.doctor_name} is now available. ${typedPayload.follow_up_plan ? `Follow-up plan: ${typedPayload.follow_up_plan}. ` : ''}Open it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your consultation note is available."
+            eyebrow="Patient consultation"
+            heading="Your consultation note is available"
+            intro={`Hi ${typedPayload.patient_name}, your consultation note from ${typedPayload.doctor_name} is now ready in SheHealy.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation snapshot',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Consultation time', value: formatAdminDateTime(typedPayload.starts_at) },
+              ]),
+              'soft'
+            )}
+            {typedPayload.follow_up_plan
+              ? card('Follow-up plan', paragraph(typedPayload.follow_up_plan))
+              : null}
+            {actionReminder(
+              'Open the consultation to review your note, follow-up guidance, and any care plan shared with you.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'urgent_patient_case_opened': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['urgent_patient_case_opened'];
+
+      return {
+        templateKey,
+        subject: 'Urgent patient case needs attention in SheHealy admin',
+        textFallback: `${typedPayload.patient_name} has an urgent patient case in the admin portal. ${typedPayload.summary}. Open it at ${typedPayload.admin_patient_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Urgent patient case needs admin attention."
+            eyebrow="Admin queue"
+            heading="Urgent patient case opened"
+            intro={`${typedPayload.patient_name} now has an urgent patient case that needs prompt admin attention.`}
+            ctaLabel="Open patient case"
+            ctaHref={typedPayload.admin_patient_url}
+          >
+            {card('Case summary', paragraph(typedPayload.summary), 'alert')}
+            {actionReminder(
+              'Open the patient case to review the signals, confirm ownership, and take the next operational step.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_exception_opened': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['appointment_exception_opened'];
+
+      return {
+        templateKey,
+        subject: 'Consultation exception needs admin review in SheHealy',
+        textFallback: `A consultation exception for ${typedPayload.patient_name} with ${typedPayload.doctor_name} needs review. ${typedPayload.summary}. Open it at ${typedPayload.admin_appointment_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Consultation exception needs admin review."
+            eyebrow="Admin queue"
+            heading="Consultation exception opened"
+            intro={`A consultation exception for ${typedPayload.patient_name} and ${typedPayload.doctor_name} now needs admin review.`}
+            ctaLabel="Open consultation case"
+            ctaHref={typedPayload.admin_appointment_url}
+          >
+            {card(
+              'Consultation context',
+              detailList([
+                { label: 'Patient', value: typedPayload.patient_name },
+                { label: 'Doctor', value: typedPayload.doctor_name },
+              ]),
+              'soft'
+            )}
+            {card('Case summary', paragraph(typedPayload.summary), 'alert')}
+          </EmailLayout>
+        ),
+      };
+    }
+    default: {
+      const exhaustiveCheck: never = templateKey;
+      throw new Error(`Unsupported email template: ${exhaustiveCheck}`);
+    }
+  }
+}
+
+export function renderEmailTemplate<TTemplateKey extends EmailTemplateKey>(
+  templateKey: TTemplateKey,
+  payload: EmailNotificationPayloadMap[TTemplateKey]
+): RenderedEmailTemplate<TTemplateKey> {
+  return renderTemplateNode(templateKey, payload);
+}
+
+const bodyStyle = {
+  backgroundColor: '#fcf9ff',
+  color: '#31293f',
+  fontFamily:
+    '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif',
+  margin: '0',
+  padding: '0',
+};
+
+const canvasStyle = {
+  backgroundColor: '#fcf9ff',
+  backgroundImage:
+    'linear-gradient(180deg, #fffdfd 0%, #f7f2ff 52%, #fcf9ff 100%)',
+  padding: '24px 12px',
+};
+
+const containerStyle = {
+  backgroundColor: '#ffffff',
+  border: '1px solid #eee4ff',
+  margin: '0 auto',
+  maxWidth: '640px',
+  overflow: 'hidden',
+  boxShadow: '0 20px 56px rgba(49, 41, 63, 0.08)',
+};
+
+const heroStyle = {
+  backgroundColor: '#f7f2ff',
+  backgroundImage:
+    'linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(247,242,255,0.96) 100%)',
+  padding: '24px 24px 20px',
+};
+
+const brandStyle = {
+  color: '#ae87ef',
+  fontSize: '13px',
+  fontWeight: '700',
+  letterSpacing: '0.16em',
+  margin: '0 0 10px',
+  textTransform: 'uppercase' as const,
+};
+
+const eyebrowStyle = {
+  color: '#6a6279',
+  fontSize: '12px',
+  fontWeight: '700',
+  letterSpacing: '0.12em',
+  margin: '0 0 10px',
+  textTransform: 'uppercase' as const,
+};
+
+const headingStyle = {
+  color: '#31293f',
+  fontSize: '28px',
+  fontWeight: '700',
+  letterSpacing: '-0.02em',
+  lineHeight: '1.18',
+  margin: '0 0 10px',
+};
+
+const introStyle = {
+  color: '#6a6279',
+  fontSize: '16px',
+  lineHeight: '1.65',
+  margin: '0',
+};
+
+const heroCtaSectionStyle = {
+  marginTop: '18px',
+};
+
+const contentStyle = {
+  padding: '24px 24px 4px',
+};
+
+const paragraphStyle = {
+  color: '#4a4358',
+  fontSize: '15px',
+  lineHeight: '1.72',
+  margin: '0 0 14px',
+};
+
+const cardBaseStyle = {
+  borderRadius: '0',
+  marginBottom: '16px',
+  padding: '18px',
+};
+
+const cardDefaultStyle = {
+  backgroundColor: '#ffffff',
+  border: '1px solid #eee4ff',
+};
+
+const cardSoftStyle = {
+  backgroundColor: '#fcf9ff',
+  border: '1px solid #eee4ff',
+};
+
+const cardAlertStyle = {
+  backgroundColor: '#fff7fb',
+  border: '1px solid #f7d8ea',
+};
+
+const cardTitleStyle = {
+  color: '#31293f',
+  fontSize: '15px',
+  fontWeight: '700',
+  margin: '0 0 12px',
+};
+
+const detailRowWrapperStyle = {
+  marginBottom: '8px',
+};
+
+const detailRowStyle = {
+  backgroundColor: '#ffffff',
+  border: '1px solid #f1ecfb',
+  borderRadius: '0',
+  padding: '11px 12px',
+};
+
+const detailLabelStyle = {
+  color: '#8a8298',
+  fontSize: '11px',
+  fontWeight: '700',
+  letterSpacing: '0.1em',
+  margin: '0 0 4px',
+  textTransform: 'uppercase' as const,
+};
+
+const detailValueStyle = {
+  color: '#31293f',
+  fontSize: '14px',
+  fontWeight: '600',
+  lineHeight: '1.5',
+  margin: '0',
+};
+
+const bulletRowStyle = {
+  marginBottom: '8px',
+};
+
+const bulletDotStyle = {
+  color: '#ae87ef',
+  display: 'inline-block',
+  fontSize: '16px',
+  lineHeight: '1',
+  margin: '0 8px 0 0',
+  verticalAlign: 'top',
+};
+
+const bulletTextStyle = {
+  color: '#4a4358',
+  display: 'inline-block',
+  fontSize: '14px',
+  lineHeight: '1.68',
+  margin: '0',
+  width: '92%',
+};
+
+const actionReminderStyle = {
+  backgroundColor: '#31293f',
+  borderRadius: '0',
+  marginBottom: '16px',
+  padding: '16px 24px',
+};
+
+const actionReminderLabelStyle = {
+  color: '#c9aef7',
+  fontSize: '11px',
+  fontWeight: '700',
+  letterSpacing: '0.12em',
+  margin: '0 0 6px',
+  textTransform: 'uppercase' as const,
+};
+
+const actionReminderTextStyle = {
+  color: '#ffffff',
+  fontSize: '14px',
+  lineHeight: '1.6',
+  margin: '0',
+};
+
+const buttonStyle = {
+  backgroundColor: '#31293f',
+  borderRadius: '999px',
+  color: '#ffffff',
+  display: 'inline-block',
+  fontSize: '14px',
+  fontWeight: '700',
+  padding: '13px 22px',
+  textDecoration: 'none',
+};
+
+const dividerStyle = {
+  borderColor: '#eee4ff',
+  margin: '4px 24px 0',
+};
+
+const footerSectionStyle = {
+  padding: '18px 24px 22px',
+};
+
+const footerHeadingStyle = {
+  color: '#31293f',
+  fontSize: '13px',
+  fontWeight: '700',
+  margin: '0 0 8px',
+};
+
+const footerTextStyle = {
+  color: '#7b7389',
+  fontSize: '12px',
+  lineHeight: '1.65',
+  margin: '0 0 8px',
+};

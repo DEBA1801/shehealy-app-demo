@@ -1,5 +1,9 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import {
+  queueAppointmentRequestedNotification,
+  queueAppointmentStatusChangedNotification,
+} from '@/src/shared/lib/notifications';
+import {
   getDoctorById,
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
@@ -644,7 +648,27 @@ export async function createAppointment(params: {
 
   invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([data]);
-  return enriched[0];
+  const createdAppointment = enriched[0];
+
+  try {
+    await queueAppointmentRequestedNotification({
+      appointmentId: createdAppointment.id,
+      patientUserId: createdAppointment.patient_user_id,
+      doctorName: createdAppointment.doctor_name,
+      startsAt: createdAppointment.starts_at,
+      consultationMode: createdAppointment.consultation_mode,
+    });
+  } catch (notificationError) {
+    console.error('Failed to queue appointment requested notification.', {
+      appointmentId: createdAppointment.id,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
+
+  return createdAppointment;
 }
 
 export async function cancelAppointment(params: {
@@ -695,5 +719,27 @@ export async function cancelAppointment(params: {
 
   invalidateDoctorDirectoryCache();
   const enriched = await enrichAppointments([updatedAppointment]);
-  return enriched[0];
+  const cancelledAppointment = enriched[0];
+
+  try {
+    await queueAppointmentStatusChangedNotification({
+      appointmentId: cancelledAppointment.id,
+      patientUserId: cancelledAppointment.patient_user_id,
+      doctorName: cancelledAppointment.doctor_name,
+      startsAt: cancelledAppointment.starts_at,
+      consultationMode: cancelledAppointment.consultation_mode,
+      previousStatus: appointment.status,
+      nextStatus: cancelledAppointment.status,
+    });
+  } catch (notificationError) {
+    console.error('Failed to queue appointment status notification.', {
+      appointmentId: cancelledAppointment.id,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
+
+  return cancelledAppointment;
 }

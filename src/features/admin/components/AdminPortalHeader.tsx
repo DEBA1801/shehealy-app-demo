@@ -75,6 +75,14 @@ export default function AdminPortalHeader() {
           >
             Appointments
           </Link>
+          <Link
+            className={`${styles.navLink} ${
+              pathname.startsWith('/admin/email') ? styles.navLinkActive : ''
+            }`.trim()}
+            href="/admin/email"
+          >
+            Email
+          </Link>
         </nav>
         <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
           <GlobalSignOutButton

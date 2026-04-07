@@ -111,6 +111,9 @@ export default function AdminOverviewPage() {
               <Link className={styles.ghostButton} href="/admin/appointments">
                 Appointment exceptions
               </Link>
+              <Link className={styles.ghostButton} href="/admin/email">
+                Email operations
+              </Link>
             </div>
           </div>
         </section>
@@ -181,6 +184,10 @@ export default function AdminOverviewPage() {
                 <Link href="/admin/appointments" className={styles.linkCard}>
                   <p className={styles.miniListTitle}>Appointment operations</p>
                   <p className={styles.miniListMeta}>No-shows, cancellations, and reassignments.</p>
+                </Link>
+                <Link href="/admin/email" className={styles.linkCard}>
+                  <p className={styles.miniListTitle}>Email operations</p>
+                  <p className={styles.miniListMeta}>Delivery status, suppressions, and replay.</p>
                 </Link>
               </div>
             </section>
