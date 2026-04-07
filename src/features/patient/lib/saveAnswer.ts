@@ -1,10 +1,10 @@
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
 import {
   getAssessmentSession,
   getFlowOptions,
   getFlowQuestionByKey,
-} from '@/src/features/patient/lib/assessmentFlow';
+} from "@/src/features/patient/lib/assessmentFlow";
 
 type SaveAnswerInput = {
   sessionId: string;
@@ -13,8 +13,10 @@ type SaveAnswerInput = {
 };
 
 function normalizeSaveAnswerError(message: string): string {
-  if (message.includes("Could not find the table 'public.assessment_answers'")) {
-    return 'The assessment_answers table is missing from Supabase.';
+  if (
+    message.includes("Could not find the table 'public.assessment_answers'")
+  ) {
+    return "The assessment_answers table is missing from Supabase.";
   }
 
   return message;
@@ -28,26 +30,29 @@ export async function saveAnswer({
   const session = await getAssessmentSession(sessionId);
 
   if (!session) {
-    return 'assessment_session_id was not found.';
+    return "assessment_session_id was not found.";
   }
 
-  const flowQuestion = await getFlowQuestionByKey(session.flow_version_id, questionId);
+  const flowQuestion = await getFlowQuestionByKey(
+    session.flow_version_id,
+    questionId,
+  );
 
   if (!flowQuestion) {
     return `Question "${questionId}" was not found in the published flow.`;
   }
 
   const flowOptions =
-    flowQuestion.input_type === 'single_select'
+    flowQuestion.input_type === "single_select"
       ? await getFlowOptions(flowQuestion.id)
       : [];
 
   const selectedOption =
-    flowQuestion.input_type === 'single_select'
+    flowQuestion.input_type === "single_select"
       ? flowOptions.find((option) => option.option_key === answerValue)
       : null;
 
-  if (flowQuestion.input_type === 'single_select' && !selectedOption) {
+  if (flowQuestion.input_type === "single_select" && !selectedOption) {
     return `Option "${answerValue}" was not found for question "${questionId}".`;
   }
 
@@ -60,21 +65,19 @@ export async function saveAnswer({
 
   const { error } = await withTimeout(
     (async () =>
-      supabaseServer
-        .from('assessment_answers')
-        .upsert(
-          {
-            assessment_session_id: sessionId,
-            question_id: flowQuestion.id,
-            selected_option_id: selectedOption?.id ?? null,
-            response_value: responseValue,
-            answered_at: new Date().toISOString(),
-          },
-          {
-            onConflict: 'assessment_session_id,question_id',
-          }
-        ))(),
-    8000
+      supabaseServer.from("assessment_answers").upsert(
+        {
+          assessment_session_id: sessionId,
+          question_id: flowQuestion.id,
+          selected_option_id: selectedOption?.id ?? null,
+          response_value: responseValue,
+          answered_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "assessment_session_id,question_id",
+        },
+      ))(),
+    8000,
   );
 
   return error ? normalizeSaveAnswerError(error.message) : null;

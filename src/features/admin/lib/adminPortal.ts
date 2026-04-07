@@ -1,34 +1,34 @@
-import { revalidateTag, unstable_cache } from 'next/cache';
+import { revalidateTag, unstable_cache } from "next/cache";
 
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
 import {
   buildAssessmentSummary,
   extractAssessmentSignals,
   fetchAssessmentAnswersBatch,
   type AssessmentSignalSnapshot,
-} from '@/src/shared/lib/assessmentSummary';
+} from "@/src/shared/lib/assessmentSummary";
 import {
   invalidateDoctorWorkspaceCache,
   restoreDoctorProfile,
   terminateDoctorProfile,
   updateDoctorVerificationStatus,
   type DoctorCareStatus,
-} from '@/src/features/doctor/lib/doctorPortal';
-import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
-import type { AppointmentStatus } from '@/src/shared/lib/appointments';
+} from "@/src/features/doctor/lib/doctorPortal";
+import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
+import type { AppointmentStatus } from "@/src/shared/lib/appointments";
 import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
   getPatientConsultationProfileMissingFields,
   type PatientConsultationGender,
-} from '@/src/features/patient/lib/patientProfile';
-import { getPatientProfileByUserId } from '@/src/features/patient/lib/patientAuth';
+} from "@/src/features/patient/lib/patientProfile";
+import { getPatientProfileByUserId } from "@/src/features/patient/lib/patientAuth";
 import {
   getPatientActivityFeed,
   getPatientDashboardData,
   type PatientDashboardTimelineEvent,
-} from '@/src/features/patient/lib/patientPortal';
+} from "@/src/features/patient/lib/patientPortal";
 import {
   queueAppointmentExceptionOpenedNotification,
   queueAppointmentRescheduledNotifications,
@@ -36,7 +36,7 @@ import {
   queueDoctorAppointmentStatusChangedNotification,
   queueDoctorReviewOutcomeNotification,
   queueUrgentPatientCaseOpenedNotification,
-} from '@/src/shared/lib/notifications';
+} from "@/src/shared/lib/notifications";
 import type {
   AdminActionLogRecord,
   AdminAuditCaseItem,
@@ -61,7 +61,7 @@ import type {
   AdminPatientDetail,
   AdminPatientRiskItem,
   AdminQueuePreviewItem,
-} from '@/src/features/admin/lib/adminDoctors';
+} from "@/src/features/admin/lib/adminDoctors";
 
 type ProfileRecord = {
   id: string;
@@ -71,7 +71,7 @@ type ProfileRecord = {
 const ADMIN_DASHBOARD_REVALIDATE_SECONDS = 15;
 const ADMIN_WORKSPACE_REVALIDATE_SECONDS = 15;
 const ADMIN_IDENTITY_CACHE_TTL_MS = 60_000;
-const ADMIN_WORKSPACE_CACHE_TAG = 'admin-workspace';
+const ADMIN_WORKSPACE_CACHE_TAG = "admin-workspace";
 
 type CacheEntry<T> = {
   expiresAt: number;
@@ -93,7 +93,7 @@ type RawDoctorProfile = {
   bio: string;
   languages: string[] | null;
   consultation_modes: DoctorConsultationMode[] | null;
-  verification_status: 'pending' | 'verified' | 'rejected';
+  verification_status: "pending" | "verified" | "rejected";
   verified_at: string | null;
   is_accepting_patients: boolean;
   fee_amount: number | null;
@@ -163,7 +163,7 @@ type RawFollowUpTask = {
   patient_user_id: string;
   appointment_id: string | null;
   due_at: string;
-  status: 'open' | 'completed' | 'cancelled';
+  status: "open" | "completed" | "cancelled";
   updated_at: string;
 };
 
@@ -187,7 +187,7 @@ type RawChatSession = {
 
 type RawChatMessage = {
   chat_session_id: string;
-  sender_role: 'assistant' | 'patient';
+  sender_role: "assistant" | "patient";
   content: string;
   created_at: string;
   risk_level: string | null;
@@ -237,7 +237,7 @@ type RawAdminCase = {
   id: string;
   entity_type: AdminEntityType;
   entity_id: string;
-  queue_type: 'patient_risk' | 'appointment_exception' | 'doctor_review';
+  queue_type: "patient_risk" | "appointment_exception" | "doctor_review";
   status: AdminCaseStatus;
   priority: AdminCasePriority;
   assigned_admin_user_id: string | null;
@@ -251,7 +251,10 @@ type RawAdminCase = {
 const profileLookupCache = new Map<string, CacheEntry<ProfileRecord>>();
 const authUserLookupCache = new Map<string, CacheEntry<AuthUserLookup>>();
 
-function getCachedEntry<T>(cache: Map<string, CacheEntry<T>>, key: string): T | null {
+function getCachedEntry<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+): T | null {
   const entry = cache.get(key);
 
   if (!entry) {
@@ -266,7 +269,11 @@ function getCachedEntry<T>(cache: Map<string, CacheEntry<T>>, key: string): T | 
   return entry.value;
 }
 
-function setCachedEntry<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T): void {
+function setCachedEntry<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  value: T,
+): void {
   cache.set(key, {
     value,
     expiresAt: Date.now() + ADMIN_IDENTITY_CACHE_TTL_MS,
@@ -274,14 +281,14 @@ function setCachedEntry<T>(cache: Map<string, CacheEntry<T>>, key: string, value
 }
 
 export function invalidateAdminWorkspaceCache(): void {
-  revalidateTag(ADMIN_WORKSPACE_CACHE_TAG, 'max');
+  revalidateTag(ADMIN_WORKSPACE_CACHE_TAG, "max");
 }
 
 type AdminDoctorMutationParams = {
   adminUserId: string;
   doctorUserId: string;
-  verificationStatus?: 'pending' | 'verified' | 'rejected';
-  action?: 'terminate' | 'restore';
+  verificationStatus?: "pending" | "verified" | "rejected";
+  action?: "terminate" | "restore";
   reason?: string | null;
 };
 
@@ -304,7 +311,9 @@ function getTimestampMs(value: string | null | undefined): number {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
-function pickLatestTimestamp(values: Array<string | null | undefined>): string | null {
+function pickLatestTimestamp(
+  values: Array<string | null | undefined>,
+): string | null {
   const normalized = values
     .map((value) => ({ value, timestamp: getTimestampMs(value ?? null) }))
     .filter((entry) => entry.timestamp > 0)
@@ -319,45 +328,56 @@ function isPastDue(value: string | null | undefined): boolean {
 }
 
 function isHighSeverityChat(value: string | null | undefined): boolean {
-  return value === 'high';
+  return value === "high";
 }
 
-function hasStructuredConsultationNote(note: RawConsultationNote | null | undefined): boolean {
+function hasStructuredConsultationNote(
+  note: RawConsultationNote | null | undefined,
+): boolean {
   return Boolean(
     note &&
-      (note.note_text?.trim() || note.prescription_text?.trim() || note.follow_up_plan?.trim())
+    (note.note_text?.trim() ||
+      note.prescription_text?.trim() ||
+      note.follow_up_plan?.trim()),
   );
 }
 
-function formatCountLabel(count: number, singular: string, plural = `${singular}s`): string {
+function formatCountLabel(
+  count: number,
+  singular: string,
+  plural = `${singular}s`,
+): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-function deriveDoctorReadiness(doctor: RawDoctorProfile, specializationNames: string[]): AdminDoctorReadiness {
+function deriveDoctorReadiness(
+  doctor: RawDoctorProfile,
+  specializationNames: string[],
+): AdminDoctorReadiness {
   const missingFields: string[] = [];
 
   if (!doctor.photo_path) {
-    missingFields.push('Photo');
+    missingFields.push("Photo");
   }
 
   if (!doctor.bio?.trim()) {
-    missingFields.push('Bio');
+    missingFields.push("Bio");
   }
 
   if (!doctor.fee_amount || !doctor.fee_currency) {
-    missingFields.push('Fee');
+    missingFields.push("Fee");
   }
 
   if ((doctor.languages ?? []).length === 0) {
-    missingFields.push('Languages');
+    missingFields.push("Languages");
   }
 
   if ((doctor.consultation_modes ?? []).length === 0) {
-    missingFields.push('Consultation modes');
+    missingFields.push("Consultation modes");
   }
 
   if (specializationNames.length === 0) {
-    missingFields.push('Specialization');
+    missingFields.push("Specialization");
   }
 
   return {
@@ -368,22 +388,31 @@ function deriveDoctorReadiness(doctor: RawDoctorProfile, specializationNames: st
 
 function deriveAssessmentTrend(
   current: AssessmentSignalSnapshot | null,
-  previous: AssessmentSignalSnapshot | null
+  previous: AssessmentSignalSnapshot | null,
 ): { worsening: boolean; reason: string | null } {
   if (!current) {
     return { worsening: false, reason: null };
   }
 
   if ((current.safety_level ?? 5) <= 2) {
-    return { worsening: true, reason: 'Recent assessment indicates low safety score.' };
+    return {
+      worsening: true,
+      reason: "Recent assessment indicates low safety score.",
+    };
   }
 
   if ((current.energy_level ?? 0) >= 4) {
-    return { worsening: true, reason: 'Recent assessment shows sustained low energy.' };
+    return {
+      worsening: true,
+      reason: "Recent assessment shows sustained low energy.",
+    };
   }
 
   if ((current.focus_level ?? 0) >= 4) {
-    return { worsening: true, reason: 'Recent assessment shows reduced focus.' };
+    return {
+      worsening: true,
+      reason: "Recent assessment shows reduced focus.",
+    };
   }
 
   if (
@@ -392,7 +421,10 @@ function deriveAssessmentTrend(
     previous.safety_level !== null &&
     current.safety_level < previous.safety_level
   ) {
-    return { worsening: true, reason: 'Safety score declined versus the previous assessment.' };
+    return {
+      worsening: true,
+      reason: "Safety score declined versus the previous assessment.",
+    };
   }
 
   if (
@@ -401,13 +433,18 @@ function deriveAssessmentTrend(
     previous.energy_level !== null &&
     current.energy_level > previous.energy_level
   ) {
-    return { worsening: true, reason: 'Energy score worsened versus the previous assessment.' };
+    return {
+      worsening: true,
+      reason: "Energy score worsened versus the previous assessment.",
+    };
   }
 
   return { worsening: false, reason: null };
 }
 
-async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord>> {
+async function getProfiles(
+  userIds: string[],
+): Promise<Map<string, ProfileRecord>> {
   const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
 
   if (uniqueUserIds.length === 0) {
@@ -434,12 +471,15 @@ async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord
 
   const { data, error } = await withTimeout(
     (async () =>
-      supabaseServer.from('profiles').select('id, full_name').in('id', missingUserIds))(),
-    8000
+      supabaseServer
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", missingUserIds))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load profile records.');
+    throw new Error(error.message || "Failed to load profile records.");
   }
 
   for (const entry of (data ?? []) as ProfileRecord[]) {
@@ -450,7 +490,9 @@ async function getProfiles(userIds: string[]): Promise<Map<string, ProfileRecord
   return result;
 }
 
-async function getAuthUsers(userIds: string[]): Promise<Map<string, AuthUserLookup>> {
+async function getAuthUsers(
+  userIds: string[],
+): Promise<Map<string, AuthUserLookup>> {
   const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
 
   if (uniqueUserIds.length === 0) {
@@ -479,22 +521,22 @@ async function getAuthUsers(userIds: string[]): Promise<Map<string, AuthUserLook
     missingUserIds.map(async (userId) => {
       const { data, error } = await withTimeout(
         supabaseServer.auth.admin.getUserById(userId),
-        8000
+        8000,
       );
 
       if (error) {
-        throw new Error(error.message || 'Failed to load auth user.');
+        throw new Error(error.message || "Failed to load auth user.");
       }
 
       return {
         id: userId,
         email: data.user?.email ?? null,
         full_name:
-          typeof data.user?.user_metadata?.full_name === 'string'
+          typeof data.user?.user_metadata?.full_name === "string"
             ? data.user.user_metadata.full_name
             : null,
       } satisfies AuthUserLookup;
-    })
+    }),
   );
 
   for (const entry of lookups) {
@@ -512,16 +554,18 @@ async function listAdminNotes(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('admin_notes')
-        .select('id, admin_user_id, entity_type, entity_id, note_text, created_at, updated_at')
-        .eq('entity_type', params.entityType)
-        .eq('entity_id', params.entityId)
-        .order('created_at', { ascending: false }))(),
-    8000
+        .from("admin_notes")
+        .select(
+          "id, admin_user_id, entity_type, entity_id, note_text, created_at, updated_at",
+        )
+        .eq("entity_type", params.entityType)
+        .eq("entity_id", params.entityId)
+        .order("created_at", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load admin notes.');
+    throw new Error(error.message || "Failed to load admin notes.");
   }
 
   const rows = (data ?? []) as RawAdminNote[];
@@ -551,31 +595,33 @@ export async function createAdminNote(params: {
   const trimmed = params.noteText.trim();
 
   if (!trimmed) {
-    throw new Error('note_text is required.');
+    throw new Error("note_text is required.");
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('admin_notes')
+        .from("admin_notes")
         .insert({
           admin_user_id: params.adminUserId,
           entity_type: params.entityType,
           entity_id: params.entityId,
           note_text: trimmed,
         })
-        .select('id, admin_user_id, entity_type, entity_id, note_text, created_at, updated_at')
+        .select(
+          "id, admin_user_id, entity_type, entity_id, note_text, created_at, updated_at",
+        )
         .single<RawAdminNote>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save the admin note.');
+    throw new Error(error.message || "Failed to save the admin note.");
   }
 
   await logAdminAction({
     adminUserId: params.adminUserId,
-    actionType: 'note_added',
+    actionType: "note_added",
     entityType: params.entityType,
     entityId: params.entityId,
     reason: trimmed,
@@ -600,30 +646,30 @@ export async function createAdminNote(params: {
 }
 
 async function listAdminCases(params?: {
-  queueType?: RawAdminCase['queue_type'];
+  queueType?: RawAdminCase["queue_type"];
 }): Promise<AdminCaseRecord[]> {
   let query = supabaseServer
-    .from('admin_cases')
+    .from("admin_cases")
     .select(
-      'id, entity_type, entity_id, queue_type, status, priority, assigned_admin_user_id, acknowledged_at, escalated_at, resolved_at, created_at, updated_at'
+      "id, entity_type, entity_id, queue_type, status, priority, assigned_admin_user_id, acknowledged_at, escalated_at, resolved_at, created_at, updated_at",
     );
 
   if (params?.queueType) {
-    query = query.eq('queue_type', params.queueType);
+    query = query.eq("queue_type", params.queueType);
   }
 
   const { data, error } = await withTimeout(
-    (async () => query.order('updated_at', { ascending: false }))(),
-    8000
+    (async () => query.order("updated_at", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load admin cases.');
+    throw new Error(error.message || "Failed to load admin cases.");
   }
 
   const rows = (data ?? []) as RawAdminCase[];
   const assignedUsers = await getAuthUsers(
-    rows.map((entry) => entry.assigned_admin_user_id ?? '').filter(Boolean)
+    rows.map((entry) => entry.assigned_admin_user_id ?? "").filter(Boolean),
   );
 
   return rows.map((entry) => ({
@@ -634,12 +680,11 @@ async function listAdminCases(params?: {
     status: entry.status,
     priority: entry.priority,
     assigned_admin_user_id: entry.assigned_admin_user_id,
-    assigned_admin_name:
-      entry.assigned_admin_user_id
-        ? assignedUsers.get(entry.assigned_admin_user_id)?.full_name ??
-          assignedUsers.get(entry.assigned_admin_user_id)?.email ??
-          null
-        : null,
+    assigned_admin_name: entry.assigned_admin_user_id
+      ? (assignedUsers.get(entry.assigned_admin_user_id)?.full_name ??
+        assignedUsers.get(entry.assigned_admin_user_id)?.email ??
+        null)
+      : null,
     acknowledged_at: entry.acknowledged_at,
     escalated_at: entry.escalated_at,
     resolved_at: entry.resolved_at,
@@ -652,7 +697,7 @@ export async function upsertAdminCase(params: {
   adminUserId: string;
   entityType: AdminEntityType;
   entityId: string;
-  queueType: RawAdminCase['queue_type'];
+  queueType: RawAdminCase["queue_type"];
   status?: AdminCaseStatus;
   priority?: AdminCasePriority;
   assignedAdminUserId?: string | null;
@@ -661,21 +706,27 @@ export async function upsertAdminCase(params: {
 }): Promise<AdminCaseRecord> {
   const existingCases = await listAdminCases({ queueType: params.queueType });
   const existing = existingCases.find(
-    (entry) => entry.entity_type === params.entityType && entry.entity_id === params.entityId
+    (entry) =>
+      entry.entity_type === params.entityType &&
+      entry.entity_id === params.entityId,
   );
-  const nextStatus = params.status ?? existing?.status ?? ('open' as AdminCaseStatus);
-  const nextPriority = params.priority ?? existing?.priority ?? ('medium' as AdminCasePriority);
+  const nextStatus =
+    params.status ?? existing?.status ?? ("open" as AdminCaseStatus);
+  const nextPriority =
+    params.priority ?? existing?.priority ?? ("medium" as AdminCasePriority);
   const shouldNotifyUrgentPatientCaseOpened =
-    params.queueType === 'patient_risk' &&
-    params.entityType === 'patient' &&
-    nextStatus !== 'resolved' &&
-    nextPriority === 'urgent' &&
-    (!existing || existing.status === 'resolved' || existing.priority !== 'urgent');
+    params.queueType === "patient_risk" &&
+    params.entityType === "patient" &&
+    nextStatus !== "resolved" &&
+    nextPriority === "urgent" &&
+    (!existing ||
+      existing.status === "resolved" ||
+      existing.priority !== "urgent");
   const shouldNotifyAppointmentExceptionOpened =
-    params.queueType === 'appointment_exception' &&
-    params.entityType === 'appointment' &&
-    nextStatus !== 'resolved' &&
-    (!existing || existing.status === 'resolved');
+    params.queueType === "appointment_exception" &&
+    params.entityType === "appointment" &&
+    nextStatus !== "resolved" &&
+    (!existing || existing.status === "resolved");
 
   const payload = {
     entity_type: params.entityType,
@@ -686,38 +737,40 @@ export async function upsertAdminCase(params: {
     assigned_admin_user_id:
       params.assignedAdminUserId !== undefined
         ? params.assignedAdminUserId
-        : existing?.assigned_admin_user_id ?? null,
-    acknowledged_at:
-      params.acknowledge
-        ? new Date().toISOString()
-        : existing?.acknowledged_at ?? null,
-    escalated_at:
-      params.escalate ? new Date().toISOString() : existing?.escalated_at ?? null,
+        : (existing?.assigned_admin_user_id ?? null),
+    acknowledged_at: params.acknowledge
+      ? new Date().toISOString()
+      : (existing?.acknowledged_at ?? null),
+    escalated_at: params.escalate
+      ? new Date().toISOString()
+      : (existing?.escalated_at ?? null),
     resolved_at:
-      (params.status ?? existing?.status) === 'resolved' ? new Date().toISOString() : null,
+      (params.status ?? existing?.status) === "resolved"
+        ? new Date().toISOString()
+        : null,
   };
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('admin_cases')
+        .from("admin_cases")
         .upsert(payload, {
-          onConflict: 'queue_type,entity_type,entity_id',
+          onConflict: "queue_type,entity_type,entity_id",
         })
         .select(
-          'id, entity_type, entity_id, queue_type, status, priority, assigned_admin_user_id, acknowledged_at, escalated_at, resolved_at, created_at, updated_at'
+          "id, entity_type, entity_id, queue_type, status, priority, assigned_admin_user_id, acknowledged_at, escalated_at, resolved_at, created_at, updated_at",
         )
         .single<RawAdminCase>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save the admin case.');
+    throw new Error(error.message || "Failed to save the admin case.");
   }
 
   await logAdminAction({
     adminUserId: params.adminUserId,
-    actionType: 'case_updated',
+    actionType: "case_updated",
     entityType: params.entityType,
     entityId: params.entityId,
     reason: null,
@@ -733,16 +786,17 @@ export async function upsertAdminCase(params: {
     try {
       await queueUrgentPatientCaseOpenedNotification({
         patientUserId: params.entityId,
-        summary: 'An urgent patient case was opened and needs immediate admin attention.',
+        summary:
+          "An urgent patient case was opened and needs immediate admin attention.",
         caseUpdatedAt: data.updated_at,
       });
     } catch (notificationError) {
-      console.error('Failed to queue urgent patient case notification.', {
+      console.error("Failed to queue urgent patient case notification.", {
         entityId: params.entityId,
         error:
           notificationError instanceof Error
             ? notificationError.message
-            : 'Unknown notification error.',
+            : "Unknown notification error.",
       });
     }
   }
@@ -751,16 +805,17 @@ export async function upsertAdminCase(params: {
     try {
       await queueAppointmentExceptionOpenedNotification({
         appointmentId: params.entityId,
-        summary: 'An appointment exception case was opened and needs admin review.',
+        summary:
+          "An appointment exception case was opened and needs admin review.",
         caseUpdatedAt: data.updated_at,
       });
     } catch (notificationError) {
-      console.error('Failed to queue appointment exception notification.', {
+      console.error("Failed to queue appointment exception notification.", {
         entityId: params.entityId,
         error:
           notificationError instanceof Error
             ? notificationError.message
-            : 'Unknown notification error.',
+            : "Unknown notification error.",
       });
     }
   }
@@ -780,9 +835,9 @@ export async function upsertAdminCase(params: {
     priority: data.priority,
     assigned_admin_user_id: data.assigned_admin_user_id,
     assigned_admin_name: data.assigned_admin_user_id
-      ? assignedUsers.get(data.assigned_admin_user_id)?.full_name ??
+      ? (assignedUsers.get(data.assigned_admin_user_id)?.full_name ??
         assignedUsers.get(data.assigned_admin_user_id)?.email ??
-        null
+        null)
       : null,
     acknowledged_at: data.acknowledged_at,
     escalated_at: data.escalated_at,
@@ -803,7 +858,7 @@ export async function logAdminAction(params: {
 }): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
-      supabaseServer.from('admin_action_logs').insert({
+      supabaseServer.from("admin_action_logs").insert({
         admin_user_id: params.adminUserId,
         action_type: params.actionType,
         entity_type: params.entityType,
@@ -812,11 +867,11 @@ export async function logAdminAction(params: {
         reason: params.reason ?? null,
         metadata: params.metadata ?? null,
       }))(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to write the admin audit log.');
+    throw new Error(error.message || "Failed to write the admin audit log.");
   }
 
   invalidateAdminWorkspaceCache();
@@ -829,34 +884,34 @@ async function listAdminActions(params?: {
   actionType?: string | null;
 }): Promise<AdminActionLogRecord[]> {
   let query = supabaseServer
-    .from('admin_action_logs')
+    .from("admin_action_logs")
     .select(
-      'id, admin_user_id, action_type, entity_type, entity_id, target_user_id, reason, metadata, created_at'
+      "id, admin_user_id, action_type, entity_type, entity_id, target_user_id, reason, metadata, created_at",
     );
 
   if (params?.entityType) {
-    query = query.eq('entity_type', params.entityType);
+    query = query.eq("entity_type", params.entityType);
   }
 
   if (params?.entityId) {
-    query = query.eq('entity_id', params.entityId);
+    query = query.eq("entity_id", params.entityId);
   }
 
   if (params?.actorId) {
-    query = query.eq('admin_user_id', params.actorId);
+    query = query.eq("admin_user_id", params.actorId);
   }
 
   if (params?.actionType) {
-    query = query.eq('action_type', params.actionType);
+    query = query.eq("action_type", params.actionType);
   }
 
   const { data, error } = await withTimeout(
-    (async () => query.order('created_at', { ascending: false }))(),
-    8000
+    (async () => query.order("created_at", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load admin action logs.');
+    throw new Error(error.message || "Failed to load admin action logs.");
   }
 
   const rows = (data ?? []) as RawAdminActionLog[];
@@ -881,35 +936,41 @@ async function listAdminActions(params?: {
 
 async function getDoctorProfiles(params?: {
   doctorUserIds?: string[];
-  status?: Exclude<AdminDoctorView, 'all'>;
+  status?: Exclude<AdminDoctorView, "all">;
   page?: number;
   limit?: number;
 }): Promise<RawDoctorProfile[]> {
-  const uniqueDoctorUserIds = [...new Set((params?.doctorUserIds ?? []).filter(Boolean))];
+  const uniqueDoctorUserIds = [
+    ...new Set((params?.doctorUserIds ?? []).filter(Boolean)),
+  ];
   const offset =
-    params?.page && params?.limit ? Math.max(0, (params.page - 1) * params.limit) : null;
+    params?.page && params?.limit
+      ? Math.max(0, (params.page - 1) * params.limit)
+      : null;
   const rangeEnd =
-    offset !== null && params?.limit ? offset + Math.max(params.limit - 1, 0) : null;
+    offset !== null && params?.limit
+      ? offset + Math.max(params.limit - 1, 0)
+      : null;
 
   const { data, error } = await withTimeout(
     (async () => {
       let query = supabaseServer
-        .from('doctor_profiles')
+        .from("doctor_profiles")
         .select(
-          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at",
         )
-        .order('created_at', { ascending: false });
+        .order("created_at", { ascending: false });
 
       if (uniqueDoctorUserIds.length > 0) {
-        query = query.in('user_id', uniqueDoctorUserIds);
+        query = query.in("user_id", uniqueDoctorUserIds);
       }
 
-      if (params?.status === 'terminated') {
-        query = query.eq('is_accepting_patients', false);
+      if (params?.status === "terminated") {
+        query = query.eq("is_accepting_patients", false);
       } else if (params?.status) {
         query = query
-          .eq('is_accepting_patients', true)
-          .eq('verification_status', params.status);
+          .eq("is_accepting_patients", true)
+          .eq("verification_status", params.status);
       }
 
       if (offset !== null && rangeEnd !== null) {
@@ -918,27 +979,29 @@ async function getDoctorProfiles(params?: {
 
       return query;
     })(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor profiles.');
+    throw new Error(error.message || "Failed to load doctor profiles.");
   }
 
   return (data ?? []) as RawDoctorProfile[];
 }
 
-async function getAdminDoctorSummaryCounts(): Promise<Record<AdminDoctorView, number>> {
+async function getAdminDoctorSummaryCounts(): Promise<
+  Record<AdminDoctorView, number>
+> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
-        .select('verification_status, is_accepting_patients'))(),
-    8000
+        .from("doctor_profiles")
+        .select("verification_status, is_accepting_patients"))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load admin doctor counts.');
+    throw new Error(error.message || "Failed to load admin doctor counts.");
   }
 
   const summary: Record<AdminDoctorView, number> = {
@@ -950,7 +1013,7 @@ async function getAdminDoctorSummaryCounts(): Promise<Record<AdminDoctorView, nu
   };
 
   for (const entry of (data ?? []) as Array<{
-    verification_status: 'pending' | 'verified' | 'rejected';
+    verification_status: "pending" | "verified" | "rejected";
     is_accepting_patients: boolean;
   }>) {
     if (!entry.is_accepting_patients) {
@@ -968,7 +1031,7 @@ async function getAdminDoctorSummaryCounts(): Promise<Record<AdminDoctorView, nu
 }
 
 async function getDoctorSpecializationNames(
-  doctorUserIds: string[]
+  doctorUserIds: string[],
 ): Promise<Map<string, string[]>> {
   const uniqueDoctorUserIds = [...new Set(doctorUserIds.filter(Boolean))];
 
@@ -979,17 +1042,17 @@ async function getDoctorSpecializationNames(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_specialization_assignments')
+        .from("doctor_specialization_assignments")
         .select(
-          'doctor_user_id, is_primary, specialization:medical_specializations(id, name, code, is_active)'
+          "doctor_user_id, is_primary, specialization:medical_specializations(id, name, code, is_active)",
         )
-        .in('doctor_user_id', uniqueDoctorUserIds)
-        .order('is_primary', { ascending: false }))(),
-    8000
+        .in("doctor_user_id", uniqueDoctorUserIds)
+        .order("is_primary", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor specializations.');
+    throw new Error(error.message || "Failed to load doctor specializations.");
   }
 
   const assignments = (data ?? []) as RawDoctorSpecializationAssignment[];
@@ -997,7 +1060,7 @@ async function getDoctorSpecializationNames(
 
   for (const assignment of assignments) {
     const specialization = Array.isArray(assignment.specialization)
-      ? assignment.specialization[0] ?? null
+      ? (assignment.specialization[0] ?? null)
       : assignment.specialization;
 
     if (!specialization || specialization.is_active === false) {
@@ -1014,7 +1077,7 @@ async function getDoctorSpecializationNames(
 
 async function getFutureAvailabilitySlots(
   doctorUserIds: string[],
-  limitPerDoctor?: number
+  limitPerDoctor?: number,
 ): Promise<Map<string, RawAvailabilitySlot[]>> {
   const uniqueDoctorUserIds = [...new Set(doctorUserIds.filter(Boolean))];
 
@@ -1025,17 +1088,19 @@ async function getFutureAvailabilitySlots(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
-        .select('id, doctor_user_id, starts_at, ends_at, mode, status, location_label')
-        .in('doctor_user_id', uniqueDoctorUserIds)
-        .eq('status', 'available')
-        .gte('starts_at', new Date().toISOString())
-        .order('starts_at', { ascending: true }))(),
-    8000
+        .from("doctor_availability_slots")
+        .select(
+          "id, doctor_user_id, starts_at, ends_at, mode, status, location_label",
+        )
+        .in("doctor_user_id", uniqueDoctorUserIds)
+        .eq("status", "available")
+        .gte("starts_at", new Date().toISOString())
+        .order("starts_at", { ascending: true }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load future doctor slots.');
+    throw new Error(error.message || "Failed to load future doctor slots.");
   }
 
   const rows = (data ?? []) as RawAvailabilitySlot[];
@@ -1053,84 +1118,101 @@ async function getFutureAvailabilitySlots(
   return result;
 }
 
-async function getAllAppointments(doctorUserIds?: string[]): Promise<RawAppointment[]> {
-  const uniqueDoctorUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+async function getAllAppointments(
+  doctorUserIds?: string[],
+): Promise<RawAppointment[]> {
+  const uniqueDoctorUserIds = [
+    ...new Set((doctorUserIds ?? []).filter(Boolean)),
+  ];
 
   const { data, error } = await withTimeout(
     (async () => {
       let query = supabaseServer
-        .from('appointments')
+        .from("appointments")
         .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
+          "id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at",
         )
-        .order('starts_at', { ascending: false });
+        .order("starts_at", { ascending: false });
 
       if (uniqueDoctorUserIds.length > 0) {
-        query = query.in('doctor_user_id', uniqueDoctorUserIds);
+        query = query.in("doctor_user_id", uniqueDoctorUserIds);
       }
 
       return query;
     })(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load appointments.');
+    throw new Error(error.message || "Failed to load appointments.");
   }
 
   return (data ?? []) as RawAppointment[];
 }
 
-async function getConsultationNotes(doctorUserIds?: string[]): Promise<Map<string, RawConsultationNote>> {
-  const uniqueDoctorUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+async function getConsultationNotes(
+  doctorUserIds?: string[],
+): Promise<Map<string, RawConsultationNote>> {
+  const uniqueDoctorUserIds = [
+    ...new Set((doctorUserIds ?? []).filter(Boolean)),
+  ];
 
   const { data, error } = await withTimeout(
     (async () => {
       let query = supabaseServer
-        .from('doctor_consultation_notes')
+        .from("doctor_consultation_notes")
         .select(
-          'appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, updated_at'
+          "appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, updated_at",
         );
 
       if (uniqueDoctorUserIds.length > 0) {
-        query = query.in('doctor_user_id', uniqueDoctorUserIds);
+        query = query.in("doctor_user_id", uniqueDoctorUserIds);
       }
 
       return query;
     })(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load consultation notes.');
+    throw new Error(error.message || "Failed to load consultation notes.");
   }
 
   return new Map(
-    ((data ?? []) as RawConsultationNote[]).map((entry) => [entry.appointment_id, entry])
+    ((data ?? []) as RawConsultationNote[]).map((entry) => [
+      entry.appointment_id,
+      entry,
+    ]),
   );
 }
 
-async function getFollowUpTasks(doctorUserIds?: string[]): Promise<RawFollowUpTask[]> {
-  const uniqueDoctorUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+async function getFollowUpTasks(
+  doctorUserIds?: string[],
+): Promise<RawFollowUpTask[]> {
+  const uniqueDoctorUserIds = [
+    ...new Set((doctorUserIds ?? []).filter(Boolean)),
+  ];
 
   const { data, error } = await withTimeout(
     (async () => {
       let query = supabaseServer
-        .from('doctor_follow_up_tasks')
-        .select('id, doctor_user_id, patient_user_id, appointment_id, due_at, status, updated_at')
-        .order('updated_at', { ascending: false });
+        .from("doctor_follow_up_tasks")
+        .select(
+          "id, doctor_user_id, patient_user_id, appointment_id, due_at, status, updated_at",
+        )
+        .order("updated_at", { ascending: false });
 
       if (uniqueDoctorUserIds.length > 0) {
-        query = query.in('doctor_user_id', uniqueDoctorUserIds);
+        query = query.in("doctor_user_id", uniqueDoctorUserIds);
       }
 
       return query;
     })(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load follow-up tasks.');
+    throw new Error(error.message || "Failed to load follow-up tasks.");
   }
 
   return (data ?? []) as RawFollowUpTask[];
@@ -1140,16 +1222,16 @@ async function getCareStatuses(): Promise<RawCareStatus[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_patient_care_statuses')
+        .from("doctor_patient_care_statuses")
         .select(
-          'id, doctor_user_id, patient_user_id, care_status, notes, last_reviewed_at, next_review_due_at, updated_at'
+          "id, doctor_user_id, patient_user_id, care_status, notes, last_reviewed_at, next_review_due_at, updated_at",
         )
-        .order('updated_at', { ascending: false }))(),
-    8000
+        .order("updated_at", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load patient care statuses.');
+    throw new Error(error.message || "Failed to load patient care statuses.");
   }
 
   return (data ?? []) as RawCareStatus[];
@@ -1159,17 +1241,17 @@ async function getAssessmentSessions(): Promise<RawAssessmentSession[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('assessment_sessions')
+        .from("assessment_sessions")
         .select(
-          'id, patient_user_id, status, started_at, last_activity_at, completed_at'
+          "id, patient_user_id, status, started_at, last_activity_at, completed_at",
         )
-        .order('completed_at', { ascending: false, nullsFirst: false })
-        .order('last_activity_at', { ascending: false, nullsFirst: false }))(),
-    8000
+        .order("completed_at", { ascending: false, nullsFirst: false })
+        .order("last_activity_at", { ascending: false, nullsFirst: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load assessment sessions.');
+    throw new Error(error.message || "Failed to load assessment sessions.");
   }
 
   return (data ?? []) as RawAssessmentSession[];
@@ -1179,20 +1261,22 @@ async function getChatSessions(): Promise<RawChatSession[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_sessions')
-        .select('id, patient_user_id, created_at, last_message_at')
-        .order('last_message_at', { ascending: false, nullsFirst: false }))(),
-    8000
+        .from("ai_chat_sessions")
+        .select("id, patient_user_id, created_at, last_message_at")
+        .order("last_message_at", { ascending: false, nullsFirst: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load chat sessions.');
+    throw new Error(error.message || "Failed to load chat sessions.");
   }
 
   return (data ?? []) as RawChatSession[];
 }
 
-async function getChatMessages(chatSessionIds: string[]): Promise<RawChatMessage[]> {
+async function getChatMessages(
+  chatSessionIds: string[],
+): Promise<RawChatMessage[]> {
   if (chatSessionIds.length === 0) {
     return [];
   }
@@ -1200,24 +1284,24 @@ async function getChatMessages(chatSessionIds: string[]): Promise<RawChatMessage
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_messages')
+        .from("ai_chat_messages")
         .select(
-          'chat_session_id, sender_role, content, created_at, risk_level, escalation_recommended'
+          "chat_session_id, sender_role, content, created_at, risk_level, escalation_recommended",
         )
-        .in('chat_session_id', [...new Set(chatSessionIds)])
-        .order('created_at', { ascending: false }))(),
-    8000
+        .in("chat_session_id", [...new Set(chatSessionIds)])
+        .order("created_at", { ascending: false }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load chat messages.');
+    throw new Error(error.message || "Failed to load chat messages.");
   }
 
   return (data ?? []) as RawChatMessage[];
 }
 
 async function getPatientConsultationProfiles(
-  patientUserIds: string[]
+  patientUserIds: string[],
 ): Promise<Map<string, PatientConsultationProfile>> {
   const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
 
@@ -1228,31 +1312,37 @@ async function getPatientConsultationProfiles(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_profiles')
-        .select('user_id, date_of_birth, gender, gender_self_describe, phone_number')
-        .in('user_id', uniquePatientUserIds))(),
-    8000
+        .from("patient_profiles")
+        .select(
+          "user_id, date_of_birth, gender, gender_self_describe, phone_number",
+        )
+        .in("user_id", uniquePatientUserIds))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load patient profiles.');
+    throw new Error(error.message || "Failed to load patient profiles.");
   }
 
   return new Map(
-    ((data ?? []) as PatientConsultationProfile[]).map((entry) => [entry.user_id, entry])
+    ((data ?? []) as PatientConsultationProfile[]).map((entry) => [
+      entry.user_id,
+      entry,
+    ]),
   );
 }
 
 async function buildDoctorPerformanceMap(
-  doctorUserIds: string[]
+  doctorUserIds: string[],
 ): Promise<Map<string, AdminDoctorPerformanceSummary>> {
   const uniqueDoctorUserIds = [...new Set(doctorUserIds.filter(Boolean))];
   const appointments = await getAllAppointments(uniqueDoctorUserIds);
-  const [notesByAppointmentId, followUpTasks, availabilitySlots] = await Promise.all([
-    getConsultationNotes(uniqueDoctorUserIds),
-    getFollowUpTasks(uniqueDoctorUserIds),
-    getFutureAvailabilitySlots(uniqueDoctorUserIds),
-  ]);
+  const [notesByAppointmentId, followUpTasks, availabilitySlots] =
+    await Promise.all([
+      getConsultationNotes(uniqueDoctorUserIds),
+      getFollowUpTasks(uniqueDoctorUserIds),
+      getFutureAvailabilitySlots(uniqueDoctorUserIds),
+    ]);
 
   const appointmentMap = new Map<string, AdminDoctorPerformanceSummary>();
 
@@ -1279,27 +1369,33 @@ async function buildDoctorPerformanceMap(
       continue;
     }
 
-    const patientSet = uniquePatientsByDoctor.get(appointment.doctor_user_id) ?? new Set<string>();
+    const patientSet =
+      uniquePatientsByDoctor.get(appointment.doctor_user_id) ??
+      new Set<string>();
     patientSet.add(appointment.patient_user_id);
     uniquePatientsByDoctor.set(appointment.doctor_user_id, patientSet);
 
     switch (appointment.status) {
-      case 'requested':
+      case "requested":
         summary.requested_appointments_count += 1;
         break;
-      case 'confirmed':
+      case "confirmed":
         summary.confirmed_appointments_count += 1;
         break;
-      case 'completed':
+      case "completed":
         summary.completed_appointments_count += 1;
-        if (!hasStructuredConsultationNote(notesByAppointmentId.get(appointment.id))) {
+        if (
+          !hasStructuredConsultationNote(
+            notesByAppointmentId.get(appointment.id),
+          )
+        ) {
           summary.notes_missing_count += 1;
         }
         break;
-      case 'cancelled':
+      case "cancelled":
         summary.cancelled_appointments_count += 1;
         break;
-      case 'no_show':
+      case "no_show":
         summary.no_show_appointments_count += 1;
         break;
       default:
@@ -1314,13 +1410,14 @@ async function buildDoctorPerformanceMap(
       continue;
     }
 
-    if (task.status === 'open' && isPastDue(task.due_at)) {
+    if (task.status === "open" && isPastDue(task.due_at)) {
       summary.overdue_follow_ups_count += 1;
     }
   }
 
   for (const [doctorUserId, summary] of appointmentMap.entries()) {
-    summary.assigned_patients_count = uniquePatientsByDoctor.get(doctorUserId)?.size ?? 0;
+    summary.assigned_patients_count =
+      uniquePatientsByDoctor.get(doctorUserId)?.size ?? 0;
   }
 
   return appointmentMap;
@@ -1346,7 +1443,10 @@ function toAdminDoctorRecord(params: {
   specializationNames: string[];
   performance?: AdminDoctorPerformanceSummary;
 }): AdminDoctorRecord {
-  const readiness = deriveDoctorReadiness(params.profile, params.specializationNames);
+  const readiness = deriveDoctorReadiness(
+    params.profile,
+    params.specializationNames,
+  );
 
   return {
     user_id: params.profile.user_id,
@@ -1355,7 +1455,7 @@ function toAdminDoctorRecord(params: {
     photo_path: params.profile.photo_path,
     license_number: params.profile.license_number,
     years_experience: params.profile.years_experience,
-    bio: params.profile.bio?.trim() || '',
+    bio: params.profile.bio?.trim() || "",
     languages: params.profile.languages ?? [],
     consultation_modes: params.profile.consultation_modes ?? [],
     verification_status: params.profile.verification_status,
@@ -1379,8 +1479,12 @@ function toAdminDoctorListItem(params: {
   specializationNames: string[];
   performance?: AdminDoctorPerformanceSummary;
 }): AdminDoctorListItem {
-  const readiness = deriveDoctorReadiness(params.profile, params.specializationNames);
-  const performance = params.performance ?? buildEmptyDoctorPerformanceSummary();
+  const readiness = deriveDoctorReadiness(
+    params.profile,
+    params.specializationNames,
+  );
+  const performance =
+    params.performance ?? buildEmptyDoctorPerformanceSummary();
 
   return {
     user_id: params.profile.user_id,
@@ -1401,42 +1505,46 @@ function toAdminDoctorListItem(params: {
 }
 
 async function buildAdminDoctorRecords(
-  doctorProfiles: RawDoctorProfile[]
+  doctorProfiles: RawDoctorProfile[],
 ): Promise<AdminDoctorRecord[]> {
   const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
-  const [profiles, specializationsByDoctor, performanceMap] = await Promise.all([
-    getProfiles(doctorUserIds),
-    getDoctorSpecializationNames(doctorUserIds),
-    buildDoctorPerformanceMap(doctorUserIds),
-  ]);
+  const [profiles, specializationsByDoctor, performanceMap] = await Promise.all(
+    [
+      getProfiles(doctorUserIds),
+      getDoctorSpecializationNames(doctorUserIds),
+      buildDoctorPerformanceMap(doctorUserIds),
+    ],
+  );
 
   return doctorProfiles.map((entry) =>
     toAdminDoctorRecord({
       profile: entry,
-      fullName: profiles.get(entry.user_id)?.full_name?.trim() || 'Doctor',
+      fullName: profiles.get(entry.user_id)?.full_name?.trim() || "Doctor",
       specializationNames: specializationsByDoctor.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
-    })
+    }),
   );
 }
 
 async function buildAdminDoctorListItems(
-  doctorProfiles: RawDoctorProfile[]
+  doctorProfiles: RawDoctorProfile[],
 ): Promise<AdminDoctorListItem[]> {
   const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
-  const [profiles, specializationsByDoctor, performanceMap] = await Promise.all([
-    getProfiles(doctorUserIds),
-    getDoctorSpecializationNames(doctorUserIds),
-    buildDoctorPerformanceMap(doctorUserIds),
-  ]);
+  const [profiles, specializationsByDoctor, performanceMap] = await Promise.all(
+    [
+      getProfiles(doctorUserIds),
+      getDoctorSpecializationNames(doctorUserIds),
+      buildDoctorPerformanceMap(doctorUserIds),
+    ],
+  );
 
   return doctorProfiles.map((entry) =>
     toAdminDoctorListItem({
       profile: entry,
-      fullName: profiles.get(entry.user_id)?.full_name?.trim() || 'Doctor',
+      fullName: profiles.get(entry.user_id)?.full_name?.trim() || "Doctor",
       specializationNames: specializationsByDoctor.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
-    })
+    }),
   );
 }
 
@@ -1446,10 +1554,14 @@ async function buildAdminDoctors(): Promise<AdminDoctorRecord[]> {
 }
 
 export async function listAdminDoctors(): Promise<AdminDoctorRecord[]> {
-  const cached = unstable_cache(async () => buildAdminDoctors(), ['admin-doctors'], {
-    revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
-    tags: [ADMIN_WORKSPACE_CACHE_TAG],
-  });
+  const cached = unstable_cache(
+    async () => buildAdminDoctors(),
+    ["admin-doctors"],
+    {
+      revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [ADMIN_WORKSPACE_CACHE_TAG],
+    },
+  );
 
   return cached();
 }
@@ -1479,12 +1591,13 @@ export async function listAdminDoctorList(params: {
 
       if (!normalizedSearch) {
         const doctorProfiles = await getDoctorProfiles({
-          status: params.status === 'all' ? undefined : params.status,
+          status: params.status === "all" ? undefined : params.status,
           page: currentPage,
           limit: currentLimit,
         });
         const items = await buildAdminDoctorListItems(doctorProfiles);
-        const total = params.status === 'all' ? summary.all : summary[params.status];
+        const total =
+          params.status === "all" ? summary.all : summary[params.status];
 
         return {
           items,
@@ -1494,12 +1607,12 @@ export async function listAdminDoctorList(params: {
           total,
           has_more: currentPage * currentLimit < total,
           status: params.status,
-          search: '',
+          search: "",
         };
       }
 
       const doctorProfiles = await getDoctorProfiles({
-        status: params.status === 'all' ? undefined : params.status,
+        status: params.status === "all" ? undefined : params.status,
       });
       const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
       const [profiles, specializationsByDoctor] = await Promise.all([
@@ -1509,21 +1622,21 @@ export async function listAdminDoctorList(params: {
 
       const matchingProfiles = doctorProfiles.filter((entry) =>
         [
-          profiles.get(entry.user_id)?.full_name ?? '',
+          profiles.get(entry.user_id)?.full_name ?? "",
           entry.slug,
           entry.license_number,
           entry.verification_status,
           ...(specializationsByDoctor.get(entry.user_id) ?? []),
         ]
-          .join(' ')
+          .join(" ")
           .toLowerCase()
-          .includes(normalizedSearch)
+          .includes(normalizedSearch),
       );
 
       const total = matchingProfiles.length;
       const pagedProfiles = matchingProfiles.slice(
         (currentPage - 1) * currentLimit,
-        currentPage * currentLimit
+        currentPage * currentLimit,
       );
       const items = await buildAdminDoctorListItems(pagedProfiles);
 
@@ -1538,28 +1651,35 @@ export async function listAdminDoctorList(params: {
         search: params.search.trim(),
       };
     },
-    ['admin-doctor-list', params.status, normalizedSearch || '__all__', String(currentPage), String(currentLimit)],
+    [
+      "admin-doctor-list",
+      params.status,
+      normalizedSearch || "__all__",
+      String(currentPage),
+      String(currentLimit),
+    ],
     {
       revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
       tags: [ADMIN_WORKSPACE_CACHE_TAG],
-    }
+    },
   );
 
   return cached();
 }
 
 export async function getAdminDoctorDetail(
-  doctorUserId: string
+  doctorUserId: string,
 ): Promise<AdminDoctorDetail> {
-  const [doctorProfiles, slotsByDoctor, notes, recentActions] = await Promise.all([
-    getDoctorProfiles({ doctorUserIds: [doctorUserId] }),
-    getFutureAvailabilitySlots([doctorUserId], 6),
-    listAdminNotes({ entityType: 'doctor', entityId: doctorUserId }),
-    listAdminActions({ entityType: 'doctor', entityId: doctorUserId }),
-  ]);
+  const [doctorProfiles, slotsByDoctor, notes, recentActions] =
+    await Promise.all([
+      getDoctorProfiles({ doctorUserIds: [doctorUserId] }),
+      getFutureAvailabilitySlots([doctorUserId], 6),
+      listAdminNotes({ entityType: "doctor", entityId: doctorUserId }),
+      listAdminActions({ entityType: "doctor", entityId: doctorUserId }),
+    ]);
 
   if (doctorProfiles.length === 0) {
-    throw new Error('doctor_user_id was not found.');
+    throw new Error("doctor_user_id was not found.");
   }
 
   const [doctor] = await buildAdminDoctorRecords(doctorProfiles);
@@ -1579,22 +1699,25 @@ export async function getAdminDoctorDetail(
 }
 
 export async function mutateAdminDoctor(
-  params: AdminDoctorMutationParams
+  params: AdminDoctorMutationParams,
 ): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
   const doctorProfileLookup = await getProfiles([params.doctorUserId]);
   const doctorName =
-    doctorProfileLookup.get(params.doctorUserId)?.full_name?.trim() || 'Doctor';
+    doctorProfileLookup.get(params.doctorUserId)?.full_name?.trim() || "Doctor";
 
-  if ((params.action === 'terminate' || params.action === 'restore') && !normalizedReason) {
-    throw new Error('A reason is required for this admin action.');
+  if (
+    (params.action === "terminate" || params.action === "restore") &&
+    !normalizedReason
+  ) {
+    throw new Error("A reason is required for this admin action.");
   }
 
-  if (params.verificationStatus === 'rejected' && !normalizedReason) {
-    throw new Error('A reason is required when rejecting a doctor.');
+  if (params.verificationStatus === "rejected" && !normalizedReason) {
+    throw new Error("A reason is required when rejecting a doctor.");
   }
 
-  if (params.action === 'terminate') {
+  if (params.action === "terminate") {
     const reviewTimestamp = new Date().toISOString();
 
     await terminateDoctorProfile({
@@ -1603,8 +1726,8 @@ export async function mutateAdminDoctor(
 
     await logAdminAction({
       adminUserId: params.adminUserId,
-      actionType: 'doctor_terminated',
-      entityType: 'doctor',
+      actionType: "doctor_terminated",
+      entityType: "doctor",
       entityId: params.doctorUserId,
       targetUserId: params.doctorUserId,
       reason: normalizedReason,
@@ -1612,35 +1735,35 @@ export async function mutateAdminDoctor(
 
     await upsertAdminCase({
       adminUserId: params.adminUserId,
-      entityType: 'doctor',
+      entityType: "doctor",
       entityId: params.doctorUserId,
-      queueType: 'doctor_review',
-      status: 'open',
-      priority: 'high',
+      queueType: "doctor_review",
+      status: "open",
+      priority: "high",
     });
 
     try {
       await queueDoctorReviewOutcomeNotification({
-        templateKey: 'doctor_access_terminated',
+        templateKey: "doctor_access_terminated",
         doctorUserId: params.doctorUserId,
         doctorName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor terminated notification.', {
+      console.error("Failed to queue doctor terminated notification.", {
         doctorUserId: params.doctorUserId,
         error:
           notificationError instanceof Error
             ? notificationError.message
-            : 'Unknown notification error.',
+            : "Unknown notification error.",
       });
     }
 
     return;
   }
 
-  if (params.action === 'restore') {
+  if (params.action === "restore") {
     const reviewTimestamp = new Date().toISOString();
 
     await restoreDoctorProfile({
@@ -1649,8 +1772,8 @@ export async function mutateAdminDoctor(
 
     await logAdminAction({
       adminUserId: params.adminUserId,
-      actionType: 'doctor_restored',
-      entityType: 'doctor',
+      actionType: "doctor_restored",
+      entityType: "doctor",
       entityId: params.doctorUserId,
       targetUserId: params.doctorUserId,
       reason: normalizedReason,
@@ -1658,19 +1781,19 @@ export async function mutateAdminDoctor(
 
     try {
       await queueDoctorReviewOutcomeNotification({
-        templateKey: 'doctor_access_restored',
+        templateKey: "doctor_access_restored",
         doctorUserId: params.doctorUserId,
         doctorName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor restored notification.', {
+      console.error("Failed to queue doctor restored notification.", {
         doctorUserId: params.doctorUserId,
         error:
           notificationError instanceof Error
             ? notificationError.message
-            : 'Unknown notification error.',
+            : "Unknown notification error.",
       });
     }
 
@@ -1678,7 +1801,7 @@ export async function mutateAdminDoctor(
   }
 
   if (!params.verificationStatus) {
-    throw new Error('verification_status is required.');
+    throw new Error("verification_status is required.");
   }
 
   const reviewTimestamp = new Date().toISOString();
@@ -1691,25 +1814,25 @@ export async function mutateAdminDoctor(
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from("doctor_profiles")
         .update({
           admin_review_reason:
-            params.verificationStatus === 'rejected' ? normalizedReason : null,
+            params.verificationStatus === "rejected" ? normalizedReason : null,
           admin_reviewed_by: params.adminUserId,
           admin_reviewed_at: reviewTimestamp,
         })
-        .eq('user_id', params.doctorUserId))(),
-    8000
+        .eq("user_id", params.doctorUserId))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save doctor review metadata.');
+    throw new Error(error.message || "Failed to save doctor review metadata.");
   }
 
   await logAdminAction({
     adminUserId: params.adminUserId,
     actionType: `doctor_${params.verificationStatus}`,
-    entityType: 'doctor',
+    entityType: "doctor",
     entityId: params.doctorUserId,
     targetUserId: params.doctorUserId,
     reason: normalizedReason,
@@ -1717,39 +1840,44 @@ export async function mutateAdminDoctor(
 
   await upsertAdminCase({
     adminUserId: params.adminUserId,
-    entityType: 'doctor',
+    entityType: "doctor",
     entityId: params.doctorUserId,
-    queueType: 'doctor_review',
-    status: params.verificationStatus === 'verified' ? 'resolved' : 'open',
-    priority: params.verificationStatus === 'rejected' ? 'high' : 'medium',
+    queueType: "doctor_review",
+    status: params.verificationStatus === "verified" ? "resolved" : "open",
+    priority: params.verificationStatus === "rejected" ? "high" : "medium",
   });
 
-  if (params.verificationStatus === 'verified' || params.verificationStatus === 'rejected') {
+  if (
+    params.verificationStatus === "verified" ||
+    params.verificationStatus === "rejected"
+  ) {
     try {
       await queueDoctorReviewOutcomeNotification({
         templateKey:
-          params.verificationStatus === 'verified'
-            ? 'doctor_review_approved'
-            : 'doctor_review_changes_requested',
+          params.verificationStatus === "verified"
+            ? "doctor_review_approved"
+            : "doctor_review_changes_requested",
         doctorUserId: params.doctorUserId,
         doctorName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor review outcome notification.', {
+      console.error("Failed to queue doctor review outcome notification.", {
         doctorUserId: params.doctorUserId,
         verificationStatus: params.verificationStatus,
         error:
           notificationError instanceof Error
             ? notificationError.message
-            : 'Unknown notification error.',
+            : "Unknown notification error.",
       });
     }
   }
 }
 
-async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>> {
+async function buildPatientRiskMap(): Promise<
+  Map<string, AdminPatientRiskItem>
+> {
   const [
     appointments,
     followUpTasks,
@@ -1763,10 +1891,12 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
     getCareStatuses(),
     getAssessmentSessions(),
     getChatSessions(),
-    listAdminCases({ queueType: 'patient_risk' }),
+    listAdminCases({ queueType: "patient_risk" }),
   ]);
 
-  const chatMessages = await getChatMessages(chatSessions.map((entry) => entry.id));
+  const chatMessages = await getChatMessages(
+    chatSessions.map((entry) => entry.id),
+  );
   const patientUserIds = [
     ...new Set([
       ...appointments.map((entry) => entry.patient_user_id),
@@ -1796,19 +1926,26 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
   const assessmentSessionsByPatient = new Map<string, RawAssessmentSession[]>();
 
   for (const session of assessmentSessions) {
-    const current = assessmentSessionsByPatient.get(session.patient_user_id) ?? [];
+    const current =
+      assessmentSessionsByPatient.get(session.patient_user_id) ?? [];
     current.push(session);
     assessmentSessionsByPatient.set(session.patient_user_id, current);
   }
 
-  const orderedAssessmentSessionsByPatient = new Map<string, RawAssessmentSession[]>();
+  const orderedAssessmentSessionsByPatient = new Map<
+    string,
+    RawAssessmentSession[]
+  >();
   const relevantAssessmentSessionIds: string[] = [];
 
-  for (const [patientUserId, sessions] of assessmentSessionsByPatient.entries()) {
+  for (const [
+    patientUserId,
+    sessions,
+  ] of assessmentSessionsByPatient.entries()) {
     const orderedSessions = [...sessions].sort(
       (left, right) =>
         getTimestampMs(right.completed_at ?? right.last_activity_at) -
-        getTimestampMs(left.completed_at ?? left.last_activity_at)
+        getTimestampMs(left.completed_at ?? left.last_activity_at),
     );
     orderedAssessmentSessionsByPatient.set(patientUserId, orderedSessions);
 
@@ -1827,10 +1964,13 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
   }
 
   const assessmentAnswersBySessionId = await fetchAssessmentAnswersBatch(
-    relevantAssessmentSessionIds
+    relevantAssessmentSessionIds,
   );
 
-  for (const [patientUserId, orderedSessions] of orderedAssessmentSessionsByPatient.entries()) {
+  for (const [
+    patientUserId,
+    orderedSessions,
+  ] of orderedAssessmentSessionsByPatient.entries()) {
     const latest = orderedSessions[0];
     const previous = orderedSessions[1];
 
@@ -1839,13 +1979,22 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
     }
 
     const latestAnswers = assessmentAnswersBySessionId.get(latest.id) ?? [];
-    const previousAnswers = previous ? assessmentAnswersBySessionId.get(previous.id) ?? [] : [];
+    const previousAnswers = previous
+      ? (assessmentAnswersBySessionId.get(previous.id) ?? [])
+      : [];
 
     latestAssessmentByPatient.set(patientUserId, {
       latest_summary: buildAssessmentSummary(latestAnswers),
-      latest_timestamp: latest.completed_at ?? latest.last_activity_at ?? latest.started_at ?? null,
+      latest_timestamp:
+        latest.completed_at ??
+        latest.last_activity_at ??
+        latest.started_at ??
+        null,
       latest_signals: extractAssessmentSignals(latestAnswers),
-      previous_signals: previousAnswers.length > 0 ? extractAssessmentSignals(previousAnswers) : null,
+      previous_signals:
+        previousAnswers.length > 0
+          ? extractAssessmentSignals(previousAnswers)
+          : null,
     });
   }
 
@@ -1872,13 +2021,16 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
     }
 
     const assistantMessage = (messagesBySessionId.get(session.id) ?? []).find(
-      (entry) => entry.sender_role === 'assistant'
+      (entry) => entry.sender_role === "assistant",
     );
 
     latestChatByPatient.set(session.patient_user_id, {
       latest_chat_severity: assistantMessage?.risk_level ?? null,
       latest_chat_escalation: Boolean(assistantMessage?.escalation_recommended),
-      latest_chat_at: assistantMessage?.created_at ?? session.last_message_at ?? session.created_at,
+      latest_chat_at:
+        assistantMessage?.created_at ??
+        session.last_message_at ??
+        session.created_at,
     });
   }
 
@@ -1891,13 +2043,13 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
 
   const dueFollowUpCountByPatient = new Map<string, number>();
   for (const task of followUpTasks) {
-    if (task.status !== 'open' || !isPastDue(task.due_at)) {
+    if (task.status !== "open" || !isPastDue(task.due_at)) {
       continue;
     }
 
     dueFollowUpCountByPatient.set(
       task.patient_user_id,
-      (dueFollowUpCountByPatient.get(task.patient_user_id) ?? 0) + 1
+      (dueFollowUpCountByPatient.get(task.patient_user_id) ?? 0) + 1,
     );
   }
 
@@ -1905,10 +2057,10 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
   const lastAppointmentByPatient = new Map<string, RawAppointment>();
 
   for (const appointment of appointments) {
-    if (appointment.status === 'no_show') {
+    if (appointment.status === "no_show") {
       noShowCountByPatient.set(
         appointment.patient_user_id,
-        (noShowCountByPatient.get(appointment.patient_user_id) ?? 0) + 1
+        (noShowCountByPatient.get(appointment.patient_user_id) ?? 0) + 1,
       );
     }
 
@@ -1919,8 +2071,8 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
 
   const casesByPatientId = new Map(
     baseCases
-      .filter((entry) => entry.entity_type === 'patient')
-      .map((entry) => [entry.entity_id, entry])
+      .filter((entry) => entry.entity_type === "patient")
+      .map((entry) => [entry.entity_id, entry]),
   );
 
   const items = new Map<string, AdminPatientRiskItem>();
@@ -1933,37 +2085,42 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
     const chat = latestChatByPatient.get(patientUserId);
     const careStatus = latestCareStatusByPatient.get(patientUserId);
     const dueFollowUpCount = dueFollowUpCountByPatient.get(patientUserId) ?? 0;
-    const noShowAppointmentsCount = noShowCountByPatient.get(patientUserId) ?? 0;
+    const noShowAppointmentsCount =
+      noShowCountByPatient.get(patientUserId) ?? 0;
     const lastAppointment = lastAppointmentByPatient.get(patientUserId);
     const riskReasons: string[] = [];
 
     if (chat?.latest_chat_escalation) {
-      riskReasons.push('Saheli recommended escalation to a doctor.');
+      riskReasons.push("Saheli recommended escalation to a doctor.");
     }
 
     if (isHighSeverityChat(chat?.latest_chat_severity)) {
-      riskReasons.push('Latest support chat is marked high severity.');
+      riskReasons.push("Latest support chat is marked high severity.");
     }
 
-    if (careStatus?.care_status === 'high_attention') {
-      riskReasons.push('Doctor care status is marked high attention.');
+    if (careStatus?.care_status === "high_attention") {
+      riskReasons.push("Doctor care status is marked high attention.");
     }
 
     if (dueFollowUpCount > 0) {
-      riskReasons.push(`${formatCountLabel(dueFollowUpCount, 'overdue follow-up')} need attention.`);
+      riskReasons.push(
+        `${formatCountLabel(dueFollowUpCount, "overdue follow-up")} need attention.`,
+      );
     }
 
     if (isPastDue(careStatus?.next_review_due_at)) {
-      riskReasons.push('Patient review date is overdue.');
+      riskReasons.push("Patient review date is overdue.");
     }
 
     if (noShowAppointmentsCount > 0) {
-      riskReasons.push(`${formatCountLabel(noShowAppointmentsCount, 'no-show consultation')} recorded.`);
+      riskReasons.push(
+        `${formatCountLabel(noShowAppointmentsCount, "no-show consultation")} recorded.`,
+      );
     }
 
     const assessmentTrend = deriveAssessmentTrend(
       assessment?.latest_signals ?? null,
-      assessment?.previous_signals ?? null
+      assessment?.previous_signals ?? null,
     );
 
     if (assessmentTrend.worsening && assessmentTrend.reason) {
@@ -1974,32 +2131,36 @@ async function buildPatientRiskMap(): Promise<Map<string, AdminPatientRiskItem>>
       continue;
     }
 
-    let priority: AdminCasePriority = 'medium';
+    let priority: AdminCasePriority = "medium";
 
     if (
       chat?.latest_chat_escalation ||
       isHighSeverityChat(chat?.latest_chat_severity) ||
-      careStatus?.care_status === 'high_attention'
+      careStatus?.care_status === "high_attention"
     ) {
-      priority = 'urgent';
+      priority = "urgent";
     } else if (
       dueFollowUpCount > 0 ||
       isPastDue(careStatus?.next_review_due_at) ||
       noShowAppointmentsCount > 0 ||
       assessmentTrend.worsening
     ) {
-      priority = 'high';
+      priority = "high";
     }
 
     items.set(patientUserId, {
       patient_user_id: patientUserId,
       patient_name:
-        authUser?.full_name?.trim() || profile?.full_name?.trim() || 'SheHealy patient',
+        authUser?.full_name?.trim() ||
+        profile?.full_name?.trim() ||
+        "SheHealy patient",
       patient_email: authUser?.email ?? null,
-      patient_age: computeAgeFromDateOfBirth(consultationProfile?.date_of_birth ?? null),
+      patient_age: computeAgeFromDateOfBirth(
+        consultationProfile?.date_of_birth ?? null,
+      ),
       patient_gender: formatPatientGenderLabel(
         consultationProfile?.gender,
-        consultationProfile?.gender_self_describe
+        consultationProfile?.gender_self_describe,
       ),
       latest_assessment_summary: assessment?.latest_summary ?? null,
       latest_assessment_at: assessment?.latest_timestamp ?? null,
@@ -2035,22 +2196,30 @@ async function buildAdminPatientRiskItems(): Promise<AdminPatientRiskItem[]> {
       return priorityOrder[right.priority] - priorityOrder[left.priority];
     }
 
-    return getTimestampMs(right.latest_chat_at ?? right.latest_assessment_at) -
-      getTimestampMs(left.latest_chat_at ?? left.latest_assessment_at);
+    return (
+      getTimestampMs(right.latest_chat_at ?? right.latest_assessment_at) -
+      getTimestampMs(left.latest_chat_at ?? left.latest_assessment_at)
+    );
   });
 }
 
-export async function listAdminPatientRiskItems(): Promise<AdminPatientRiskItem[]> {
-  const cached = unstable_cache(async () => buildAdminPatientRiskItems(), ['admin-patient-risk'], {
-    revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
-    tags: [ADMIN_WORKSPACE_CACHE_TAG],
-  });
+export async function listAdminPatientRiskItems(): Promise<
+  AdminPatientRiskItem[]
+> {
+  const cached = unstable_cache(
+    async () => buildAdminPatientRiskItems(),
+    ["admin-patient-risk"],
+    {
+      revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [ADMIN_WORKSPACE_CACHE_TAG],
+    },
+  );
 
   return cached();
 }
 
 export async function getAdminPatientDetail(
-  patientUserId: string
+  patientUserId: string,
 ): Promise<AdminPatientDetail> {
   const riskMap = await buildPatientRiskMap();
   const riskItem = riskMap.get(patientUserId);
@@ -2080,11 +2249,11 @@ export async function getAdminPatientDetail(
     getPatientActivityFeed({
       userId: patientUserId,
       limit: 12,
-      filter: 'all',
+      filter: "all",
     }),
-    listAdminNotes({ entityType: 'patient', entityId: patientUserId }),
-    listAdminActions({ entityType: 'patient', entityId: patientUserId }),
-    listAdminCases({ queueType: 'patient_risk' }),
+    listAdminNotes({ entityType: "patient", entityId: patientUserId }),
+    listAdminActions({ entityType: "patient", entityId: patientUserId }),
+    listAdminCases({ queueType: "patient_risk" }),
   ]);
 
   const [appointments, consultationNotes] = await Promise.all([
@@ -2094,12 +2263,19 @@ export async function getAdminPatientDetail(
 
   const patientAppointments = appointments
     .filter((entry) => entry.patient_user_id === patientUserId)
-    .sort((left, right) => getTimestampMs(right.starts_at) - getTimestampMs(left.starts_at));
-  const doctorProfiles = await getProfiles(patientAppointments.map((entry) => entry.doctor_user_id));
+    .sort(
+      (left, right) =>
+        getTimestampMs(right.starts_at) - getTimestampMs(left.starts_at),
+    );
+  const doctorProfiles = await getProfiles(
+    patientAppointments.map((entry) => entry.doctor_user_id),
+  );
 
   const caseRecord =
-    cases.find((entry) => entry.entity_type === 'patient' && entry.entity_id === patientUserId) ??
-    null;
+    cases.find(
+      (entry) =>
+        entry.entity_type === "patient" && entry.entity_id === patientUserId,
+    ) ?? null;
 
   const missingFields = getPatientConsultationProfileMissingFields({
     full_name: authUser.full_name,
@@ -2109,26 +2285,33 @@ export async function getAdminPatientDetail(
     phone_number: patientProfile?.phone_number ?? null,
   });
 
-  const recentActivity = activity.items.map((entry: PatientDashboardTimelineEvent) => ({
-    id: entry.id,
-    title: entry.title,
-    description: entry.kind.replace(/_/g, ' '),
-    timestamp: entry.timestamp,
-    href: entry.href ?? null,
-    kind: entry.kind,
-  }));
+  const recentActivity = activity.items.map(
+    (entry: PatientDashboardTimelineEvent) => ({
+      id: entry.id,
+      title: entry.title,
+      description: entry.kind.replace(/_/g, " "),
+      timestamp: entry.timestamp,
+      href: entry.href ?? null,
+      kind: entry.kind,
+    }),
+  );
 
   return {
     patient: {
       user_id: patientUserId,
-      full_name: authUser.full_name?.trim() || 'SheHealy patient',
+      full_name: authUser.full_name?.trim() || "SheHealy patient",
       email: authUser.email,
       profile_complete: profileComplete,
       consultation_profile_missing_fields: missingFields,
-      age: riskItem?.patient_age ?? computeAgeFromDateOfBirth(patientProfile?.date_of_birth ?? null),
+      age:
+        riskItem?.patient_age ??
+        computeAgeFromDateOfBirth(patientProfile?.date_of_birth ?? null),
       gender:
         riskItem?.patient_gender ??
-        formatPatientGenderLabel(patientProfile?.gender, patientProfile?.gender_self_describe),
+        formatPatientGenderLabel(
+          patientProfile?.gender,
+          patientProfile?.gender_self_describe,
+        ),
       phone_number: patientProfile?.phone_number?.trim() || null,
       latest_assessment_summary: riskItem?.latest_assessment_summary ?? null,
       latest_assessment_at: riskItem?.latest_assessment_at ?? null,
@@ -2140,7 +2323,7 @@ export async function getAdminPatientDetail(
       due_follow_up_count: riskItem?.due_follow_up_count ?? 0,
       no_show_appointments_count: riskItem?.no_show_appointments_count ?? 0,
       risk_reasons: riskItem?.risk_reasons ?? [],
-      priority: riskItem?.priority ?? 'medium',
+      priority: riskItem?.priority ?? "medium",
     },
     case_record: caseRecord,
     dashboard: {
@@ -2153,11 +2336,14 @@ export async function getAdminPatientDetail(
     consultations: patientAppointments.map((appointment) => ({
       appointment_id: appointment.id,
       doctor_name:
-        doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() || 'SheHealy doctor',
+        doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() ||
+        "SheHealy doctor",
       starts_at: appointment.starts_at,
       status: appointment.status,
       consultation_mode: appointment.mode,
-      has_consultation_note: hasStructuredConsultationNote(consultationNotes.get(appointment.id)),
+      has_consultation_note: hasStructuredConsultationNote(
+        consultationNotes.get(appointment.id),
+      ),
       href: `/admin/appointments/${appointment.id}`,
     })),
     recent_activity: recentActivity,
@@ -2167,33 +2353,40 @@ export async function getAdminPatientDetail(
 }
 
 async function buildAppointmentQueueItems(
-  appointmentIdFilter?: string
+  appointmentIdFilter?: string,
 ): Promise<AdminAppointmentQueueItem[]> {
   const [appointments, notesByAppointmentId, doctorProfiles, appointmentCases] =
     await Promise.all([
       getAllAppointments(),
       getConsultationNotes(),
       listAdminDoctors(),
-      listAdminCases({ queueType: 'appointment_exception' }),
+      listAdminCases({ queueType: "appointment_exception" }),
     ]);
 
   const relevantAppointments = appointmentIdFilter
     ? appointments.filter((entry) => entry.id === appointmentIdFilter)
     : appointments;
 
-  const patientUserIds = relevantAppointments.map((entry) => entry.patient_user_id);
-  const doctorUserIds = relevantAppointments.map((entry) => entry.doctor_user_id);
-  const [patientAuthUsers, patientNameProfiles, doctorNameProfiles] = await Promise.all([
-    getAuthUsers(patientUserIds),
-    getProfiles(patientUserIds),
-    getProfiles(doctorUserIds),
-  ]);
+  const patientUserIds = relevantAppointments.map(
+    (entry) => entry.patient_user_id,
+  );
+  const doctorUserIds = relevantAppointments.map(
+    (entry) => entry.doctor_user_id,
+  );
+  const [patientAuthUsers, patientNameProfiles, doctorNameProfiles] =
+    await Promise.all([
+      getAuthUsers(patientUserIds),
+      getProfiles(patientUserIds),
+      getProfiles(doctorUserIds),
+    ]);
 
-  const doctorById = new Map(doctorProfiles.map((entry) => [entry.user_id, entry]));
+  const doctorById = new Map(
+    doctorProfiles.map((entry) => [entry.user_id, entry]),
+  );
   const caseByAppointmentId = new Map(
     appointmentCases
-      .filter((entry) => entry.entity_type === 'appointment')
-      .map((entry) => [entry.entity_id, entry])
+      .filter((entry) => entry.entity_type === "appointment")
+      .map((entry) => [entry.entity_id, entry]),
   );
 
   const items: AdminAppointmentQueueItem[] = [];
@@ -2203,29 +2396,32 @@ async function buildAppointmentQueueItems(
     const doctor = doctorById.get(appointment.doctor_user_id);
     const note = notesByAppointmentId.get(appointment.id);
 
-    if (appointment.status === 'cancelled') {
-      issues.push('cancelled');
+    if (appointment.status === "cancelled") {
+      issues.push("cancelled");
     }
 
-    if (appointment.status === 'no_show') {
-      issues.push('no_show');
+    if (appointment.status === "no_show") {
+      issues.push("no_show");
     }
 
     if (!appointment.slot_id || !appointment.doctor_user_id) {
-      issues.push('unassigned');
+      issues.push("unassigned");
     }
 
     if (
       doctor &&
       (doctor.terminated ||
-        doctor.verification_status !== 'verified' ||
+        doctor.verification_status !== "verified" ||
         !doctor.is_accepting_patients)
     ) {
-      issues.push('needs_reassignment');
+      issues.push("needs_reassignment");
     }
 
-    if (appointment.status === 'completed' && !hasStructuredConsultationNote(note)) {
-      issues.push('needs_note_follow_through');
+    if (
+      appointment.status === "completed" &&
+      !hasStructuredConsultationNote(note)
+    ) {
+      issues.push("needs_note_follow_through");
     }
 
     if (issues.length === 0 && !appointmentIdFilter) {
@@ -2238,17 +2434,22 @@ async function buildAppointmentQueueItems(
 
     const issueSummary =
       issues.length > 0
-        ? issues.join(' • ').replace(/_/g, ' ')
-        : 'No current exception detected';
+        ? issues.join(" • ").replace(/_/g, " ")
+        : "No current exception detected";
 
     items.push({
       appointment_id: appointment.id,
       patient_user_id: appointment.patient_user_id,
       patient_name:
-        patientAuth?.full_name?.trim() || patientProfile?.full_name?.trim() || 'SheHealy patient',
+        patientAuth?.full_name?.trim() ||
+        patientProfile?.full_name?.trim() ||
+        "SheHealy patient",
       patient_email: patientAuth?.email ?? null,
       doctor_user_id: appointment.doctor_user_id,
-      doctor_name: doctorProfile?.full_name?.trim() || doctor?.full_name || 'SheHealy doctor',
+      doctor_name:
+        doctorProfile?.full_name?.trim() ||
+        doctor?.full_name ||
+        "SheHealy doctor",
       doctor_slug: doctor?.slug ?? null,
       starts_at: appointment.starts_at,
       ends_at: appointment.ends_at,
@@ -2262,57 +2463,77 @@ async function buildAppointmentQueueItems(
   }
 
   return items.sort(
-    (left, right) => getTimestampMs(right.starts_at) - getTimestampMs(left.starts_at)
+    (left, right) =>
+      getTimestampMs(right.starts_at) - getTimestampMs(left.starts_at),
   );
 }
 
-export async function listAdminAppointments(): Promise<AdminAppointmentQueueItem[]> {
-  const cached = unstable_cache(async () => buildAppointmentQueueItems(), ['admin-appointments'], {
-    revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
-    tags: [ADMIN_WORKSPACE_CACHE_TAG],
-  });
+export async function listAdminAppointments(): Promise<
+  AdminAppointmentQueueItem[]
+> {
+  const cached = unstable_cache(
+    async () => buildAppointmentQueueItems(),
+    ["admin-appointments"],
+    {
+      revalidate: ADMIN_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [ADMIN_WORKSPACE_CACHE_TAG],
+    },
+  );
 
   return cached();
 }
 
 export async function getAdminAppointmentDetail(
-  appointmentId: string
+  appointmentId: string,
 ): Promise<AdminAppointmentDetail> {
   const doctors = await listAdminDoctors();
   const eligibleDoctorIds = doctors
-    .filter((entry) => entry.verification_status === 'verified' && entry.is_accepting_patients)
+    .filter(
+      (entry) =>
+        entry.verification_status === "verified" && entry.is_accepting_patients,
+    )
     .map((entry) => entry.user_id);
 
-  const [items, notes, actions, slotsByDoctor, consultationNotes] = await Promise.all([
-    buildAppointmentQueueItems(appointmentId),
-    listAdminNotes({ entityType: 'appointment', entityId: appointmentId }),
-    listAdminActions({ entityType: 'appointment', entityId: appointmentId }),
-    getFutureAvailabilitySlots(eligibleDoctorIds, 4),
-    getConsultationNotes(),
-  ]);
+  const [items, notes, actions, slotsByDoctor, consultationNotes] =
+    await Promise.all([
+      buildAppointmentQueueItems(appointmentId),
+      listAdminNotes({ entityType: "appointment", entityId: appointmentId }),
+      listAdminActions({ entityType: "appointment", entityId: appointmentId }),
+      getFutureAvailabilitySlots(eligibleDoctorIds, 4),
+      getConsultationNotes(),
+    ]);
 
   const appointment = items[0];
 
   if (!appointment) {
-    throw new Error('appointment_id was not found.');
+    throw new Error("appointment_id was not found.");
   }
 
   const eligibleDoctors = doctors
-    .filter((entry) => entry.verification_status === 'verified' && entry.is_accepting_patients)
+    .filter(
+      (entry) =>
+        entry.verification_status === "verified" && entry.is_accepting_patients,
+    )
     .map((doctor) => ({
       user_id: doctor.user_id,
       full_name: doctor.full_name,
       slug: doctor.slug,
       verification_status: doctor.verification_status,
       is_accepting_patients: doctor.is_accepting_patients,
-      available_slots: (slotsByDoctor.get(doctor.user_id) ?? []).map((slot) => ({
-        id: slot.id,
-        starts_at: slot.starts_at,
-        ends_at: slot.ends_at,
-        mode: slot.mode,
-      })),
+      available_slots: (slotsByDoctor.get(doctor.user_id) ?? []).map(
+        (slot) => ({
+          id: slot.id,
+          starts_at: slot.starts_at,
+          ends_at: slot.ends_at,
+          mode: slot.mode,
+        }),
+      ),
     }))
-    .filter((doctor) => doctor.available_slots.length > 0 || doctor.user_id === appointment.doctor_user_id);
+    .filter(
+      (doctor) =>
+        doctor.available_slots.length > 0 ||
+        doctor.user_id === appointment.doctor_user_id,
+    );
 
   const note = consultationNotes.get(appointmentId);
 
@@ -2334,75 +2555,80 @@ export async function getAdminAppointmentDetail(
   };
 }
 
-export async function mutateAdminAppointment(
-  params: {
-    adminUserId: string;
-    appointmentId: string;
-    mutation: AdminAppointmentMutationRequest;
-  }
-): Promise<void> {
+export async function mutateAdminAppointment(params: {
+  adminUserId: string;
+  appointmentId: string;
+  mutation: AdminAppointmentMutationRequest;
+}): Promise<void> {
   const status = params.mutation.status;
   const reason = params.mutation.reason?.trim() ?? null;
 
   if (!status) {
-    throw new Error('status is required.');
+    throw new Error("status is required.");
   }
 
   if (!reason) {
-    throw new Error('A reason is required for appointment changes.');
+    throw new Error("A reason is required for appointment changes.");
   }
 
   const appointments = await getAllAppointments();
-  const appointment = appointments.find((entry) => entry.id === params.appointmentId);
+  const appointment = appointments.find(
+    (entry) => entry.id === params.appointmentId,
+  );
 
   if (!appointment) {
-    throw new Error('appointment_id was not found.');
+    throw new Error("appointment_id was not found.");
   }
 
   const doctorProfiles = await getProfiles([appointment.doctor_user_id]);
   const doctorName =
-    doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() || 'SheHealy doctor';
+    doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() ||
+    "SheHealy doctor";
   const patientProfiles = await getProfiles([appointment.patient_user_id]);
   const patientName =
-    patientProfiles.get(appointment.patient_user_id)?.full_name?.trim() || 'SheHealy patient';
+    patientProfiles.get(appointment.patient_user_id)?.full_name?.trim() ||
+    "SheHealy patient";
 
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('appointments')
+        .from("appointments")
         .update({
           status,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', params.appointmentId))(),
-    8000
+        .eq("id", params.appointmentId))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to update the appointment.');
+    throw new Error(error.message || "Failed to update the appointment.");
   }
 
-  if (status === 'cancelled' && appointment.slot_id) {
+  if (status === "cancelled" && appointment.slot_id) {
     await withTimeout(
       (async () =>
         supabaseServer
-          .from('doctor_availability_slots')
-          .update({ status: 'available' })
-          .eq('id', appointment.slot_id)
-          .eq('doctor_user_id', appointment.doctor_user_id))(),
-      8000
+          .from("doctor_availability_slots")
+          .update({ status: "available" })
+          .eq("id", appointment.slot_id)
+          .eq("doctor_user_id", appointment.doctor_user_id))(),
+      8000,
     );
   }
 
-  if ((status === 'requested' || status === 'confirmed') && appointment.slot_id) {
+  if (
+    (status === "requested" || status === "confirmed") &&
+    appointment.slot_id
+  ) {
     await withTimeout(
       (async () =>
         supabaseServer
-          .from('doctor_availability_slots')
-          .update({ status: 'booked' })
-          .eq('id', appointment.slot_id)
-          .eq('doctor_user_id', appointment.doctor_user_id))(),
-      8000
+          .from("doctor_availability_slots")
+          .update({ status: "booked" })
+          .eq("id", appointment.slot_id)
+          .eq("doctor_user_id", appointment.doctor_user_id))(),
+      8000,
     );
   }
 
@@ -2410,8 +2636,8 @@ export async function mutateAdminAppointment(
 
   await logAdminAction({
     adminUserId: params.adminUserId,
-    actionType: 'appointment_status_updated',
-    entityType: 'appointment',
+    actionType: "appointment_status_updated",
+    entityType: "appointment",
     entityId: params.appointmentId,
     targetUserId: appointment.patient_user_id,
     reason,
@@ -2423,11 +2649,11 @@ export async function mutateAdminAppointment(
 
   await upsertAdminCase({
     adminUserId: params.adminUserId,
-    entityType: 'appointment',
+    entityType: "appointment",
     entityId: params.appointmentId,
-    queueType: 'appointment_exception',
-    status: ['cancelled', 'no_show'].includes(status) ? 'open' : 'in_progress',
-    priority: status === 'no_show' ? 'high' : 'medium',
+    queueType: "appointment_exception",
+    status: ["cancelled", "no_show"].includes(status) ? "open" : "in_progress",
+    priority: status === "no_show" ? "high" : "medium",
   });
 
   try {
@@ -2452,33 +2678,35 @@ export async function mutateAdminAppointment(
       nextStatus: status,
     });
   } catch (notificationError) {
-    console.error('Failed to queue admin appointment status notification.', {
+    console.error("Failed to queue admin appointment status notification.", {
       appointmentId: params.appointmentId,
       error:
         notificationError instanceof Error
           ? notificationError.message
-          : 'Unknown notification error.',
+          : "Unknown notification error.",
     });
   }
 }
 
 export async function reassignAdminAppointment(
-  params: AdminAppointmentReassignParams
+  params: AdminAppointmentReassignParams,
 ): Promise<void> {
   const appointments = await getAllAppointments();
-  const appointment = appointments.find((entry) => entry.id === params.appointmentId);
+  const appointment = appointments.find(
+    (entry) => entry.id === params.appointmentId,
+  );
 
   if (!appointment) {
-    throw new Error('appointment_id was not found.');
+    throw new Error("appointment_id was not found.");
   }
 
   const { data: targetSlot, error: targetSlotError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
-        .select('id, doctor_user_id, starts_at, ends_at, mode, status')
-        .eq('id', params.slotId)
-        .eq('doctor_user_id', params.doctorUserId)
+        .from("doctor_availability_slots")
+        .select("id, doctor_user_id, starts_at, ends_at, mode, status")
+        .eq("id", params.slotId)
+        .eq("doctor_user_id", params.doctorUserId)
         .maybeSingle<{
           id: string;
           doctor_user_id: string;
@@ -2487,58 +2715,62 @@ export async function reassignAdminAppointment(
           mode: DoctorConsultationMode;
           status: string | null;
         }>())(),
-    8000
+    8000,
   );
 
   if (targetSlotError) {
-    throw new Error(targetSlotError.message || 'Failed to load the target slot.');
+    throw new Error(
+      targetSlotError.message || "Failed to load the target slot.",
+    );
   }
 
-  if (!targetSlot || targetSlot.status !== 'available') {
-    throw new Error('The selected slot is no longer available.');
+  if (!targetSlot || targetSlot.status !== "available") {
+    throw new Error("The selected slot is no longer available.");
   }
 
   if (appointment.slot_id && appointment.slot_id !== targetSlot.id) {
     await withTimeout(
       (async () =>
         supabaseServer
-          .from('doctor_availability_slots')
-          .update({ status: 'available' })
-          .eq('id', appointment.slot_id)
-          .eq('doctor_user_id', appointment.doctor_user_id))(),
-      8000
+          .from("doctor_availability_slots")
+          .update({ status: "available" })
+          .eq("id", appointment.slot_id)
+          .eq("doctor_user_id", appointment.doctor_user_id))(),
+      8000,
     );
   }
 
   const { error: updateError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('appointments')
+        .from("appointments")
         .update({
           doctor_user_id: targetSlot.doctor_user_id,
           slot_id: targetSlot.id,
           starts_at: targetSlot.starts_at,
           ends_at: targetSlot.ends_at,
           mode: targetSlot.mode,
-          status: 'requested',
+          status: "requested",
           updated_at: new Date().toISOString(),
         })
-        .eq('id', params.appointmentId))(),
-    8000
+        .eq("id", params.appointmentId))(),
+    8000,
   );
 
   if (updateError) {
-    throw new Error(updateError.message || 'Failed to reassign the appointment.');
+    throw new Error(
+      updateError.message || "Failed to reassign the appointment.",
+    );
   }
 
   await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
-        .update({ status: 'booked' })
-        .eq('id', targetSlot.id)
-        .eq('doctor_user_id', targetSlot.doctor_user_id))(),
-    8000
+        .from("doctor_availability_slots")
+        .update({ status: "booked" })
+        .eq("id", targetSlot.id)
+        .eq("doctor_user_id", targetSlot.doctor_user_id))(),
+    8000,
   );
 
   invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
@@ -2550,15 +2782,15 @@ export async function reassignAdminAppointment(
   ]);
   const patientName =
     rescheduleProfiles.get(appointment.patient_user_id)?.full_name?.trim() ||
-    'SheHealy patient';
+    "SheHealy patient";
   const doctorName =
     rescheduleProfiles.get(targetSlot.doctor_user_id)?.full_name?.trim() ||
-    'SheHealy doctor';
+    "SheHealy doctor";
 
   await logAdminAction({
     adminUserId: params.adminUserId,
-    actionType: 'appointment_reassigned',
-    entityType: 'appointment',
+    actionType: "appointment_reassigned",
+    entityType: "appointment",
     entityId: params.appointmentId,
     targetUserId: appointment.patient_user_id,
     reason: params.reason,
@@ -2572,11 +2804,11 @@ export async function reassignAdminAppointment(
 
   await upsertAdminCase({
     adminUserId: params.adminUserId,
-    entityType: 'appointment',
+    entityType: "appointment",
     entityId: params.appointmentId,
-    queueType: 'appointment_exception',
-    status: 'in_progress',
-    priority: 'medium',
+    queueType: "appointment_exception",
+    status: "in_progress",
+    priority: "medium",
   });
 
   try {
@@ -2591,88 +2823,98 @@ export async function reassignAdminAppointment(
       consultationMode: targetSlot.mode,
     });
   } catch (notificationError) {
-    console.error('Failed to queue appointment rescheduled notifications.', {
+    console.error("Failed to queue appointment rescheduled notifications.", {
       appointmentId: params.appointmentId,
       error:
         notificationError instanceof Error
           ? notificationError.message
-          : 'Unknown notification error.',
+          : "Unknown notification error.",
     });
   }
 }
 
 async function buildAdminDashboard(): Promise<AdminDashboardResponse> {
-  const [doctors, patientRiskItems, appointmentItems, followUpTasks, appointments, notesByAppointmentId] =
-    await Promise.all([
-      listAdminDoctors(),
-      listAdminPatientRiskItems(),
-      listAdminAppointments(),
-      getFollowUpTasks(),
-      getAllAppointments(),
-      getConsultationNotes(),
-    ]);
+  const [
+    doctors,
+    patientRiskItems,
+    appointmentItems,
+    followUpTasks,
+    appointments,
+    notesByAppointmentId,
+  ] = await Promise.all([
+    listAdminDoctors(),
+    listAdminPatientRiskItems(),
+    listAdminAppointments(),
+    getFollowUpTasks(),
+    getAllAppointments(),
+    getConsultationNotes(),
+  ]);
 
   const pendingDoctors = doctors.filter(
-    (entry) => !entry.terminated && entry.verification_status === 'pending'
+    (entry) => !entry.terminated && entry.verification_status === "pending",
   );
   const visibleDoctors = doctors.filter(
     (entry) =>
       !entry.terminated &&
-      entry.verification_status === 'verified' &&
+      entry.verification_status === "verified" &&
       entry.is_accepting_patients &&
-      entry.readiness.ready_for_directory
+      entry.readiness.ready_for_directory,
   );
   const overdueFollowUps = followUpTasks.filter(
-    (entry) => entry.status === 'open' && isPastDue(entry.due_at)
+    (entry) => entry.status === "open" && isPastDue(entry.due_at),
   );
   const notesMissingCount = appointments.filter(
-    (entry) => entry.status === 'completed' && !hasStructuredConsultationNote(notesByAppointmentId.get(entry.id))
+    (entry) =>
+      entry.status === "completed" &&
+      !hasStructuredConsultationNote(notesByAppointmentId.get(entry.id)),
   ).length;
 
   const metrics = [
     {
-      id: 'pending_doctors',
-      label: 'Pending doctor reviews',
+      id: "pending_doctors",
+      label: "Pending doctor reviews",
       value: pendingDoctors.length,
-      meta: 'Profiles waiting for approve or reject decisions.',
-      href: '/admin/doctors?view=pending',
+      meta: "Profiles waiting for approve or reject decisions.",
+      href: "/admin/doctors?view=pending",
     },
     {
-      id: 'visible_doctors',
-      label: 'Visible doctors',
+      id: "visible_doctors",
+      label: "Visible doctors",
       value: visibleDoctors.length,
-      meta: 'Verified and directory-ready doctors accepting patients.',
-      href: '/admin/doctors?view=verified',
+      meta: "Verified and directory-ready doctors accepting patients.",
+      href: "/admin/doctors?view=verified",
     },
     {
-      id: 'high_risk_patients',
-      label: 'High-risk patients',
-      value: patientRiskItems.filter((entry) => ['high', 'urgent'].includes(entry.priority)).length,
-      meta: 'Patients currently needing admin supervision or intervention.',
-      href: '/admin/patients?view=high',
+      id: "high_risk_patients",
+      label: "High-risk patients",
+      value: patientRiskItems.filter((entry) =>
+        ["high", "urgent"].includes(entry.priority),
+      ).length,
+      meta: "Patients currently needing admin supervision or intervention.",
+      href: "/admin/patients?view=high",
     },
     {
-      id: 'overdue_follow_ups',
-      label: 'Overdue follow-ups',
+      id: "overdue_follow_ups",
+      label: "Overdue follow-ups",
       value: overdueFollowUps.length,
-      meta: 'Open follow-up tasks that are past due.',
-      href: '/admin/patients',
+      meta: "Open follow-up tasks that are past due.",
+      href: "/admin/patients",
     },
     {
-      id: 'appointment_exceptions',
-      label: 'Appointment exceptions',
+      id: "appointment_exceptions",
+      label: "Appointment exceptions",
       value: appointmentItems.length,
-      meta: 'Appointments with cancellation, no-show, reassignment, or note issues.',
-      href: '/admin/appointments',
+      meta: "Appointments with cancellation, no-show, reassignment, or note issues.",
+      href: "/admin/appointments",
     },
     {
-      id: 'notes_missing',
-      label: 'Missing consultation notes',
+      id: "notes_missing",
+      label: "Missing consultation notes",
       value: notesMissingCount,
-      meta: 'Completed appointments still missing structured consultation notes.',
-      href: '/admin/appointments?view=needs_note_follow_through',
+      meta: "Completed appointments still missing structured consultation notes.",
+      href: "/admin/appointments?view=needs_note_follow_through",
     },
-  ] satisfies AdminDashboardResponse['metrics'];
+  ] satisfies AdminDashboardResponse["metrics"];
 
   const queuePreviews = {
     pending_doctors: pendingDoctors.slice(0, MAX_QUEUE_PREVIEW_ITEMS).map(
@@ -2681,27 +2923,31 @@ async function buildAdminDashboard(): Promise<AdminDashboardResponse> {
         title: doctor.full_name,
         meta: `${doctor.license_number} • ${doctor.years_experience} years`,
         href: `/admin/doctors/${doctor.user_id}`,
-        tone: 'attention',
-      })
+        tone: "attention",
+      }),
     ),
     high_risk_patients: patientRiskItems.slice(0, MAX_QUEUE_PREVIEW_ITEMS).map(
       (patient): AdminQueuePreviewItem => ({
         id: patient.patient_user_id,
         title: patient.patient_name,
-        meta: patient.risk_reasons[0] ?? 'Requires follow-up',
+        meta: patient.risk_reasons[0] ?? "Requires follow-up",
         href: `/admin/patients/${patient.patient_user_id}`,
-        tone: patient.priority === 'urgent' ? 'attention' : 'default',
-      })
+        tone: patient.priority === "urgent" ? "attention" : "default",
+      }),
     ),
-    appointment_exceptions: appointmentItems.slice(0, MAX_QUEUE_PREVIEW_ITEMS).map(
-      (appointment): AdminQueuePreviewItem => ({
-        id: appointment.appointment_id,
-        title: `${appointment.patient_name} with ${appointment.doctor_name}`,
-        meta: appointment.issue_summary,
-        href: `/admin/appointments/${appointment.appointment_id}`,
-        tone: appointment.issue_types.includes('needs_note_follow_through') ? 'default' : 'attention',
-      })
-    ),
+    appointment_exceptions: appointmentItems
+      .slice(0, MAX_QUEUE_PREVIEW_ITEMS)
+      .map(
+        (appointment): AdminQueuePreviewItem => ({
+          id: appointment.appointment_id,
+          title: `${appointment.patient_name} with ${appointment.doctor_name}`,
+          meta: appointment.issue_summary,
+          href: `/admin/appointments/${appointment.appointment_id}`,
+          tone: appointment.issue_types.includes("needs_note_follow_through")
+            ? "default"
+            : "attention",
+        }),
+      ),
   };
 
   return {
@@ -2712,24 +2958,30 @@ async function buildAdminDashboard(): Promise<AdminDashboardResponse> {
 }
 
 export async function getAdminDashboard(): Promise<AdminDashboardResponse> {
-  const cached = unstable_cache(async () => buildAdminDashboard(), ['admin-dashboard'], {
-    revalidate: ADMIN_DASHBOARD_REVALIDATE_SECONDS,
-    tags: [ADMIN_WORKSPACE_CACHE_TAG],
-  });
+  const cached = unstable_cache(
+    async () => buildAdminDashboard(),
+    ["admin-dashboard"],
+    {
+      revalidate: ADMIN_DASHBOARD_REVALIDATE_SECONDS,
+      tags: [ADMIN_WORKSPACE_CACHE_TAG],
+    },
+  );
 
   return cached();
 }
 
 export async function listAdminAuditLogs(
-  filter: AdminAuditLogFilter = {}
+  filter: AdminAuditLogFilter = {},
 ): Promise<AdminAuditLogListResponse> {
   let actions = await listAdminActions({
     actorId: filter.actor ?? null,
     actionType: filter.action_type ?? null,
   });
 
-  if (filter.entity_type && filter.entity_type !== 'all') {
-    actions = actions.filter((entry) => entry.entity_type === filter.entity_type);
+  if (filter.entity_type && filter.entity_type !== "all") {
+    actions = actions.filter(
+      (entry) => entry.entity_type === filter.entity_type,
+    );
   }
 
   const cases = await listAdminCases();
@@ -2737,15 +2989,17 @@ export async function listAdminAuditLogs(
   if (filter.open_only) {
     const openKeys = new Set(
       cases
-        .filter((entry) => entry.status !== 'resolved')
-        .map((entry) => `${entry.entity_type}:${entry.entity_id}`)
+        .filter((entry) => entry.status !== "resolved")
+        .map((entry) => `${entry.entity_type}:${entry.entity_id}`),
     );
 
-    actions = actions.filter((entry) => openKeys.has(`${entry.entity_type}:${entry.entity_id}`));
+    actions = actions.filter((entry) =>
+      openKeys.has(`${entry.entity_type}:${entry.entity_id}`),
+    );
   }
 
   const caseMap = new Map<string, AdminCaseRecord>(
-    cases.map((entry) => [`${entry.entity_type}:${entry.entity_id}`, entry])
+    cases.map((entry) => [`${entry.entity_type}:${entry.entity_id}`, entry]),
   );
 
   const actionsByEntity = new Map<string, AdminActionLogRecord[]>();
@@ -2758,53 +3012,71 @@ export async function listAdminAuditLogs(
   }
 
   const doctorIds = [...actionsByEntity.keys()]
-    .filter((key) => key.startsWith('doctor:'))
-    .map((key) => key.slice('doctor:'.length));
+    .filter((key) => key.startsWith("doctor:"))
+    .map((key) => key.slice("doctor:".length));
   const patientIds = [...actionsByEntity.keys()]
-    .filter((key) => key.startsWith('patient:'))
-    .map((key) => key.slice('patient:'.length));
+    .filter((key) => key.startsWith("patient:"))
+    .map((key) => key.slice("patient:".length));
   const appointmentIds = [...actionsByEntity.keys()]
-    .filter((key) => key.startsWith('appointment:'))
-    .map((key) => key.slice('appointment:'.length));
+    .filter((key) => key.startsWith("appointment:"))
+    .map((key) => key.slice("appointment:".length));
 
-  const [doctors, patientAuthUsers, patientProfiles, appointments] = await Promise.all([
-    doctorIds.length > 0 ? listAdminDoctors() : Promise.resolve([]),
-    patientIds.length > 0 ? getAuthUsers(patientIds) : Promise.resolve(new Map<string, AuthUserLookup>()),
-    patientIds.length > 0 ? getProfiles(patientIds) : Promise.resolve(new Map<string, ProfileRecord>()),
-    appointmentIds.length > 0 ? getAllAppointments() : Promise.resolve([]),
-  ]);
+  const [doctors, patientAuthUsers, patientProfiles, appointments] =
+    await Promise.all([
+      doctorIds.length > 0 ? listAdminDoctors() : Promise.resolve([]),
+      patientIds.length > 0
+        ? getAuthUsers(patientIds)
+        : Promise.resolve(new Map<string, AuthUserLookup>()),
+      patientIds.length > 0
+        ? getProfiles(patientIds)
+        : Promise.resolve(new Map<string, ProfileRecord>()),
+      appointmentIds.length > 0 ? getAllAppointments() : Promise.resolve([]),
+    ]);
 
   const doctorMap = new Map(doctors.map((entry) => [entry.user_id, entry]));
-  const relevantAppointments = appointments.filter((entry) => appointmentIds.includes(entry.id));
-  const appointmentPatientIds = relevantAppointments.map((entry) => entry.patient_user_id);
-  const appointmentDoctorIds = relevantAppointments.map((entry) => entry.doctor_user_id);
-  const [appointmentPatientAuthUsers, appointmentPatientProfiles, appointmentDoctorProfiles] =
-    await Promise.all([
-      appointmentPatientIds.length > 0
-        ? getAuthUsers(appointmentPatientIds)
-        : Promise.resolve(new Map<string, AuthUserLookup>()),
-      appointmentPatientIds.length > 0
-        ? getProfiles(appointmentPatientIds)
-        : Promise.resolve(new Map<string, ProfileRecord>()),
-      appointmentDoctorIds.length > 0
-        ? getProfiles(appointmentDoctorIds)
-        : Promise.resolve(new Map<string, ProfileRecord>()),
-    ]);
+  const relevantAppointments = appointments.filter((entry) =>
+    appointmentIds.includes(entry.id),
+  );
+  const appointmentPatientIds = relevantAppointments.map(
+    (entry) => entry.patient_user_id,
+  );
+  const appointmentDoctorIds = relevantAppointments.map(
+    (entry) => entry.doctor_user_id,
+  );
+  const [
+    appointmentPatientAuthUsers,
+    appointmentPatientProfiles,
+    appointmentDoctorProfiles,
+  ] = await Promise.all([
+    appointmentPatientIds.length > 0
+      ? getAuthUsers(appointmentPatientIds)
+      : Promise.resolve(new Map<string, AuthUserLookup>()),
+    appointmentPatientIds.length > 0
+      ? getProfiles(appointmentPatientIds)
+      : Promise.resolve(new Map<string, ProfileRecord>()),
+    appointmentDoctorIds.length > 0
+      ? getProfiles(appointmentDoctorIds)
+      : Promise.resolve(new Map<string, ProfileRecord>()),
+  ]);
 
   const auditCases: AdminAuditCaseItem[] = [...actionsByEntity.entries()]
     .map(([key, entityActions]) => {
-      const [entityType, entityId] = key.split(':') as [AdminActionLogRecord['entity_type'], string];
+      const [entityType, entityId] = key.split(":") as [
+        AdminActionLogRecord["entity_type"],
+        string,
+      ];
       const caseRecord = caseMap.get(key) ?? null;
-      const latestActionAt = entityActions[0]?.created_at ?? new Date(0).toISOString();
+      const latestActionAt =
+        entityActions[0]?.created_at ?? new Date(0).toISOString();
 
-      if (entityType === 'doctor') {
+      if (entityType === "doctor") {
         const doctor = doctorMap.get(entityId);
 
         return {
           id: key,
           entity_type: entityType,
           entity_id: entityId,
-          title: doctor?.full_name ?? 'SheHealy doctor',
+          title: doctor?.full_name ?? "SheHealy doctor",
           href: `/admin/doctors/${entityId}`,
           case_record: caseRecord,
           latest_action_at: latestActionAt,
@@ -2812,7 +3084,7 @@ export async function listAdminAuditLogs(
         };
       }
 
-      if (entityType === 'patient') {
+      if (entityType === "patient") {
         const authUser = patientAuthUsers.get(entityId);
         const profile = patientProfiles.get(entityId);
 
@@ -2820,7 +3092,10 @@ export async function listAdminAuditLogs(
           id: key,
           entity_type: entityType,
           entity_id: entityId,
-          title: authUser?.full_name?.trim() || profile?.full_name?.trim() || 'SheHealy patient',
+          title:
+            authUser?.full_name?.trim() ||
+            profile?.full_name?.trim() ||
+            "SheHealy patient",
           href: `/admin/patients/${entityId}`,
           case_record: caseRecord,
           latest_action_at: latestActionAt,
@@ -2828,22 +3103,36 @@ export async function listAdminAuditLogs(
         };
       }
 
-      const appointment = relevantAppointments.find((entry) => entry.id === entityId);
-      const patientAuth = appointment ? appointmentPatientAuthUsers.get(appointment.patient_user_id) : null;
-      const patientProfile = appointment ? appointmentPatientProfiles.get(appointment.patient_user_id) : null;
-      const doctorProfile = appointment ? appointmentDoctorProfiles.get(appointment.doctor_user_id) : null;
+      const appointment = relevantAppointments.find(
+        (entry) => entry.id === entityId,
+      );
+      const patientAuth = appointment
+        ? appointmentPatientAuthUsers.get(appointment.patient_user_id)
+        : null;
+      const patientProfile = appointment
+        ? appointmentPatientProfiles.get(appointment.patient_user_id)
+        : null;
+      const doctorProfile = appointment
+        ? appointmentDoctorProfiles.get(appointment.doctor_user_id)
+        : null;
       const doctorName =
-        (appointment ? doctorMap.get(appointment.doctor_user_id)?.full_name : null) ??
+        (appointment
+          ? doctorMap.get(appointment.doctor_user_id)?.full_name
+          : null) ??
         doctorProfile?.full_name?.trim() ??
-        'SheHealy doctor';
+        "SheHealy doctor";
       const patientName =
-        patientAuth?.full_name?.trim() || patientProfile?.full_name?.trim() || 'SheHealy patient';
+        patientAuth?.full_name?.trim() ||
+        patientProfile?.full_name?.trim() ||
+        "SheHealy patient";
 
       return {
         id: key,
         entity_type: entityType,
         entity_id: entityId,
-        title: appointment ? `${patientName} with ${doctorName}` : 'Appointment case',
+        title: appointment
+          ? `${patientName} with ${doctorName}`
+          : "Appointment case",
         href: `/admin/appointments/${entityId}`,
         case_record: caseRecord,
         latest_action_at: latestActionAt,
@@ -2851,7 +3140,9 @@ export async function listAdminAuditLogs(
       };
     })
     .sort(
-      (left, right) => getTimestampMs(right.latest_action_at) - getTimestampMs(left.latest_action_at)
+      (left, right) =>
+        getTimestampMs(right.latest_action_at) -
+        getTimestampMs(left.latest_action_at),
     );
 
   return {

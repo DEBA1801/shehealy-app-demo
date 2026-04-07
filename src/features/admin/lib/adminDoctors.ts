@@ -1,6 +1,6 @@
-import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
-import type { AppointmentStatus } from '@/src/shared/lib/appointments';
-import type { DoctorCareStatus } from '@/src/features/doctor/lib/doctorPortal';
+import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
+import type { AppointmentStatus } from "@/src/shared/lib/appointments";
+import type { DoctorCareStatus } from "@/src/features/doctor/lib/doctorPortal";
 import type {
   EmailDeliveryStatus,
   EmailNotificationDetail,
@@ -11,13 +11,13 @@ import type {
   EmailRecipientRole,
   EmailRecipientSuppressionRecord,
   EmailTemplateKey,
-} from '@/src/shared/lib/notifications/types';
+} from "@/src/shared/lib/notifications/types";
 
-export type AdminEntityType = 'doctor' | 'patient' | 'appointment';
+export type AdminEntityType = "doctor" | "patient" | "appointment";
 
-export type AdminCaseStatus = 'open' | 'in_progress' | 'resolved';
+export type AdminCaseStatus = "open" | "in_progress" | "resolved";
 
-export type AdminCasePriority = 'low' | 'medium' | 'high' | 'urgent';
+export type AdminCasePriority = "low" | "medium" | "high" | "urgent";
 
 export type AdminNoteRecord = {
   id: string;
@@ -53,7 +53,7 @@ export type AdminCaseRecord = {
   id: string;
   entity_type: AdminEntityType;
   entity_id: string;
-  queue_type: 'patient_risk' | 'appointment_exception' | 'doctor_review';
+  queue_type: "patient_risk" | "appointment_exception" | "doctor_review";
   status: AdminCaseStatus;
   priority: AdminCasePriority;
   assigned_admin_user_id: string | null;
@@ -70,17 +70,17 @@ export type AdminQueuePreviewItem = {
   title: string;
   meta: string;
   href: string;
-  tone: 'default' | 'attention' | 'positive';
+  tone: "default" | "attention" | "positive";
 };
 
 export type AdminDashboardMetric = {
   id:
-    | 'pending_doctors'
-    | 'visible_doctors'
-    | 'high_risk_patients'
-    | 'overdue_follow_ups'
-    | 'appointment_exceptions'
-    | 'notes_missing';
+    | "pending_doctors"
+    | "visible_doctors"
+    | "high_risk_patients"
+    | "overdue_follow_ups"
+    | "appointment_exceptions"
+    | "notes_missing";
   label: string;
   value: number;
   meta: string;
@@ -124,7 +124,7 @@ export type AdminDoctorRecord = {
   bio: string;
   languages: string[];
   consultation_modes: DoctorConsultationMode[];
-  verification_status: 'pending' | 'verified' | 'rejected';
+  verification_status: "pending" | "verified" | "rejected";
   verified_at: string | null;
   is_accepting_patients: boolean;
   terminated: boolean;
@@ -143,7 +143,7 @@ export type AdminDoctorListItem = {
   full_name: string;
   slug: string;
   license_number: string;
-  verification_status: 'pending' | 'verified' | 'rejected';
+  verification_status: "pending" | "verified" | "rejected";
   is_accepting_patients: boolean;
   terminated: boolean;
   admin_review_reason: string | null;
@@ -241,11 +241,11 @@ export type AdminPatientDetail = {
 };
 
 export type AdminAppointmentIssue =
-  | 'cancelled'
-  | 'no_show'
-  | 'unassigned'
-  | 'needs_reassignment'
-  | 'needs_note_follow_through';
+  | "cancelled"
+  | "no_show"
+  | "unassigned"
+  | "needs_reassignment"
+  | "needs_note_follow_through";
 
 export type AdminAppointmentQueueItem = {
   appointment_id: string;
@@ -278,7 +278,7 @@ export type AdminAppointmentDetail = {
     user_id: string;
     full_name: string;
     slug: string;
-    verification_status: 'pending' | 'verified' | 'rejected';
+    verification_status: "pending" | "verified" | "rejected";
     is_accepting_patients: boolean;
     available_slots: Array<{
       id: string;
@@ -298,7 +298,7 @@ export type AdminAppointmentMutationRequest = {
 
 export type AdminAuditLogFilter = {
   actor?: string | null;
-  entity_type?: AdminEntityType | 'all' | null;
+  entity_type?: AdminEntityType | "all" | null;
   action_type?: string | null;
   open_only?: boolean | null;
 };
@@ -335,38 +335,38 @@ export type AdminDoctorsResponse =
   | { error: string };
 
 export type AdminDoctorView =
-  | 'all'
-  | 'pending'
-  | 'verified'
-  | 'rejected'
-  | 'terminated';
+  | "all"
+  | "pending"
+  | "verified"
+  | "rejected"
+  | "terminated";
 
 export type AdminPatientRiskView =
-  | 'all'
-  | 'urgent'
-  | 'high'
-  | 'open'
-  | 'resolved'
-  | 'owned_by_me'
-  | 'unowned';
+  | "all"
+  | "urgent"
+  | "high"
+  | "open"
+  | "resolved"
+  | "owned_by_me"
+  | "unowned";
 
 export type AdminAppointmentView =
-  | 'all'
-  | 'cancelled'
-  | 'no_show'
-  | 'unassigned'
-  | 'needs_reassignment'
-  | 'needs_note_follow_through'
-  | 'owned_by_me'
-  | 'unowned';
+  | "all"
+  | "cancelled"
+  | "no_show"
+  | "unassigned"
+  | "needs_reassignment"
+  | "needs_note_follow_through"
+  | "owned_by_me"
+  | "unowned";
 
 export type AdminEmailView =
-  | 'all'
+  | "all"
   | EmailQueueStatus
-  | 'delivered'
-  | 'bounced'
-  | 'complained'
-  | 'suppressed';
+  | "delivered"
+  | "bounced"
+  | "complained"
+  | "suppressed";
 
 export type AdminEmailListResponse = {
   items: EmailNotificationListItem[];
@@ -378,96 +378,96 @@ export type AdminEmailSuppressionsResponse = {
 
 export type AdminEmailDetailResponse = EmailNotificationDetail;
 
-const feeFormatter = new Intl.NumberFormat('en-IN', {
+const feeFormatter = new Intl.NumberFormat("en-IN", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
 });
 
-const adminDateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
+const adminDateTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
   hour12: false,
-  timeZone: 'UTC',
+  timeZone: "UTC",
 });
 
 export function normalizeAdminDoctorView(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): AdminDoctorView {
   switch (value) {
-    case 'pending':
-    case 'verified':
-    case 'rejected':
-    case 'terminated':
+    case "pending":
+    case "verified":
+    case "rejected":
+    case "terminated":
       return value;
     default:
-      return 'all';
+      return "all";
   }
 }
 
 export function normalizeAdminPatientRiskView(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): AdminPatientRiskView {
   switch (value) {
-    case 'urgent':
-    case 'high':
-    case 'open':
-    case 'resolved':
-    case 'owned_by_me':
-    case 'unowned':
+    case "urgent":
+    case "high":
+    case "open":
+    case "resolved":
+    case "owned_by_me":
+    case "unowned":
       return value;
     default:
-      return 'all';
+      return "all";
   }
 }
 
 export function normalizeAdminAppointmentView(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): AdminAppointmentView {
   switch (value) {
-    case 'cancelled':
-    case 'no_show':
-    case 'unassigned':
-    case 'needs_reassignment':
-    case 'needs_note_follow_through':
-    case 'owned_by_me':
-    case 'unowned':
+    case "cancelled":
+    case "no_show":
+    case "unassigned":
+    case "needs_reassignment":
+    case "needs_note_follow_through":
+    case "owned_by_me":
+    case "unowned":
       return value;
     default:
-      return 'all';
+      return "all";
   }
 }
 
 export function normalizeAdminEmailView(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): AdminEmailView {
   switch (value) {
-    case 'pending':
-    case 'processing':
-    case 'sent':
-    case 'failed':
-    case 'cancelled':
-    case 'delivered':
-    case 'bounced':
-    case 'complained':
-    case 'suppressed':
+    case "pending":
+    case "processing":
+    case "sent":
+    case "failed":
+    case "cancelled":
+    case "delivered":
+    case "bounced":
+    case "complained":
+    case "suppressed":
       return value;
     default:
-      return 'all';
+      return "all";
   }
 }
 
 export function matchesAdminDoctorView(
-  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>,
-  view: AdminDoctorView
+  doctor: Pick<AdminDoctorListItem, "terminated" | "verification_status">,
+  view: AdminDoctorView,
 ): boolean {
-  if (view === 'all') {
+  if (view === "all") {
     return true;
   }
 
-  if (view === 'terminated') {
+  if (view === "terminated") {
     return doctor.terminated;
   }
 
@@ -477,22 +477,23 @@ export function matchesAdminDoctorView(
 export function matchesAdminPatientRiskView(
   patient: AdminPatientRiskItem,
   view: AdminPatientRiskView,
-  currentAdminUserId?: string | null
+  currentAdminUserId?: string | null,
 ): boolean {
   switch (view) {
-    case 'urgent':
-      return patient.priority === 'urgent';
-    case 'high':
-      return patient.priority === 'high' || patient.priority === 'urgent';
-    case 'open':
-      return patient.case_record?.status !== 'resolved';
-    case 'resolved':
-      return patient.case_record?.status === 'resolved';
-    case 'owned_by_me':
+    case "urgent":
+      return patient.priority === "urgent";
+    case "high":
+      return patient.priority === "high" || patient.priority === "urgent";
+    case "open":
+      return patient.case_record?.status !== "resolved";
+    case "resolved":
+      return patient.case_record?.status === "resolved";
+    case "owned_by_me":
       return Boolean(
-        currentAdminUserId && patient.case_record?.assigned_admin_user_id === currentAdminUserId
+        currentAdminUserId &&
+        patient.case_record?.assigned_admin_user_id === currentAdminUserId,
       );
-    case 'unowned':
+    case "unowned":
       return !patient.case_record?.assigned_admin_user_id;
     default:
       return true;
@@ -502,19 +503,20 @@ export function matchesAdminPatientRiskView(
 export function matchesAdminAppointmentView(
   appointment: AdminAppointmentQueueItem,
   view: AdminAppointmentView,
-  currentAdminUserId?: string | null
+  currentAdminUserId?: string | null,
 ): boolean {
-  if (view === 'all') {
+  if (view === "all") {
     return true;
   }
 
-  if (view === 'owned_by_me') {
+  if (view === "owned_by_me") {
     return Boolean(
-      currentAdminUserId && appointment.case_record?.assigned_admin_user_id === currentAdminUserId
+      currentAdminUserId &&
+      appointment.case_record?.assigned_admin_user_id === currentAdminUserId,
     );
   }
 
-  if (view === 'unowned') {
+  if (view === "unowned") {
     return !appointment.case_record?.assigned_admin_user_id;
   }
 
@@ -523,18 +525,18 @@ export function matchesAdminAppointmentView(
 
 export function matchesAdminEmailView(
   notification: EmailNotificationListItem,
-  view: AdminEmailView
+  view: AdminEmailView,
 ): boolean {
-  if (view === 'all') {
+  if (view === "all") {
     return true;
   }
 
   if (
-    view === 'pending' ||
-    view === 'processing' ||
-    view === 'sent' ||
-    view === 'failed' ||
-    view === 'cancelled'
+    view === "pending" ||
+    view === "processing" ||
+    view === "sent" ||
+    view === "failed" ||
+    view === "cancelled"
   ) {
     return notification.queue_status === view;
   }
@@ -543,53 +545,58 @@ export function matchesAdminEmailView(
 }
 
 export function formatAdminDoctorStatus(
-  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>
+  doctor: Pick<AdminDoctorListItem, "terminated" | "verification_status">,
 ): string {
   if (doctor.terminated) {
-    return 'Access terminated';
+    return "Access terminated";
   }
 
   switch (doctor.verification_status) {
-    case 'pending':
-      return 'Pending review';
-    case 'verified':
-      return 'Approved';
-    case 'rejected':
-      return 'Needs changes';
+    case "pending":
+      return "Pending review";
+    case "verified":
+      return "Approved";
+    case "rejected":
+      return "Needs changes";
     default:
       return doctor.verification_status;
   }
 }
 
 export function getAdminDoctorDirectoryLabel(
-  doctor: Pick<AdminDoctorListItem, 'terminated' | 'is_accepting_patients' | 'readiness' | 'verification_status'>
+  doctor: Pick<
+    AdminDoctorListItem,
+    "terminated" | "is_accepting_patients" | "readiness" | "verification_status"
+  >,
 ): string {
   if (doctor.terminated) {
-    return 'Access disabled';
+    return "Access disabled";
   }
 
   if (!doctor.is_accepting_patients) {
-    return 'Hidden from directory';
+    return "Hidden from directory";
   }
 
   if (!doctor.readiness.ready_for_directory) {
-    return 'Profile incomplete';
+    return "Profile incomplete";
   }
 
-  if (doctor.verification_status === 'verified') {
-    return 'Visible in directory';
+  if (doctor.verification_status === "verified") {
+    return "Visible in directory";
   }
 
-  if (doctor.verification_status === 'pending') {
-    return 'Awaiting verification';
+  if (doctor.verification_status === "pending") {
+    return "Awaiting verification";
   }
 
-  return 'Verification follow-up needed';
+  return "Verification follow-up needed";
 }
 
-export function formatAdminDoctorFee(doctor: Pick<AdminDoctorRecord, 'fee_amount' | 'fee_currency'>): string {
+export function formatAdminDoctorFee(
+  doctor: Pick<AdminDoctorRecord, "fee_amount" | "fee_currency">,
+): string {
   if (!doctor.fee_amount || !doctor.fee_currency) {
-    return 'Not listed';
+    return "Not listed";
   }
 
   return `${doctor.fee_currency} ${feeFormatter.format(doctor.fee_amount)}`;
@@ -597,13 +604,13 @@ export function formatAdminDoctorFee(doctor: Pick<AdminDoctorRecord, 'fee_amount
 
 export function formatAdminDateTime(value: string | null | undefined): string {
   if (!value) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
   return `${adminDateTimeFormatter.format(date)} UTC`;
@@ -612,8 +619,12 @@ export function formatAdminDateTime(value: string | null | undefined): string {
 export function getAdminDoctorSearchHaystack(
   doctor: Pick<
     AdminDoctorListItem,
-    'full_name' | 'slug' | 'license_number' | 'verification_status' | 'specialization_names'
-  >
+    | "full_name"
+    | "slug"
+    | "license_number"
+    | "verification_status"
+    | "specialization_names"
+  >,
 ): string {
   return [
     doctor.full_name,
@@ -622,55 +633,64 @@ export function getAdminDoctorSearchHaystack(
     doctor.verification_status,
     ...doctor.specialization_names,
   ]
-    .join(' ')
+    .join(" ")
     .toLowerCase();
 }
 
 export function getAdminPatientSearchHaystack(
   patient: Pick<
     AdminPatientRiskItem,
-    'patient_name' | 'patient_email' | 'latest_chat_severity' | 'care_status' | 'risk_reasons'
-  >
+    | "patient_name"
+    | "patient_email"
+    | "latest_chat_severity"
+    | "care_status"
+    | "risk_reasons"
+  >,
 ): string {
   return [
     patient.patient_name,
-    patient.patient_email ?? '',
-    patient.latest_chat_severity ?? '',
-    patient.care_status ?? '',
+    patient.patient_email ?? "",
+    patient.latest_chat_severity ?? "",
+    patient.care_status ?? "",
     ...patient.risk_reasons,
   ]
-    .join(' ')
+    .join(" ")
     .toLowerCase();
 }
 
 export function getAdminAppointmentSearchHaystack(
   appointment: Pick<
     AdminAppointmentQueueItem,
-    'patient_name' | 'doctor_name' | 'doctor_slug' | 'status' | 'issue_summary' | 'booking_notes'
-  >
+    | "patient_name"
+    | "doctor_name"
+    | "doctor_slug"
+    | "status"
+    | "issue_summary"
+    | "booking_notes"
+  >,
 ): string {
   return [
     appointment.patient_name,
     appointment.doctor_name,
-    appointment.doctor_slug ?? '',
+    appointment.doctor_slug ?? "",
     appointment.status,
     appointment.issue_summary,
-    appointment.booking_notes ?? '',
+    appointment.booking_notes ?? "",
   ]
-    .join(' ')
+    .join(" ")
     .toLowerCase();
 }
 
 export function formatAdminCasePriority(priority: AdminCasePriority): string {
   switch (priority) {
-    case 'urgent':
-      return 'Urgent';
-    case 'high':
-      return 'High';
-    case 'medium':
-      return 'Medium';
-    case 'low':
-      return 'Low';
+    case "urgent":
+      return "Urgent";
+    case "high":
+      return "High";
+    case "medium":
+      return "Medium";
+    case "low":
+      return "Low";
     default:
       return priority;
   }
@@ -678,29 +698,31 @@ export function formatAdminCasePriority(priority: AdminCasePriority): string {
 
 export function formatAdminCaseStatus(status: AdminCaseStatus): string {
   switch (status) {
-    case 'open':
-      return 'Open';
-    case 'in_progress':
-      return 'In progress';
-    case 'resolved':
-      return 'Resolved';
+    case "open":
+      return "Open";
+    case "in_progress":
+      return "In progress";
+    case "resolved":
+      return "Resolved";
     default:
       return status;
   }
 }
 
-export function formatAdminAppointmentIssue(issue: AdminAppointmentIssue): string {
+export function formatAdminAppointmentIssue(
+  issue: AdminAppointmentIssue,
+): string {
   switch (issue) {
-    case 'cancelled':
-      return 'Cancelled';
-    case 'no_show':
-      return 'No-show';
-    case 'unassigned':
-      return 'Unassigned';
-    case 'needs_reassignment':
-      return 'Needs reassignment';
-    case 'needs_note_follow_through':
-      return 'Missing consultation note';
+    case "cancelled":
+      return "Cancelled";
+    case "no_show":
+      return "No-show";
+    case "unassigned":
+      return "Unassigned";
+    case "needs_reassignment":
+      return "Needs reassignment";
+    case "needs_note_follow_through":
+      return "Missing consultation note";
     default:
       return issue;
   }
@@ -708,16 +730,16 @@ export function formatAdminAppointmentIssue(issue: AdminAppointmentIssue): strin
 
 export function formatEmailQueueStatus(status: EmailQueueStatus): string {
   switch (status) {
-    case 'pending':
-      return 'Pending';
-    case 'processing':
-      return 'Processing';
-    case 'sent':
-      return 'Sent to provider';
-    case 'failed':
-      return 'Failed';
-    case 'cancelled':
-      return 'Cancelled';
+    case "pending":
+      return "Pending";
+    case "processing":
+      return "Processing";
+    case "sent":
+      return "Sent to provider";
+    case "failed":
+      return "Failed";
+    case "cancelled":
+      return "Cancelled";
     default:
       return status;
   }
@@ -725,20 +747,20 @@ export function formatEmailQueueStatus(status: EmailQueueStatus): string {
 
 export function formatEmailDeliveryStatus(status: EmailDeliveryStatus): string {
   switch (status) {
-    case 'queued':
-      return 'Queued';
-    case 'sent':
-      return 'Sent';
-    case 'delivered':
-      return 'Delivered';
-    case 'bounced':
-      return 'Bounced';
-    case 'complained':
-      return 'Complained';
-    case 'suppressed':
-      return 'Suppressed';
-    case 'unknown':
-      return 'Unknown';
+    case "queued":
+      return "Queued";
+    case "sent":
+      return "Sent";
+    case "delivered":
+      return "Delivered";
+    case "bounced":
+      return "Bounced";
+    case "complained":
+      return "Complained";
+    case "suppressed":
+      return "Suppressed";
+    case "unknown":
+      return "Unknown";
     default:
       return status;
   }
@@ -746,40 +768,40 @@ export function formatEmailDeliveryStatus(status: EmailDeliveryStatus): string {
 
 export function formatEmailTemplateKey(templateKey: EmailTemplateKey): string {
   switch (templateKey) {
-    case 'doctor_review_submitted':
-      return 'Doctor review submitted';
-    case 'doctor_review_approved':
-      return 'Doctor review approved';
-    case 'doctor_review_changes_requested':
-      return 'Doctor changes requested';
-    case 'doctor_review_rejected':
-      return 'Doctor review rejected';
-    case 'doctor_access_restored':
-      return 'Doctor access restored';
-    case 'doctor_access_terminated':
-      return 'Doctor access terminated';
-    case 'doctor_review_required':
-      return 'Doctor review required';
-    case 'appointment_requested':
-      return 'Appointment requested';
-    case 'doctor_appointment_requested':
-      return 'Doctor appointment requested';
-    case 'appointment_status_changed':
-      return 'Appointment status changed';
-    case 'doctor_appointment_status_changed':
-      return 'Doctor appointment status changed';
-    case 'appointment_rescheduled':
-      return 'Appointment rescheduled';
-    case 'appointment_reminder':
-      return 'Appointment reminder';
-    case 'consultation_note_available':
-      return 'Consultation note available';
-    case 'follow_up_reminder':
-      return 'Follow-up reminder';
-    case 'urgent_patient_case_opened':
-      return 'Urgent patient case opened';
-    case 'appointment_exception_opened':
-      return 'Appointment exception opened';
+    case "doctor_review_submitted":
+      return "Doctor review submitted";
+    case "doctor_review_approved":
+      return "Doctor review approved";
+    case "doctor_review_changes_requested":
+      return "Doctor changes requested";
+    case "doctor_review_rejected":
+      return "Doctor review rejected";
+    case "doctor_access_restored":
+      return "Doctor access restored";
+    case "doctor_access_terminated":
+      return "Doctor access terminated";
+    case "doctor_review_required":
+      return "Doctor review required";
+    case "appointment_requested":
+      return "Appointment requested";
+    case "doctor_appointment_requested":
+      return "Doctor appointment requested";
+    case "appointment_status_changed":
+      return "Appointment status changed";
+    case "doctor_appointment_status_changed":
+      return "Doctor appointment status changed";
+    case "appointment_rescheduled":
+      return "Appointment rescheduled";
+    case "appointment_reminder":
+      return "Appointment reminder";
+    case "consultation_note_available":
+      return "Consultation note available";
+    case "follow_up_reminder":
+      return "Follow-up reminder";
+    case "urgent_patient_case_opened":
+      return "Urgent patient case opened";
+    case "appointment_exception_opened":
+      return "Appointment exception opened";
     default:
       return templateKey;
   }
@@ -787,37 +809,39 @@ export function formatEmailTemplateKey(templateKey: EmailTemplateKey): string {
 
 export function formatEmailRecipientRole(role: EmailRecipientRole): string {
   switch (role) {
-    case 'doctor':
-      return 'Doctor';
-    case 'patient':
-      return 'Patient';
-    case 'admin':
-      return 'Admin';
+    case "doctor":
+      return "Doctor";
+    case "patient":
+      return "Patient";
+    case "admin":
+      return "Admin";
     default:
       return role;
   }
 }
 
-export function formatEmailProviderEventType(eventType: EmailProviderEventType | string): string {
+export function formatEmailProviderEventType(
+  eventType: EmailProviderEventType | string,
+): string {
   switch (eventType) {
-    case 'email.sent':
-      return 'Provider accepted send';
-    case 'email.delivered':
-      return 'Delivered';
-    case 'email.bounced':
-      return 'Bounced';
-    case 'email.complained':
-      return 'Complaint received';
-    case 'email.suppressed':
-      return 'Suppressed by provider';
-    case 'email.failed':
-      return 'Provider failed send';
-    case 'internal.suppressed':
-      return 'Blocked by local suppression';
-    case 'internal.replayed':
-      return 'Replayed by admin';
-    case 'internal.sent':
-      return 'Sent by dispatcher';
+    case "email.sent":
+      return "Provider accepted send";
+    case "email.delivered":
+      return "Delivered";
+    case "email.bounced":
+      return "Bounced";
+    case "email.complained":
+      return "Complaint received";
+    case "email.suppressed":
+      return "Suppressed by provider";
+    case "email.failed":
+      return "Provider failed send";
+    case "internal.suppressed":
+      return "Blocked by local suppression";
+    case "internal.replayed":
+      return "Replayed by admin";
+    case "internal.sent":
+      return "Sent by dispatcher";
     default:
       return eventType;
   }
@@ -826,16 +850,16 @@ export function formatEmailProviderEventType(eventType: EmailProviderEventType |
 export function getAdminEmailSearchHaystack(
   notification: Pick<
     EmailNotificationListItem,
-    'to_email' | 'subject' | 'template_key' | 'queue_status' | 'delivery_status'
-  >
+    "to_email" | "subject" | "template_key" | "queue_status" | "delivery_status"
+  >,
 ): string {
   return [
     notification.to_email,
-    notification.subject ?? '',
+    notification.subject ?? "",
     notification.template_key,
     notification.queue_status,
     notification.delivery_status,
   ]
-    .join(' ')
+    .join(" ")
     .toLowerCase();
 }

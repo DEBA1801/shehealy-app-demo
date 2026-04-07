@@ -31,8 +31,11 @@
 
 .hero {
   border-radius: 20px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 244, 255, 0.92) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(248, 244, 255, 0.92) 100%
+  );
 }
 
 .heroRow {
@@ -573,7 +576,7 @@
 }
 
 .rosterRowButton::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
@@ -1190,8 +1193,15 @@
   background: rgba(255, 255, 255, 0.8);
   color: var(--color-shehealy-ink);
   font-family:
-    ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas,
-    Liberation Mono, Courier New, monospace;
+    ui-monospace,
+    SFMono-Regular,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    Liberation Mono,
+    Courier New,
+    monospace;
   font-size: 0.82rem;
   line-height: 1.55;
   overflow: auto;
