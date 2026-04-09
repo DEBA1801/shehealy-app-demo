@@ -15,6 +15,7 @@ export type EmailTemplateKey =
   | 'appointment_rescheduled'
   | 'appointment_reminder'
   | 'consultation_note_available'
+  | 'patient_prescription_pdf'
   | 'follow_up_reminder'
   | 'urgent_patient_case_opened'
   | 'appointment_exception_opened';
@@ -51,6 +52,13 @@ export type EmailProviderEventType =
   | 'internal.sent';
 
 export type AppointmentStatusEmailValue = 'confirmed' | 'cancelled' | 'no_show';
+
+export type PrescriptionMedicationEmailValue = {
+  medicine: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+};
 
 export type EmailNotificationPayloadMap = {
   doctor_review_submitted: {
@@ -138,6 +146,24 @@ export type EmailNotificationPayloadMap = {
     starts_at: string;
     consultation_url: string;
     follow_up_plan: string | null;
+  };
+  patient_prescription_pdf: {
+    patient_name: string;
+    doctor_name: string;
+    appointment_id: string;
+    appointment_type: string;
+    starts_at: string;
+    ends_at: string | null;
+    consultation_mode: string;
+    location_label: string | null;
+    booking_note: string | null;
+    presenting_concern: string | null;
+    clinical_observations: string | null;
+    care_plan: string | null;
+    additional_notes: string | null;
+    follow_up_at: string | null;
+    medications: PrescriptionMedicationEmailValue[];
+    consultation_url: string;
   };
   follow_up_reminder: {
     patient_name: string;

@@ -14,6 +14,7 @@ import {
   getAdminDoctorDirectoryLabel,
   type AdminDoctorDetail,
 } from '@/src/features/admin/lib/adminDoctors';
+import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export default function AdminDoctorDetailPage({ doctorUserId }: { doctorUserId: string }) {
   const [loading, setLoading] = useState(true);
@@ -95,7 +96,7 @@ export default function AdminDoctorDetailPage({ doctorUserId }: { doctorUserId: 
             <div>
               <p className={styles.eyebrow}>Doctor detail</p>
               <h1 className={styles.title}>
-                {detail?.doctor.full_name ?? 'Loading provider detail'}
+                {detail ? formatDoctorDisplayName(detail.doctor.full_name, 'Loading provider detail') : 'Loading provider detail'}
               </h1>
               <p className={styles.body}>
                 Drill into profile readiness, workload, slots, and recent admin context for this provider.

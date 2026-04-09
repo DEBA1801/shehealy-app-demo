@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
 import styles from "@/src/public/components/AuthPage.module.css";
+import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   buildOnboardingHref,
   normalizeAuthTypeHint,
@@ -150,6 +151,10 @@ function FieldIcon({ name }: { name: FieldIconName }) {
   );
 }
 
+function LoadingSpinner() {
+  return <span className={styles.loadingSpinner} aria-hidden="true" />;
+}
+
 export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(
@@ -178,9 +183,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       setLoading(true);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session = await getClientSession();
 
         if (!session?.access_token) {
           if (active) {
@@ -285,6 +288,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           userRole: data.user?.user_metadata?.role,
           nextPath: resolvedNextPath,
           typeHint: userType,
+          trustTypeHint: true,
         });
 
         router.replace(destination);
@@ -475,9 +479,14 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                       type="submit"
                       disabled={pending}
                     >
-                      {pending
-                        ? "Sending reset link..."
-                        : "Send password reset link"}
+                      <span className={styles.buttonContent}>
+                        {pending ? <LoadingSpinner /> : null}
+                        <span>
+                          {pending
+                            ? "Sending reset link..."
+                            : "Send password reset link"}
+                        </span>
+                      </span>
                     </button>
                   </div>
 
@@ -664,13 +673,18 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         type="submit"
                         disabled={pending}
                       >
-                        {pending
-                          ? mode === "signup"
-                            ? "Creating account..."
-                            : "Signing in..."
-                          : mode === "signup"
-                            ? `Create ${userType} account`
-                            : `Sign in as ${userType}`}
+                        <span className={styles.buttonContent}>
+                          {pending ? <LoadingSpinner /> : null}
+                          <span>
+                            {pending
+                              ? mode === "signup"
+                                ? "Creating account..."
+                                : "Signing in..."
+                              : mode === "signup"
+                                ? `Create ${userType} account`
+                                : `Sign in as ${userType}`}
+                          </span>
+                        </span>
                       </button>
                     </div>
                   </form>

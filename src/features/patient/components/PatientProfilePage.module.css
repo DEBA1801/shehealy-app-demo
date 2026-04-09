@@ -1,14 +1,14 @@
 .shell {
-  min-height: 100vh;
-  padding: 48px 20px 72px;
+  min-height: 100%;
+  padding: 0;
 }
 
 .layout {
-  width: min(100%, 980px);
-  margin: 0 auto;
+  width: min(100%, 1180px);
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .hero,
@@ -16,8 +16,11 @@
 .heroNote {
   border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
   box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
@@ -35,8 +38,11 @@
 
 .heroNote {
   padding: 20px;
-  background:
-    linear-gradient(180deg, rgba(229, 232, 255, 0.72) 0%, rgba(255, 255, 255, 0.9) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(229, 232, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.9) 100%
+  );
 }
 
 .eyebrow,
@@ -58,10 +64,17 @@
 }
 
 .title {
-  font-size: clamp(2.2rem, 6vw, 4.4rem);
-  line-height: 0.96;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
   letter-spacing: -0.05em;
-  max-width: 12ch;
+  max-width: 100%;
+}
+
+.profileEmail {
+  margin: 10px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .body,
@@ -157,6 +170,7 @@
 .label {
   margin-bottom: 0;
 }
+
 
 .input {
   width: 100%;

@@ -1,131 +1,400 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
-import { supabase } from '@/lib/supabase';
-import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
+import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
+import detailStyles from "@/src/features/doctor/components/DoctorConsultationDetailPage.module.css";
+import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import type {
   DoctorAppointmentOutcome,
   DoctorCareStatus,
   DoctorConsultationDetail,
   DoctorFollowUpTaskType,
-} from '@/src/features/doctor/lib/doctorPortal';
+} from "@/src/features/doctor/lib/doctorPortal";
+import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorConsultationResponse = DoctorConsultationDetail | { error: string };
+type DoctorPrescriptionSendResponse = {
+  queued: boolean;
+  patient_email: string;
+};
 
 type DoctorConsultationDetailPageProps = {
   appointmentId: string;
 };
 
+type MedicationRow = {
+  id: string;
+  medicine: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+};
+
+type FollowUpPresetId =
+  | ""
+  | "7_days"
+  | "1_month"
+  | "3_months"
+  | "6_months"
+  | "1_year";
+
+function createMedicationRow(
+  overrides?: Partial<MedicationRow>,
+): MedicationRow {
+  return {
+    id: `medication-${Math.random().toString(36).slice(2, 9)}`,
+    medicine: "",
+    dosage: "",
+    frequency: "",
+    duration: "",
+    ...overrides,
+  };
+}
+
+function addMonths(baseDate: Date, count: number): Date {
+  const next = new Date(baseDate);
+  next.setMonth(next.getMonth() + count);
+  return next;
+}
+
+function buildFollowUpPresetDateIso(
+  preset: FollowUpPresetId,
+  anchorDateString: string | null | undefined,
+): string | null {
+  if (!preset) {
+    return null;
+  }
+
+  const anchor = anchorDateString ? new Date(anchorDateString) : new Date();
+  const baseDate = Number.isNaN(anchor.getTime()) ? new Date() : anchor;
+  const next = new Date(baseDate);
+
+  switch (preset) {
+    case "7_days":
+      next.setDate(next.getDate() + 7);
+      break;
+    case "1_month":
+      return addMonths(baseDate, 1).toISOString();
+    case "3_months":
+      return addMonths(baseDate, 3).toISOString();
+    case "6_months":
+      return addMonths(baseDate, 6).toISOString();
+    case "1_year":
+      next.setFullYear(next.getFullYear() + 1);
+      break;
+    default:
+      return null;
+  }
+
+  return next.toISOString();
+}
+
+function parseMedicationRows(value: string | null): MedicationRow[] {
+  if (!value?.trim()) {
+    return [createMedicationRow()];
+  }
+
+  const rows = value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const normalized = line.replace(/^[-*]\s*/, "");
+      let parts = normalized.split("|").map((part) => part.trim());
+
+      if (parts.length < 4) {
+        parts = normalized.split(",").map((part) => part.trim());
+      }
+
+      if (parts[0]?.toLowerCase() === "medicine") {
+        return null;
+      }
+
+      if (parts.length >= 4) {
+        return createMedicationRow({
+          medicine: parts[0] ?? "",
+          dosage: parts[1] ?? "",
+          frequency: parts[2] ?? "",
+          duration: parts[3] ?? "",
+        });
+      }
+
+      return createMedicationRow({
+        medicine: normalized,
+      });
+    })
+    .filter((row): row is MedicationRow => row !== null);
+
+  return rows.length > 0 ? rows : [createMedicationRow()];
+}
+
+function formatMedicationRows(rows: MedicationRow[]): string {
+  const normalizedRows = rows.filter((row) =>
+    [row.medicine, row.dosage, row.frequency, row.duration].some(
+      (value) => value.trim().length > 0,
+    ),
+  );
+
+  if (normalizedRows.length === 0) {
+    return "";
+  }
+
+  return normalizedRows
+    .map((row) =>
+      [row.medicine, row.dosage, row.frequency, row.duration]
+        .map((value) => value.trim())
+        .join(" | "),
+    )
+    .join("\n");
+}
+
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
-function getTimelineSourceBadgeClass(kind: DoctorConsultationDetail['timeline'][number]['kind']): string {
+function formatDateOnly(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
+function formatTimeOnly(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatAppointmentTimeRange(detail: DoctorConsultationDetail): string {
+  const startLabel = formatTimeOnly(detail.appointment.starts_at);
+
+  if (!detail.appointment.ends_at) {
+    return startLabel;
+  }
+
+  const durationSuffix =
+    detail.appointment.duration_minutes &&
+    detail.appointment.duration_minutes > 0
+      ? ` (${detail.appointment.duration_minutes} min)`
+      : "";
+
+  return `${startLabel} - ${formatTimeOnly(detail.appointment.ends_at)}${durationSuffix}`;
+}
+
+function formatConsultationModeLabel(
+  mode: DoctorConsultationDetail["appointment"]["mode"],
+): string {
+  switch (mode) {
+    case "voice":
+      return "Voice consultation";
+    case "video":
+      return "Video consultation";
+    case "chat":
+      return "Chat consultation";
+    case "in_person":
+      return "In-person consultation";
+    default:
+      return mode;
+  }
+}
+
+function isInProgressAppointment(detail: DoctorConsultationDetail): boolean {
+  if (detail.appointment.status !== "confirmed") {
+    return false;
+  }
+
+  const now = Date.now();
+  const startsAt = new Date(detail.appointment.starts_at).getTime();
+  const endsAt = detail.appointment.ends_at
+    ? new Date(detail.appointment.ends_at).getTime()
+    : Number.NaN;
+
+  if (Number.isNaN(startsAt)) {
+    return false;
+  }
+
+  if (!Number.isNaN(endsAt)) {
+    return startsAt <= now && endsAt >= now;
+  }
+
+  return Math.abs(startsAt - now) <= 30 * 60 * 1000;
+}
+
+function formatAppointmentStatusLabel(
+  detail: DoctorConsultationDetail,
+): string {
+  if (isInProgressAppointment(detail)) {
+    return "In progress";
+  }
+
+  switch (detail.appointment.status) {
+    case "requested":
+      return "Pending";
+    case "confirmed":
+      return "Confirmed";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+      return "Cancelled";
+    case "no_show":
+      return "Unattended";
+    default:
+      return detail.appointment.status.replace(/_/g, " ");
+  }
+}
+
+function getAppointmentStatusClass(detail: DoctorConsultationDetail): string {
+  if (isInProgressAppointment(detail)) {
+    return detailStyles.statusInProgress;
+  }
+
+  switch (detail.appointment.status) {
+    case "requested":
+      return detailStyles.statusPending;
+    case "confirmed":
+      return detailStyles.statusConfirmed;
+    case "completed":
+      return detailStyles.statusCompleted;
+    case "cancelled":
+    case "no_show":
+      return detailStyles.statusCancelled;
+    default:
+      return detailStyles.statusPending;
+  }
+}
+
+function getPatientInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+
+  if (parts.length === 0) {
+    return "SH";
+  }
+
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
+}
+
+function getVisitReason(detail: DoctorConsultationDetail): string {
+  return (
+    detail.note?.presenting_concern?.trim() ||
+    detail.latest_assessment_summary?.trim() ||
+    detail.appointment.booking_notes?.trim() ||
+    "No visit reason has been recorded for this appointment yet."
+  );
+}
+
+function getAppointmentNotes(detail: DoctorConsultationDetail): string {
+  return (
+    detail.note?.note_text?.trim() ||
+    detail.note?.clinical_observations?.trim() ||
+    detail.appointment.booking_notes?.trim() ||
+    "No additional appointment notes have been added yet."
+  );
+}
+
+function getTimelineSourceBadgeClass(
+  kind: DoctorConsultationDetail["timeline"][number]["kind"],
+): string {
   switch (kind) {
-    case 'consultation_note':
-    case 'follow_up':
+    case "consultation_note":
+    case "follow_up":
       return styles.timelineSourceDoctor;
-    case 'chat':
+    case "chat":
       return styles.timelineSourceAssistant;
-    case 'assessment':
+    case "assessment":
       return styles.timelineSourcePatient;
-    case 'appointment':
+    case "appointment":
       return styles.timelineSourceSystem;
     default:
       return styles.timelineSourceBadge;
   }
 }
 
-function toDateTimeLocalValue(dateString: string | null): string {
-  if (!dateString) {
-    return '';
-  }
-
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
-
-  const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return offsetDate.toISOString().slice(0, 16);
-}
-
-function toIsoDateTime(value: string): string | null {
-  if (!value.trim()) {
-    return null;
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return date.toISOString();
-}
-
 function formatCareStatusLabel(status: DoctorCareStatus | null): string {
   switch (status) {
-    case 'new_patient':
-      return 'New patient';
-    case 'ongoing_care':
-      return 'Ongoing care';
-    case 'high_attention':
-      return 'High attention';
-    case 'awaiting_response':
-      return 'Awaiting response';
-    case 'completed_care':
-      return 'Completed care';
+    case "new_patient":
+      return "New patient";
+    case "ongoing_care":
+      return "Ongoing care";
+    case "high_attention":
+      return "High attention";
+    case "awaiting_response":
+      return "Awaiting response";
+    case "completed_care":
+      return "Completed care";
     default:
-      return 'Not set';
+      return "Not set";
   }
 }
 
 function formatOutcomeLabel(outcome: DoctorAppointmentOutcome | null): string {
   switch (outcome) {
-    case 'routine_follow_up':
-      return 'Routine follow-up';
-    case 'requires_follow_up':
-      return 'Requires follow-up';
-    case 'referred_out':
-      return 'Referred out';
-    case 'self_help_plan_given':
-      return 'Self-help plan given';
-    case 'urgent_review_needed':
-      return 'Urgent review needed';
+    case "routine_follow_up":
+      return "Routine follow-up";
+    case "requires_follow_up":
+      return "Requires follow-up";
+    case "referred_out":
+      return "Referred out";
+    case "self_help_plan_given":
+      return "Self-help plan given";
+    case "urgent_review_needed":
+      return "Urgent review needed";
     default:
-      return 'Not set';
+      return "Not set";
   }
 }
 
 function formatTaskTypeLabel(taskType: DoctorFollowUpTaskType): string {
   switch (taskType) {
-    case 'check_in':
-      return 'Check-in';
-    case 'medication_review':
-      return 'Medication review';
-    case 'reassess_sleep':
-      return 'Reassess sleep';
-    case 'follow_up_visit':
-      return 'Follow-up visit';
-    case 'care_plan_review':
-      return 'Care plan review';
-    case 'custom':
-      return 'Custom';
+    case "check_in":
+      return "Check-in";
+    case "medication_review":
+      return "Medication review";
+    case "reassess_sleep":
+      return "Reassess sleep";
+    case "follow_up_visit":
+      return "Follow-up visit";
+    case "care_plan_review":
+      return "Care plan review";
+    case "custom":
+      return "Custom";
     default:
-      return 'Follow-up';
+      return "Follow-up";
   }
 }
 
@@ -133,45 +402,60 @@ function formatPatientContact(detail: DoctorConsultationDetail): string {
   const parts = [
     detail.appointment.patient_phone_number
       ? `Phone ${detail.appointment.patient_phone_number}`
-      : 'Phone unavailable',
-    detail.appointment.patient_email ?? 'Email unavailable',
+      : "Phone unavailable",
+    detail.appointment.patient_email ?? "Email unavailable",
   ];
 
-  return parts.join(' • ');
+  return parts.join(" • ");
 }
 
 function formatPatientDemographics(detail: DoctorConsultationDetail): string {
   const parts = [
     detail.appointment.patient_age !== null
       ? `${detail.appointment.patient_age} years`
-      : 'Age unavailable',
-    detail.appointment.patient_gender ?? 'Gender unavailable',
+      : "Age unavailable",
+    detail.appointment.patient_gender ?? "Gender unavailable",
   ];
 
-  return parts.join(' • ');
+  return parts.join(" • ");
 }
 
 export default function DoctorConsultationDetailPage({
   appointmentId,
 }: DoctorConsultationDetailPageProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const workflowSectionRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [saveState, setSaveState] = useState<'idle' | 'saved'>('idle');
+  const [sendingPrescription, setSendingPrescription] = useState(false);
+  const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [showSuccessState, setShowSuccessState] = useState(false);
+  const [prescriptionNotice, setPrescriptionNotice] = useState<string | null>(
+    null,
+  );
+  const [prescriptionError, setPrescriptionError] = useState<string | null>(
+    null,
+  );
   const [detail, setDetail] = useState<DoctorConsultationDetail | null>(null);
-  const [status, setStatus] = useState('requested');
-  const [noteText, setNoteText] = useState('');
-  const [prescriptionText, setPrescriptionText] = useState('');
-  const [followUpPlan, setFollowUpPlan] = useState('');
-  const [presentingConcern, setPresentingConcern] = useState('');
-  const [clinicalObservations, setClinicalObservations] = useState('');
-  const [carePlan, setCarePlan] = useState('');
-  const [followUpAt, setFollowUpAt] = useState('');
-  const [appointmentOutcome, setAppointmentOutcome] =
-    useState<DoctorAppointmentOutcome | ''>('');
-  const [careStatus, setCareStatus] = useState<DoctorCareStatus>('ongoing_care');
-  const [careStatusNote, setCareStatusNote] = useState('');
+  const [status, setStatus] = useState("requested");
+  const [noteText, setNoteText] = useState("");
+  const [followUpPlan, setFollowUpPlan] = useState("");
+  const [presentingConcern, setPresentingConcern] = useState("");
+  const [clinicalObservations, setClinicalObservations] = useState("");
+  const [carePlan, setCarePlan] = useState("");
+  const [followUpPreset, setFollowUpPreset] = useState<FollowUpPresetId>("");
+  const [careStatus, setCareStatus] =
+    useState<DoctorCareStatus>("ongoing_care");
+  const [careStatusNote, setCareStatusNote] = useState("");
+  const [medicationRows, setMedicationRows] = useState<MedicationRow[]>([
+    createMedicationRow(),
+  ]);
+  const [showPrescriptionHistory, setShowPrescriptionHistory] = useState(false);
+  const [selectedPrescriptionIndex, setSelectedPrescriptionIndex] = useState<
+    number | null
+  >(null);
 
   useEffect(() => {
     let active = true;
@@ -179,45 +463,37 @@ export default function DoctorConsultationDetailPage({
     async function loadDetail() {
       setLoading(true);
       setError(null);
+      setPrescriptionNotice(null);
+      setPrescriptionError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-          return;
-        }
-
-        const response = await fetch(`/api/doctor/appointments/${appointmentId}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-
-        const data = (await response.json()) as DoctorConsultationResponse;
+        const data = (await clientAuthedFetchJson(
+          `/api/doctor/appointments/${appointmentId}`,
+          {
+            onMissingSession: () => {
+              window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+            },
+            defaultErrorMessage: "Failed to load consultation.",
+          },
+        )) as DoctorConsultationDetail;
 
         if (!active) {
           return;
         }
 
-        if (!response.ok || 'error' in data) {
-          throw new Error('error' in data ? data.error : 'Failed to load consultation.');
-        }
-
         setDetail(data);
         setStatus(data.appointment.status);
-        setNoteText(data.note?.note_text ?? '');
-        setPrescriptionText(data.note?.prescription_text ?? '');
-        setFollowUpPlan(data.note?.follow_up_plan ?? '');
-        setPresentingConcern(data.note?.presenting_concern ?? '');
-        setClinicalObservations(data.note?.clinical_observations ?? '');
-        setCarePlan(data.note?.care_plan ?? '');
-        setFollowUpAt(
-          toDateTimeLocalValue(data.note?.follow_up_at ?? data.care_status?.next_review_due_at ?? null)
+        setNoteText(data.note?.note_text ?? "");
+        setFollowUpPlan(data.note?.follow_up_plan ?? "");
+        setPresentingConcern(data.note?.presenting_concern ?? "");
+        setClinicalObservations(data.note?.clinical_observations ?? "");
+        setCarePlan(data.note?.care_plan ?? "");
+        setMedicationRows(
+          parseMedicationRows(data.note?.prescription_text ?? null),
         );
-        setAppointmentOutcome(data.note?.appointment_outcome ?? '');
-        setCareStatus(data.care_status?.status ?? 'ongoing_care');
-        setCareStatusNote(data.care_status?.notes ?? '');
+        setFollowUpPreset("");
+        setCareStatus(data.care_status?.status ?? "ongoing_care");
+        setCareStatusNote(data.care_status?.notes ?? "");
       } catch (caughtError) {
         if (!active) {
           return;
@@ -226,7 +502,7 @@ export default function DoctorConsultationDetailPage({
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading the consultation.'
+            : "Something went wrong while loading the consultation.",
         );
       } finally {
         if (active) {
@@ -242,56 +518,128 @@ export default function DoctorConsultationDetailPage({
     };
   }, [appointmentId]);
 
+  useEffect(() => {
+    if (loading || !detail || searchParams.get("mode") !== "edit") {
+      return;
+    }
+
+    workflowSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }, [detail, loading, searchParams]);
+
   async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
-    setSaveState('idle');
+    setSaveState("idle");
     setError(null);
     setShowSuccessState(false);
+    setPrescriptionError(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const followUpAtIso = buildFollowUpPresetDateIso(
+        followUpPreset,
+        detail?.appointment.starts_at ?? null,
+      );
+      const formattedPrescriptionText = formatMedicationRows(medicationRows);
 
-      if (!session?.access_token) {
-        window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-        return;
-      }
-
-      const followUpAtIso = toIsoDateTime(followUpAt);
-
-      const response = await fetch(`/api/doctor/appointments/${appointmentId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+      const data = (await clientAuthedFetchJson(
+        `/api/doctor/appointments/${appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          onMissingSession: () => {
+            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+          },
+          defaultErrorMessage: "Failed to save consultation.",
+          body: JSON.stringify({
+            status,
+            note_text: noteText,
+            prescription_text: formattedPrescriptionText,
+            follow_up_plan: followUpPlan,
+            presenting_concern: presentingConcern,
+            clinical_observations: clinicalObservations,
+            care_plan: carePlan,
+            follow_up_at: followUpAtIso,
+            appointment_outcome: detail?.note?.appointment_outcome ?? null,
+            care_status: careStatus,
+            care_status_note: careStatusNote,
+            next_review_due_at: followUpAtIso,
+          }),
         },
-        body: JSON.stringify({
-          status,
-          note_text: noteText,
-          prescription_text: prescriptionText,
-          follow_up_plan: followUpPlan,
-          presenting_concern: presentingConcern,
-          clinical_observations: clinicalObservations,
-          care_plan: carePlan,
-          follow_up_at: followUpAtIso,
-          appointment_outcome: appointmentOutcome || null,
-          care_status: careStatus,
-          care_status_note: careStatusNote,
-          next_review_due_at: followUpAtIso,
-        }),
-      });
-
-      const data = (await response.json()) as DoctorConsultationResponse;
-
-      if (!response.ok || 'error' in data) {
-        throw new Error('error' in data ? data.error : 'Failed to save consultation.');
-      }
+      )) as DoctorConsultationDetail;
 
       setDetail(data);
       setStatus(data.appointment.status);
-      setSaveState('saved');
+      setMedicationRows(
+        parseMedicationRows(data.note?.prescription_text ?? null),
+      );
+      setFollowUpPreset("");
+      setSaveState("saved");
+
+      // Automatically send prescription after consultation is saved
+      try {
+        const prescriptionData = (await clientAuthedFetchJson(
+          `/api/doctor/appointments/${appointmentId}/send-prescription`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            onMissingSession: () => {
+              window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+            },
+            defaultErrorMessage: "Failed to send the prescription.",
+            body: JSON.stringify({
+              note_text: noteText,
+              presenting_concern: presentingConcern,
+              clinical_observations: clinicalObservations,
+              care_plan: carePlan,
+              follow_up_at: followUpAtIso,
+              medications: medicationRows.map((row) => ({
+                medicine: row.medicine,
+                dosage: row.dosage,
+                frequency: row.frequency,
+                duration: row.duration,
+              })),
+            }),
+          },
+        )) as DoctorPrescriptionSendResponse;
+
+        // Update appointment status to completed after prescription is sent
+        const completedDetail = (await clientAuthedFetchJson(
+          `/api/doctor/appointments/${appointmentId}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            onMissingSession: () => {
+              window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+            },
+            defaultErrorMessage: "Failed to update appointment status.",
+            body: JSON.stringify({
+              status: "completed",
+            }),
+          },
+        )) as DoctorConsultationDetail;
+
+        setDetail(completedDetail);
+        setStatus(completedDetail.appointment.status);
+        setPrescriptionNotice(
+          `Prescription emailed to ${prescriptionData.patient_email}.`,
+        );
+      } catch (prescriptionError) {
+        setPrescriptionError(
+          prescriptionError instanceof Error
+            ? prescriptionError.message
+            : "Something went wrong while sending the prescription.",
+        );
+      }
+
       window.setTimeout(() => {
         setShowSuccessState(true);
       }, 500);
@@ -299,7 +647,7 @@ export default function DoctorConsultationDetailPage({
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while saving the consultation.'
+          : "Something went wrong while saving the consultation.",
       );
     } finally {
       setSaving(false);
@@ -308,161 +656,522 @@ export default function DoctorConsultationDetailPage({
 
   function handleEditAgain() {
     setShowSuccessState(false);
-    setSaveState('idle');
+    setSaveState("idle");
+  }
+
+  async function sendPrescriptionToPatient() {
+    setSendingPrescription(true);
+    setPrescriptionError(null);
+    setPrescriptionNotice(null);
+
+    try {
+      const followUpAtIso = buildFollowUpPresetDateIso(
+        followUpPreset,
+        detail?.appointment.starts_at ?? null,
+      );
+
+      const data = (await clientAuthedFetchJson(
+        `/api/doctor/appointments/${appointmentId}/send-prescription`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          onMissingSession: () => {
+            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+          },
+          defaultErrorMessage: "Failed to send the prescription.",
+          body: JSON.stringify({
+            note_text: noteText,
+            presenting_concern: presentingConcern,
+            clinical_observations: clinicalObservations,
+            care_plan: carePlan,
+            follow_up_at: followUpAtIso,
+            medications: medicationRows.map((row) => ({
+              medicine: row.medicine,
+              dosage: row.dosage,
+              frequency: row.frequency,
+              duration: row.duration,
+            })),
+          }),
+        },
+      )) as DoctorPrescriptionSendResponse;
+
+      // Update appointment status to completed after prescription is sent
+      const updatedDetail = (await clientAuthedFetchJson(
+        `/api/doctor/appointments/${appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          onMissingSession: () => {
+            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+          },
+          defaultErrorMessage: "Failed to update appointment status.",
+          body: JSON.stringify({
+            status: "completed",
+          }),
+        },
+      )) as DoctorConsultationDetail;
+
+      setDetail(updatedDetail);
+      setStatus(updatedDetail.appointment.status);
+      setPrescriptionNotice(`Prescription emailed to ${data.patient_email}.`);
+    } catch (caughtError) {
+      setPrescriptionError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while sending the prescription.",
+      );
+    } finally {
+      setSendingPrescription(false);
+    }
   }
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.layout}>
-        <section className={styles.hero}>
+    <main className={detailStyles.page}>
+      <header className={detailStyles.pageHeader}>
+        <div className={detailStyles.headerLead}>
+          <button
+            type="button"
+            className={detailStyles.backButton}
+            onClick={() => router.back()}
+            aria-label="Go back"
+          >
+            <svg viewBox="0 0 20 20" focusable="false">
+              <path d="M11.75 4.5 6.25 10l5.5 5.5" />
+            </svg>
+          </button>
           <div>
-            <p className={styles.eyebrow}>Consultation</p>
-            <h1 className={styles.title}>Consultation workflow</h1>
-            <p className={styles.body}>
-              Review the patient brief, document the visit, and leave the next follow-up clearly
-              staged for later.
+            <h1 className={detailStyles.pageTitle}>Appointment Details</h1>
+            <p className={detailStyles.pageBody}>
+              Review the schedule, patient context, and the clinical workflow
+              from one place.
             </p>
           </div>
+        </div>
+
+        <div className={detailStyles.headerActions}>
+          <Link
+            className={detailStyles.headerAction}
+            href={`/doctor/appointments/${appointmentId}/reschedule`}
+          >
+            <svg viewBox="0 0 20 20" focusable="false">
+              <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
+              <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
+            </svg>
+            <span>Reschedule</span>
+          </Link>
+        </div>
+      </header>
+
+      {loading ? (
+        <DoctorPortalLoadingState
+          title="Loading consultation"
+          body="Pulling together patient context and workflow data."
+        />
+      ) : null}
+
+      {!loading && error ? (
+        <section className={detailStyles.noticeCard}>
+          <h2 className={detailStyles.sectionTitle}>Appointment issue</h2>
+          <p className={detailStyles.sectionBody}>{error}</p>
         </section>
+      ) : null}
 
-        {loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading consultation</h2>
-            <p className={styles.sectionBody}>Pulling together patient context and workflow data.</p>
-          </section>
-        ) : null}
-
-        {!loading && error ? (
-          <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <h2 className={styles.sectionTitle}>Consultation issue</h2>
-            <p className={styles.sectionBody}>{error}</p>
-          </section>
-        ) : null}
-
-        {!loading && !error && detail ? (
-          <>
-            <section className={styles.summaryGrid}>
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Patient</p>
-                <p className={styles.summaryValue}>{detail.appointment.patient_name}</p>
-              </article>
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Consultation time</p>
-                <p className={styles.summaryValue}>{formatDateTime(detail.appointment.starts_at)}</p>
-              </article>
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Current status</p>
-                <p className={styles.summaryValue}>{detail.appointment.status}</p>
-              </article>
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Care status</p>
-                <p className={styles.summaryValue}>
-                  {formatCareStatusLabel(detail.care_status?.status ?? null)}
-                </p>
-              </article>
-            </section>
-
-            <section className={styles.panel}>
-              <div className={styles.panelHeader}>
-                <div>
-                  <p className={styles.kicker}>Doctor brief</p>
-                  <h2 className={styles.sectionTitle}>Patient context and risk</h2>
-                </div>
-              </div>
-              <div className={styles.detailListCompact}>
-                <div className={styles.detailRowCompact}>
-                  <span className={styles.detailLabel}>Assessment summary</span>
-                  <span className={styles.detailValue}>
-                    {detail.doctor_brief.summary ??
-                      'No completed assessment summary is available for this patient yet.'}
+      {!loading && !error && detail ? (
+        <>
+          <section className={detailStyles.overviewLayout}>
+            <article className={detailStyles.primaryCard}>
+              <div className={detailStyles.cardHeader}>
+                <div className={detailStyles.cardLead}>
+                  <span className={detailStyles.sectionIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <circle cx="10" cy="10" r="7" />
+                      <path d="M10 8v4M10 5.75h.01" />
+                    </svg>
                   </span>
-                </div>
-                {detail.doctor_brief.since_last_visit ? (
-                  <div className={styles.detailRowCompact}>
-                    <span className={styles.detailLabel}>Since last visit</span>
-                    <span className={styles.detailValue}>{detail.doctor_brief.since_last_visit}</span>
+                  <div>
+                    <p className={detailStyles.cardEyebrow}>Appointment</p>
+                    <h2 className={detailStyles.cardTitle}>
+                      {detail.appointment.appointment_type}
+                    </h2>
+                    <p className={detailStyles.cardMeta}>
+                      Appointment #
+                      {detail.appointment.id.slice(0, 8).toUpperCase()} •
+                      Created on {formatDateOnly(detail.appointment.created_at)}
+                    </p>
                   </div>
-                ) : null}
-                <div className={styles.detailRowCompact}>
-                  <span className={styles.detailLabel}>Contact</span>
-                  <span className={styles.detailValue}>{formatPatientContact(detail)}</span>
                 </div>
-                <div className={styles.detailRowCompact}>
-                  <span className={styles.detailLabel}>Profile</span>
-                  <span className={styles.detailValue}>{formatPatientDemographics(detail)}</span>
-                </div>
-                <div className={styles.detailRowCompact}>
-                  <span className={styles.detailLabel}>Latest chat signal</span>
-                  <span className={styles.detailValue}>
-                    {detail.doctor_brief.latest_chat_severity
-                      ? `Risk: ${detail.doctor_brief.latest_chat_severity}${
-                          detail.doctor_brief.latest_chat_escalation ? ' • escalation suggested' : ''
-                        }`
-                      : 'No recent Saheli signal available'}
+
+                <span
+                  className={`${detailStyles.statusBadge} ${getAppointmentStatusClass(detail)}`.trim()}
+                >
+                  {formatAppointmentStatusLabel(detail)}
+                </span>
+              </div>
+
+              <div className={detailStyles.detailsGrid}>
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
+                      <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
+                    </svg>
                   </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>Date</p>
+                    <p className={detailStyles.detailValue}>
+                      {formatDateOnly(detail.appointment.starts_at)}
+                    </p>
+                  </div>
                 </div>
-                <div className={styles.detailRowCompact}>
-                  <span className={styles.detailLabel}>Booking note</span>
-                  <span className={styles.detailValue}>
-                    {detail.appointment.booking_notes?.trim() || 'No booking note was added.'}
+
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <circle cx="10" cy="10" r="6.75" />
+                      <path d="M10 6.5v4l2.75 1.75" />
+                    </svg>
                   </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>Time</p>
+                    <p className={detailStyles.detailValue}>
+                      {formatAppointmentTimeRange(detail)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M4.5 6.5h11M4.5 10h11M4.5 13.5h7.5" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>
+                      Consultation mode
+                    </p>
+                    <p className={detailStyles.detailValue}>
+                      {formatConsultationModeLabel(detail.appointment.mode)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M10 17s5-4.25 5-8.5A5 5 0 0 0 5 8.5C5 12.75 10 17 10 17Z" />
+                      <circle cx="10" cy="8.5" r="1.75" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>Location</p>
+                    <p className={detailStyles.detailValue}>
+                      {detail.appointment.location_label ??
+                        (detail.appointment.mode === "in_person"
+                          ? "Clinic location pending"
+                          : "Online")}
+                    </p>
+                    {detail.appointment.meeting_provider ? (
+                      <p className={detailStyles.detailBody}>
+                        Via {detail.appointment.meeting_provider}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M6 4.75h5.75L15 8v7.25A1.75 1.75 0 0 1 13.25 17H6.75A1.75 1.75 0 0 1 5 15.25v-8.75A1.75 1.75 0 0 1 6.75 4.75Z" />
+                      <path d="M11.75 4.75V8H15" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>Reason for visit</p>
+                    <p className={detailStyles.detailValue}>
+                      {getVisitReason(detail)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={detailStyles.detailItem}>
+                  <span className={detailStyles.detailIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M6 4.75h5.75L15 8v7.25A1.75 1.75 0 0 1 13.25 17H6.75A1.75 1.75 0 0 1 5 15.25v-8.75A1.75 1.75 0 0 1 6.75 4.75Z" />
+                      <path d="M7.75 10h4.5M7.75 13h4.5M11.75 4.75V8H15" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className={detailStyles.detailLabel}>Notes</p>
+                    <p className={detailStyles.detailValue}>
+                      {getAppointmentNotes(detail)}
+                    </p>
+                    {detail.doctor_brief.snapshot_points.length > 0 ? (
+                      <div className={detailStyles.inlineContextList}>
+                        {detail.doctor_brief.snapshot_points.map((point) => (
+                          <p
+                            key={point}
+                            className={detailStyles.inlineContextItem}
+                          >
+                            {point}
+                          </p>
+                        ))}
+                      </div>
+                    ) : null}
+                    {detail.doctor_brief.risk_flags.length > 0 ? (
+                      <div className={detailStyles.inlineContextList}>
+                        {detail.doctor_brief.risk_flags.map((flag) => (
+                          <p
+                            key={flag}
+                            className={`${detailStyles.inlineContextItem} ${detailStyles.inlineContextAlert}`.trim()}
+                          >
+                            {flag}
+                          </p>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </div>
-              {detail.doctor_brief.risk_flags.length > 0 ? (
-                <div className={styles.tagRow}>
-                  {detail.doctor_brief.risk_flags.map((flag) => (
-                    <span key={flag} className={`${styles.tag} ${styles.warningTag}`}>
-                      {flag}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              {detail.doctor_brief.snapshot_points.length > 0 ? (
-                <div className={styles.tagRow}>
-                  {detail.doctor_brief.snapshot_points.map((point) => (
-                    <span key={point} className={styles.tag}>
-                      {point}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </section>
 
-            <section className={styles.consultationWorkspace}>
-              <article className={`${styles.panel} ${styles.consultationWorkflowPanel}`}>
+              <div className={detailStyles.contextBlock}>
+                <div className={detailStyles.contextHeader}>
+                  <h3 className={detailStyles.contextTitle}>Patient context</h3>
+                  <p className={detailStyles.contextBody}>
+                    Recent signals and booking context for this appointment.
+                  </p>
+                </div>
+
+                <div className={detailStyles.contextGrid}>
+                  {detail.doctor_brief.since_last_visit ? (
+                    <div className={detailStyles.contextItem}>
+                      <p className={detailStyles.detailLabel}>
+                        Since last visit
+                      </p>
+                      <p className={detailStyles.detailValue}>
+                        {detail.doctor_brief.since_last_visit}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  <div className={detailStyles.contextItem}>
+                    <p className={detailStyles.detailLabel}>
+                      Latest chat signal
+                    </p>
+                    <p className={detailStyles.detailValue}>
+                      {detail.doctor_brief.latest_chat_severity
+                        ? `Risk: ${detail.doctor_brief.latest_chat_severity}${
+                            detail.doctor_brief.latest_chat_escalation
+                              ? " • escalation suggested"
+                              : ""
+                          }`
+                        : "No recent Saheli signal available"}
+                    </p>
+                  </div>
+
+                  <div className={detailStyles.contextItem}>
+                    <p className={detailStyles.detailLabel}>Booking note</p>
+                    <p className={detailStyles.detailValue}>
+                      {detail.appointment.booking_notes?.trim() ||
+                        "No booking note was added."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <p className={detailStyles.cardFooterMeta}>
+                Last updated:{" "}
+                {formatDateTime(
+                  detail.note?.updated_at ??
+                    detail.care_status?.last_reviewed_at ??
+                    detail.appointment.created_at,
+                )}
+              </p>
+            </article>
+
+            <div className={detailStyles.sideColumn}>
+              <aside className={detailStyles.sideCard}>
+                <div className={detailStyles.sectionHeader}>
+                  <span className={detailStyles.contactIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <circle cx="10" cy="6.25" r="2.75" />
+                      <path d="M4.75 15.5c.75-2.75 2.8-4.25 5.25-4.25s4.5 1.5 5.25 4.25" />
+                    </svg>
+                  </span>
+                  <h2 className={detailStyles.sectionTitle}>
+                    Patient Information
+                  </h2>
+                </div>
+
+                <div className={detailStyles.identityBlock}>
+                  <span className={detailStyles.avatar} aria-hidden="true">
+                    {getPatientInitials(detail.appointment.patient_name)}
+                  </span>
+                  <div>
+                    <p className={detailStyles.identityName}>
+                      {detail.appointment.patient_name}
+                    </p>
+                    <p className={detailStyles.identityMeta}>
+                      {formatPatientDemographics(detail)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={detailStyles.contactList}>
+                  <div className={detailStyles.contactRow}>
+                    <span
+                      className={detailStyles.contactIcon}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 20 20" focusable="false">
+                        <path d="M5.5 3.75h9A1.75 1.75 0 0 1 16.25 5.5v9A1.75 1.75 0 0 1 14.5 16.25h-9A1.75 1.75 0 0 1 3.75 14.5v-9A1.75 1.75 0 0 1 5.5 3.75Z" />
+                        <path d="m4.5 6 5.5 4 5.5-4" />
+                      </svg>
+                    </span>
+                    <p className={detailStyles.contactValue}>
+                      {detail.appointment.patient_email ?? "Email unavailable"}
+                    </p>
+                  </div>
+                  <div className={detailStyles.contactRow}>
+                    <span
+                      className={detailStyles.contactIcon}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 20 20" focusable="false">
+                        <path d="M6.1 4.5h2.15l1.05 2.65-1.6 1.6a11.3 11.3 0 0 0 3.55 3.55l1.6-1.6 2.65 1.05v2.15a1 1 0 0 1-1 1C8.76 14.9 5.1 11.24 5.1 6.5a1 1 0 0 1 1-1Z" />
+                      </svg>
+                    </span>
+                    <p className={detailStyles.contactValue}>
+                      {detail.appointment.patient_phone_number ??
+                        "Phone unavailable"}
+                    </p>
+                  </div>
+                </div>
+
+                <Link className={detailStyles.sideCta} href="/doctor/patients">
+                  View Patient Record
+                </Link>
+              </aside>
+
+              <aside className={detailStyles.sideCard}>
+                <div className={detailStyles.sectionHeader}>
+                  <span className={detailStyles.contactIcon} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" focusable="false">
+                      <path d="M6 4.75a2.25 2.25 0 0 1 4.5 0v1.5a2.25 2.25 0 1 1-4.5 0v-1.5ZM12 10.25v1.25a2.75 2.75 0 1 1-5.5 0v-1.25" />
+                      <path d="M11.75 7.75A2.25 2.25 0 1 1 16.25 7v1.5a2.25 2.25 0 1 1-4.5 0v-.75" />
+                    </svg>
+                  </span>
+                  <h2 className={detailStyles.sectionTitle}>
+                    Doctor Information
+                  </h2>
+                </div>
+
+                <div className={detailStyles.identityBlock}>
+                  <span className={detailStyles.avatar} aria-hidden="true">
+                    {getPatientInitials(detail.appointment.doctor_name)}
+                  </span>
+                  <div>
+                    <p className={detailStyles.identityName}>
+                      {detail.appointment.doctor_name}
+                    </p>
+                    <p className={detailStyles.identityMeta}>
+                      {formatConsultationModeLabel(detail.appointment.mode)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={detailStyles.contactList}>
+                  <div className={detailStyles.contactRow}>
+                    <span
+                      className={detailStyles.contactIcon}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 20 20" focusable="false">
+                        <path d="M5.5 3.75h9A1.75 1.75 0 0 1 16.25 5.5v9A1.75 1.75 0 0 1 14.5 16.25h-9A1.75 1.75 0 0 1 3.75 14.5v-9A1.75 1.75 0 0 1 5.5 3.75Z" />
+                        <path d="m4.5 6 5.5 4 5.5-4" />
+                      </svg>
+                    </span>
+                    <p className={detailStyles.contactValue}>
+                      {detail.appointment.doctor_email ?? "Email unavailable"}
+                    </p>
+                  </div>
+                  <div className={detailStyles.contactRow}>
+                    <span
+                      className={detailStyles.contactIcon}
+                      aria-hidden="true"
+                    >
+                      <svg viewBox="0 0 20 20" focusable="false">
+                        <path d="M10 17s5-4.25 5-8.5A5 5 0 0 0 5 8.5C5 12.75 10 17 10 17Z" />
+                        <circle cx="10" cy="8.5" r="1.75" />
+                      </svg>
+                    </span>
+                    <p className={detailStyles.contactValue}>
+                      {detail.appointment.location_label ??
+                        (detail.appointment.mode === "in_person"
+                          ? "Clinic location pending"
+                          : "Online")}
+                    </p>
+                  </div>
+                </div>
+
+                <Link className={detailStyles.sideCta} href="/doctor">
+                  View Doctor Profile
+                </Link>
+              </aside>
+            </div>
+          </section>
+
+          <div className={detailStyles.workflowStack}>
+            <section
+              ref={workflowSectionRef}
+              id="consultation-workflow"
+              className={`${styles.consultationWorkspace} ${detailStyles.workflowGrid}`}
+            >
+              <article
+                className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel}`}
+              >
                 <div className={styles.panelHeader}>
                   <div>
                     <p className={styles.kicker}>Clinical workflow</p>
-                    <h2 className={styles.sectionTitle}>Prescription-style consultation notes</h2>
                     <p className={styles.sectionBody}>
-                      Capture the visit in a simple doctor-friendly format, then save the next
-                      follow-up date directly from the same sheet.
+                      Please update as per the current consultation.
                     </p>
                   </div>
                 </div>
 
                 {showSuccessState ? (
-                  <section className={`${styles.infoCard} ${styles.successCard}`}>
+                  <section
+                    className={`${styles.infoCard} ${styles.successCard} ${detailStyles.inlineNotice}`}
+                  >
                     <h2 className={styles.sectionTitle}>Consultation saved</h2>
                     <p className={styles.sectionBody}>
-                      The prescription note, workflow status, and follow-up schedule were saved
-                      successfully.
+                      The prescription note, workflow status, and follow-up
+                      schedule were saved successfully.
                     </p>
                     <div className={styles.detailListCompact}>
                       <div className={styles.detailRowCompact}>
                         <span className={styles.detailLabel}>Saved status</span>
-                        <span className={styles.detailValue}>{detail.appointment.status}</span>
+                        <span className={styles.detailValue}>
+                          {detail.appointment.status}
+                        </span>
                       </div>
                       <div className={styles.detailRowCompact}>
                         <span className={styles.detailLabel}>Care status</span>
                         <span className={styles.detailValue}>
-                          {formatCareStatusLabel(detail.care_status?.status ?? null)}
+                          {formatCareStatusLabel(
+                            detail.care_status?.status ?? null,
+                          )}
                         </span>
                       </div>
                       <div className={styles.detailRowCompact}>
                         <span className={styles.detailLabel}>Outcome</span>
                         <span className={styles.detailValue}>
-                          {formatOutcomeLabel(detail.note?.appointment_outcome ?? null)}
+                          {formatOutcomeLabel(
+                            detail.note?.appointment_outcome ?? null,
+                          )}
                         </span>
                       </div>
                     </div>
@@ -477,10 +1186,17 @@ export default function DoctorConsultationDetailPage({
                     </div>
                   </section>
                 ) : (
-                  <form className={styles.formStack} onSubmit={saveConsultation}>
-                    <div className={styles.consultationUtilityStrip}>
+                  <form
+                    className={styles.formStack}
+                    onSubmit={saveConsultation}
+                  >
+                    <div
+                      className={`${styles.consultationUtilityStrip} ${detailStyles.workflowToolbar}`.trim()}
+                    >
                       <label className={styles.toolbarField}>
-                        <span className={styles.inputLabel}>Consultation status</span>
+                        <span className={styles.inputLabel}>
+                          Consultation status
+                        </span>
                         <select
                           className={styles.input}
                           value={status}
@@ -490,7 +1206,7 @@ export default function DoctorConsultationDetailPage({
                           <option value="confirmed">Confirmed</option>
                           <option value="completed">Completed</option>
                           <option value="cancelled">Cancelled</option>
-                          <option value="no_show">No show</option>
+                          <option value="no_show">Unattended</option>
                         </select>
                       </label>
                       <label className={styles.toolbarField}>
@@ -498,31 +1214,19 @@ export default function DoctorConsultationDetailPage({
                         <select
                           className={styles.input}
                           value={careStatus}
-                          onChange={(event) => setCareStatus(event.target.value as DoctorCareStatus)}
+                          onChange={(event) =>
+                            setCareStatus(
+                              event.target.value as DoctorCareStatus,
+                            )
+                          }
                         >
                           <option value="new_patient">New patient</option>
                           <option value="ongoing_care">Ongoing care</option>
                           <option value="high_attention">High attention</option>
-                          <option value="awaiting_response">Awaiting response</option>
+                          <option value="awaiting_response">
+                            Awaiting response
+                          </option>
                           <option value="completed_care">Completed care</option>
-                        </select>
-                      </label>
-                      <label className={styles.toolbarField}>
-                        <span className={styles.inputLabel}>Appointment outcome</span>
-                        <select
-                          className={styles.input}
-                          value={appointmentOutcome}
-                          onChange={(event) =>
-                            setAppointmentOutcome(event.target.value as DoctorAppointmentOutcome | '')
-                          }
-                          disabled={!detail.notes_available}
-                        >
-                          <option value="">Not set</option>
-                          <option value="routine_follow_up">Routine follow-up</option>
-                          <option value="requires_follow_up">Requires follow-up</option>
-                          <option value="referred_out">Referred out</option>
-                          <option value="self_help_plan_given">Self-help plan given</option>
-                          <option value="urgent_review_needed">Urgent review needed</option>
                         </select>
                       </label>
                     </div>
@@ -530,12 +1234,14 @@ export default function DoctorConsultationDetailPage({
                     {!detail.notes_available ? (
                       <section className={styles.statusNotice}>
                         <div className={styles.statusNoticeHeader}>
-                          <p className={styles.statusNoticeTitle}>Notes unavailable</p>
+                          <p className={styles.statusNoticeTitle}>
+                            Notes unavailable
+                          </p>
                         </div>
                         <p className={styles.statusNoticeBody}>
-                          Consultation status can still be updated, but structured notes are
-                          unavailable until the `doctor_consultation_notes` table exists in
-                          Supabase.
+                          Consultation status can still be updated, but
+                          structured notes are unavailable until the
+                          `doctor_consultation_notes` table exists in Supabase.
                         </p>
                       </section>
                     ) : null}
@@ -543,11 +1249,8 @@ export default function DoctorConsultationDetailPage({
                     <article className={styles.prescriptionPad}>
                       <header className={styles.prescriptionHeader}>
                         <div className={styles.prescriptionBrandBlock}>
-                          <p className={styles.prescriptionLetterhead}>SheHealy</p>
-                          <h3 className={styles.prescriptionTitle}>Clinical workflow note</h3>
-                          <p className={styles.prescriptionSubtitle}>
-                            Structured like a prescription sheet so the doctor can write clearly and
-                            quickly.
+                          <p className={styles.prescriptionLetterhead}>
+                            SheHealy
                           </p>
                         </div>
                         <div className={styles.prescriptionMeta}>
@@ -555,123 +1258,483 @@ export default function DoctorConsultationDetailPage({
                             Patient: {detail.appointment.patient_name}
                           </p>
                           <p className={styles.prescriptionMetaLine}>
-                            Consultation: {formatDateTime(detail.appointment.starts_at)}
+                            Consultation:{" "}
+                            {formatDateTime(detail.appointment.starts_at)}
                           </p>
                         </div>
                       </header>
 
                       <div className={styles.prescriptionSectionStack}>
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Present Concerns</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={presentingConcern}
-                            onChange={(event) => setPresentingConcern(event.target.value)}
-                            placeholder="Summarize what the patient is presenting with today."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
+                        <section
+                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
+                        >
+                          <div className={detailStyles.workflowSectionHeader}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Present Concerns &amp; Diagnosis
+                            </p>
+                          </div>
+                          <div className={detailStyles.workflowFieldStack}>
+                            <label className={detailStyles.workflowField}>
+                              <span className={detailStyles.workflowFieldLabel}>
+                                Present concerns
+                              </span>
+                              <textarea
+                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
+                                value={presentingConcern}
+                                onChange={(event) =>
+                                  setPresentingConcern(event.target.value)
+                                }
+                                placeholder="Summarize what the patient is presenting with today."
+                                disabled={!detail.notes_available}
+                              />
+                            </label>
+                            <label className={detailStyles.workflowField}>
+                              <span className={detailStyles.workflowFieldLabel}>
+                                Diagnosis
+                              </span>
+                              <textarea
+                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
+                                value={clinicalObservations}
+                                onChange={(event) =>
+                                  setClinicalObservations(event.target.value)
+                                }
+                                placeholder="Record observations, working diagnosis, or clinical impressions."
+                                disabled={!detail.notes_available}
+                              />
+                            </label>
+                          </div>
+                        </section>
 
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Clinical Observations</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={clinicalObservations}
-                            onChange={(event) => setClinicalObservations(event.target.value)}
-                            placeholder="Record observations, functioning, and clinical impressions."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
+                        <section
+                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
+                        >
+                          <div className={detailStyles.workflowSectionHeader}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Care Plan &amp; Additional Notes
+                            </p>
+                          </div>
+                          <div className={detailStyles.workflowFieldStack}>
+                            <label className={detailStyles.workflowField}>
+                              <span className={detailStyles.workflowFieldLabel}>
+                                Care plan
+                              </span>
+                              <textarea
+                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
+                                value={carePlan}
+                                onChange={(event) =>
+                                  setCarePlan(event.target.value)
+                                }
+                                placeholder="Outline the care plan for this patient."
+                                disabled={!detail.notes_available}
+                              />
+                            </label>
+                            <label className={detailStyles.workflowField}>
+                              <span className={detailStyles.workflowFieldLabel}>
+                                Additional notes
+                              </span>
+                              <textarea
+                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
+                                value={noteText}
+                                onChange={(event) =>
+                                  setNoteText(event.target.value)
+                                }
+                                placeholder="Add any extra consultation notes that should stay with the visit."
+                                disabled={!detail.notes_available}
+                              />
+                            </label>
+                          </div>
+                        </section>
 
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Additional Notes</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={noteText}
-                            onChange={(event) => setNoteText(event.target.value)}
-                            placeholder="Add any extra consultation notes that should stay with the visit."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
+                        <section
+                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
+                        >
+                          <div className={detailStyles.workflowSectionHeader}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Medication
+                            </p>
+                            <button
+                              type="button"
+                              className={detailStyles.addMedicationButton}
+                              onClick={() =>
+                                setMedicationRows((current) => [
+                                  ...current,
+                                  createMedicationRow(),
+                                ])
+                              }
+                              disabled={!detail.notes_available}
+                              aria-label="Add medication row"
+                            >
+                              <span aria-hidden="true">+</span>
+                            </button>
+                          </div>
 
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Care Plan</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={carePlan}
-                            onChange={(event) => setCarePlan(event.target.value)}
-                            placeholder="Outline the care plan for this patient."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
+                          <div className={detailStyles.medicationTable}>
+                            <div className={detailStyles.medicationHeaderRow}>
+                              <span>Medicine</span>
+                              <span>Dosage</span>
+                              <span>Frequency</span>
+                              <span>Duration</span>
+                            </div>
 
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Follow Up Plan</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={followUpPlan}
-                            onChange={(event) => setFollowUpPlan(event.target.value)}
-                            placeholder="Describe how the next touchpoint should happen."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
-
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>
-                            Internal Care-Status Notes
-                          </span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={careStatusNote}
-                            onChange={(event) => setCareStatusNote(event.target.value)}
-                            placeholder="Private notes for the doctor-facing care workflow."
-                          />
-                        </label>
-
-                        <label className={styles.prescriptionSection}>
-                          <span className={styles.prescriptionSectionLabel}>Medications</span>
-                          <textarea
-                            className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                            value={prescriptionText}
-                            onChange={(event) => setPrescriptionText(event.target.value)}
-                            placeholder="List medications, prescriptions, or medical instructions."
-                            disabled={!detail.notes_available}
-                          />
-                        </label>
+                            <div className={detailStyles.medicationRows}>
+                              {medicationRows.map((row) => (
+                                <div
+                                  key={row.id}
+                                  className={detailStyles.medicationRow}
+                                >
+                                  <input
+                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
+                                    type="text"
+                                    value={row.medicine}
+                                    onChange={(event) =>
+                                      setMedicationRows((current) =>
+                                        current.map((entry) =>
+                                          entry.id === row.id
+                                            ? {
+                                                ...entry,
+                                                medicine: event.target.value,
+                                              }
+                                            : entry,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Medicine"
+                                    disabled={!detail.notes_available}
+                                  />
+                                  <input
+                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
+                                    type="text"
+                                    value={row.dosage}
+                                    onChange={(event) =>
+                                      setMedicationRows((current) =>
+                                        current.map((entry) =>
+                                          entry.id === row.id
+                                            ? {
+                                                ...entry,
+                                                dosage: event.target.value,
+                                              }
+                                            : entry,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Dosage"
+                                    disabled={!detail.notes_available}
+                                  />
+                                  <input
+                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
+                                    type="text"
+                                    value={row.frequency}
+                                    onChange={(event) =>
+                                      setMedicationRows((current) =>
+                                        current.map((entry) =>
+                                          entry.id === row.id
+                                            ? {
+                                                ...entry,
+                                                frequency: event.target.value,
+                                              }
+                                            : entry,
+                                        ),
+                                      )
+                                    }
+                                    placeholder="Frequency"
+                                    disabled={!detail.notes_available}
+                                  />
+                                  <div
+                                    className={
+                                      detailStyles.medicationDurationWrap
+                                    }
+                                  >
+                                    <input
+                                      className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
+                                      type="text"
+                                      value={row.duration}
+                                      onChange={(event) =>
+                                        setMedicationRows((current) =>
+                                          current.map((entry) =>
+                                            entry.id === row.id
+                                              ? {
+                                                  ...entry,
+                                                  duration: event.target.value,
+                                                }
+                                              : entry,
+                                          ),
+                                        )
+                                      }
+                                      placeholder="Duration"
+                                      disabled={!detail.notes_available}
+                                    />
+                                    {medicationRows.length > 1 ? (
+                                      <button
+                                        type="button"
+                                        className={
+                                          detailStyles.removeMedicationButton
+                                        }
+                                        onClick={() =>
+                                          setMedicationRows((current) =>
+                                            current.filter(
+                                              (entry) => entry.id !== row.id,
+                                            ),
+                                          )
+                                        }
+                                        disabled={!detail.notes_available}
+                                        aria-label="Remove medication row"
+                                      >
+                                        ×
+                                      </button>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </section>
                       </div>
 
                       <div className={styles.prescriptionFooter}>
                         <label className={styles.prescriptionDateField}>
-                          <span className={styles.prescriptionSectionLabel}>Follow-up date</span>
-                          <input
+                          <span className={styles.prescriptionSectionLabel}>
+                            Follow-up timeline
+                          </span>
+                          <select
                             className={styles.input}
-                            type="datetime-local"
-                            value={followUpAt}
-                            onChange={(event) => setFollowUpAt(event.target.value)}
+                            value={followUpPreset}
+                            onChange={(event) =>
+                              setFollowUpPreset(
+                                event.target.value as FollowUpPresetId,
+                              )
+                            }
                             disabled={!detail.notes_available}
-                          />
+                          >
+                            <option value="">Not-required</option>
+                            <option value="7_days">7 days</option>
+                            <option value="1_month">1 month</option>
+                            <option value="3_months">3 months</option>
+                            <option value="6_months">6 months</option>
+                            <option value="1_year">1 year</option>
+                          </select>
+                          {followUpPreset ? (
+                            <p className={detailStyles.followUpHint}>
+                              Follow-up will be scheduled for{" "}
+                              {formatDateTime(
+                                buildFollowUpPresetDateIso(
+                                  followUpPreset,
+                                  detail.appointment.starts_at,
+                                ),
+                              )}
+                              .
+                            </p>
+                          ) : (
+                            <p className={detailStyles.followUpHint}>
+                              Optional. Choose a timeline only if this
+                              consultation needs a follow-up.
+                            </p>
+                          )}
                         </label>
                       </div>
                     </article>
 
+                    {prescriptionNotice ? (
+                      <section
+                        className={`${styles.infoCard} ${styles.successCard} ${detailStyles.inlineNotice}`.trim()}
+                      >
+                        <h2 className={styles.sectionTitle}>
+                          Prescription sent
+                        </h2>
+                        <p className={styles.sectionBody}>
+                          {prescriptionNotice}
+                        </p>
+                      </section>
+                    ) : null}
+
+                    {prescriptionError ? (
+                      <section
+                        className={`${styles.statusNotice} ${detailStyles.inlineNotice}`.trim()}
+                      >
+                        <div className={styles.statusNoticeHeader}>
+                          <p className={styles.statusNoticeTitle}>
+                            Unable to send prescription
+                          </p>
+                        </div>
+                        <p className={styles.statusNoticeBody}>
+                          {prescriptionError}
+                        </p>
+                      </section>
+                    ) : null}
+
                     <div className={styles.inlineActions}>
-                      <button className={styles.primaryButton} type="submit" disabled={saving}>
-                        {saving ? 'Saving...' : saveState === 'saved' ? 'Saved' : 'Save consultation'}
+                      <button
+                        className={styles.primaryButton}
+                        type="submit"
+                        disabled={saving}
+                      >
+                        {saving
+                          ? "Saving..."
+                          : saveState === "saved"
+                            ? "Saved"
+                            : "Save consultation"}
                       </button>
                     </div>
                   </form>
                 )}
               </article>
 
-              <aside className={styles.consultationTimelineRail}>
-                <article className={`${styles.panel} ${styles.consultationTimelinePanel}`}>
+              {detail?.prescription_history &&
+              detail.prescription_history.length > 0 ? (
+                <article
+                  className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel}`}
+                >
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <p className={styles.kicker}>History</p>
+                      <h2 className={styles.sectionTitle}>
+                        Prescription and plan history
+                      </h2>
+                    </div>
+                  </div>
+
+                  {selectedPrescriptionIndex !== null ? (
+                    <div className={styles.prescriptionDetailView}>
+                      <button
+                        type="button"
+                        className={styles.secondaryButton}
+                        onClick={() => setSelectedPrescriptionIndex(null)}
+                        style={{ marginBottom: "16px" }}
+                      >
+                        ← Back to list
+                      </button>
+
+                      <div className={styles.prescriptionCard}>
+                        <div className={styles.prescriptionCardHeader}>
+                          <div>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Date
+                            </p>
+                            <p className={styles.sectionBody}>
+                              {detail.prescription_history[
+                                selectedPrescriptionIndex
+                              ]?.starts_at
+                                ? formatDateTime(
+                                    detail.prescription_history[
+                                      selectedPrescriptionIndex
+                                    ].starts_at!,
+                                  )
+                                : "Date not available"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {detail.prescription_history[selectedPrescriptionIndex]
+                          ?.prescription_text ? (
+                          <div style={{ marginTop: "16px" }}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Medications
+                            </p>
+                            <div className={detailStyles.medicationTable}>
+                              <div className={detailStyles.medicationHeaderRow}>
+                                <span>Medicine</span>
+                                <span>Dosage</span>
+                                <span>Frequency</span>
+                                <span>Duration</span>
+                              </div>
+
+                              <div className={detailStyles.medicationRows}>
+                                {parseMedicationRows(
+                                  detail.prescription_history[
+                                    selectedPrescriptionIndex
+                                  ].prescription_text!,
+                                ).map((row) => (
+                                  <div
+                                    key={row.id}
+                                    className={detailStyles.medicationRow}
+                                  >
+                                    <span>{row.medicine}</span>
+                                    <span>{row.dosage}</span>
+                                    <span>{row.frequency}</span>
+                                    <span>{row.duration}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ) : null}
+
+                        {detail.prescription_history[selectedPrescriptionIndex]
+                          ?.care_plan ? (
+                          <div style={{ marginTop: "16px" }}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              Care Plan
+                            </p>
+                            <p className={styles.sectionBody}>
+                              {
+                                detail.prescription_history[
+                                  selectedPrescriptionIndex
+                                ].care_plan
+                              }
+                            </p>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className={styles.prescriptionList}>
+                      {detail.prescription_history
+                        .slice()
+                        .reverse()
+                        .map((prescription, index) => (
+                          <button
+                            key={detail.prescription_history.length - 1 - index}
+                            type="button"
+                            className={styles.prescriptionListItem}
+                            onClick={() =>
+                              setSelectedPrescriptionIndex(
+                                detail.prescription_history.length - 1 - index,
+                              )
+                            }
+                          >
+                            <div className={styles.prescriptionListItemContent}>
+                              <p className={styles.prescriptionSectionLabel}>
+                                {prescription.starts_at
+                                  ? formatDateTime(prescription.starts_at)
+                                  : "Date not available"}
+                              </p>
+                              <p className={styles.sectionBody}>
+                                {prescription.prescription_text
+                                  ? `${
+                                      parseMedicationRows(
+                                        prescription.prescription_text,
+                                      ).filter((row) => row.medicine.trim())
+                                        .length
+                                    } medications`
+                                  : "No medications"}
+                              </p>
+                            </div>
+                            <span
+                              style={{ color: "var(--color-shehealy-muted)" }}
+                            >
+                              →
+                            </span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </article>
+              ) : null}
+
+              <aside
+                className={`${styles.consultationTimelineRail} ${detailStyles.workflowSticky}`}
+              >
+                <article
+                  className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel}`}
+                >
                   <div className={styles.panelHeader}>
                     <div>
                       <p className={styles.kicker}>Timeline</p>
-                      <h2 className={styles.sectionTitle}>Recent patient journey</h2>
+                      <h2 className={styles.sectionTitle}>
+                        Recent patient journey
+                      </h2>
                       <p className={styles.sectionBody}>
-                        Keep the timeline visible while writing so the recent context stays in
-                        view.
+                        Keep the timeline visible while writing so the recent
+                        context stays in view.
                       </p>
                     </div>
                   </div>
@@ -692,16 +1755,24 @@ export default function DoctorConsultationDetailPage({
                                 </span>
                               ) : null}
                               <div className={styles.timelineItemHeader}>
-                                <p className={styles.itemTitle}>{event.title}</p>
+                                <p className={styles.itemTitle}>
+                                  {event.title}
+                                </p>
                               </div>
-                              <p className={styles.itemMeta}>{formatDateTime(event.timestamp)}</p>
-                              {event.meta ? <p className={styles.itemBody}>{event.meta}</p> : null}
+                              <p className={styles.itemMeta}>
+                                {formatDateTime(event.timestamp)}
+                              </p>
+                              {event.meta ? (
+                                <p className={styles.itemBody}>{event.meta}</p>
+                              ) : null}
                             </div>
                           </article>
                         ))
                       ) : (
                         <article className={styles.itemCard}>
-                          <p className={styles.itemTitle}>No timeline events available</p>
+                          <p className={styles.itemTitle}>
+                            No timeline events available
+                          </p>
                         </article>
                       )}
                     </div>
@@ -710,11 +1781,15 @@ export default function DoctorConsultationDetailPage({
               </aside>
             </section>
 
-            <section className={styles.panel}>
+            <section
+              className={`${styles.panel} ${detailStyles.workflowPanel}`}
+            >
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>History</p>
-                  <h2 className={styles.sectionTitle}>Prescription and plan history</h2>
+                  <h2 className={styles.sectionTitle}>
+                    Prescription and plan history
+                  </h2>
                 </div>
               </div>
               <div className={styles.compactList}>
@@ -728,10 +1803,10 @@ export default function DoctorConsultationDetailPage({
                         <p className={styles.itemTitle}>
                           {entry.prescription_text?.trim() ||
                             entry.care_plan?.trim() ||
-                            'Care plan update'}
+                            "Care plan update"}
                         </p>
                         <p className={styles.itemMeta}>
-                          {formatDateTime(entry.starts_at)} • Updated{' '}
+                          {formatDateTime(entry.starts_at)} • Updated{" "}
                           {formatDateTime(entry.updated_at)}
                         </p>
                       </div>
@@ -739,31 +1814,41 @@ export default function DoctorConsultationDetailPage({
                   ))
                 ) : (
                   <article className={styles.itemCard}>
-                    <p className={styles.itemTitle}>No prescription history yet</p>
+                    <p className={styles.itemTitle}>
+                      No prescription history yet
+                    </p>
                     <p className={styles.itemMeta}>
-                      Structured prescriptions and plans will accumulate here across visits.
+                      Structured prescriptions and plans will accumulate here
+                      across visits.
                     </p>
                   </article>
                 )}
               </div>
             </section>
 
-            <section className={styles.panel}>
+            <section
+              className={`${styles.panel} ${detailStyles.workflowPanel}`}
+            >
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>Task tracker</p>
-                  <h2 className={styles.sectionTitle}>Open and completed follow-ups</h2>
+                  <h2 className={styles.sectionTitle}>
+                    Open and completed follow-ups
+                  </h2>
                 </div>
               </div>
               <div className={styles.compactList}>
                 {detail.follow_up_tasks.length > 0 ? (
                   detail.follow_up_tasks.map((task) => (
-                    <article key={task.id} className={styles.compactListItemStatic}>
+                    <article
+                      key={task.id}
+                      className={styles.compactListItemStatic}
+                    >
                       <div>
                         <p className={styles.itemTitle}>{task.title}</p>
                         <p className={styles.itemMeta}>
-                          {formatTaskTypeLabel(task.task_type)} • {task.status} • Due{' '}
-                          {formatDateTime(task.due_at)}
+                          {formatTaskTypeLabel(task.task_type)} • {task.status}{" "}
+                          • Due {formatDateTime(task.due_at)}
                         </p>
                         {task.notes?.trim() ? (
                           <p className={styles.itemMeta}>{task.notes}</p>
@@ -775,15 +1860,16 @@ export default function DoctorConsultationDetailPage({
                   <article className={styles.itemCard}>
                     <p className={styles.itemTitle}>No follow-up tasks yet</p>
                     <p className={styles.itemMeta}>
-                      Scheduling a follow-up date will create a task for this patient.
+                      Scheduling a follow-up date will create a task for this
+                      patient.
                     </p>
                   </article>
                 )}
               </div>
             </section>
-          </>
-        ) : null}
-      </div>
+          </div>
+        </>
+      ) : null}
     </main>
   );
 }

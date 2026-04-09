@@ -3,12 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import {
   buildAuthHref,
   buildOnboardingHref,
   resolveAuthenticatedDestination,
 } from '@/src/shared/lib/authRouting';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+  getClientSession,
+} from '@/src/shared/lib/clientSession';
 import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
 import styles from '@/src/features/patient/components/PatientAuthPage.module.css';
 
@@ -77,9 +81,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
       setLoading(true);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session = await getClientSession();
 
         if (!session?.access_token) {
           router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'patient' }));
@@ -98,19 +100,15 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
           return;
         }
 
-        const response = await fetch('/api/patient/me', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        const data = (await response.json()) as PatientMeResponse;
+        const data = (await clientAuthedFetchJson('/api/patient/me', {
+          defaultErrorMessage: 'Unable to load your patient onboarding state.',
+        })) as PatientMeResponse;
 
         if (!active) {
           return;
         }
 
-        if (!response.ok || !data.authenticated) {
+        if (!data.authenticated) {
           throw new Error('Unable to load your patient onboarding state.');
         }
 
@@ -154,30 +152,26 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
     setInfo(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const accessToken = await getClientAccessToken();
 
-      if (!session?.access_token) {
+      if (!accessToken) {
         throw new Error('Please sign in again to finish onboarding.');
       }
 
-      const response = await fetch('/api/patient/onboarding', {
+      const data = (await clientAuthedFetchJson('/api/patient/onboarding', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
         },
+        defaultErrorMessage: 'Failed to save your onboarding details.',
         body: JSON.stringify({
           full_name: fullName.trim(),
           consent_to_ai: consentToAi,
           consent_to_data_processing: consentToDataProcessing,
         }),
-      });
+      })) as PatientOnboardingResponse;
 
-      const data = (await response.json()) as PatientOnboardingResponse;
-
-      if (!response.ok || 'error' in data) {
+      if ('error' in data) {
         throw new Error(
           'error' in data ? data.error : 'Failed to save your onboarding details.'
         );

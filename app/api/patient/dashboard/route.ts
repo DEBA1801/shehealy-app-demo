@@ -16,17 +16,24 @@ export async function GET(
 ): Promise<NextResponse<PatientDashboardResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const profile = await getPatientProfileByUserId(user.id);
 
-    const dashboard = await getPatientDashboardData({
-      userId: user.id,
-      email: user.email ?? null,
-      fullName:
-        typeof user.user_metadata?.full_name === 'string'
-          ? user.user_metadata.full_name
-          : null,
-      profileComplete: Boolean(profile),
-    });
+    const [profile, dashboardData] = await Promise.all([
+      getPatientProfileByUserId(user.id),
+      getPatientDashboardData({
+        userId: user.id,
+        email: user.email ?? null,
+        fullName:
+          typeof user.user_metadata?.full_name === 'string'
+            ? user.user_metadata.full_name
+            : null,
+        profileComplete: false, // Will be overwritten below
+      }),
+    ]);
+
+    const dashboard = {
+      ...dashboardData,
+      profile_complete: Boolean(profile),
+    };
 
     return NextResponse.json(dashboard, { status: 200 });
   } catch (error) {

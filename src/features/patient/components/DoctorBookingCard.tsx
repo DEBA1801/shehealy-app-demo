@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import type { DoctorRecord } from '@/src/shared/lib/doctors';
 import type {
   PatientDashboardAppointment,
@@ -12,6 +11,10 @@ import type {
 } from '@/src/features/patient/lib/patientPortal';
 import type { AppointmentRecord } from '@/src/shared/lib/appointments';
 import styles from '@/src/features/patient/components/DoctorBookingCard.module.css';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+} from '@/src/shared/lib/clientSession';
 
 type DoctorBookingCardProps = {
   doctor: DoctorRecord;
@@ -119,38 +122,30 @@ export default function DoctorBookingCard({
       setLoadingAppointments(true);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          if (active) {
-            setAppointments([]);
-          }
-          return;
-        }
-
-        const response = await fetch('/api/patient/appointments?bucket=upcoming&limit=50', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
+        const data: PatientPaginatedCollection<PatientDashboardAppointment> =
+          await clientAuthedFetchJson('/api/patient/appointments?bucket=upcoming&limit=50', {
+          onMissingSession: () => {
+            if (active) {
+              setAppointments([]);
+            }
           },
+          defaultErrorMessage: 'Failed to load your appointments.',
         });
-
-        const data = (await response.json()) as AppointmentsApiResponse;
 
         if (!active) {
           return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your appointments.'
-          );
         }
 
         setAppointments(Array.isArray(data.items) ? data.items : []);
       } catch (caughtError) {
         if (!active) {
+          return;
+        }
+
+        if (caughtError instanceof Error && caughtError.message === 'Your session is missing or expired.') {
+          if (active) {
+            setAppointments([]);
+          }
           return;
         }
 
@@ -265,11 +260,9 @@ export default function DoctorBookingCard({
     setSubmitting(true);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const accessToken = await getClientAccessToken();
 
-      if (!session?.access_token) {
+      if (!accessToken) {
         router.push(
           `/auth?next=${encodeURIComponent(`/patient/doctors/${doctor.id}`)}`
         );
@@ -280,7 +273,7 @@ export default function DoctorBookingCard({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           doctor_user_id: doctor.userId,

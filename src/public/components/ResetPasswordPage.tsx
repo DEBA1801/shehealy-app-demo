@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
 import styles from "@/src/public/components/AuthPage.module.css";
+import { getClientSession } from "@/src/shared/lib/clientSession";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -28,7 +29,7 @@ export default function ResetPasswordPage() {
 
     // Also check if the user already has a session (e.g. if they navigated here
     // from Supabase email and the token was already exchanged).
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    getClientSession({ forceRefresh: true }).then((session) => {
       if (session) {
         setReady(true);
       }

@@ -4,12 +4,15 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/patient/components/PatientConsultationPage.module.css';
 import type {
   AppointmentDetail,
   AppointmentRecord,
 } from '@/src/shared/lib/appointments';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+} from '@/src/shared/lib/clientSession';
 
 type PatientConsultationPageProps = {
   appointmentId: string;
@@ -134,38 +137,22 @@ export default function PatientConsultationPage({
           throw new Error('No consultation was selected.');
         }
 
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(
-            `/auth?next=${encodeURIComponent(
-              `/patient/consultations/${appointmentId}`
-            )}`
-          );
-          return;
-        }
-
-        const response = await fetch(
+        const data: AppointmentDetail = await clientAuthedFetchJson(
           `/api/patient/appointments/${encodeURIComponent(appointmentId)}`,
           {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
+            onMissingSession: () => {
+              router.replace(
+                `/auth?next=${encodeURIComponent(
+                  `/patient/consultations/${appointmentId}`
+                )}`
+              );
             },
+            defaultErrorMessage: 'Failed to load your consultation details.',
           }
         );
 
-        const data = (await response.json()) as ConsultationApiResponse;
-
         if (!active) {
           return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your consultation details.'
-          );
         }
 
         setConsultation(data);
@@ -213,11 +200,9 @@ export default function PatientConsultationPage({
     setActionNotice(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const accessToken = await getClientAccessToken();
 
-      if (!session?.access_token) {
+      if (!accessToken) {
         router.replace(
           `/auth?next=${encodeURIComponent(
             `/patient/consultations/${appointmentId}`
@@ -231,7 +216,7 @@ export default function PatientConsultationPage({
         {
           method: 'PATCH',
           headers: {
-            Authorization: `Bearer ${session.access_token}`,
+            Authorization: `Bearer ${accessToken}`,
           },
         }
       );

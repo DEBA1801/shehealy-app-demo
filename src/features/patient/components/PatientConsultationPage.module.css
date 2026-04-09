@@ -1,14 +1,14 @@
 .shell {
-  min-height: 100vh;
-  padding: 48px 20px 72px;
+  min-height: 100%;
+  padding: 0;
 }
 
 .layout {
-  width: min(100%, 1100px);
-  margin: 0 auto;
+  width: min(100%, 1240px);
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .hero,
@@ -17,8 +17,11 @@
 .infoCard {
   border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
   box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
@@ -59,10 +62,10 @@
 }
 
 .title {
-  font-size: clamp(2.2rem, 5.6vw, 4.4rem);
-  line-height: 0.96;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
   letter-spacing: -0.05em;
-  max-width: 12ch;
+  max-width: 100%;
 }
 
 .body,
@@ -106,7 +109,9 @@
   border-radius: 999px;
   text-decoration: none;
   font-weight: 700;
-  transition: transform 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 
 .primaryAction {
@@ -246,7 +251,7 @@
 .detailLabel {
   color: var(--color-shehealy-muted);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .modalOverlay {
@@ -266,8 +271,11 @@
   border: 1px solid var(--color-shehealy-line);
   border-radius: 16px;
   padding: 24px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
   box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 

@@ -23,6 +23,8 @@ type SaheliResponse =
   | { message: string }
   | { error: string };
 
+let openaiSingleton: OpenAI | null = null;
+
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -74,7 +76,11 @@ async function generateSaheliMessage(context: string): Promise<string> {
     throw new Error('Missing env var: OPENAI_API_KEY');
   }
 
-  const openai = new OpenAI({ apiKey });
+  if (!openaiSingleton) {
+    openaiSingleton = new OpenAI({ apiKey });
+  }
+
+  const openai = openaiSingleton;
 
   const response = await withTimeout(
     openai.responses.create({

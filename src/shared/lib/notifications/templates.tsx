@@ -12,12 +12,35 @@ import {
 } from '@react-email/components';
 import type { ReactElement, ReactNode } from 'react';
 
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
 import type {
   EmailNotificationPayloadMap,
   EmailTemplateKey,
   RenderedEmailTemplate,
 } from '@/src/shared/lib/notifications/types';
+
+const notificationDateTimeFormatter = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Asia/Kolkata',
+});
+
+function formatNotificationDateTime(value: string | null | undefined): string {
+  if (!value) {
+    return 'Not available';
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return `${notificationDateTimeFormatter.format(date)} IST`;
+}
 
 type EmailLayoutProps = {
   preview: string;
@@ -158,7 +181,7 @@ function formatConsultationSummary(payload: {
   starts_at: string;
   consultation_mode: string;
 }): string {
-  return `${payload.doctor_name} • ${formatAdminDateTime(payload.starts_at)} • ${payload.consultation_mode}`;
+  return `${payload.doctor_name} • ${formatNotificationDateTime(payload.starts_at)} • ${payload.consultation_mode}`;
 }
 
 function formatAppointmentStatusLabel(
@@ -178,6 +201,22 @@ function formatAppointmentStatusLabel(
 
 function formatReminderWindowLabel(window: '24h' | '1h'): string {
   return window === '24h' ? 'tomorrow' : 'in about an hour';
+}
+
+function formatMedicationSummaryItem(item: {
+  medicine: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+}): string {
+  const parts = [
+    item.medicine.trim() || 'Medicine not specified',
+    item.dosage.trim() ? `Dosage: ${item.dosage.trim()}` : null,
+    item.frequency.trim() ? `Frequency: ${item.frequency.trim()}` : null,
+    item.duration.trim() ? `Duration: ${item.duration.trim()}` : null,
+  ].filter((segment): segment is string => Boolean(segment));
+
+  return parts.join(' | ');
 }
 
 function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
@@ -416,7 +455,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Consultation details',
               detailList([
                 { label: 'Doctor', value: typedPayload.doctor_name },
-                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
               'soft'
@@ -440,7 +479,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
       return {
         templateKey,
         subject: 'A new consultation request was booked with you on SheHealy',
-        textFallback: `Hi ${typedPayload.doctor_name}, ${typedPayload.patient_name} booked a consultation with you. ${typedPayload.patient_name} • ${formatAdminDateTime(typedPayload.starts_at)} • ${typedPayload.consultation_mode}. Review it at ${typedPayload.consultation_url}.`,
+        textFallback: `Hi ${typedPayload.doctor_name}, ${typedPayload.patient_name} booked a consultation with you. ${typedPayload.patient_name} • ${formatNotificationDateTime(typedPayload.starts_at)} • ${typedPayload.consultation_mode}. Review it at ${typedPayload.consultation_url}.`,
         reactNode: (
           <EmailLayout
             preview="A new consultation request was booked with you."
@@ -454,7 +493,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Consultation details',
               detailList([
                 { label: 'Patient', value: typedPayload.patient_name },
-                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
               'soft'
@@ -493,7 +532,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Updated consultation details',
               detailList([
                 { label: 'Doctor', value: typedPayload.doctor_name },
-                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
                 { label: 'Current status', value: statusLabel },
               ]),
@@ -532,7 +571,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Updated consultation details',
               detailList([
                 { label: 'Patient', value: typedPayload.patient_name },
-                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
                 { label: 'Current status', value: statusLabel },
               ]),
@@ -559,7 +598,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
       return {
         templateKey,
         subject: 'Your SheHealy consultation schedule has changed',
-        textFallback: `Hi ${typedPayload.recipient_name}, your consultation schedule changed from ${formatAdminDateTime(typedPayload.previous_starts_at)} to ${formatAdminDateTime(typedPayload.next_starts_at)}. Review it at ${typedPayload.consultation_url}.`,
+        textFallback: `Hi ${typedPayload.recipient_name}, your consultation schedule changed from ${formatNotificationDateTime(typedPayload.previous_starts_at)} to ${formatNotificationDateTime(typedPayload.next_starts_at)}. Review it at ${typedPayload.consultation_url}.`,
         reactNode: (
           <EmailLayout
             preview="Your consultation schedule has changed."
@@ -575,8 +614,8 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Updated consultation details',
               detailList([
                 { label: counterpartLabel, value: typedPayload.counterpart_name },
-                { label: 'Previous time', value: formatAdminDateTime(typedPayload.previous_starts_at) },
-                { label: 'New time', value: formatAdminDateTime(typedPayload.next_starts_at) },
+                { label: 'Previous time', value: formatNotificationDateTime(typedPayload.previous_starts_at) },
+                { label: 'New time', value: formatNotificationDateTime(typedPayload.next_starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
               'soft'
@@ -617,7 +656,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Consultation reminder',
               detailList([
                 { label: counterpartLabel, value: typedPayload.counterpart_name },
-                { label: 'When', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
               'soft'
@@ -652,7 +691,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Consultation snapshot',
               detailList([
                 { label: 'Doctor', value: typedPayload.doctor_name },
-                { label: 'Consultation time', value: formatAdminDateTime(typedPayload.starts_at) },
+                { label: 'Consultation time', value: formatNotificationDateTime(typedPayload.starts_at) },
               ]),
               'soft'
             )}
@@ -666,13 +705,66 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'patient_prescription_pdf': {
+      const typedPayload = payload as EmailNotificationPayloadMap['patient_prescription_pdf'];
+      const medicationLines = typedPayload.medications
+        .map(formatMedicationSummaryItem)
+        .filter(Boolean);
+
+      return {
+        templateKey,
+        subject: `Your SheHealy prescription from ${typedPayload.doctor_name}`,
+        textFallback: `Hi ${typedPayload.patient_name}, your prescription from ${typedPayload.doctor_name} is attached as a PDF. Appointment: ${formatNotificationDateTime(typedPayload.starts_at)}. Open your consultation at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your prescription PDF is attached."
+            eyebrow="Consultation follow-up"
+            heading="Your prescription is ready"
+            intro={`Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} has shared your latest prescription from the recent appointment. A PDF copy is attached to this email for your records.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Appointment summary',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                {
+                  label: 'Date and time',
+                  value: formatNotificationDateTime(typedPayload.starts_at),
+                },
+                { label: 'Type', value: typedPayload.appointment_type },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+                {
+                  label: 'Follow-up',
+                  value: typedPayload.follow_up_at
+                    ? formatNotificationDateTime(typedPayload.follow_up_at)
+                    : 'Not required',
+                },
+              ]),
+              'soft'
+            )}
+            {card(
+              'Included in your PDF',
+              bulletList(
+                medicationLines.length > 0
+                  ? medicationLines
+                  : ['Your doctor did not add medication rows to this prescription.']
+              )
+            )}
+            {actionReminder(
+              'Please review the attached PDF carefully and reach out through SheHealy if you need clarification before your next visit.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     case 'follow_up_reminder': {
       const typedPayload = payload as EmailNotificationPayloadMap['follow_up_reminder'];
 
       return {
         templateKey,
         subject: 'Reminder: a SheHealy follow-up is coming up',
-        textFallback: `Hi ${typedPayload.patient_name}, you have a follow-up from ${typedPayload.doctor_name} due on ${formatAdminDateTime(typedPayload.due_at)}. Review it at ${typedPayload.consultation_url}.`,
+        textFallback: `Hi ${typedPayload.patient_name}, you have a follow-up from ${typedPayload.doctor_name} due on ${formatNotificationDateTime(typedPayload.due_at)}. Review it at ${typedPayload.consultation_url}.`,
         reactNode: (
           <EmailLayout
             preview="You have an upcoming follow-up reminder."
@@ -686,7 +778,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Follow-up details',
               detailList([
                 { label: 'Doctor', value: typedPayload.doctor_name },
-                { label: 'Due', value: formatAdminDateTime(typedPayload.due_at) },
+                { label: 'Due', value: formatNotificationDateTime(typedPayload.due_at) },
                 { label: 'Follow-up', value: typedPayload.follow_up_title },
               ]),
               'soft'

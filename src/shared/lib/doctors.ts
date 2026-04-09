@@ -4,6 +4,7 @@ import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
+import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export type DoctorLanguage = string;
 export type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
@@ -732,7 +733,7 @@ async function buildDoctorRecord(
   return {
     id: profile.slug,
     userId: profile.user_id,
-    name: person?.full_name?.trim() || profile.slug,
+    name: formatDoctorDisplayName(person?.full_name, profile.slug),
     slug: profile.slug,
     photoUrl,
     title: content.title ?? 'SheHealy doctor',

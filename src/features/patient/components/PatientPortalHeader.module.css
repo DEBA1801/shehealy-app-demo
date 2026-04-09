@@ -42,6 +42,38 @@
   display: none;
 }
 
+.desktopActions {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.floatingSignOutButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 14px 30px rgba(49, 41, 63, 0.12);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mobileOnlySignOut {
+  display: none;
+}
+
 .brandBlock {
   display: flex;
   flex-direction: column;
@@ -162,7 +194,7 @@
 .notificationEyebrow {
   color: var(--color-shehealy-muted);
   font-size: 0.74rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -171,7 +203,7 @@
   margin-top: 4px;
   color: var(--color-shehealy-ink);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .notificationCount {
@@ -183,7 +215,7 @@
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .notificationClearButton {
@@ -193,7 +225,7 @@
   color: var(--color-shehealy-muted);
   font: inherit;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -219,7 +251,7 @@
 .notificationItemTitle {
   color: var(--color-shehealy-ink);
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .notificationItemBody,
@@ -417,6 +449,7 @@
 .navDropdownTrigger:hover,
 .navDropdownItem:hover,
 .accountButton:hover,
+.floatingSignOutButton:hover,
 .notificationButton:hover,
 .notificationItem:hover {
   transform: translateY(-1px);
@@ -443,6 +476,15 @@
 
   .mobileNotificationOnly {
     display: block;
+  }
+
+  .desktopActions {
+    display: none;
+  }
+
+  .mobileOnlySignOut {
+    display: block;
+    width: 100%;
   }
 
   .nav,
@@ -502,6 +544,10 @@
     justify-content: flex-start;
   }
 
+  .mobileOnlySignOut .accountButton {
+    width: 100%;
+  }
+
   .notificationPanel {
     position: fixed;
     top: 88px;
@@ -542,5 +588,4 @@
     max-width: none;
     transform: translateX(-50%);
   }
-
 }

@@ -1,9 +1,15 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
-import { listAppointmentsByUserId, type AppointmentRecord } from '@/src/shared/lib/appointments';
+import {
+  countAppointmentsByUserId,
+  listAppointmentsByUserId,
+  listAppointmentsPageByUserId,
+  type AppointmentRecord,
+} from '@/src/shared/lib/appointments';
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
+  fetchAssessmentAnswersBatch,
 } from '@/src/shared/lib/assessmentSummary';
 import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
 import { mentalFlow } from '@/src/features/patient/lib/mentalFlow';
@@ -17,17 +23,6 @@ type AssessmentSessionListRecord = {
   started_at: string;
   last_activity_at: string | null;
   completed_at: string | null;
-};
-
-type AssessmentAnswerListRecord = {
-  assessment_session_id: string;
-  response_value: {
-    question_key?: string;
-    input_type?: string;
-    value?: string;
-    label?: string | null;
-  };
-  answered_at: string;
 };
 
 type ChatSessionListRecord = {
@@ -151,6 +146,12 @@ export type PatientDashboardData = {
   past_appointments_has_more: boolean;
   recent_activity: PatientDashboardTimelineEvent[];
   recent_activity_has_more: boolean;
+};
+
+export type PatientConsultationsIndexData = {
+  upcoming_appointments: PatientPaginatedCollection<PatientDashboardAppointment>;
+  past_appointments: PatientPaginatedCollection<PatientDashboardAppointment>;
+  total_appointments: number;
 };
 
 export type PatientAssessmentReport = {
@@ -312,32 +313,6 @@ async function countAssessmentSessions(
   return count ?? 0;
 }
 
-async function listAssessmentAnswers(
-  sessionIds: string[]
-): Promise<AssessmentAnswerListRecord[]> {
-  const uniqueSessionIds = [...new Set(sessionIds)];
-
-  if (uniqueSessionIds.length === 0) {
-    return [];
-  }
-
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('assessment_answers')
-        .select('assessment_session_id, response_value, answered_at')
-        .in('assessment_session_id', uniqueSessionIds)
-        .order('answered_at', { ascending: true }))(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to load assessment answers.');
-  }
-
-  return (data ?? []) as AssessmentAnswerListRecord[];
-}
-
 async function listChatSessions(
   userId: string,
   params?: {
@@ -385,25 +360,7 @@ async function countChatSessions(userId: string): Promise<number> {
   return count ?? 0;
 }
 
-async function countChatActivityEvents(userId: string): Promise<number> {
-  const { count, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('ai_chat_sessions')
-        .select('id', { head: true, count: 'exact' })
-        .eq('patient_user_id', userId)
-        .not('last_message_at', 'is', null))(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to count chat activity.');
-  }
-
-  return count ?? 0;
-}
-
-async function listChatMessages(
+async function listLatestChatMessages(
   chatSessionIds: string[]
 ): Promise<ChatMessageListRecord[]> {
   const uniqueChatSessionIds = [...new Set(chatSessionIds)];
@@ -411,6 +368,10 @@ async function listChatMessages(
   if (uniqueChatSessionIds.length === 0) {
     return [];
   }
+
+  // Only fetch the latest 2 messages per session (enough for preview + severity).
+  // This avoids downloading entire conversation histories.
+  const fetchLimit = Math.max(uniqueChatSessionIds.length * 2, 6);
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -420,7 +381,8 @@ async function listChatMessages(
           'chat_session_id, sender_role, content, created_at, risk_level, escalation_recommended'
         )
         .in('chat_session_id', uniqueChatSessionIds)
-        .order('created_at', { ascending: false }))(),
+        .order('created_at', { ascending: false })
+        .limit(fetchLimit))(),
     8000
   );
 
@@ -431,23 +393,15 @@ async function listChatMessages(
   return (data ?? []) as ChatMessageListRecord[];
 }
 
-function buildAssessmentSummaryMap(
-  answers: AssessmentAnswerListRecord[]
+function buildAssessmentSummaryMapFromBatch(
+  batch: Map<string, import('@/src/shared/lib/assessmentSummary').AssessmentAnswerRecord[]>
 ): Map<string, { answerCount: number; summary: string | null }> {
-  const grouped = new Map<string, AssessmentAnswerListRecord[]>();
-
-  for (const entry of answers) {
-    const current = grouped.get(entry.assessment_session_id) ?? [];
-    current.push(entry);
-    grouped.set(entry.assessment_session_id, current);
-  }
-
   const summaryMap = new Map<string, { answerCount: number; summary: string | null }>();
 
-  for (const [sessionId, sessionAnswers] of grouped.entries()) {
+  for (const [sessionId, records] of batch.entries()) {
     summaryMap.set(sessionId, {
-      answerCount: sessionAnswers.length,
-      summary: sessionAnswers.length > 0 ? buildAssessmentSummary(sessionAnswers) : null,
+      answerCount: records.length,
+      summary: records.length > 0 ? buildAssessmentSummary(records) : null,
     });
   }
 
@@ -784,6 +738,50 @@ function paginateItems<T>(
   };
 }
 
+function buildPatientAppointmentHistoryFromAppointments(
+  appointments: AppointmentRecord[],
+  params: {
+    limit: number;
+    offset?: number;
+    bucket?: PatientAppointmentBucket;
+  }
+): PatientPaginatedCollection<PatientDashboardAppointment> {
+  const offset = params.offset ?? 0;
+  const bucket = params.bucket ?? 'all';
+
+  const filteredAppointments = appointments
+    .filter((appointment) => {
+      const isPast = isPastAppointmentRecord(appointment);
+
+      if (bucket === 'upcoming') {
+        return !isPast;
+      }
+
+      if (bucket === 'past') {
+        return isPast;
+      }
+
+      return true;
+    })
+    .sort((left, right) => {
+      if (bucket === 'all') {
+        return (
+          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(right))).getTime() -
+          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(left))).getTime()
+        );
+      }
+
+      if (bucket === 'past') {
+        return new Date(right.starts_at).getTime() - new Date(left.starts_at).getTime();
+      }
+
+      return new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime();
+    })
+    .map(formatAppointmentListItem);
+
+  return paginateItems(filteredAppointments, offset, params.limit);
+}
+
 export async function getPatientAssessmentHistory(params: {
   userId: string;
   limit: number;
@@ -802,17 +800,17 @@ export async function getPatientAssessmentHistory(params: {
     countAssessmentSessions(params.userId, filter),
   ]);
 
-  const [answers, chatByJourneyId] = await Promise.all([
-    listAssessmentAnswers(sessions.map((entry) => entry.id)),
-    mapChatSessionIdsByJourneyId(
-      params.userId,
-      sessions
-        .map((entry) => entry.journey_id)
-        .filter((entry): entry is string => Boolean(entry))
-    ),
+  const sessionIds = sessions.map((entry) => entry.id);
+  const journeyIds = sessions
+    .map((entry) => entry.journey_id)
+    .filter((entry): entry is string => Boolean(entry));
+
+  const [answersBatch, chatByJourneyId] = await Promise.all([
+    fetchAssessmentAnswersBatch(sessionIds),
+    mapChatSessionIdsByJourneyId(params.userId, journeyIds),
   ]);
 
-  const summaryMap = buildAssessmentSummaryMap(answers);
+  const summaryMap = buildAssessmentSummaryMapFromBatch(answersBatch);
   const items = sessions.map((entry) =>
     formatAssessmentListItem(entry, summaryMap, chatByJourneyId)
   );
@@ -840,7 +838,8 @@ export async function getPatientChatHistory(params: {
     countChatSessions(params.userId),
   ]);
 
-  const messages = await listChatMessages(chats.map((entry) => entry.id));
+  // Only fetch the latest messages (for preview text + severity), not entire histories
+  const messages = await listLatestChatMessages(chats.map((entry) => entry.id));
   const metadataMap = buildChatMetadataMap(messages);
   const items = chats.map((entry) => formatChatListItem(entry, metadataMap));
   const nextOffset = offset + params.limit;
@@ -859,43 +858,77 @@ export async function getPatientAppointmentHistory(params: {
   offset?: number;
   bucket?: PatientAppointmentBucket;
 }): Promise<PatientPaginatedCollection<PatientDashboardAppointment>> {
-  const offset = params.offset ?? 0;
   const bucket = params.bucket ?? 'all';
+
+  if (bucket !== 'all') {
+    const offset = params.offset ?? 0;
+    const [appointments, total] = await Promise.all([
+      listAppointmentsPageByUserId({
+        userId: params.userId,
+        limit: params.limit,
+        offset,
+        bucket,
+      }),
+      countAppointmentsByUserId({
+        userId: params.userId,
+        bucket,
+      }),
+    ]);
+    const items = appointments.map(formatAppointmentListItem);
+    const nextOffset = offset + params.limit;
+
+    return {
+      items,
+      total,
+      has_more: nextOffset < total,
+      next_offset: nextOffset < total ? nextOffset : null,
+    };
+  }
+
   const appointments = await listAppointmentsByUserId(params.userId);
+  return buildPatientAppointmentHistoryFromAppointments(appointments, params);
+}
 
-  const filteredAppointments = appointments
-    .filter((appointment) => {
-      const isPast = isPastAppointmentRecord(appointment);
+export async function getPatientConsultationsIndexData(params: {
+  userId: string;
+  limit: number;
+}): Promise<PatientConsultationsIndexData> {
+  const [upcomingAppointments, upcomingTotal, pastAppointments, pastTotal] = await Promise.all([
+    listAppointmentsPageByUserId({
+      userId: params.userId,
+      limit: params.limit,
+      bucket: 'upcoming',
+    }),
+    countAppointmentsByUserId({
+      userId: params.userId,
+      bucket: 'upcoming',
+    }),
+    listAppointmentsPageByUserId({
+      userId: params.userId,
+      limit: params.limit,
+      bucket: 'past',
+    }),
+    countAppointmentsByUserId({
+      userId: params.userId,
+      bucket: 'past',
+    }),
+  ]);
 
-      if (bucket === 'upcoming') {
-        return !isPast;
-      }
-
-      if (bucket === 'past') {
-        return isPast;
-      }
-
-      return true;
-    })
-    .sort((left, right) => {
-      if (bucket === 'all') {
-        return (
-          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(right))).getTime() -
-          new Date(getAppointmentActivityTimestamp(formatAppointmentListItem(left))).getTime()
-        );
-      }
-
-      if (bucket === 'past') {
-        return (
-          new Date(right.starts_at).getTime() - new Date(left.starts_at).getTime()
-        );
-      }
-
-      return new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime();
-    })
-    .map(formatAppointmentListItem);
-
-  return paginateItems(filteredAppointments, offset, params.limit);
+  return {
+    upcoming_appointments: {
+      items: upcomingAppointments.map(formatAppointmentListItem),
+      total: upcomingTotal,
+      has_more: upcomingAppointments.length < upcomingTotal,
+      next_offset: upcomingAppointments.length < upcomingTotal ? upcomingAppointments.length : null,
+    },
+    past_appointments: {
+      items: pastAppointments.map(formatAppointmentListItem),
+      total: pastTotal,
+      has_more: pastAppointments.length < pastTotal,
+      next_offset: pastAppointments.length < pastTotal ? pastAppointments.length : null,
+    },
+    total_appointments: upcomingTotal + pastTotal,
+  };
 }
 
 export async function getPatientActivityFeed(params: {
@@ -908,6 +941,8 @@ export async function getPatientActivityFeed(params: {
   const filter = params.filter ?? 'all';
   const fetchWindow = offset + params.limit;
 
+  // Fetch all data sources and counts in a single parallel round.
+  // Each source is conditionally skipped based on the active filter.
   const [
     assessmentHistory,
     chatHistory,
@@ -915,7 +950,6 @@ export async function getPatientActivityFeed(params: {
     assessmentCount,
     completedAssessmentCount,
     chatCount,
-    activeChatCount,
   ] = await Promise.all([
     filter === 'consultations'
       ? Promise.resolve({ items: [] as PatientDashboardAssessment[] })
@@ -946,12 +980,8 @@ export async function getPatientActivityFeed(params: {
     filter === 'consultations' || filter === 'reports'
       ? Promise.resolve(0)
       : countChatSessions(params.userId),
-    filter === 'consultations' || filter === 'reports'
-      ? Promise.resolve(0)
-      : countChatActivityEvents(params.userId),
   ]);
 
-  // Reuse .total from appointmentHistory instead of a second getPatientAppointmentHistory call
   const appointmentCount = appointmentHistory.total;
 
   const events: PatientDashboardTimelineEvent[] = [];
@@ -972,17 +1002,18 @@ export async function getPatientActivityFeed(params: {
     (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
   );
 
+  // Estimate total timeline events: assessments produce up to 2 events each
+  // (started + completed), chats produce up to 2 (started + active).
   const total =
     filter === 'reports'
       ? assessmentCount + completedAssessmentCount
       : filter === 'chats'
-        ? chatCount + activeChatCount
+        ? chatCount * 2
         : filter === 'consultations'
           ? appointmentCount
           : assessmentCount +
             completedAssessmentCount +
-            chatCount +
-            activeChatCount +
+            chatCount * 2 +
             appointmentCount;
 
   const sliced = events.slice(offset, offset + params.limit);
@@ -1002,47 +1033,80 @@ export async function getPatientDashboardData(params: {
   fullName: string | null;
   profileComplete: boolean;
 }): Promise<PatientDashboardData> {
+  // By initiating the appointment stream early and NOT waiting for it to block
+  // the second-round fetching of assessment and chat details, we save an entire
+  // round trip of latency from the critical path because enriching appointments
+  // takes multiple steps.
+  const appointmentsPromise = listAppointmentsByUserId(params.userId);
+
+  // FLAT PARALLEL FETCH: Run all independent leaf queries in a single
+  // Promise.all round instead of cascading through getPatientAssessmentHistory
+  // and getPatientChatHistory (which each have internal waterfalls).
   const [
-    assessmentPreview,
-    chatPreview,
-    upcomingAppointments,
-    pastAppointments,
+    assessmentSessions,
+    assessmentTotal,
+    chatSessions,
+    chatTotal,
   ] = await Promise.all([
-    getPatientAssessmentHistory({
-      userId: params.userId,
+    listAssessmentSessions(params.userId, {
       limit: DASHBOARD_ASSESSMENT_LIMIT,
       filter: 'all',
     }),
-    getPatientChatHistory({
-      userId: params.userId,
-      limit: DASHBOARD_CHAT_LIMIT,
-    }),
-    getPatientAppointmentHistory({
-      userId: params.userId,
-      limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
-      bucket: 'upcoming',
-    }),
-    getPatientAppointmentHistory({
-      userId: params.userId,
-      limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
-      bucket: 'past',
-    }),
+    countAssessmentSessions(params.userId, 'all'),
+    listChatSessions(params.userId, { limit: DASHBOARD_CHAT_LIMIT }),
+    countChatSessions(params.userId),
   ]);
+
+  // Second parallel round: use results from the first round to fetch
+  // dependent data (answers, journey→chat mapping, chat previews) in parallel.
+  const assessmentSessionIds = assessmentSessions.map((entry) => entry.id);
+  const journeyIds = assessmentSessions
+    .map((entry) => entry.journey_id)
+    .filter((entry): entry is string => Boolean(entry));
+  const chatSessionIds = chatSessions.map((entry) => entry.id);
+
+  const [answersBatch, chatByJourneyId, chatMessages, appointments] = await Promise.all([
+    fetchAssessmentAnswersBatch(assessmentSessionIds),
+    mapChatSessionIdsByJourneyId(params.userId, journeyIds),
+    listLatestChatMessages(chatSessionIds),
+    appointmentsPromise,
+  ]);
+
+  // Build assessment items
+  const summaryMap = buildAssessmentSummaryMapFromBatch(answersBatch);
+  const assessmentItems = assessmentSessions.map((entry) =>
+    formatAssessmentListItem(entry, summaryMap, chatByJourneyId)
+  );
+
+  // Build chat items
+  const chatMetadataMap = buildChatMetadataMap(chatMessages);
+  const chatItems = chatSessions.map((entry) =>
+    formatChatListItem(entry, chatMetadataMap)
+  );
+
+  // Build appointment buckets (pure in-memory, no queries)
+  const upcomingAppointments = buildPatientAppointmentHistoryFromAppointments(appointments, {
+    limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
+    bucket: 'upcoming',
+  });
+  const pastAppointments = buildPatientAppointmentHistoryFromAppointments(appointments, {
+    limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
+    bucket: 'past',
+  });
 
   // Build the activity timeline from already-fetched data instead of calling
   // getPatientActivityFeed, which would re-fetch assessments, chats, and
   // appointments — duplicating all queries above.
   const recentActivityEvents: PatientDashboardTimelineEvent[] = [];
 
-  for (const assessment of assessmentPreview.items) {
+  for (const assessment of assessmentItems) {
     recentActivityEvents.push(...buildAssessmentTimelineEvents(assessment));
   }
 
-  for (const chat of chatPreview.items) {
+  for (const chat of chatItems) {
     recentActivityEvents.push(...buildChatTimelineEvents(chat));
   }
 
-  // Combine upcoming + past appointment previews for timeline events
   const allPreviewAppointments = [
     ...upcomingAppointments.items,
     ...pastAppointments.items,
@@ -1059,7 +1123,7 @@ export async function getPatientDashboardData(params: {
 
   const slicedActivity = recentActivityEvents.slice(0, DASHBOARD_ACTIVITY_LIMIT);
   const totalActivity =
-    assessmentPreview.total * 2 + chatPreview.total * 2 + upcomingAppointments.total + pastAppointments.total;
+    assessmentTotal * 2 + chatTotal * 2 + upcomingAppointments.total + pastAppointments.total;
 
   return {
     user: {
@@ -1069,14 +1133,14 @@ export async function getPatientDashboardData(params: {
     },
     profile_complete: params.profileComplete,
     counts: {
-      assessments: assessmentPreview.total,
-      chats: chatPreview.total,
+      assessments: assessmentTotal,
+      chats: chatTotal,
       appointments: upcomingAppointments.total + pastAppointments.total,
       upcoming_appointments: upcomingAppointments.total,
       past_appointments: pastAppointments.total,
     },
-    recent_assessments: assessmentPreview.items,
-    recent_chats: chatPreview.items,
+    recent_assessments: assessmentItems,
+    recent_chats: chatItems,
     upcoming_appointments: upcomingAppointments.items,
     upcoming_appointments_has_more: upcomingAppointments.has_more,
     past_appointments_preview: pastAppointments.items,

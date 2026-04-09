@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 export type PatientPaginatedCollection<T> = {
   items: T[];
@@ -102,33 +102,18 @@ export function usePatientPaginatedCollection<T>({
       setError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
-          return;
-        }
-
-        const response = await fetch(`${endpoint}?${queryString}`, {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        const data = (await response.json()) as
-          | PatientPaginatedCollection<T>
-          | { error: string };
+        const data = (await clientAuthedFetchJson(
+          `${endpoint}?${queryString}`,
+          {
+            onMissingSession: () => {
+              router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
+            },
+            defaultErrorMessage: 'Failed to load your patient data.',
+          }
+        )) as PatientPaginatedCollection<T>;
 
         if (!active) {
           return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your patient data.'
-          );
         }
 
         setState({
@@ -170,33 +155,15 @@ export function usePatientPaginatedCollection<T>({
     setError(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
-        return;
-      }
-
-      const response = await fetch(
+      const data = (await clientAuthedFetchJson(
         `${endpoint}?${buildQueryString(limit, state.nextOffset, query)}`,
         {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
+          onMissingSession: () => {
+            router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           },
+          defaultErrorMessage: 'Failed to load more patient data.',
         }
-      );
-
-      const data = (await response.json()) as
-        | PatientPaginatedCollection<T>
-        | { error: string };
-
-      if (!response.ok || 'error' in data) {
-        throw new Error(
-          'error' in data ? data.error : 'Failed to load more patient data.'
-        );
-      }
+      )) as PatientPaginatedCollection<T>;
 
       setState((current) => ({
         items: [...current.items, ...data.items],

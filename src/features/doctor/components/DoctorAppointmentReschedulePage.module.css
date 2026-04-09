@@ -1,0 +1,343 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pageTitle,
+.sectionTitle,
+.sectionBody,
+.cardTitle,
+.cardBody,
+.stripTitle,
+.stripBody,
+.fieldLabel,
+.helperText,
+.notificationsTitle,
+.detailLabel,
+.detailValue,
+.formError,
+.formInfo {
+  margin: 0;
+}
+
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+}
+
+.backButton svg,
+.stripIcon svg,
+.buttonIcon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pageTitle {
+  color: var(--color-shehealy-ink);
+  font-size: clamp(2rem, 3vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(300px, 0.95fr);
+  gap: 22px;
+}
+
+.formCard,
+.detailCard,
+.errorCard {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at top left, rgba(174, 135, 239, 0.14), transparent 32%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 240, 252, 0.94) 100%);
+  box-shadow: 0 24px 56px var(--color-shehealy-shadow-soft);
+}
+
+.formCard,
+.detailCard {
+  padding: 24px;
+}
+
+.errorCard {
+  padding: 22px;
+}
+
+.cardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.cardTitle,
+.sectionTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.cardBody,
+.sectionBody,
+.helperText {
+  color: var(--color-shehealy-muted);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.currentAppointmentStrip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--color-shehealy-line-soft);
+}
+
+.stripIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(174, 135, 239, 0.12);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.stripTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.stripBody {
+  margin-top: 2px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fieldLabel,
+.notificationsTitle,
+.detailLabel {
+  color: var(--color-shehealy-ink);
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+}
+
+.textarea {
+  min-height: 120px;
+  padding: 14px;
+  resize: vertical;
+}
+
+.input:focus,
+.backButton:focus-visible,
+.secondaryButton:focus-visible,
+.primaryButton:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.2);
+  outline-offset: 2px;
+}
+
+.notificationsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.checkboxRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+}
+
+.checkboxRow input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-shehealy-lilac-500);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-shehealy-line);
+}
+
+.secondaryButton,
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.secondaryButton {
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--color-shehealy-ink);
+}
+
+.primaryButton {
+  border: 1px solid rgba(61, 46, 84, 0.9);
+  background: linear-gradient(180deg, rgba(61, 46, 84, 0.98) 0%, rgba(49, 41, 63, 0.98) 100%);
+  color: white;
+  box-shadow: 0 18px 36px rgba(49, 41, 63, 0.16);
+}
+
+.secondaryButton:disabled,
+.primaryButton:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.buttonIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detailCard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.identityRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(174, 135, 239, 0.18) 0%, rgba(247, 216, 234, 0.42) 100%);
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.detailGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detailRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailValue {
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.formError,
+.formInfo {
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.formError {
+  color: #bf3a49;
+}
+
+.formInfo {
+  color: var(--color-shehealy-success-text);
+}
+
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .fieldGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .secondaryButton,
+  .primaryButton {
+    width: 100%;
+  }
+}

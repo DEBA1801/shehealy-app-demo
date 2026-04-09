@@ -4,23 +4,25 @@ import {
   DoctorAuthError,
   requireAuthenticatedDoctorFromRequest,
 } from '@/src/features/doctor/lib/doctorAuth';
-import {
-  getDoctorWorkQueue,
-  type DoctorWorkQueueResponse,
-} from '@/src/features/doctor/lib/doctorPortal';
+import { getDoctorNotifications } from '@/src/features/doctor/lib/doctorPortal';
 
-type DoctorWorkQueueApiResponse = DoctorWorkQueueResponse | { error: string };
+type DoctorNotificationsResponse =
+  | Awaited<ReturnType<typeof getDoctorNotifications>>
+  | { error: string };
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<DoctorWorkQueueApiResponse>> {
+): Promise<NextResponse<DoctorNotificationsResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
-    const queue = await getDoctorWorkQueue(user.id);
+    const notifications = await getDoctorNotifications({
+      doctorUserId: user.id,
+      limit: 8,
+    });
 
-    return NextResponse.json(queue, { status: 200 });
+    return NextResponse.json(notifications, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading doctor work queue:', error);
+    console.error('Unexpected error while loading doctor notifications:', error);
 
     if (error instanceof DoctorAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
@@ -28,7 +30,7 @@ export async function GET(
 
     if (error instanceof Error && error.message === 'Supabase request timed out.') {
       return NextResponse.json(
-        { error: 'Timed out while loading the doctor work queue.' },
+        { error: 'Timed out while loading doctor notifications.' },
         { status: 504 }
       );
     }

@@ -123,6 +123,40 @@ async function insertAssistantMessage(params: {
   return data;
 }
 
+async function updateAssistantMessage(params: {
+  messageId: string;
+  result: SaheliChatResult;
+}): Promise<ChatMessageRecord> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_messages')
+        .update({
+          content: params.result.message,
+          content_json: {
+            severity: params.result.severity,
+            recommend_doctor: params.result.recommend_doctor,
+            recommend_self_help: params.result.recommend_self_help,
+          },
+          model_name: 'gpt-5.2',
+          risk_level: mapRiskLevel(params.result.severity),
+          escalation_recommended: params.result.recommend_doctor,
+        })
+        .eq('id', params.messageId)
+        .select(
+          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+        )
+        .single<ChatMessageRecord>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update the assistant message.');
+  }
+
+  return data;
+}
+
 export async function getChatSession(
   chatSessionId: string
 ): Promise<ChatSessionRecord | null> {
@@ -210,19 +244,22 @@ export async function createChatSessionFromAssessment(
     throw new Error(chatSessionError.message || 'Failed to create the chat session.');
   }
 
-  let welcomeResult: SaheliChatResult;
-
-  try {
-    welcomeResult = await generateSaheliAssessmentWelcome(assessmentSummary);
-  } catch (error) {
-    console.error('Falling back to default Saheli welcome:', error);
-    welcomeResult = getFallbackWelcome(assessmentSummary);
-  }
-
   const initialMessage = await insertAssistantMessage({
     chatSessionId: chatSession.id,
-    result: welcomeResult,
+    result: getFallbackWelcome(assessmentSummary),
   });
+
+  void (async () => {
+    try {
+      const welcomeResult = await generateSaheliAssessmentWelcome(assessmentSummary);
+      await updateAssistantMessage({
+        messageId: initialMessage.id,
+        result: welcomeResult,
+      });
+    } catch (error) {
+      console.error('Deferred Saheli welcome generation failed:', error);
+    }
+  })();
 
   return {
     session: chatSession,

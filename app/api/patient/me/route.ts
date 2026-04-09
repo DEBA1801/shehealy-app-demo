@@ -12,18 +12,18 @@ import type { PatientConsultationGender } from '@/src/features/patient/lib/patie
 type PatientMeResponse =
   | {
       authenticated: true;
-      user: {
+      profile_complete: boolean;
+      user?: {
         id: string;
         email: string | null;
         full_name: string | null;
       };
-      profile_complete: boolean;
-      consultation_profile_complete: boolean;
-      profile: {
+      consultation_profile_complete?: boolean;
+      profile?: {
         consent_to_ai: boolean;
         consent_to_data_processing: boolean;
       } | null;
-      consultation_profile: {
+      consultation_profile?: {
         date_of_birth: string | null;
         gender: PatientConsultationGender | null;
         gender_self_describe: string | null;
@@ -40,7 +40,19 @@ export async function GET(
 ): Promise<NextResponse<PatientMeResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    const isRouteView = request.nextUrl.searchParams.get('view') === 'route';
     const profile = await getPatientProfileByUserId(user.id);
+
+    if (isRouteView) {
+      return NextResponse.json(
+        {
+          authenticated: true,
+          profile_complete: Boolean(profile),
+        },
+        { status: 200 }
+      );
+    }
+
     const fullName = getPatientFullNameFromUser(user);
     const consultationStatus = getPatientConsultationProfileStatus({
       fullName,

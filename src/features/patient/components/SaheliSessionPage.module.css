@@ -16,8 +16,11 @@
   padding: 28px;
   border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
   box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
@@ -40,10 +43,10 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2.2rem, 7vw, 4.6rem);
-  line-height: 0.95;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
   letter-spacing: -0.05em;
-  max-width: 12ch;
+  max-width: 100%;
 }
 
 .subtitle {
@@ -65,7 +68,10 @@
   font-size: 0.98rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 120ms ease, opacity 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease,
+    background 120ms ease;
 }
 
 .startButton:hover:not(:disabled),
@@ -179,7 +185,10 @@
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    background 120ms ease;
 }
 
 .optionButton:hover:not(:disabled) {

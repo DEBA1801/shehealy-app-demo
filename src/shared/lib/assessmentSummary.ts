@@ -393,16 +393,28 @@ function describeSupportAndSafety(
 
   switch (support) {
     case 'Yes, I feel supported':
-      details.push('you do feel supported by someone you can turn to');
+      details.push(
+        audience === 'doctor'
+          ? 'they do feel supported by someone they can turn to'
+          : 'you do feel supported by someone you can turn to'
+      );
       break;
     case 'Sometimes, but not consistently':
       details.push('support feels inconsistent right now');
       break;
     case 'Not really':
-      details.push('you do not really feel you have someone to talk to');
+      details.push(
+        audience === 'doctor'
+          ? 'they do not really feel they have someone to talk to'
+          : 'you do not really feel you have someone to talk to'
+      );
       break;
     case 'I am not sure':
-      details.push('you are unsure whether you have the support you need');
+      details.push(
+        audience === 'doctor'
+          ? 'they are unsure whether they have the support they need'
+          : 'you are unsure whether you have the support you need'
+      );
       break;
     default:
       break;
@@ -410,16 +422,32 @@ function describeSupportAndSafety(
 
   switch (coping) {
     case 'Resting or taking quiet time':
-      details.push('you have mostly been coping by trying to rest and take quiet time');
+      details.push(
+        audience === 'doctor'
+          ? 'they have mostly been coping by trying to rest and take quiet time'
+          : 'you have mostly been coping by trying to rest and take quiet time'
+      );
       break;
     case 'Talking to someone I trust':
-      details.push('you have mostly been coping by talking to someone you trust');
+      details.push(
+        audience === 'doctor'
+          ? 'they have mostly been coping by talking to someone they trust'
+          : 'you have mostly been coping by talking to someone you trust'
+      );
       break;
     case 'Keeping busy and pushing through':
-      details.push('you have mostly been coping by staying busy and pushing through');
+      details.push(
+        audience === 'doctor'
+          ? 'they have mostly been coping by staying busy and pushing through'
+          : 'you have mostly been coping by staying busy and pushing through'
+      );
       break;
     case 'I have not really known what to do':
-      details.push('you have not really known what to do with what you are feeling');
+      details.push(
+        audience === 'doctor'
+          ? 'they have not really known what to do with what they are feeling'
+          : 'you have not really known what to do with what you are feeling'
+      );
       break;
     default:
       break;
@@ -427,21 +455,39 @@ function describeSupportAndSafety(
 
   switch (safety) {
     case 1:
-      details.push('right now, you do not feel emotionally safe in your day-to-day environment');
+      details.push(
+        audience === 'doctor'
+          ? 'right now, they do not feel emotionally safe in their day-to-day environment'
+          : 'right now, you do not feel emotionally safe in your day-to-day environment'
+      );
       break;
     case 2:
       details.push(
-        'right now, you feel only a little emotionally safe in your day-to-day environment'
+        audience === 'doctor'
+          ? 'right now, they feel only a little emotionally safe in their day-to-day environment'
+          : 'right now, you feel only a little emotionally safe in your day-to-day environment'
       );
       break;
     case 3:
-      details.push('your sense of emotional safety in daily life feels mixed');
+      details.push(
+        audience === 'doctor'
+          ? 'their sense of emotional safety in daily life feels mixed'
+          : 'your sense of emotional safety in daily life feels mixed'
+      );
       break;
     case 4:
-      details.push('you mostly feel emotionally safe in daily life');
+      details.push(
+        audience === 'doctor'
+          ? 'they mostly feel emotionally safe in daily life'
+          : 'you mostly feel emotionally safe in daily life'
+      );
       break;
     case 5:
-      details.push('you feel emotionally safe in daily life');
+      details.push(
+        audience === 'doctor'
+          ? 'they feel emotionally safe in daily life'
+          : 'you feel emotionally safe in daily life'
+      );
       break;
     default:
       break;

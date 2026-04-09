@@ -11,6 +11,7 @@ import {
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
 } from '@/src/shared/lib/doctors';
+import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
 import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
 
@@ -22,6 +23,7 @@ export type AppointmentStatus =
   | 'no_show';
 
 export type ConsultationChargeType = 'free' | 'paid';
+export type AppointmentHistoryBucket = 'all' | 'upcoming' | 'past';
 
 export type AppointmentRecord = {
   id: string;
@@ -119,6 +121,12 @@ type ConsultationNoteLookup = {
   updated_at: string;
 };
 
+type OverdueAppointmentScope = {
+  patientUserId?: string;
+  doctorUserId?: string;
+  appointmentId?: string;
+};
+
 let appointmentsSupportPricingColumns = true;
 
 function isMissingAppointmentsPricingColumnError(error: {
@@ -157,6 +165,89 @@ function normalizeRawAppointmentRecord(
   };
 }
 
+function hasAppointmentPassed(params: {
+  startsAt: string;
+  endsAt: string | null;
+  referenceTimeMs?: number;
+}): boolean {
+  const referenceTimeMs = params.referenceTimeMs ?? Date.now();
+  const endsAtMs = params.endsAt ? new Date(params.endsAt).getTime() : Number.NaN;
+  const startsAtMs = new Date(params.startsAt).getTime();
+
+  if (Number.isFinite(endsAtMs)) {
+    return endsAtMs < referenceTimeMs;
+  }
+
+  return Number.isFinite(startsAtMs) ? startsAtMs < referenceTimeMs : false;
+}
+
+async function markOverdueAppointmentsAsNoShowForScope(
+  scope: OverdueAppointmentScope
+): Promise<void> {
+  let query = supabaseServer
+    .from('appointments')
+    .select(baseAppointmentsSelect())
+    .in('status', ['requested', 'confirmed']);
+
+  if (scope.patientUserId) {
+    query = query.eq('patient_user_id', scope.patientUserId);
+  }
+
+  if (scope.doctorUserId) {
+    query = query.eq('doctor_user_id', scope.doctorUserId);
+  }
+
+  if (scope.appointmentId) {
+    query = query.eq('id', scope.appointmentId);
+  }
+
+  const { data, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to review overdue appointments.');
+  }
+
+  const overdueAppointments = ((data ?? []) as unknown as RawAppointmentRecordWithoutPricing[]).filter(
+    (appointment) =>
+      hasAppointmentPassed({
+        startsAt: appointment.starts_at,
+        endsAt: appointment.ends_at,
+      })
+  );
+
+  if (overdueAppointments.length === 0) {
+    return;
+  }
+
+  for (const appointment of overdueAppointments) {
+    const { error: updateError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .update({
+            status: 'no_show',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', appointment.id)
+          .eq('status', appointment.status))(),
+      8000
+    );
+
+    if (updateError) {
+      throw new Error(updateError.message || 'Failed to update overdue appointment status.');
+    }
+
+    invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+    invalidateAdminWorkspaceCache();
+  }
+}
+
+export async function normalizeOverdueAppointmentsStatus(
+  scope: OverdueAppointmentScope
+): Promise<void> {
+  await markOverdueAppointmentsAsNoShowForScope(scope);
+}
+
 function isMissingConsultationNotesTableError(error: {
   message?: string | null;
   details?: string | null;
@@ -191,6 +282,8 @@ async function getConsultationNoteByAppointmentId(
 }
 
 async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmentRecord[]> {
+  await normalizeOverdueAppointmentsStatus({ patientUserId: userId });
+
   if (appointmentsSupportPricingColumns) {
     const { data, error } = await withTimeout(
       (async () =>
@@ -234,10 +327,116 @@ async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmen
   );
 }
 
+function applyAppointmentHistoryBucket(
+  query: any,
+  bucket: AppointmentHistoryBucket,
+  nowIso: string
+) {
+  if (bucket === 'upcoming') {
+    return query
+      .gte('starts_at', nowIso)
+      .not('status', 'in', '(completed,cancelled,no_show)');
+  }
+
+  if (bucket === 'past') {
+    return query.or(`status.in.(completed,cancelled,no_show),starts_at.lt.${nowIso}`);
+  }
+
+  return query;
+}
+
+async function selectAppointmentsPageByUserId(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+  bucket?: AppointmentHistoryBucket;
+}): Promise<RawAppointmentRecord[]> {
+  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+
+  const offset = params.offset ?? 0;
+  const bucket = params.bucket ?? 'all';
+  const nowIso = new Date().toISOString();
+  const ascending = bucket === 'upcoming';
+
+  if (appointmentsSupportPricingColumns) {
+    let query = supabaseServer
+      .from('appointments')
+      .select(pricingAppointmentsSelect())
+      .eq('patient_user_id', params.userId);
+
+    query = applyAppointmentHistoryBucket(query, bucket, nowIso)
+      .order('starts_at', { ascending })
+      .range(offset, offset + params.limit - 1);
+
+    const { data, error } = await withTimeout((async () => query)(), 8000);
+
+    if (!error) {
+      return ((data ?? []) as unknown as RawAppointmentRecord[]).map(
+        normalizeRawAppointmentRecord
+      );
+    }
+
+    if (!isMissingAppointmentsPricingColumnError(error)) {
+      throw new Error(error.message || 'Failed to load appointments.');
+    }
+
+    appointmentsSupportPricingColumns = false;
+  }
+
+  let query = supabaseServer
+    .from('appointments')
+    .select(baseAppointmentsSelect())
+    .eq('patient_user_id', params.userId);
+
+  query = applyAppointmentHistoryBucket(query, bucket, nowIso)
+    .order('starts_at', { ascending })
+    .range(offset, offset + params.limit - 1);
+
+  const { data, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load appointments.');
+  }
+
+  return ((data ?? []) as unknown as RawAppointmentRecordWithoutPricing[]).map(
+    normalizeRawAppointmentRecord
+  );
+}
+
+export async function countAppointmentsByUserId(params: {
+  userId: string;
+  bucket?: AppointmentHistoryBucket;
+}): Promise<number> {
+  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+
+  const bucket = params.bucket ?? 'all';
+  const nowIso = new Date().toISOString();
+
+  let query = supabaseServer
+    .from('appointments')
+    .select('id', { count: 'exact', head: true })
+    .eq('patient_user_id', params.userId);
+
+  query = applyAppointmentHistoryBucket(query, bucket, nowIso);
+
+  const { count, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    throw new Error(error.message || 'Failed to count appointments.');
+  }
+
+  return count ?? 0;
+}
+
 async function selectAppointmentById(params: {
   userId: string;
   appointmentId: string;
 }): Promise<RawAppointmentRecord | null> {
+  await normalizeOverdueAppointmentsStatus({
+    patientUserId: params.userId,
+    appointmentId: params.appointmentId,
+  });
+
   if (appointmentsSupportPricingColumns) {
     const { data, error } = await withTimeout(
       (async () =>
@@ -462,7 +661,7 @@ async function enrichAppointments(
       patient_user_id: entry.patient_user_id,
       doctor_user_id: entry.doctor_user_id,
       doctor_slug: doctorProfile?.slug ?? null,
-      doctor_name: profile?.full_name?.trim() || 'SheHealy doctor',
+      doctor_name: formatDoctorDisplayName(profile?.full_name),
       doctor_title: doctorProfile?.years_experience
         ? `Verified doctor • ${doctorProfile.years_experience} years`
         : 'Verified doctor',
@@ -486,6 +685,16 @@ export async function listAppointmentsByUserId(
   userId: string
 ): Promise<AppointmentRecord[]> {
   const data = await selectAppointmentsByUserId(userId);
+  return enrichAppointments(data);
+}
+
+export async function listAppointmentsPageByUserId(params: {
+  userId: string;
+  limit: number;
+  offset?: number;
+  bucket?: AppointmentHistoryBucket;
+}): Promise<AppointmentRecord[]> {
+  const data = await selectAppointmentsPageByUserId(params);
   return enrichAppointments(data);
 }
 

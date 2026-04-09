@@ -2,10 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
+import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import type { DoctorAssignedPatient } from '@/src/features/doctor/lib/doctorPortal';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+} from '@/src/shared/lib/clientSession';
 
 type DoctorPatientsResponse = { patients: DoctorAssignedPatient[] } | { error: string };
 
@@ -54,6 +59,35 @@ const SECTION_CONFIG: Array<Omit<PatientSection, 'patients'>> = [
 ];
 
 const DEFAULT_COLLAPSED_SECTION_IDS: PatientSectionId[] = ['completed_care'];
+
+function isQuickFilter(value: string | null): value is QuickFilter {
+  return (
+    value === 'all' ||
+    value === 'needs_review' ||
+    value === 'due_follow_up' ||
+    value === 'high_attention' ||
+    value === 'awaiting_response'
+  );
+}
+
+function isSortBy(value: string | null): value is SortBy {
+  return (
+    value === 'last_contact' ||
+    value === 'follow_up_due' ||
+    value === 'assessment' ||
+    value === 'urgency'
+  );
+}
+
+function getInitialQuickFilter(searchParams: { get: (key: string) => string | null }): QuickFilter {
+  const value = searchParams.get('filter');
+  return isQuickFilter(value) ? value : 'all';
+}
+
+function getInitialSortBy(searchParams: { get: (key: string) => string | null }): SortBy {
+  const value = searchParams.get('sort');
+  return isSortBy(value) ? value : 'urgency';
+}
 
 function getTimestamp(dateString: string | null): number {
   if (!dateString) {
@@ -236,17 +270,35 @@ function getCareStatusBadgeClass(status: DoctorAssignedPatient['care_status']): 
 }
 
 export default function DoctorPatientsPage() {
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [patients, setPatients] = useState<DoctorAssignedPatient[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
-  const [sortBy, setSortBy] = useState<SortBy>('urgency');
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => getInitialQuickFilter(searchParams));
+  const [sortBy, setSortBy] = useState<SortBy>(() => getInitialSortBy(searchParams));
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<PatientSectionId[]>(
     DEFAULT_COLLAPSED_SECTION_IDS
   );
   const [expandedPatientIds, setExpandedPatientIds] = useState<string[]>([]);
   const [updatingPatientId, setUpdatingPatientId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextQuickFilter = searchParams.get('filter');
+    const nextSortBy = searchParams.get('sort');
+
+    if (isQuickFilter(nextQuickFilter)) {
+      setQuickFilter(nextQuickFilter);
+    } else {
+      setQuickFilter('all');
+    }
+
+    if (isSortBy(nextSortBy)) {
+      setSortBy(nextSortBy);
+    } else {
+      setSortBy('urgency');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
@@ -256,27 +308,18 @@ export default function DoctorPatientsPage() {
       setError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
-          return;
-        }
-
-        const response = await fetch('/api/doctor/patients', {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-
-        const data = (await response.json()) as DoctorPatientsResponse;
+        const data = (await clientAuthedFetchJson(
+          '/api/doctor/patients',
+          {
+            onMissingSession: () => {
+              window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
+            },
+            defaultErrorMessage: 'Failed to load assigned patients.',
+          }
+        )) as { patients: DoctorAssignedPatient[] };
 
         if (!active) {
           return;
-        }
-
-        if (!response.ok || !('patients' in data)) {
-          throw new Error('error' in data ? data.error : 'Failed to load assigned patients.');
         }
 
         setPatients(data.patients);
@@ -377,11 +420,9 @@ export default function DoctorPatientsPage() {
     setError(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const accessToken = await getClientAccessToken();
 
-      if (!session?.access_token) {
+      if (!accessToken) {
         window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
         return;
       }
@@ -390,7 +431,7 @@ export default function DoctorPatientsPage() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           patient_user_id: patient.patient_user_id,
@@ -444,8 +485,8 @@ export default function DoctorPatientsPage() {
                 </p>
               </div>
               <div className={styles.dashboardActions}>
-                <Link className={styles.secondaryAction} href="/doctor/work-queue">
-                  Open work queue
+                <Link className={styles.secondaryAction} href="/doctor/appointments">
+                  Open appointments
                 </Link>
               </div>
             </div>
@@ -453,10 +494,10 @@ export default function DoctorPatientsPage() {
         </section>
 
         {loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading patients</h2>
-            <p className={styles.sectionBody}>Pulling together your assigned patients.</p>
-          </section>
+          <DoctorPortalLoadingState
+            title="Loading patients"
+            body="Pulling together your assigned patients."
+          />
         ) : null}
 
         {!loading && error ? (

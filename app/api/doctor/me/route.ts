@@ -12,13 +12,13 @@ import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doc
 type DoctorMeResponse =
   | {
       authenticated: true;
-      user: {
+      profile_complete: boolean;
+      user?: {
         id: string;
         email: string | null;
         full_name: string | null;
       };
-      profile_complete: boolean;
-      profile: {
+      profile?: {
         slug: string;
         photo_path: string | null;
         photo_url: string | null;
@@ -38,7 +38,7 @@ type DoctorMeResponse =
           is_primary: boolean;
         }>;
       } | null;
-      available_specializations: Array<{
+      available_specializations?: Array<{
         id: number;
         name: string;
         code: string;
@@ -54,8 +54,57 @@ export async function GET(
 ): Promise<NextResponse<DoctorMeResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
+    const isRouteView = request.nextUrl.searchParams.get('view') === 'route';
+    const isDashboardView = request.nextUrl.searchParams.get('view') === 'dashboard';
+    const doctorProfile = await getDoctorProfileByUserId(user.id);
+
+    if (isRouteView) {
+      return NextResponse.json(
+        {
+          authenticated: true,
+          profile_complete: Boolean(doctorProfile),
+        },
+        { status: 200 }
+      );
+    }
+
+    if (isDashboardView) {
+      return NextResponse.json(
+        {
+          authenticated: true,
+          user: {
+            id: user.id,
+            email: user.email ?? null,
+            full_name:
+              typeof user.user_metadata?.full_name === 'string'
+                ? user.user_metadata.full_name
+                : null,
+          },
+          profile_complete: Boolean(doctorProfile),
+          profile: doctorProfile
+            ? {
+                slug: doctorProfile.slug,
+                photo_path: null,
+                photo_url: null,
+                license_number: '',
+                years_experience: 0,
+                bio: '',
+                languages: [],
+                consultation_modes: [],
+                verification_status: doctorProfile.verification_status,
+                is_accepting_patients: doctorProfile.is_accepting_patients,
+                fee_amount: null,
+                fee_currency: null,
+                specializations: [],
+              }
+            : null,
+        },
+        { status: 200 }
+      );
+    }
+
     const [profile, assignedSpecializations, availableSpecializations] = await Promise.all([
-      getDoctorProfileByUserId(user.id),
+      Promise.resolve(doctorProfile),
       getDoctorSpecializationsByUserId(user.id),
       listActiveMedicalSpecializations(),
     ]);

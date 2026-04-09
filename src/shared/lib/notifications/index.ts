@@ -1,5 +1,7 @@
+import { randomUUID } from 'crypto';
+
 import { render } from '@react-email/render';
-import { Resend } from 'resend';
+import { type Attachment, Resend } from 'resend';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
@@ -11,6 +13,12 @@ import {
   getEmailReplyToAddress,
   getResendWebhookSecret,
 } from '@/src/shared/lib/notifications/config';
+import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import {
+  buildPrescriptionPdfBuffer,
+  buildPrescriptionPdfFilename,
+} from '@/src/shared/lib/notifications/prescriptionPdf';
+import { getUserDirectoryEntry } from '@/src/shared/lib/userDirectory';
 import { renderEmailTemplate } from '@/src/shared/lib/notifications/templates';
 import type {
   AppointmentStatusEmailValue,
@@ -28,6 +36,7 @@ import type {
   EmailRecipientSuppressionRecord,
   EmailTemplateKey,
   IngestEmailProviderEventResult,
+  PrescriptionMedicationEmailValue,
   QueueEmailNotificationInput,
   QueueEmailNotificationResult,
 } from '@/src/shared/lib/notifications/types';
@@ -122,6 +131,25 @@ function getSafeErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown email delivery error.';
 }
 
+function getEmailAttachments(
+  record: EmailNotificationRow
+): Attachment[] | undefined {
+  switch (record.template_key) {
+    case 'patient_prescription_pdf': {
+      const payload = record.payload as EmailNotificationPayloadMap['patient_prescription_pdf'];
+      return [
+        {
+          filename: buildPrescriptionPdfFilename(payload),
+          content: buildPrescriptionPdfBuffer(payload),
+          contentType: 'application/pdf',
+        },
+      ];
+    }
+    default:
+      return undefined;
+  }
+}
+
 function logEmailEvent(
   level: 'info' | 'warn' | 'error',
   message: string,
@@ -212,32 +240,14 @@ function isReminderWindowDue(
 }
 
 async function getAuthUserContact(userId: string): Promise<AuthUserContact | null> {
-  const { data, error } = await withTimeout(
-    supabaseServer.auth.admin.getUserById(userId),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to load the auth user.');
-  }
-
-  if (!data.user) {
-    return null;
-  }
-
-  const metadata =
-    data.user.user_metadata && typeof data.user.user_metadata === 'object'
-      ? data.user.user_metadata
-      : {};
-
-  return {
-    id: data.user.id,
-    email: data.user.email ?? null,
-    full_name:
-      typeof metadata.full_name === 'string' && metadata.full_name.trim().length > 0
-        ? metadata.full_name.trim()
-        : null,
-  };
+  const entry = await getUserDirectoryEntry(userId);
+  return entry
+    ? {
+        id: entry.id,
+        email: entry.email,
+        full_name: entry.full_name?.trim() || null,
+      }
+    : null;
 }
 
 async function getProfileName(userId: string): Promise<string | null> {
@@ -950,12 +960,14 @@ export async function dispatchPendingEmailNotifications(params?: {
         claimedRecord.payload as EmailNotificationPayloadMap[EmailTemplateKey]
       );
       const html = await render(rendered.reactNode);
+      const attachments = getEmailAttachments(claimedRecord);
       const sendResult = await resend.emails.send({
         from: fromAddress,
         to: claimedRecord.to_email,
         subject: rendered.subject,
         html,
         text: rendered.textFallback,
+        ...(attachments ? { attachments } : {}),
         ...(replyTo ? { replyTo } : {}),
       });
 
@@ -1538,13 +1550,15 @@ export async function queueAppointmentRescheduledNotifications(params: {
   previousStartsAt: string;
   nextStartsAt: string;
   consultationMode: string;
+  notifyPatient?: boolean;
+  notifyDoctor?: boolean;
 }): Promise<void> {
   const [patient, doctor] = await Promise.all([
     getAuthUserContact(params.patientUserId),
     getAuthUserContact(params.doctorUserId),
   ]);
 
-  if (patient?.email) {
+  if ((params.notifyPatient ?? true) && patient?.email) {
     await queueEmailNotification({
       templateKey: 'appointment_rescheduled',
       recipientRole: 'patient',
@@ -1563,7 +1577,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
     });
   }
 
-  if (doctor?.email) {
+  if ((params.notifyDoctor ?? true) && doctor?.email) {
     await queueEmailNotification({
       templateKey: 'appointment_rescheduled',
       recipientRole: 'doctor',
@@ -1619,6 +1633,52 @@ export async function queueConsultationNoteAvailableNotification(params: {
       follow_up_plan: params.followUpPlan?.trim() || null,
     },
     idempotencyKey: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
+  });
+}
+
+export async function queuePatientPrescriptionPdfNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  patientEmail: string;
+  patientName: string;
+  doctorName: string;
+  appointmentType: string;
+  startsAt: string;
+  endsAt: string | null;
+  consultationMode: string;
+  locationLabel: string | null;
+  bookingNote: string | null;
+  presentingConcern: string | null;
+  clinicalObservations: string | null;
+  carePlan: string | null;
+  additionalNotes: string | null;
+  followUpAt: string | null;
+  medications: PrescriptionMedicationEmailValue[];
+}): Promise<void> {
+  await queueEmailNotification({
+    templateKey: 'patient_prescription_pdf',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: params.patientEmail,
+    payload: {
+      patient_name: params.patientName,
+      doctor_name: params.doctorName,
+      appointment_id: params.appointmentId,
+      appointment_type: params.appointmentType,
+      starts_at: params.startsAt,
+      ends_at: params.endsAt,
+      consultation_mode: params.consultationMode,
+      location_label: params.locationLabel,
+      booking_note: params.bookingNote?.trim() || null,
+      presenting_concern: params.presentingConcern?.trim() || null,
+      clinical_observations: params.clinicalObservations?.trim() || null,
+      care_plan: params.carePlan?.trim() || null,
+      additional_notes: params.additionalNotes?.trim() || null,
+      follow_up_at: params.followUpAt ?? null,
+      medications: params.medications,
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `patient_prescription_pdf:${params.appointmentId}:${randomUUID()}`,
   });
 }
 
@@ -1746,7 +1806,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
           toEmail: doctor.email,
           payload: {
             audience: 'doctor',
-            recipient_name: doctor.full_name ?? doctorName,
+            recipient_name: formatDoctorDisplayName(doctor.full_name ?? doctorName),
             counterpart_name: patientName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
@@ -1898,6 +1958,35 @@ export const emailTemplatePreviewExamples: {
       starts_at: new Date().toISOString(),
       consultation_url: buildAppUrl('/patient/consultations/demo'),
       follow_up_plan: 'Follow the care plan and check back in one week.',
+    },
+  },
+  {
+    templateKey: 'patient_prescription_pdf',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      appointment_id: 'demo-appointment',
+      appointment_type: 'Follow-up',
+      starts_at: new Date().toISOString(),
+      ends_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+      consultation_mode: 'video',
+      location_label: 'Online',
+      booking_note: 'Patient asked for a medication review.',
+      presenting_concern: 'Persistent sleep disruption and mild restlessness.',
+      clinical_observations: 'Symptoms are improving overall with mild evening anxiety.',
+      care_plan: 'Continue the current plan and monitor sleep quality over the next two weeks.',
+      additional_notes: 'Take medicines after dinner and reach out sooner if symptoms intensify.',
+      follow_up_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
+      medications: [
+        {
+          medicine: 'Magnesium glycinate',
+          dosage: '400 mg',
+          frequency: 'Once daily',
+          duration: '14 days',
+        },
+      ],
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
     },
   },
   {

@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
 
-import DoctorPortalHeader from '@/src/features/doctor/components/DoctorPortalHeader';
+import DoctorShell from '@/src/features/doctor/components/DoctorShell';
 
 export default function DoctorLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      <DoctorPortalHeader />
-      {children}
-    </>
+    <DoctorShell>{children}</DoctorShell>
   );
 }

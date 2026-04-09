@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { supabase } from '@/lib/supabase';
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
 import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
+import { getClientSession } from '@/src/shared/lib/clientSession';
 
 type HomeSessionGateProps = {
   children: ReactNode;
@@ -21,9 +21,7 @@ export function HomeSessionGate({ children }: HomeSessionGateProps) {
 
     async function gateSignedInUsers() {
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session = await getClientSession();
 
         if (!session?.access_token) {
           if (active) {

@@ -19,6 +19,7 @@ import {
   type AdminDoctorView,
 } from "@/src/features/admin/lib/adminDoctors";
 import { useAdminDoctors } from "@/src/features/admin/lib/useAdminDoctors";
+import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 
 const sectionLabels: Record<AdminDoctorView, string> = {
   all: "All doctors",
@@ -387,7 +388,7 @@ export default function AdminDoctorReviewPage() {
                       <div className={styles.rosterRowMain}>
                         <div className={styles.rosterIdentity}>
                           <p className={styles.tableTitle}>
-                            {doctor.full_name}
+                            {formatDoctorDisplayName(doctor.full_name)}
                           </p>
                           <p className={styles.tableMeta}>
                             {doctor.specialization_names.length > 0
@@ -482,7 +483,7 @@ export default function AdminDoctorReviewPage() {
                     <div className={styles.detailHeadlineStack}>
                       <p className={styles.sectionEyebrow}>Doctor detail</p>
                       <h2 className={styles.sectionTitle}>
-                        {selectedDoctorDetail.doctor.full_name}
+                        {formatDoctorDisplayName(selectedDoctorDetail.doctor.full_name)}
                       </h2>
                       <p className={styles.sectionBody}>
                         {selectedDoctorDetail.doctor.specialization_names

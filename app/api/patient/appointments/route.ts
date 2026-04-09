@@ -8,6 +8,7 @@ import {
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import {
+  getPatientConsultationsIndexData,
   getPatientAppointmentHistory,
   type PatientAppointmentBucket,
 } from '@/src/features/patient/lib/patientPortal';
@@ -16,6 +17,7 @@ import type { PatientConsultationMissingField } from '@/src/features/patient/lib
 
 type PatientAppointmentsResponse =
   | Awaited<ReturnType<typeof getPatientAppointmentHistory>>
+  | Awaited<ReturnType<typeof getPatientConsultationsIndexData>>
   | { error: string };
 
 type CreateAppointmentRequestBody = {
@@ -58,7 +60,18 @@ export async function GET(
     }
 
     const searchParams = request.nextUrl.searchParams;
+    const view = searchParams.get('view');
     const bucket = (searchParams.get('bucket') ?? 'all') as PatientAppointmentBucket;
+    const limit = Math.min(parseNumberParam(searchParams.get('limit'), 3), 20);
+
+    if (view === 'index') {
+      const consultations = await getPatientConsultationsIndexData({
+        userId: user.id,
+        limit,
+      });
+
+      return NextResponse.json(consultations, { status: 200 });
+    }
 
     if (!['all', 'upcoming', 'past'].includes(bucket)) {
       return NextResponse.json({ error: 'Invalid appointment bucket.' }, { status: 400 });
@@ -66,7 +79,7 @@ export async function GET(
 
     const appointments = await getPatientAppointmentHistory({
       userId: user.id,
-      limit: Math.min(parseNumberParam(searchParams.get('limit'), 3), 20),
+      limit,
       offset: parseNumberParam(searchParams.get('offset'), 0),
       bucket,
     });

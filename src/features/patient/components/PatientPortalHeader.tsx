@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import styles from '@/src/features/patient/components/PatientPortalHeader.module.css';
 import type { PatientNotification } from '@/src/features/patient/lib/patientPortal';
+import { getClientSession } from '@/src/shared/lib/clientSession';
 
 type NavItem = {
   href: string;
@@ -236,11 +236,22 @@ export default function PatientPortalHeader() {
     };
   }, [checkInMenuOpen]);
 
+  const notificationsFetchedRef = useRef(false);
+
   useEffect(() => {
     // Skip notification fetch on pages where the header won't render
     if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
       return;
     }
+
+    // Only fetch notifications once per mount — not on every route change.
+    // This prevents an API call to /api/patient/notifications on every
+    // client-side navigation within the patient portal.
+    if (notificationsFetchedRef.current) {
+      return;
+    }
+
+    notificationsFetchedRef.current = true;
 
     let active = true;
 
@@ -249,9 +260,7 @@ export default function PatientPortalHeader() {
       setNotificationsError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session = await getClientSession();
 
         if (!session?.access_token) {
           return;
@@ -521,12 +530,21 @@ export default function PatientPortalHeader() {
         </nav>
 
         <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
-          <div className={styles.desktopNotificationOnly}>{notificationBell}</div>
-          <GlobalSignOutButton
-            className={styles.accountButton}
-            redirectTo="/auth"
-          />
+          <div className={styles.mobileOnlySignOut}>
+            <GlobalSignOutButton
+              className={styles.accountButton}
+              redirectTo="/auth"
+            />
+          </div>
         </div>
+      </div>
+
+      <div className={styles.desktopActions}>
+        <div className={styles.desktopNotificationOnly}>{notificationBell}</div>
+        <GlobalSignOutButton
+          className={styles.floatingSignOutButton}
+          redirectTo="/auth"
+        />
       </div>
     </header>
   );

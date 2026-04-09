@@ -1,0 +1,16 @@
+export type DoctorNavItem = {
+  href: string;
+  label: string;
+  icon: 'overview' | 'appointments' | 'queue' | 'availability' | 'patients' | 'profile';
+};
+
+export const doctorPrimaryNavItems: DoctorNavItem[] = [
+  { href: '/doctor', label: 'Overview', icon: 'overview' },
+  { href: '/doctor/appointments', label: 'Appointments', icon: 'appointments' },
+  { href: '/doctor/availability', label: 'Availability', icon: 'availability' },
+  { href: '/doctor/patients', label: 'Patients', icon: 'patients' },
+];
+
+export const doctorUtilityNavItems: DoctorNavItem[] = [
+  { href: '/doctor/profile', label: 'Profile settings', icon: 'profile' },
+];

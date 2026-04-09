@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/patient/components/PatientReportPage.module.css';
 import type { PatientAssessmentReport } from '@/src/features/patient/lib/patientPortal';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type PatientReportPageProps = {
   assessmentSessionId: string;
@@ -55,40 +55,24 @@ export default function PatientReportPage({
           throw new Error('No assessment report was selected.');
         }
 
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(
-            `/auth?next=${encodeURIComponent(
-              `/patient/report?assessment_session_id=${assessmentSessionId}`
-            )}`
-          );
-          return;
-        }
-
-        const response = await fetch(
+        const data: PatientAssessmentReport = await clientAuthedFetchJson(
           `/api/patient/report?assessment_session_id=${encodeURIComponent(
             assessmentSessionId
           )}`,
           {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
+            onMissingSession: () => {
+              router.replace(
+                `/auth?next=${encodeURIComponent(
+                  `/patient/report?assessment_session_id=${assessmentSessionId}`
+                )}`
+              );
             },
+            defaultErrorMessage: 'Failed to load your assessment report.',
           }
         );
 
-        const data = (await response.json()) as ReportApiResponse;
-
         if (!active) {
           return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your assessment report.'
-          );
         }
 
         setReport(data);

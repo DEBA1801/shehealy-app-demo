@@ -54,6 +54,13 @@
   max-width: 12ch;
 }
 
+.profileEmail {
+  margin: 10px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
 .body,
 .sectionBody {
   margin: 12px 0 0;

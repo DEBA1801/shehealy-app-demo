@@ -21,13 +21,13 @@ type CacheEntry<T> = {
 
 const destinationConfig = {
   patient: {
-    meEndpoint: '/api/patient/me',
+    meEndpoint: '/api/patient/me?view=route',
     authType: 'patient' as const,
     defaultPath: '/patient',
     allowedPrefixes: ['/patient', '/chat', '/saheli-session'],
   },
   doctor: {
-    meEndpoint: '/api/doctor/me',
+    meEndpoint: '/api/doctor/me?view=route',
     authType: 'doctor' as const,
     defaultPath: '/doctor',
     allowedPrefixes: ['/doctor'],
@@ -204,11 +204,12 @@ export async function resolveAuthenticatedDestination(params: {
   userRole: unknown;
   nextPath?: string;
   typeHint?: AuthUserType;
+  trustTypeHint?: boolean;
 }): Promise<string> {
   const shouldCheckAdmin =
     isAdminRole(params.userRole) ||
     (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, '/admin')) ||
-    (!isDoctorRole(params.userRole) && params.userRole !== 'patient');
+    (!params.trustTypeHint && !isDoctorRole(params.userRole) && params.userRole !== 'patient');
 
   if (shouldCheckAdmin && (await isAdminSession(params.accessToken))) {
     return getAdminDestination(params.nextPath);

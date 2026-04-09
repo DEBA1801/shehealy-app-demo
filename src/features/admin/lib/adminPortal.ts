@@ -23,6 +23,7 @@ import {
   getPatientConsultationProfileMissingFields,
   type PatientConsultationGender,
 } from "@/src/features/patient/lib/patientProfile";
+import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 import { getPatientProfileByUserId } from "@/src/features/patient/lib/patientAuth";
 import {
   getPatientActivityFeed,
@@ -37,6 +38,10 @@ import {
   queueDoctorReviewOutcomeNotification,
   queueUrgentPatientCaseOpenedNotification,
 } from "@/src/shared/lib/notifications";
+import {
+  getUserDirectoryEntries,
+  type UserDirectoryEntry,
+} from "@/src/shared/lib/userDirectory";
 import type {
   AdminActionLogRecord,
   AdminAuditCaseItem,
@@ -78,11 +83,7 @@ type CacheEntry<T> = {
   value: T;
 };
 
-type AuthUserLookup = {
-  id: string;
-  email: string | null;
-  full_name: string | null;
-};
+type AuthUserLookup = UserDirectoryEntry;
 
 type RawDoctorProfile = {
   user_id: string;
@@ -493,53 +494,13 @@ async function getProfiles(
 async function getAuthUsers(
   userIds: string[],
 ): Promise<Map<string, AuthUserLookup>> {
-  const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
-
-  if (uniqueUserIds.length === 0) {
-    return new Map();
-  }
-
+  const lookups = await getUserDirectoryEntries(userIds);
   const result = new Map<string, AuthUserLookup>();
-  const missingUserIds: string[] = [];
 
-  for (const userId of uniqueUserIds) {
-    const cached = getCachedEntry(authUserLookupCache, userId);
-
-    if (cached) {
-      result.set(userId, cached);
+  for (const entry of lookups.values()) {
+    if (!entry.id) {
       continue;
     }
-
-    missingUserIds.push(userId);
-  }
-
-  if (missingUserIds.length === 0) {
-    return result;
-  }
-
-  const lookups = await Promise.all(
-    missingUserIds.map(async (userId) => {
-      const { data, error } = await withTimeout(
-        supabaseServer.auth.admin.getUserById(userId),
-        8000,
-      );
-
-      if (error) {
-        throw new Error(error.message || "Failed to load auth user.");
-      }
-
-      return {
-        id: userId,
-        email: data.user?.email ?? null,
-        full_name:
-          typeof data.user?.user_metadata?.full_name === "string"
-            ? data.user.user_metadata.full_name
-            : null,
-      } satisfies AuthUserLookup;
-    }),
-  );
-
-  for (const entry of lookups) {
     result.set(entry.id, entry);
     setCachedEntry(authUserLookupCache, entry.id, entry);
   }
@@ -1519,7 +1480,10 @@ async function buildAdminDoctorRecords(
   return doctorProfiles.map((entry) =>
     toAdminDoctorRecord({
       profile: entry,
-      fullName: profiles.get(entry.user_id)?.full_name?.trim() || "Doctor",
+      fullName: formatDoctorDisplayName(
+        profiles.get(entry.user_id)?.full_name,
+        "Doctor"
+      ),
       specializationNames: specializationsByDoctor.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
     }),
@@ -1541,7 +1505,10 @@ async function buildAdminDoctorListItems(
   return doctorProfiles.map((entry) =>
     toAdminDoctorListItem({
       profile: entry,
-      fullName: profiles.get(entry.user_id)?.full_name?.trim() || "Doctor",
+      fullName: formatDoctorDisplayName(
+        profiles.get(entry.user_id)?.full_name,
+        "Doctor"
+      ),
       specializationNames: specializationsByDoctor.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
     }),
@@ -1703,8 +1670,10 @@ export async function mutateAdminDoctor(
 ): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
   const doctorProfileLookup = await getProfiles([params.doctorUserId]);
-  const doctorName =
-    doctorProfileLookup.get(params.doctorUserId)?.full_name?.trim() || "Doctor";
+  const doctorName = formatDoctorDisplayName(
+    doctorProfileLookup.get(params.doctorUserId)?.full_name,
+    "Doctor"
+  );
 
   if (
     (params.action === "terminate" || params.action === "restore") &&
@@ -2335,9 +2304,9 @@ export async function getAdminPatientDetail(
     },
     consultations: patientAppointments.map((appointment) => ({
       appointment_id: appointment.id,
-      doctor_name:
-        doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() ||
-        "SheHealy doctor",
+      doctor_name: formatDoctorDisplayName(
+        doctorProfiles.get(appointment.doctor_user_id)?.full_name
+      ),
       starts_at: appointment.starts_at,
       status: appointment.status,
       consultation_mode: appointment.mode,
@@ -2447,7 +2416,7 @@ async function buildAppointmentQueueItems(
       patient_email: patientAuth?.email ?? null,
       doctor_user_id: appointment.doctor_user_id,
       doctor_name:
-        doctorProfile?.full_name?.trim() ||
+        formatDoctorDisplayName(doctorProfile?.full_name, "") ||
         doctor?.full_name ||
         "SheHealy doctor",
       doctor_slug: doctor?.slug ?? null,

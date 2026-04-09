@@ -1,12 +1,12 @@
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
-import DoctorWorkQueuePage from '@/src/features/doctor/components/DoctorWorkQueuePage';
+import DoctorProfilePage from '@/src/features/doctor/components/DoctorProfilePage';
 
-export default function DoctorWorkQueueRoute() {
+export default function DoctorProfileRoute() {
   return (
-    <RequireAuthenticatedSession nextPath="/doctor/work-queue" authType="doctor">
+    <RequireAuthenticatedSession nextPath="/doctor/profile" authType="doctor">
       <ScrollToTopOnMount />
-      <DoctorWorkQueuePage />
+      <DoctorProfilePage />
     </RequireAuthenticatedSession>
   );
 }

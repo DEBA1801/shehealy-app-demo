@@ -48,8 +48,8 @@
 
 .title {
   margin: 0;
-  font-size: clamp(2.4rem, 4vw, 4rem);
-  line-height: 0.96;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
   letter-spacing: -0.05em;
 }
 
@@ -133,7 +133,9 @@
   text-decoration: none;
   font-size: 0.94rem;
   font-weight: 700;
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
 }
 
 .statusLinkPrimary {
@@ -278,8 +280,11 @@
 }
 
 .thinkingBubble {
-  background:
-    linear-gradient(135deg, var(--color-shehealy-lilac-100) 0%, var(--color-shehealy-rose-100) 100%);
+  background: linear-gradient(
+    135deg,
+    var(--color-shehealy-lilac-100) 0%,
+    var(--color-shehealy-rose-100) 100%
+  );
 }
 
 .thinkingText,
@@ -377,7 +382,9 @@
   font-size: 0.96rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease;
 }
 
 .primaryButton {

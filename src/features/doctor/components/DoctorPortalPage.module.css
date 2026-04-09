@@ -1,14 +1,14 @@
 .shell {
-  min-height: 100vh;
-  padding: 48px 20px 72px;
+  min-height: 100%;
+  padding: 0;
 }
 
 .layout {
-  width: min(100%, 1100px);
-  margin: 0 auto;
+  width: min(100%, 1280px);
+  margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .hero,
@@ -17,8 +17,11 @@
 .summaryCard {
   border: 1px solid var(--color-shehealy-line);
   border-radius: 10px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
   box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
 }
 
@@ -42,7 +45,7 @@
   margin: 0 0 8px;
   color: var(--color-shehealy-lilac-500);
   font-size: 0.76rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -55,8 +58,8 @@
 }
 
 .title {
-  font-size: clamp(2.2rem, 6vw, 4.4rem);
-  line-height: 0.95;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
   letter-spacing: -0.05em;
 }
 
@@ -149,8 +152,28 @@
 }
 
 .dashboardHero {
-  padding: 18px 22px;
-  align-items: center;
+  position: relative;
+  padding: 28px;
+  border: 1px solid rgba(82, 67, 112, 0.16);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.18),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at top right,
+      rgba(247, 216, 234, 0.24),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(248, 240, 252, 0.96) 100%
+    );
+  box-shadow: 0 24px 64px rgba(109, 87, 146, 0.12);
+  align-items: stretch;
 }
 
 .heroCopy {
@@ -172,14 +195,55 @@
 }
 
 .dashboardTitle {
-  font-size: clamp(1.9rem, 4vw, 3rem);
-  line-height: 1;
+  color: var(--color-shehealy-ink);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+}
+
+.profileEmail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.profileEmailIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--color-shehealy-lilac-500);
+  flex-shrink: 0;
+}
+
+.profileEmailIcon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .dashboardBody {
-  margin-top: 0;
+  margin-top: 2px;
   max-width: 720px;
-  line-height: 1.45;
+  color: var(--color-shehealy-muted);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.dashboardPulse {
+  margin: 0;
+  color: var(--color-shehealy-rose-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
 }
 
 .heroStatusBadge {
@@ -190,8 +254,11 @@
   padding: 0 14px;
   border-radius: 999px;
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 500;
   white-space: nowrap;
+  border: 1px solid var(--color-shehealy-line);
+  background: rgba(255, 255, 255, 0.74);
+  color: var(--color-shehealy-ink);
 }
 
 .statusBadgeIcon {
@@ -210,6 +277,190 @@
 .dashboardSummaryGrid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+}
+
+.dashboardHeroMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+
+.dashboardMetricCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 232px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(82, 67, 112, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(250, 244, 252, 0.94) 100%
+  );
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    0 18px 34px rgba(109, 87, 146, 0.08);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.dashboardMetricCard:hover {
+  transform: translateY(-2px);
+}
+
+.dashboardMetricConsultations {
+  border-color: rgba(174, 135, 239, 0.24);
+}
+
+.dashboardMetricNotes {
+  border-color: rgba(131, 180, 148, 0.24);
+}
+
+.dashboardMetricPatients {
+  border-color: rgba(199, 152, 82, 0.24);
+}
+
+.dashboardMetricFollowUps {
+  border-color: rgba(214, 104, 138, 0.24);
+}
+
+.dashboardMetricTopRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dashboardMetricIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  flex: none;
+}
+
+.dashboardMetricConsultations .dashboardMetricIcon {
+  background: rgba(174, 135, 239, 0.12);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.dashboardMetricNotes .dashboardMetricIcon {
+  background: rgba(131, 180, 148, 0.14);
+  color: var(--color-shehealy-success-text);
+}
+
+.dashboardMetricPatients .dashboardMetricIcon {
+  background: rgba(199, 152, 82, 0.14);
+  color: #b7782a;
+}
+
+.dashboardMetricFollowUps .dashboardMetricIcon {
+  background: rgba(214, 104, 138, 0.14);
+  color: var(--color-shehealy-rose-text);
+}
+
+.dashboardMetricIcon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dashboardMetricHeading {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.dashboardMetricTitle,
+.dashboardMetricSignal,
+.dashboardMetricValue,
+.dashboardMetricDescription,
+.dashboardMetricActionLabel {
+  margin: 0;
+}
+
+.dashboardMetricTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dashboardMetricSignal {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.dashboardMetricSignalAlert {
+  color: #ff8d94;
+}
+
+.dashboardMetricSignalSuccess {
+  color: #88d7a5;
+}
+
+.dashboardMetricSignalWarm {
+  color: #f4c46e;
+}
+
+.dashboardMetricSignalRose {
+  color: #f28da9;
+}
+
+.dashboardMetricSignalSoft {
+  color: var(--color-shehealy-muted);
+}
+
+.dashboardMetricValue {
+  margin-top: auto;
+  color: var(--color-shehealy-ink);
+  font-size: clamp(2.25rem, 3vw, 3.2rem);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.06em;
+}
+
+.dashboardMetricDescription {
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.dashboardMetricActionRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dashboardMetricActionLabel {
+  color: var(--color-shehealy-ink);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.dashboardMetricArrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-shehealy-muted);
+}
+
+.dashboardMetricArrow svg {
+  width: 18px;
+  height: 18px;
 }
 
 .metricCard {
@@ -237,10 +488,445 @@
   gap: 10px;
 }
 
+.loadingHeader,
+.loadingStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loadingMetricBand,
+.loadingPanelGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.loadingMetricBand {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 18px 0;
+}
+
+.loadingPanelGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.loadingMetricCard,
+.loadingCard {
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.loadingMetricCard {
+  min-height: 132px;
+  padding: 14px 16px;
+}
+
+.loadingCard {
+  padding: 18px;
+}
+
+.loadingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.loadingLine {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-shehealy-line-soft) 0%,
+    var(--color-shehealy-surface-card-strong) 50%,
+    var(--color-shehealy-line-soft) 100%
+  );
+  background-size: 200% 100%;
+  animation: doctorPortalShimmer 1.5s linear infinite;
+}
+
+.loadingLineWide {
+  width: 74%;
+}
+
+.loadingLineMedium {
+  width: 56%;
+}
+
+.loadingLineShort {
+  width: 34%;
+}
+
+.loadingLineShortValue {
+  width: 22%;
+  height: 18px;
+  margin: 10px 0;
+}
+
+.loadingPill {
+  width: 80px;
+  flex: none;
+}
+
 .compactAction {
   min-height: 38px;
   padding: 0 14px;
   font-size: 0.9rem;
+}
+
+.overviewSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.overviewTabList {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: fit-content;
+  padding: 8px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(247, 242, 255, 0.86) 100%
+  );
+  box-shadow: 0 18px 42px var(--color-shehealy-shadow-soft);
+}
+
+.overviewTab {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-shehealy-muted);
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
+}
+
+.overviewTab:not(.overviewTabActive):hover {
+  transform: translateY(-1px);
+  color: var(--color-shehealy-ink);
+}
+
+.overviewTabActive {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-ink);
+  color: white;
+  box-shadow: 0 14px 30px var(--color-shehealy-shadow);
+}
+
+.overviewTabActive:hover {
+  color: white;
+}
+
+.scheduleOverviewGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.scheduleOverviewPanel,
+.overviewPlaceholderPanel {
+  padding: 24px;
+  border-radius: 22px;
+}
+
+.schedulePanelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.scheduleCountCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 168px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-accent-border);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(247, 242, 255, 0.94) 100%
+  );
+}
+
+.scheduleCountValue,
+.scheduleCountLabel,
+.schedulePatientName {
+  margin: 0;
+}
+
+.scheduleCountValue {
+  color: var(--color-shehealy-ink);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.scheduleCountLabel {
+  color: var(--color-shehealy-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.scheduleList,
+.upcomingScheduleList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.scheduleIntroText {
+  margin-top: 0;
+}
+
+.scheduleAppointmentRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 18px;
+  background: var(--color-shehealy-surface-card);
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.scheduleAppointmentRow:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+}
+
+.scheduleAppointmentRowSelected {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+  box-shadow: 0 18px 34px var(--color-shehealy-shadow-soft);
+}
+
+.scheduleAppointmentButton,
+.scheduleAppointmentMain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scheduleAppointmentMain {
+  cursor: default;
+}
+
+.scheduleAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--color-shehealy-accent-border);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(238, 228, 255, 0.94) 100%
+  );
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+.scheduleAvatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scheduleIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.schedulePatientName {
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.schedulePatientMeta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.scheduleAppointmentSide,
+.upcomingScheduleTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.scheduleAppointmentSide {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.scheduleViewLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 700;
+  box-shadow: 0 12px 24px var(--color-shehealy-shadow-soft);
+}
+
+.scheduleTypeBadge,
+.scheduleStatusBadge,
+.scheduleLinkBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.scheduleLinkBadge {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
+.scheduleTypeConsultation {
+  border-color: var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
+}
+
+.scheduleTypeFollowUp {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.scheduleTypeNewPatient {
+  border-color: rgba(199, 152, 82, 0.24);
+  background: rgba(199, 152, 82, 0.12);
+  color: #9a6423;
+}
+
+.scheduleTypeUrgent {
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
+.scheduleStatusConfirmed {
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+}
+
+.scheduleStatusPending {
+  border-color: rgba(199, 152, 82, 0.24);
+  background: rgba(199, 152, 82, 0.12);
+  color: #9a6423;
+}
+
+.scheduleStatusCancelled {
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
+.scheduleStatusNeutral {
+  border-color: var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-muted);
+}
+
+.upcomingScheduleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 18px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.upcomingScheduleCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.upcomingScheduleTags {
+  justify-content: flex-end;
+}
+
+.scheduleEmptyState {
+  padding: 18px;
+  border: 1px dashed var(--color-shehealy-line-strong);
+  border-radius: 18px;
+  background: var(--color-shehealy-surface-card);
 }
 
 .workflowGrid,
@@ -265,7 +951,6 @@
   padding-top: 4px;
 }
 
-.practiceStatusPanel,
 .settingsPanel {
   padding: 20px 22px;
 }
@@ -297,7 +982,7 @@
 .statusNeedsChanges {
   width: fit-content;
   border-radius: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .summaryValue.statusPending,
@@ -656,7 +1341,10 @@
   font-weight: 800;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .weekdaySelectPill:hover {
@@ -931,15 +1619,17 @@
   padding: 22px;
   border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(248, 251, 255, 0.96) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(248, 251, 255, 0.96) 100%
+  );
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .prescriptionHeader {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 18px;
   align-items: flex-start;
   padding-bottom: 16px;
@@ -980,7 +1670,9 @@
 }
 
 .prescriptionMeta {
-  gap: 6px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   min-width: 220px;
 }
 
@@ -999,15 +1691,18 @@
 .prescriptionSectionLabel {
   color: var(--color-shehealy-ink);
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.02em;
 }
 
 .prescriptionTextarea {
   min-height: 112px;
   border-radius: 14px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 255, 0.94) 100%);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(250, 251, 255, 0.94) 100%
+  );
 }
 
 .prescriptionFooter {
@@ -1080,7 +1775,10 @@
   font: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 
 .filterChip:hover,
@@ -1259,15 +1957,24 @@
 }
 
 @media (max-width: 960px) and (min-width: 721px) {
-  .dashboardSummaryGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .workflowGrid {
     grid-template-columns: 1fr;
   }
 
+  .scheduleOverviewGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboardHeroMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .loadingPanelGrid {
+    grid-template-columns: 1fr;
+  }
+
   .utilityBand,
+  .loadingMetricBand,
   .consultationUtilityStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1276,11 +1983,14 @@
 @media (max-width: 720px) {
   .consultationWorkspace,
   .availabilityColumns,
+  .scheduleOverviewGrid,
   .summaryGrid,
   .workflowGrid,
   .twoColumnGrid,
   .toolbarRow,
   .utilityBand,
+  .loadingMetricBand,
+  .loadingPanelGrid,
   .patientDetailsGrid,
   .consultationUtilityStrip {
     grid-template-columns: 1fr;
@@ -1288,6 +1998,27 @@
 
   .dashboardSummaryGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboardHero {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+
+  .dashboardHeroMetrics {
+    grid-template-columns: 1fr;
+  }
+
+  .overviewTabList {
+    width: 100%;
+  }
+
+  .overviewTab {
+    flex: 1 1 calc(50% - 5px);
+  }
+
+  .dashboardMetricCard {
+    min-height: 0;
   }
 
   .formGrid {
@@ -1301,6 +2032,26 @@
   .scheduleRow {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .schedulePanelHeader,
+  .upcomingScheduleRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .scheduleCountCard {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .scheduleAppointmentRow {
+    grid-template-columns: 1fr;
+  }
+
+  .scheduleAppointmentSide,
+  .upcomingScheduleTags {
+    justify-content: flex-start;
   }
 
   .timelineItemHeader {
@@ -1357,7 +2108,69 @@
   }
 
   .metricCard,
+  .loadingMetricCard,
   .utilityPill {
     min-height: 0;
   }
+}
+
+@keyframes doctorPortalShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.prescriptionList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prescriptionListItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 12px;
+  background: var(--color-shehealy-surface-card);
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+  font: inherit;
+  text-align: left;
+}
+
+.prescriptionListItem:hover {
+  background: var(--color-shehealy-surface-tint);
+  border-color: var(--color-shehealy-accent-border);
+}
+
+.prescriptionListItemContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.prescriptionDetailView {
+  padding: 16px 0;
+}
+
+.prescriptionCard {
+  padding: 20px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 12px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.prescriptionCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }

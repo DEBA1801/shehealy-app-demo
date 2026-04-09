@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import DoctorProfileEditor, {
   createEmptyDoctorProfileFormValue,
   type DoctorProfileFormValue,
@@ -14,6 +13,11 @@ import {
   buildOnboardingHref,
   resolveAuthenticatedDestination,
 } from '@/src/shared/lib/authRouting';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+  getClientSession,
+} from '@/src/shared/lib/clientSession';
 import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
 import { sanitizeDoctorProfileConsultationModes } from '@/src/features/doctor/lib/doctorConsultationModes';
 import styles from '@/src/features/doctor/components/DoctorAuthPage.module.css';
@@ -125,6 +129,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
   const [profilePending, setProfilePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [profileValue, setProfileValue] = useState<DoctorProfileFormValue>(
     createEmptyDoctorProfileFormValue()
   );
@@ -139,9 +144,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
       setLoading(true);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const session = await getClientSession();
 
         if (!session?.access_token) {
           router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'doctor' }));
@@ -160,23 +163,20 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
           return;
         }
 
-        const response = await fetch('/api/doctor/me', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        const data = (await response.json()) as DoctorMeResponse;
+        const data = (await clientAuthedFetchJson('/api/doctor/me', {
+          defaultErrorMessage: 'Unable to load your doctor onboarding state.',
+        })) as DoctorMeResponse;
 
         if (!active) {
           return;
         }
 
-        if (!response.ok || !data.authenticated) {
+        if (!data.authenticated) {
           throw new Error('Unable to load your doctor onboarding state.');
         }
 
         setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
+        setRegisteredEmail(data.user.email ?? null);
         setSpecializationOptions(data.available_specializations);
         setInfo('Complete your doctor profile so you can list your services on SheHealy.');
       } catch (caughtError) {
@@ -209,20 +209,18 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
     setInfo(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const accessToken = await getClientAccessToken();
 
-      if (!session?.access_token) {
+      if (!accessToken) {
         throw new Error('Please sign in again to finish onboarding.');
       }
 
-      const response = await fetch('/api/doctor/onboarding', {
+      const data = (await clientAuthedFetchJson('/api/doctor/onboarding', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
         },
+        defaultErrorMessage: 'Failed to save your doctor profile.',
         body: JSON.stringify({
           full_name: value.fullName.trim(),
           photo_path: value.photoPath,
@@ -242,11 +240,9 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
           fee_currency: 'INR',
           is_accepting_patients: value.isAcceptingPatients,
         }),
-      });
+      })) as DoctorOnboardingResponse;
 
-      const data = (await response.json()) as DoctorOnboardingResponse;
-
-      if (!response.ok || 'error' in data) {
+      if ('error' in data) {
         throw new Error(
           'error' in data ? data.error : 'Failed to save your doctor profile.'
         );
@@ -265,11 +261,9 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
   }
 
   async function handlePhotoUpload(file: File) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const accessToken = await getClientAccessToken();
 
-    if (!session?.access_token) {
+    if (!accessToken) {
       throw new Error('Please sign in again to upload your photo.');
     }
 
@@ -279,7 +273,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
     const response = await fetch('/api/doctor/photo', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: formData,
     });
@@ -308,7 +302,10 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         <section className={styles.hero}>
           <div>
             <p className={styles.eyebrow}>Doctor Onboarding</p>
-            <h1 className={styles.title}>Finish your doctor profile</h1>
+            <h1 className={styles.title}>
+              {profileValue.fullName.trim() || 'Finish your doctor profile'}
+            </h1>
+            {registeredEmail ? <p className={styles.profileEmail}>{registeredEmail}</p> : null}
             <p className={styles.body}>
               Complete your professional listing, services, and credentials so your
               SheHealy doctor portal is ready for review.

@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import type { PatientDashboardData } from '@/src/features/patient/lib/patientPortal';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type DashboardApiResponse = PatientDashboardData | { error: string };
 
@@ -22,31 +22,15 @@ export function usePatientDashboardData(nextPath = '/patient') {
       setError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
-          return;
-        }
-
-        const response = await fetch('/api/patient/dashboard', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
+        const data = await clientAuthedFetchJson<PatientDashboardData>('/api/patient/dashboard', {
+          onMissingSession: () => {
+            router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           },
+          defaultErrorMessage: 'Failed to load your patient portal.',
         });
-
-        const data = (await response.json()) as DashboardApiResponse;
 
         if (!active) {
           return;
-        }
-
-        if (!response.ok || 'error' in data) {
-          throw new Error(
-            'error' in data ? data.error : 'Failed to load your patient portal.'
-          );
         }
 
         if (!data.profile_complete) {

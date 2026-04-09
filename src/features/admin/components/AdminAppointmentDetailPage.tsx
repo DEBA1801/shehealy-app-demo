@@ -12,6 +12,7 @@ import {
   formatAdminDateTime,
   type AdminAppointmentDetail,
 } from '@/src/features/admin/lib/adminDoctors';
+import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export default function AdminAppointmentDetailPage({ appointmentId }: { appointmentId: string }) {
   const [loading, setLoading] = useState(true);
@@ -323,7 +324,7 @@ export default function AdminAppointmentDetailPage({ appointmentId }: { appointm
                     >
                       {detail.eligible_doctors.map((doctor) => (
                         <option key={doctor.user_id} value={doctor.user_id}>
-                          {doctor.full_name}
+                          {formatDoctorDisplayName(doctor.full_name)}
                         </option>
                       ))}
                     </select>

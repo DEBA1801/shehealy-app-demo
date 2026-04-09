@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/patient/components/PatientProfilePage.module.css';
 import { buildAuthHref } from '@/src/shared/lib/authRouting';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 import {
   PATIENT_CONSULTATION_GENDER_OPTIONS,
   type PatientConsultationGender,
@@ -72,6 +72,7 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState<PatientConsultationGender | ''>('');
@@ -86,29 +87,18 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
       setError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(buildAuthHref({ nextPath: currentPath, type: 'patient' }));
-          return;
-        }
-
-        const response = await fetch('/api/patient/me', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
+        const data: Extract<PatientMeResponse, { authenticated: true }> = await clientAuthedFetchJson(
+          '/api/patient/me',
+          {
+            onMissingSession: () => {
+              router.replace(buildAuthHref({ nextPath: currentPath, type: 'patient' }));
+            },
+            defaultErrorMessage: 'Unable to load your patient profile.',
           },
-        });
-
-        const data = (await response.json()) as PatientMeResponse;
+        );
 
         if (!active) {
           return;
-        }
-
-        if (!response.ok || !data.authenticated) {
-          throw new Error('Unable to load your patient profile.');
         }
 
         if (!data.profile_complete) {
@@ -117,6 +107,7 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
         }
 
         setFullName(data.user.full_name ?? '');
+        setEmail(data.user.email ?? '');
         setDateOfBirth(data.consultation_profile?.date_of_birth ?? '');
         setGender(data.consultation_profile?.gender ?? '');
         setGenderSelfDescribe(data.consultation_profile?.gender_self_describe ?? '');
@@ -157,20 +148,12 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
     setInfo(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        throw new Error('Please sign in again to continue.');
-      }
-
-      const response = await fetch('/api/patient/profile', {
+      const data = (await clientAuthedFetchJson('/api/patient/profile', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
         },
+        defaultErrorMessage: 'Failed to save your consultation profile.',
         body: JSON.stringify({
           full_name: fullName.trim(),
           date_of_birth: dateOfBirth,
@@ -178,11 +161,9 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
           gender_self_describe: gender === 'self_describe' ? genderSelfDescribe.trim() : null,
           phone_number: phoneNumber.trim(),
         }),
-      });
+      })) as PatientProfileResponse;
 
-      const data = (await response.json()) as PatientProfileResponse;
-
-      if (!response.ok || 'error' in data) {
+      if ('error' in data) {
         throw new Error(
           'error' in data ? data.error : 'Failed to save your consultation profile.'
         );
@@ -206,7 +187,8 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
         <section className={styles.hero}>
           <div>
             <p className={styles.eyebrow}>Patient Profile</p>
-            <h1 className={styles.title}>Consultation details for doctor care</h1>
+            <h1 className={styles.title}>{fullName.trim() || 'Your patient profile'}</h1>
+            {email ? <p className={styles.profileEmail}>{email}</p> : null}
             <p className={styles.body}>
               We only ask for the essentials a doctor needs before a consultation
             </p>

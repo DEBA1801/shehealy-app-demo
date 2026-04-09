@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 import {
   buildAuthHref,
   resolveAuthenticatedDestination,
   type AuthUserType,
 } from '@/src/shared/lib/authRouting';
+import { getClientSession } from '@/src/shared/lib/clientSession';
 
 type RequireAuthenticatedSessionProps = {
   children: React.ReactNode;
@@ -31,9 +31,7 @@ export default function RequireAuthenticatedSession({
     let active = true;
 
     async function checkSession() {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const session = await getClientSession();
 
       if (!active) {
         return;

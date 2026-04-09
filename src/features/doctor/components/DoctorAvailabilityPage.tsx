@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { supabase } from "@/lib/supabase";
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
+import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import type { DoctorAvailabilitySlot } from "@/src/features/doctor/lib/doctorPortal";
+import { getClientAccessToken } from "@/src/shared/lib/clientSession";
 
 type DoctorAvailabilityResponse =
   | { slots: DoctorAvailabilitySlot[] }
@@ -260,17 +261,15 @@ export default function DoctorAvailabilityPage() {
       setError(null);
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const accessToken = await getClientAccessToken();
 
-        if (!session?.access_token) {
+        if (!accessToken) {
           window.location.href = "/auth?type=doctor&next=%2Fdoctor%2Favailability";
           return;
         }
 
         const response = await fetch("/api/doctor/availability", {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          headers: { Authorization: `Bearer ${accessToken}` },
         });
 
         const data = (await response.json()) as DoctorAvailabilityResponse;
@@ -401,16 +400,14 @@ export default function DoctorAvailabilityPage() {
   async function withDoctorSession<T>(
     callback: (accessToken: string) => Promise<T>,
   ): Promise<T> {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    const accessToken = await getClientAccessToken();
 
-    if (!session?.access_token) {
+    if (!accessToken) {
       window.location.href = "/auth?type=doctor&next=%2Fdoctor%2Favailability";
       throw new Error("Please sign in again to continue.");
     }
 
-    return callback(session.access_token);
+    return callback(accessToken);
   }
 
   async function createSlotsWithAccessToken(
@@ -728,12 +725,12 @@ export default function DoctorAvailabilityPage() {
         </section>
 
         {!initialized || loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading availability</h2>
-            <p className={styles.sectionBody}>
-              Pulling together your consultation schedule.
-            </p>
-          </section>
+          <DoctorPortalLoadingState
+            metricCount={0}
+            panelCount={3}
+            title="Loading availability"
+            body="Pulling together your consultation schedule."
+          />
         ) : null}
 
         {!loading && error ? (
@@ -750,8 +747,9 @@ export default function DoctorAvailabilityPage() {
           </section>
         ) : null}
 
-        <div className={styles.availabilityColumns}>
-          <div className={styles.availabilityMain}>
+        {initialized && !loading && !error ? (
+          <div className={styles.availabilityColumns}>
+            <div className={styles.availabilityMain}>
             {scheduleStep === "days" ? (
               <section className={styles.panel}>
                 <div className={styles.panelHeader}>
@@ -918,9 +916,9 @@ export default function DoctorAvailabilityPage() {
                 </p>
               )}
             </section>
-          </div>
+            </div>
 
-          <div className={styles.availabilitySide}>
+            <div className={styles.availabilitySide}>
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
@@ -1148,8 +1146,9 @@ export default function DoctorAvailabilityPage() {
                 </div>
               </section>
             ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </main>
   );

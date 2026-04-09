@@ -1,0 +1,675 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(100%, 1480px);
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.headerLead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  box-shadow: 0 12px 26px var(--color-shehealy-shadow-soft);
+}
+
+.backButton svg,
+.headerAction svg,
+.detailIcon svg,
+.sectionIcon svg,
+.contactIcon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pageTitle,
+.pageBody,
+.cardEyebrow,
+.cardTitle,
+.cardMeta,
+.detailLabel,
+.detailValue,
+.detailBody,
+.sectionTitle,
+.sectionBody,
+.identityName,
+.identityMeta,
+.contactValue {
+  margin: 0;
+}
+
+.pageTitle {
+  color: var(--color-shehealy-ink);
+  font-size: clamp(2rem, 3vw, 2.7rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.pageBody {
+  margin-top: 6px;
+  color: var(--color-shehealy-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-right: 196px;
+}
+
+.headerAction,
+.sideCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  text-decoration: none;
+  font: inherit;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.headerAction {
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-shehealy-ink);
+}
+
+.headerAction:hover,
+.sideCta:hover {
+  transform: translateY(-1px);
+}
+
+.overviewLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.92fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.primaryCard,
+.sideCard,
+.noticeCard {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 26px;
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.08),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.99) 0%,
+      rgba(252, 248, 255, 0.97) 100%
+    );
+  box-shadow: 0 18px 42px rgba(109, 87, 146, 0.1);
+}
+
+.primaryCard,
+.sideCard {
+  padding: 24px;
+}
+
+.noticeCard {
+  padding: 22px;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.cardLead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.sectionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgba(174, 135, 239, 0.1);
+  color: var(--color-shehealy-lilac-600);
+  flex-shrink: 0;
+}
+
+.cardEyebrow {
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.cardTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 1.82rem;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+
+.cardMeta {
+  margin-top: 4px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statusPending {
+  background: rgba(253, 193, 78, 0.16);
+  border: 1px solid rgba(221, 163, 18, 0.28);
+  color: #9b6a00;
+}
+
+.statusConfirmed {
+  background: rgba(174, 135, 239, 0.14);
+  border: 1px solid rgba(174, 135, 239, 0.28);
+  color: var(--color-shehealy-lilac-700);
+}
+
+.statusInProgress {
+  background: rgba(96, 170, 255, 0.14);
+  border: 1px solid rgba(96, 170, 255, 0.26);
+  color: #2b67c6;
+}
+
+.statusCompleted {
+  background: rgba(95, 190, 130, 0.16);
+  border: 1px solid rgba(95, 190, 130, 0.28);
+  color: #2d7a47;
+}
+
+.statusCancelled {
+  background: rgba(211, 94, 108, 0.14);
+  border: 1px solid rgba(211, 94, 108, 0.26);
+  color: #b43f52;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+}
+
+.detailItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.detailIcon,
+.contactIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-shehealy-muted);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.detailLabel {
+  color: var(--color-shehealy-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.detailValue {
+  margin-top: 2px;
+  color: var(--color-shehealy-ink);
+  font-size: 1.04rem;
+  font-weight: 450;
+  line-height: 1.45;
+}
+
+.detailBody {
+  margin-top: 4px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.inlineContextList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(174, 135, 239, 0.18);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.1),
+      transparent 36%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(248, 240, 252, 0.9) 100%
+    );
+}
+
+.inlineContextItem {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.inlineContextAlert {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(211, 94, 108, 0.12);
+  border: 1px solid rgba(211, 94, 108, 0.22);
+  color: #a53a4d;
+  font-weight: 600;
+}
+
+.cardFooterMeta {
+  margin-top: 18px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+}
+
+.contextBlock {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-shehealy-line);
+}
+
+.contextHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.contextTitle,
+.contextBody,
+.contextListItem {
+  margin: 0;
+}
+
+.contextTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 1.04rem;
+  font-weight: 650;
+}
+
+.contextBody {
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.contextGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contextItem {
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.contextList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.contextListItem {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--color-shehealy-line-soft);
+  color: var(--color-shehealy-ink);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.sectionTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 1.34rem;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+
+.identityBlock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-shehealy-line);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(
+    180deg,
+    rgba(174, 135, 239, 0.16) 0%,
+    rgba(247, 216, 234, 0.28) 100%
+  );
+  color: var(--color-shehealy-lilac-600);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.identityName {
+  color: var(--color-shehealy-ink);
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+
+.identityMeta {
+  margin-top: 4px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.contactList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.contactRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-shehealy-ink);
+}
+
+.contactValue {
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.sideCta {
+  width: 100%;
+  margin-top: 22px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-shehealy-ink);
+}
+
+.workflowStack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.workflowToolbar {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workflowSection {
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.84);
+}
+
+.workflowSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.workflowFieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.workflowField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workflowFieldLabel {
+  color: var(--color-shehealy-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.medicationTable {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.medicationHeaderRow,
+.medicationRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(120px, 0.8fr) minmax(120px, 0.9fr) minmax(0, 0.9fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.medicationHeaderRow {
+  color: var(--color-shehealy-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.medicationRows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.medicationInput {
+  min-height: 44px;
+}
+
+.medicationDurationWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addMedicationButton,
+.removeMedicationButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.addMedicationButton {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(174, 135, 239, 0.24);
+  background: rgba(174, 135, 239, 0.1);
+  color: var(--color-shehealy-lilac-700);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.removeMedicationButton {
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(211, 94, 108, 0.18);
+  background: rgba(211, 94, 108, 0.1);
+  color: #a53a4d;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.addMedicationButton:disabled,
+.removeMedicationButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.workflowPanel {
+  border-radius: 24px;
+  border-color: rgba(82, 67, 112, 0.14);
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.08),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(251, 247, 255, 0.96) 100%
+    );
+  box-shadow: 0 18px 42px rgba(109, 87, 146, 0.1);
+}
+
+.workflowGrid {
+  gap: 22px;
+}
+
+.workflowSticky {
+  top: 20px;
+}
+
+.inlineNotice {
+  border-radius: 20px;
+}
+
+.followUpHint {
+  margin: 8px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 1120px) {
+  .overviewLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .contextGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .pageHeader {
+    flex-direction: column;
+  }
+
+  .headerActions {
+    width: 100%;
+    justify-content: flex-start;
+    padding-right: 0;
+  }
+
+  .detailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .workflowToolbar,
+  .medicationHeaderRow,
+  .medicationRow {
+    grid-template-columns: 1fr;
+  }
+
+  .primaryCard,
+  .sideCard,
+  .noticeCard {
+    padding: 20px;
+  }
+
+  .cardHeader {
+    flex-direction: column;
+  }
+
+  .pageTitle {
+    font-size: 2rem;
+  }
+
+  .cardTitle {
+    font-size: 1.7rem;
+  }
+}

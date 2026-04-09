@@ -3,9 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import type { MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
 import styles from '@/src/features/patient/components/SaheliSessionPage.module.css';
+import {
+  clientAuthedFetchJson,
+  getClientAccessToken,
+} from '@/src/shared/lib/clientSession';
 
 type StartSessionResponse =
   | { session_id: string; question: MentalFlowQuestion }
@@ -76,40 +79,32 @@ export default function SaheliSessionPage() {
         : '/saheli-session';
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
-          return;
-        }
-
         if (requestedSessionId) {
           setLoading(true);
           setError(null);
 
-          const detailResponse = await fetch(
+          const detailData: {
+            session: {
+              id: string;
+              status: string;
+              started_at: string | null;
+              last_activity_at: string | null;
+              completed_at: string | null;
+            };
+            done: boolean;
+            question: MentalFlowQuestion | null;
+          } = await clientAuthedFetchJson(
             `/api/session/detail?session_id=${encodeURIComponent(requestedSessionId)}`,
             {
-              headers: {
-                Authorization: `Bearer ${session.access_token}`,
+              onMissingSession: () => {
+                router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
               },
+              defaultErrorMessage: 'Failed to load your existing assessment session.',
             }
           );
 
-          const detailData = (await detailResponse.json()) as SessionDetailResponse;
-
           if (!active) {
             return;
-          }
-
-          if (!detailResponse.ok || 'error' in detailData) {
-            throw new Error(
-              'error' in detailData
-                ? detailData.error
-                : 'Failed to load your existing assessment session.'
-            );
           }
 
           setSessionId(detailData.session.id);
@@ -167,31 +162,20 @@ export default function SaheliSessionPage() {
     current_question_id?: string;
     answer?: string;
   }) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      router.replace('/auth?next=%2Fsaheli-session');
-      throw new Error('Please sign in to continue.');
-    }
-
-    const response = await fetch('/api/flow/next', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const data = (await response.json()) as FlowNextResponse;
-
-    if (!response.ok || 'error' in data) {
-      throw new Error(
-        'error' in data ? formatErrorMessage(data.error) : 'Failed to move to the next question.'
-      );
-    }
+    const data: Exclude<FlowNextResponse, { error: string }> = await clientAuthedFetchJson(
+      '/api/flow/next',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        onMissingSession: () => {
+          router.replace('/auth?next=%2Fsaheli-session');
+        },
+        defaultErrorMessage: 'Failed to move to the next question.',
+        body: JSON.stringify(payload),
+      }
+    );
 
     if (data.done) {
       setDone(true);
@@ -206,15 +190,6 @@ export default function SaheliSessionPage() {
   }
 
   async function handleStartSession() {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      router.replace('/auth?next=%2Fsaheli-session');
-      return;
-    }
-
     setLoading(true);
     setError(null);
     setDone(false);
@@ -223,24 +198,17 @@ export default function SaheliSessionPage() {
     setHandoffStarted(false);
 
     try {
-      const response = await fetch('/api/session/start', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      const data = (await response.json()) as StartSessionResponse;
-
-      if (
-        !response.ok ||
-        !('session_id' in data) ||
-        !('question' in data)
-      ) {
-        throw new Error(
-          'error' in data ? formatErrorMessage(data.error) : 'Failed to start session.'
-        );
-      }
+      const data: { session_id: string; question: MentalFlowQuestion } =
+        await clientAuthedFetchJson(
+        '/api/session/start',
+        {
+          method: 'POST',
+          onMissingSession: () => {
+            router.replace('/auth?next=%2Fsaheli-session');
+          },
+          defaultErrorMessage: 'Failed to start session.',
+        }
+      );
 
       setSessionId(data.session_id);
       setCurrentQuestion(data.question);

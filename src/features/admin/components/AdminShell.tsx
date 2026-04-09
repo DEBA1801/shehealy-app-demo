@@ -126,6 +126,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         />
       ) : null}
 
+      <div className={styles.desktopSignOut}>
+        <GlobalSignOutButton className={styles.floatingSignOutButton} redirectTo="/auth" />
+      </div>
+
       <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`.trim()}>
         <div className={styles.brandBlock}>
           <Link className={styles.brand} href="/admin">
@@ -161,7 +165,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             </div>
           </section>
 
-          <GlobalSignOutButton className={styles.signOutButton} redirectTo="/auth" />
+          <div className={styles.mobileOnlySignOut}>
+            <GlobalSignOutButton className={styles.signOutButton} redirectTo="/auth" />
+          </div>
         </div>
       </aside>
 

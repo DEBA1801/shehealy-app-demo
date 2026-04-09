@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { supabase } from '@/lib/supabase';
 import styles from '@/src/features/patient/components/SaheliChatPage.module.css';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type ChatSessionRecord = {
   id: string;
@@ -292,35 +292,25 @@ export default function SaheliChatPage() {
       }
 
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session?.access_token) {
-          router.replace(
-            `/auth?next=${encodeURIComponent(
-              chatSessionId
-                ? `/chat?chat_session_id=${chatSessionId}`
-                : '/chat'
-            )}`
-          );
-          return;
-        }
+        const authNext = `/auth?next=${encodeURIComponent(
+          chatSessionId
+            ? `/chat?chat_session_id=${chatSessionId}`
+            : '/chat'
+        )}`;
 
         if (chatSessionId) {
-          const response = await fetch(
+          const data: {
+            session: ChatSessionRecord;
+            messages: ChatMessageRecord[];
+          } = await clientAuthedFetchJson(
             `/api/chat/session?chat_session_id=${encodeURIComponent(chatSessionId)}`,
             {
-              headers: {
-                Authorization: `Bearer ${session.access_token}`,
+              onMissingSession: () => {
+                router.replace(authNext);
               },
+              defaultErrorMessage: 'Failed to load chat.',
             }
           );
-          const data = (await response.json()) as ChatSessionApiResponse;
-
-          if (!response.ok || 'error' in data) {
-            throw new Error('error' in data ? data.error : 'Failed to load chat.');
-          }
 
           setChatSession(data.session);
           setMessages(data.messages);
@@ -329,24 +319,22 @@ export default function SaheliChatPage() {
         }
 
         if (assessmentSessionId) {
-          const response = await fetch('/api/chat/session', {
+          const data: {
+            session: ChatSessionRecord;
+            messages: ChatMessageRecord[];
+          } = await clientAuthedFetchJson('/api/chat/session', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${session.access_token}`,
             },
+            onMissingSession: () => {
+              router.replace(authNext);
+            },
+            defaultErrorMessage: 'Failed to prepare Saheli chat.',
             body: JSON.stringify({
               assessment_session_id: assessmentSessionId,
             }),
           });
-
-          const data = (await response.json()) as ChatSessionApiResponse;
-
-          if (!response.ok || 'error' in data) {
-            throw new Error(
-              'error' in data ? data.error : 'Failed to prepare Saheli chat.'
-            );
-          }
 
           setChatSession(data.session);
           setMessages(data.messages);
@@ -444,38 +432,27 @@ export default function SaheliChatPage() {
     setError(null);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        router.replace(
-          `/auth?next=${encodeURIComponent(
-            `/chat?chat_session_id=${chatSession.id}`
-          )}`
-        );
-        throw new Error('Please sign in again to continue the chat.');
-      }
-
-      const response = await fetch('/api/chat/message', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          chat_session_id: chatSession.id,
-          message: pendingMessage.content,
-        }),
-      });
-
-      const data = (await response.json()) as ChatMessageApiResponse;
-
-      if (!response.ok || 'error' in data) {
-        throw new Error(
-          'error' in data ? data.error : 'Failed to send message to Saheli.'
-        );
-      }
+      const data: { message: ChatMessageRecord } = await clientAuthedFetchJson(
+        '/api/chat/message',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          onMissingSession: () => {
+            router.replace(
+              `/auth?next=${encodeURIComponent(
+                `/chat?chat_session_id=${chatSession.id}`
+              )}`
+            );
+          },
+          defaultErrorMessage: 'Failed to send message to Saheli.',
+          body: JSON.stringify({
+            chat_session_id: chatSession.id,
+            message: pendingMessage.content,
+          }),
+        }
+      );
 
       setMessages((current) => {
         const withoutPending = current.filter((entry) => entry.id !== pendingMessage.id);
