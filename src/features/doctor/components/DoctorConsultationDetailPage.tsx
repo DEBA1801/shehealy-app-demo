@@ -331,24 +331,6 @@ function getAppointmentNotes(detail: DoctorConsultationDetail): string {
   );
 }
 
-function getTimelineSourceBadgeClass(
-  kind: DoctorConsultationDetail["timeline"][number]["kind"],
-): string {
-  switch (kind) {
-    case "consultation_note":
-    case "follow_up":
-      return styles.timelineSourceDoctor;
-    case "chat":
-      return styles.timelineSourceAssistant;
-    case "assessment":
-      return styles.timelineSourcePatient;
-    case "appointment":
-      return styles.timelineSourceSystem;
-    default:
-      return styles.timelineSourceBadge;
-  }
-}
-
 function formatCareStatusLabel(status: DoctorCareStatus | null): string {
   switch (status) {
     case "new_patient":
@@ -1621,63 +1603,7 @@ export default function DoctorConsultationDetailPage({
               </article>
 
               <article
-                className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel} ${detailStyles.timelineSidePanel}`}
-              >
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.kicker}>Timeline</p>
-                    <h2 className={styles.sectionTitle}>
-                      Recent patient journey
-                    </h2>
-                    <p className={styles.sectionBody}>
-                      Keep the recent milestones visible while you review or
-                      update this appointment.
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className={`${styles.timelineScrollArea} ${detailStyles.timelineSideScroll}`}
-                >
-                  <div className={styles.compactList}>
-                    {detail.timeline.length > 0 ? (
-                      detail.timeline.map((event) => (
-                        <article
-                          key={event.id}
-                          className={`${styles.compactListItemStatic} ${styles.timelineCard}`}
-                        >
-                          <div className={styles.timelineItemContent}>
-                            {event.source ? (
-                              <span
-                                className={`${styles.timelineSourceBadge} ${getTimelineSourceBadgeClass(event.kind)}`}
-                              >
-                                {event.source}
-                              </span>
-                            ) : null}
-                            <div className={styles.timelineItemHeader}>
-                              <p className={styles.itemTitle}>{event.title}</p>
-                            </div>
-                            <p className={styles.itemMeta}>
-                              {formatDateTime(event.timestamp)}
-                            </p>
-                            {event.meta ? (
-                              <p className={styles.itemBody}>{event.meta}</p>
-                            ) : null}
-                          </div>
-                        </article>
-                      ))
-                    ) : (
-                      <article className={styles.itemCard}>
-                        <p className={styles.itemTitle}>
-                          No timeline events available
-                        </p>
-                      </article>
-                    )}
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel} ${detailStyles.historyFullWidth}`}
+                className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel}`}
               >
                 <div className={styles.panelHeader}>
                   <div>
