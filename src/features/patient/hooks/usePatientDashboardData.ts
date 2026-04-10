@@ -6,8 +6,6 @@ import { useRouter } from 'next/navigation';
 import type { PatientDashboardData } from '@/src/features/patient/lib/patientPortal';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
-type DashboardApiResponse = PatientDashboardData | { error: string };
-
 export function usePatientDashboardData(nextPath = '/patient') {
   const router = useRouter();
   const [loading, setLoading] = useState(true);

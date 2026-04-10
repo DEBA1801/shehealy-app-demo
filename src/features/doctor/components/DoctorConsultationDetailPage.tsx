@@ -8,18 +8,35 @@ import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css
 import detailStyles from "@/src/features/doctor/components/DoctorConsultationDetailPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import type {
-  DoctorAppointmentOutcome,
   DoctorCareStatus,
   DoctorConsultationDetail,
-  DoctorFollowUpTaskType,
 } from "@/src/features/doctor/lib/doctorPortal";
+import {
+  buildFollowUpPresetDateIso,
+  createMedicationRow,
+  formatAppointmentStatusLabel,
+  formatAppointmentTimeRange,
+  formatCareStatusLabel,
+  formatConsultationModeLabel,
+  formatDateOnly,
+  formatDateTime,
+  formatMedicationRows,
+  formatOutcomeLabel,
+  formatPatientDemographics,
+  getAppointmentNotes,
+  getPatientInitials,
+  getVisitReason,
+  isInProgressAppointment,
+  parseMedicationRows,
+  type FollowUpPresetId,
+  type MedicationRow,
+} from "@/src/features/doctor/lib/doctorConsultationDetailHelpers";
 import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
-type DoctorConsultationResponse = DoctorConsultationDetail | { error: string };
 type DoctorPrescriptionSendResponse = {
   queued: boolean;
   patient_email: string;
@@ -28,260 +45,6 @@ type DoctorPrescriptionSendResponse = {
 type DoctorConsultationDetailPageProps = {
   appointmentId: string;
 };
-
-type MedicationRow = {
-  id: string;
-  medicine: string;
-  dosage: string;
-  frequency: string;
-  duration: string;
-};
-
-type FollowUpPresetId =
-  | ""
-  | "7_days"
-  | "1_month"
-  | "3_months"
-  | "6_months"
-  | "1_year";
-
-function createMedicationRow(
-  overrides?: Partial<MedicationRow>,
-): MedicationRow {
-  return {
-    id: `medication-${Math.random().toString(36).slice(2, 9)}`,
-    medicine: "",
-    dosage: "",
-    frequency: "",
-    duration: "",
-    ...overrides,
-  };
-}
-
-function addMonths(baseDate: Date, count: number): Date {
-  const next = new Date(baseDate);
-  next.setMonth(next.getMonth() + count);
-  return next;
-}
-
-function buildFollowUpPresetDateIso(
-  preset: FollowUpPresetId,
-  anchorDateString: string | null | undefined,
-): string | null {
-  if (!preset) {
-    return null;
-  }
-
-  const anchor = anchorDateString ? new Date(anchorDateString) : new Date();
-  const baseDate = Number.isNaN(anchor.getTime()) ? new Date() : anchor;
-  const next = new Date(baseDate);
-
-  switch (preset) {
-    case "7_days":
-      next.setDate(next.getDate() + 7);
-      break;
-    case "1_month":
-      return addMonths(baseDate, 1).toISOString();
-    case "3_months":
-      return addMonths(baseDate, 3).toISOString();
-    case "6_months":
-      return addMonths(baseDate, 6).toISOString();
-    case "1_year":
-      next.setFullYear(next.getFullYear() + 1);
-      break;
-    default:
-      return null;
-  }
-
-  return next.toISOString();
-}
-
-function parseMedicationRows(value: string | null): MedicationRow[] {
-  if (!value?.trim()) {
-    return [createMedicationRow()];
-  }
-
-  const rows = value
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const normalized = line.replace(/^[-*]\s*/, "");
-      let parts = normalized.split("|").map((part) => part.trim());
-
-      if (parts.length < 4) {
-        parts = normalized.split(",").map((part) => part.trim());
-      }
-
-      if (parts[0]?.toLowerCase() === "medicine") {
-        return null;
-      }
-
-      if (parts.length >= 4) {
-        return createMedicationRow({
-          medicine: parts[0] ?? "",
-          dosage: parts[1] ?? "",
-          frequency: parts[2] ?? "",
-          duration: parts[3] ?? "",
-        });
-      }
-
-      return createMedicationRow({
-        medicine: normalized,
-      });
-    })
-    .filter((row): row is MedicationRow => row !== null);
-
-  return rows.length > 0 ? rows : [createMedicationRow()];
-}
-
-function formatMedicationRows(rows: MedicationRow[]): string {
-  const normalizedRows = rows.filter((row) =>
-    [row.medicine, row.dosage, row.frequency, row.duration].some(
-      (value) => value.trim().length > 0,
-    ),
-  );
-
-  if (normalizedRows.length === 0) {
-    return "";
-  }
-
-  return normalizedRows
-    .map((row) =>
-      [row.medicine, row.dosage, row.frequency, row.duration]
-        .map((value) => value.trim())
-        .join(" | "),
-    )
-    .join("\n");
-}
-
-function formatDateTime(dateString: string | null): string {
-  if (!dateString) {
-    return "Not available";
-  }
-
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
-function formatDateOnly(dateString: string | null): string {
-  if (!dateString) {
-    return "Not available";
-  }
-
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
-
-function formatTimeOnly(dateString: string | null): string {
-  if (!dateString) {
-    return "Not available";
-  }
-
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function formatAppointmentTimeRange(detail: DoctorConsultationDetail): string {
-  const startLabel = formatTimeOnly(detail.appointment.starts_at);
-
-  if (!detail.appointment.ends_at) {
-    return startLabel;
-  }
-
-  const durationSuffix =
-    detail.appointment.duration_minutes &&
-    detail.appointment.duration_minutes > 0
-      ? ` (${detail.appointment.duration_minutes} min)`
-      : "";
-
-  return `${startLabel} - ${formatTimeOnly(detail.appointment.ends_at)}${durationSuffix}`;
-}
-
-function formatConsultationModeLabel(
-  mode: DoctorConsultationDetail["appointment"]["mode"],
-): string {
-  switch (mode) {
-    case "voice":
-      return "Voice consultation";
-    case "video":
-      return "Video consultation";
-    case "chat":
-      return "Chat consultation";
-    case "in_person":
-      return "In-person consultation";
-    default:
-      return mode;
-  }
-}
-
-function isInProgressAppointment(detail: DoctorConsultationDetail): boolean {
-  if (detail.appointment.status !== "confirmed") {
-    return false;
-  }
-
-  const now = Date.now();
-  const startsAt = new Date(detail.appointment.starts_at).getTime();
-  const endsAt = detail.appointment.ends_at
-    ? new Date(detail.appointment.ends_at).getTime()
-    : Number.NaN;
-
-  if (Number.isNaN(startsAt)) {
-    return false;
-  }
-
-  if (!Number.isNaN(endsAt)) {
-    return startsAt <= now && endsAt >= now;
-  }
-
-  return Math.abs(startsAt - now) <= 30 * 60 * 1000;
-}
-
-function formatAppointmentStatusLabel(
-  detail: DoctorConsultationDetail,
-): string {
-  if (isInProgressAppointment(detail)) {
-    return "In progress";
-  }
-
-  switch (detail.appointment.status) {
-    case "requested":
-      return "Pending";
-    case "confirmed":
-      return "Confirmed";
-    case "completed":
-      return "Completed";
-    case "cancelled":
-      return "Cancelled";
-    case "no_show":
-      return "Unattended";
-    default:
-      return detail.appointment.status.replace(/_/g, " ");
-  }
-}
 
 function getAppointmentStatusClass(detail: DoctorConsultationDetail): string {
   if (isInProgressAppointment(detail)) {
@@ -303,108 +66,6 @@ function getAppointmentStatusClass(detail: DoctorConsultationDetail): string {
   }
 }
 
-function getPatientInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
-
-  if (parts.length === 0) {
-    return "SH";
-  }
-
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
-function getVisitReason(detail: DoctorConsultationDetail): string {
-  return (
-    detail.note?.presenting_concern?.trim() ||
-    detail.latest_assessment_summary?.trim() ||
-    detail.appointment.booking_notes?.trim() ||
-    "No visit reason has been recorded for this appointment yet."
-  );
-}
-
-function getAppointmentNotes(detail: DoctorConsultationDetail): string {
-  return (
-    detail.note?.note_text?.trim() ||
-    detail.note?.clinical_observations?.trim() ||
-    detail.appointment.booking_notes?.trim() ||
-    "No additional appointment notes have been added yet."
-  );
-}
-
-function formatCareStatusLabel(status: DoctorCareStatus | null): string {
-  switch (status) {
-    case "new_patient":
-      return "New patient";
-    case "ongoing_care":
-      return "Ongoing care";
-    case "high_attention":
-      return "High attention";
-    case "awaiting_response":
-      return "Awaiting response";
-    case "completed_care":
-      return "Completed care";
-    default:
-      return "Not set";
-  }
-}
-
-function formatOutcomeLabel(outcome: DoctorAppointmentOutcome | null): string {
-  switch (outcome) {
-    case "routine_follow_up":
-      return "Routine follow-up";
-    case "requires_follow_up":
-      return "Requires follow-up";
-    case "referred_out":
-      return "Referred out";
-    case "self_help_plan_given":
-      return "Self-help plan given";
-    case "urgent_review_needed":
-      return "Urgent review needed";
-    default:
-      return "Not set";
-  }
-}
-
-function formatTaskTypeLabel(taskType: DoctorFollowUpTaskType): string {
-  switch (taskType) {
-    case "check_in":
-      return "Check-in";
-    case "medication_review":
-      return "Medication review";
-    case "reassess_sleep":
-      return "Reassess sleep";
-    case "follow_up_visit":
-      return "Follow-up visit";
-    case "care_plan_review":
-      return "Care plan review";
-    case "custom":
-      return "Custom";
-    default:
-      return "Follow-up";
-  }
-}
-
-function formatPatientContact(detail: DoctorConsultationDetail): string {
-  const parts = [
-    detail.appointment.patient_phone_number
-      ? `Phone ${detail.appointment.patient_phone_number}`
-      : "Phone unavailable",
-    detail.appointment.patient_email ?? "Email unavailable",
-  ];
-
-  return parts.join(" • ");
-}
-
-function formatPatientDemographics(detail: DoctorConsultationDetail): string {
-  const parts = [
-    detail.appointment.patient_age !== null
-      ? `${detail.appointment.patient_age} years`
-      : "Age unavailable",
-    detail.appointment.patient_gender ?? "Gender unavailable",
-  ];
-
-  return parts.join(" • ");
-}
 
 export default function DoctorConsultationDetailPage({
   appointmentId,
@@ -414,7 +75,6 @@ export default function DoctorConsultationDetailPage({
   const workflowSectionRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [sendingPrescription, setSendingPrescription] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [showSuccessState, setShowSuccessState] = useState(false);
@@ -679,76 +339,6 @@ export default function DoctorConsultationDetailPage({
   function handleEditAgain() {
     setShowSuccessState(false);
     setSaveState("idle");
-  }
-
-  async function sendPrescriptionToPatient() {
-    setSendingPrescription(true);
-    setPrescriptionError(null);
-    setPrescriptionNotice(null);
-
-    try {
-      const followUpAtIso = buildFollowUpPresetDateIso(
-        followUpPreset,
-        detail?.appointment.starts_at ?? null,
-      );
-
-      const data = (await clientAuthedFetchJson(
-        `/api/doctor/appointments/${appointmentId}/send-prescription`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          onMissingSession: () => {
-            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-          },
-          defaultErrorMessage: "Failed to send the prescription.",
-          body: JSON.stringify({
-            note_text: noteText,
-            presenting_concern: presentingConcern,
-            clinical_observations: clinicalObservations,
-            care_plan: carePlan,
-            follow_up_at: followUpAtIso,
-            medications: medicationRows.map((row) => ({
-              medicine: row.medicine,
-              dosage: row.dosage,
-              frequency: row.frequency,
-              duration: row.duration,
-            })),
-          }),
-        },
-      )) as DoctorPrescriptionSendResponse;
-
-      // Update appointment status to completed after prescription is sent
-      const updatedDetail = (await clientAuthedFetchJson(
-        `/api/doctor/appointments/${appointmentId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          onMissingSession: () => {
-            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-          },
-          defaultErrorMessage: "Failed to update appointment status.",
-          body: JSON.stringify({
-            status: "completed",
-          }),
-        },
-      )) as DoctorConsultationDetail;
-
-      setDetail(updatedDetail);
-      setStatus(updatedDetail.appointment.status);
-      setPrescriptionNotice(`Prescription emailed to ${data.patient_email}.`);
-    } catch (caughtError) {
-      setPrescriptionError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while sending the prescription.",
-      );
-    } finally {
-      setSendingPrescription(false);
-    }
   }
 
   return (

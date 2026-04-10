@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
-import { homepageSteps } from '@/src/public/homepage/content';
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { homepageSteps } from '@/src/features/public/homepage/content';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 export function HowItWorksSection() {
   return (

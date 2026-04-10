@@ -9,8 +9,10 @@ import {
   PortalLoadingState,
 } from "@/src/features/patient/components/PatientPortalStates";
 import type { PatientDashboardAppointment } from "@/src/features/patient/lib/patientPortal";
-import { usePatientConsultationsIndexData } from "@/src/features/patient/lib/usePatientConsultationsIndexData";
-import { usePatientPaginatedCollection } from "@/src/features/patient/lib/usePatientPaginatedCollection";
+import {
+  usePatientConsultationsIndexData,
+  usePatientPaginatedCollection,
+} from "@/src/features/patient/hooks";
 
 type ConsultationView = "next" | "upcoming" | "past";
 

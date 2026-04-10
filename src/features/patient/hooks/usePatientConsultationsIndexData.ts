@@ -6,8 +6,6 @@ import { useRouter } from 'next/navigation';
 import type { PatientConsultationsIndexData } from '@/src/features/patient/lib/patientPortal';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
-type ConsultationsIndexApiResponse = PatientConsultationsIndexData | { error: string };
-
 export function usePatientConsultationsIndexData(
   nextPath = '/patient/consultations',
   limit = 12

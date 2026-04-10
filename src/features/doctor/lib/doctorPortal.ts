@@ -4,6 +4,22 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import { invalidateAdminWorkspaceCache } from "@/src/features/admin/lib/adminPortal";
 import {
+  buildDoctorBrief,
+  formatAppointmentStatusLabel,
+  formatCareStatusLabel,
+  formatModeLabel,
+  formatTaskTypeLabel,
+  getTimestampMs,
+  pickLatestTimestamp,
+  truncateText,
+} from "@/src/features/doctor/lib/doctorPortalHelpers";
+import {
+  buildDoctorConsultationNotification,
+  buildDoctorDocumentationPendingNotification,
+  buildDoctorFollowUpNotification,
+  buildDoctorPatientAttentionNotification,
+} from "@/src/features/doctor/lib/doctorPortalNotifications";
+import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
   type PatientConsultationGender,
@@ -594,55 +610,6 @@ async function getPatientConsultationProfiles(
   return new Map();
 }
 
-function getTimestampMs(value: string | null | undefined): number {
-  if (!value) {
-    return 0;
-  }
-
-  const timestamp = Date.parse(value);
-  return Number.isNaN(timestamp) ? 0 : timestamp;
-}
-
-function pickLatestTimestamp(
-  values: Array<string | null | undefined>,
-): string | null {
-  let latestValue: string | null = null;
-  let latestTimestamp = 0;
-
-  for (const value of values) {
-    const timestamp = getTimestampMs(value);
-
-    if (timestamp > latestTimestamp) {
-      latestTimestamp = timestamp;
-      latestValue = value ?? null;
-    }
-  }
-
-  return latestValue;
-}
-
-function pickEarliestTimestamp(
-  values: Array<string | null | undefined>,
-): string | null {
-  let earliestValue: string | null = null;
-  let earliestTimestamp = Number.POSITIVE_INFINITY;
-
-  for (const value of values) {
-    const timestamp = getTimestampMs(value);
-
-    if (timestamp <= 0) {
-      continue;
-    }
-
-    if (timestamp < earliestTimestamp) {
-      earliestTimestamp = timestamp;
-      earliestValue = value ?? null;
-    }
-  }
-
-  return earliestValue;
-}
-
 function formatPrescriptionTextFromMedicationPayload(
   medications: unknown,
 ): string | null {
@@ -792,88 +759,6 @@ async function listPatientPrescriptionEmailHistory(params: {
     );
 }
 
-function truncateText(value: string | null, maxLength: number): string | null {
-  if (!value) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  if (trimmed.length <= maxLength) {
-    return trimmed;
-  }
-
-  return `${trimmed.slice(0, maxLength - 1).trimEnd()}...`;
-}
-
-function formatCareStatusLabel(status: DoctorCareStatus): string {
-  switch (status) {
-    case "new_patient":
-      return "New patient";
-    case "ongoing_care":
-      return "Ongoing care";
-    case "high_attention":
-      return "High attention";
-    case "awaiting_response":
-      return "Awaiting response";
-    case "completed_care":
-      return "Completed care";
-    default:
-      return "Patient status";
-  }
-}
-
-function formatTaskTypeLabel(taskType: DoctorFollowUpTaskType): string {
-  switch (taskType) {
-    case "check_in":
-      return "Check-in";
-    case "medication_review":
-      return "Medication review";
-    case "reassess_sleep":
-      return "Reassess sleep";
-    case "follow_up_visit":
-      return "Follow-up visit";
-    case "care_plan_review":
-      return "Care plan review";
-    case "custom":
-      return "Follow-up task";
-    default:
-      return "Follow-up task";
-  }
-}
-
-function formatModeLabel(mode: DoctorConsultationMode): string {
-  switch (mode) {
-    case "voice":
-      return "Voice";
-    case "video":
-      return "Video";
-    case "chat":
-      return "Chat";
-    case "in_person":
-      return "In person";
-    default:
-      return mode;
-  }
-}
-
-function formatAppointmentStatusLabel(status: string): string {
-  switch (status) {
-    case "requested":
-      return "Pending";
-    case "confirmed":
-      return "Confirmed";
-    case "completed":
-      return "Completed";
-    case "cancelled":
-      return "Cancelled";
-    case "no_show":
-      return "Unattended";
-    default:
-      return status.replace(/_/g, " ");
-  }
-}
-
 function getAppointmentDurationMinutes(
   startsAt: string,
   endsAt: string | null | undefined,
@@ -938,23 +823,6 @@ function deriveDashboardAppointmentType(params: {
   }
 
   return "Consultation";
-}
-
-function isHighSeverityChat(value: string | null | undefined): boolean {
-  return value === "high";
-}
-
-function formatDoctorNotificationDateTime(value: string): string {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "the scheduled consultation";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
 }
 
 function isSameLocalDay(
@@ -1121,136 +989,6 @@ function getAssessmentTimelineTimestamp(
   return session.completed_at ?? session.last_activity_at ?? null;
 }
 
-function buildAssessmentSnapshotPoints(
-  signals: AssessmentSignalSnapshot | null,
-): string[] {
-  if (!signals) {
-    return [];
-  }
-
-  const points: string[] = [];
-
-  if (signals.sleep_state) {
-    points.push(`Sleep: ${signals.sleep_state}`);
-  }
-
-  if (typeof signals.energy_level === "number") {
-    points.push(`Energy strain: ${signals.energy_level}/5`);
-  }
-
-  if (typeof signals.focus_level === "number") {
-    points.push(`Focus strain: ${signals.focus_level}/5`);
-  }
-
-  if (signals.support_state) {
-    points.push(`Support: ${signals.support_state}`);
-  }
-
-  if (typeof signals.safety_level === "number") {
-    points.push(`Emotional safety: ${signals.safety_level}/5`);
-  }
-
-  return points.slice(0, 4);
-}
-
-function buildAssessmentRiskFlags(params: {
-  signals: AssessmentSignalSnapshot | null;
-  latestChatEscalation: boolean;
-  latestChatSeverity: string | null;
-  careStatus: DoctorCareStatus;
-  dueFollowUpCount: number;
-}): string[] {
-  const flags: string[] = [];
-
-  if (params.latestChatEscalation) {
-    flags.push("Recent Saheli chat recommended escalation.");
-  }
-
-  if (params.latestChatSeverity && params.latestChatSeverity !== "low") {
-    flags.push(`Latest Saheli chat risk signal: ${params.latestChatSeverity}.`);
-  }
-
-  if (
-    params.signals?.safety_level !== null &&
-    params.signals?.safety_level !== undefined &&
-    params.signals.safety_level <= 2
-  ) {
-    flags.push(
-      "Patient reported low emotional safety in the latest assessment.",
-    );
-  }
-
-  if (params.signals?.support_state === "Not really") {
-    flags.push("Patient reported limited available support.");
-  }
-
-  if (
-    (params.signals?.energy_level ?? 0) >= 4 &&
-    (params.signals?.focus_level ?? 0) >= 4
-  ) {
-    flags.push("High day-to-day strain across energy and focus.");
-  }
-
-  if (params.careStatus === "high_attention") {
-    flags.push("This patient is currently marked as high attention.");
-  }
-
-  if (params.dueFollowUpCount > 0) {
-    flags.push("There are overdue follow-up tasks for this patient.");
-  }
-
-  return flags;
-}
-
-function getAssessmentStrainScore(
-  signals: AssessmentSignalSnapshot | null,
-): number | null {
-  if (!signals) {
-    return null;
-  }
-
-  const energy = signals.energy_level ?? 3;
-  const focus = signals.focus_level ?? 3;
-  const safety = signals.safety_level ?? 3;
-
-  return energy + focus + (6 - safety);
-}
-
-function buildSinceLastVisitSummary(params: {
-  latestSignals: AssessmentSignalSnapshot | null;
-  previousSignals: AssessmentSignalSnapshot | null;
-}): string | null {
-  if (!params.latestSignals || !params.previousSignals) {
-    return null;
-  }
-
-  const latestScore = getAssessmentStrainScore(params.latestSignals);
-  const previousScore = getAssessmentStrainScore(params.previousSignals);
-
-  if (latestScore === null || previousScore === null) {
-    return null;
-  }
-
-  const delta = latestScore - previousScore;
-
-  if (delta >= 2) {
-    return "Since the previous assessment, overall strain appears to be worsening.";
-  }
-
-  if (delta <= -2) {
-    return "Since the previous assessment, overall strain appears to be easing.";
-  }
-
-  if (
-    params.latestSignals.support_state !==
-      params.previousSignals.support_state &&
-    params.latestSignals.support_state
-  ) {
-    return `Since the previous assessment, the patient's support picture has shifted to: ${params.latestSignals.support_state}.`;
-  }
-
-  return "Since the previous assessment, symptom burden looks broadly stable.";
-}
 
 async function listAssessmentSessionsByPatientIds(
   patientUserIds: string[],
@@ -1589,42 +1327,6 @@ async function listConsultationNotesByPatientIds(
   }
 
   return notesByPatient;
-}
-
-function buildDoctorBrief(params: {
-  assessment: PatientAssessmentContext | undefined;
-  chat: PatientChatContext | undefined;
-  careStatus: CareStatusRecord | undefined;
-  followUpTasks: FollowUpTaskRecord[];
-}): DoctorPatientBrief {
-  const assessment = params.assessment;
-  const chat = params.chat;
-  const careStatus = params.careStatus?.care_status ?? "new_patient";
-  const dueFollowUpCount = params.followUpTasks.filter(
-    (task) =>
-      task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
-  ).length;
-
-  return {
-    summary: assessment?.latest_summary ?? null,
-    risk_flags: buildAssessmentRiskFlags({
-      signals: assessment?.latest_signals ?? null,
-      latestChatEscalation: chat?.latest_chat_escalation ?? false,
-      latestChatSeverity: chat?.latest_chat_severity ?? null,
-      careStatus,
-      dueFollowUpCount,
-    }),
-    snapshot_points: buildAssessmentSnapshotPoints(
-      assessment?.latest_signals ?? null,
-    ),
-    since_last_visit: buildSinceLastVisitSummary({
-      latestSignals: assessment?.latest_signals ?? null,
-      previousSignals: assessment?.previous_signals ?? null,
-    }),
-    latest_chat_severity: chat?.latest_chat_severity ?? null,
-    latest_chat_escalation: chat?.latest_chat_escalation ?? false,
-    last_chat_activity_at: chat?.last_chat_activity_at ?? null,
-  };
 }
 
 export async function listDoctorAvailabilitySlots(
@@ -2443,169 +2145,6 @@ async function buildAssignedPatients(
     consultationProfiles,
     workflow,
   });
-}
-
-function buildDoctorConsultationNotification(params: {
-  appointment: RawDoctorNotificationAppointmentRecord;
-  patientName: string;
-}): DoctorNotification | null {
-  const consultationLabel = `${formatModeLabel(params.appointment.mode)} consultation on ${formatDoctorNotificationDateTime(params.appointment.starts_at)}`;
-
-  switch (params.appointment.status) {
-    case "requested":
-      return {
-        id: `doctor-consultation-request-${params.appointment.id}-${params.appointment.updated_at}`,
-        kind: "consultation_request",
-        title: "New consultation request",
-        message: `${params.patientName} requested a ${consultationLabel.toLowerCase()}.`,
-        timestamp:
-          params.appointment.updated_at || params.appointment.created_at,
-        href: `/doctor/consultations/${params.appointment.id}`,
-        tone: "attention",
-      };
-    case "cancelled":
-      return {
-        id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Consultation cancelled",
-        message: `${params.patientName}'s ${consultationLabel.toLowerCase()} was cancelled.`,
-        timestamp: params.appointment.updated_at,
-        href: `/doctor/consultations/${params.appointment.id}`,
-        tone: "default",
-      };
-    case "no_show":
-      return {
-        id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Patient missed consultation",
-        message: `${params.patientName} was marked as missed for the ${consultationLabel.toLowerCase()}.`,
-        timestamp: params.appointment.updated_at,
-        href: `/doctor/consultations/${params.appointment.id}`,
-        tone: "attention",
-      };
-    default:
-      return null;
-  }
-}
-
-function buildDoctorFollowUpNotification(params: {
-  patientName: string;
-  task: FollowUpTaskRecord;
-}): DoctorNotification | null {
-  if (
-    params.task.status !== "open" ||
-    getTimestampMs(params.task.due_at) > Date.now()
-  ) {
-    return null;
-  }
-
-  return {
-    id: `doctor-follow-up-${params.task.id}-${params.task.updated_at}`,
-    kind: "follow_up_due",
-    title: `Follow-up due for ${params.patientName}`,
-    message: `${params.task.title} is overdue. Review the patient plan and decide the next outreach step.`,
-    timestamp: params.task.due_at,
-    href: params.task.appointment_id
-      ? `/doctor/consultations/${params.task.appointment_id}`
-      : "/doctor/patients",
-    tone: "attention",
-  };
-}
-
-function buildDoctorDocumentationPendingNotification(params: {
-  appointment: RawDoctorNotificationAppointmentRecord;
-  patientName: string;
-  note: ConsultationNoteRecord | null;
-  careStatus: CareStatusRecord | undefined;
-}): DoctorNotification | null {
-  if (
-    params.appointment.status !== "completed" &&
-    params.appointment.status !== "confirmed"
-  ) {
-    return null;
-  }
-
-  if (getTimestampMs(params.appointment.starts_at) > Date.now()) {
-    return null;
-  }
-
-  const hasCompleteWorkflow =
-    hasStructuredConsultationNoteContent(params.note) &&
-    params.careStatus?.latest_appointment_id === params.appointment.id;
-
-  if (hasCompleteWorkflow) {
-    return null;
-  }
-
-  const missingParts: string[] = [];
-
-  if (!hasStructuredConsultationNoteContent(params.note)) {
-    missingParts.push("structured notes");
-  }
-
-  if (params.careStatus?.latest_appointment_id !== params.appointment.id) {
-    missingParts.push("care status");
-  }
-
-  return {
-    id: `doctor-documentation-${params.appointment.id}`,
-    kind: "documentation_pending",
-    title: "Consultation documentation pending",
-    message: `${params.patientName}'s consultation still needs ${missingParts.join(" and ")} updates.`,
-    timestamp: params.appointment.starts_at,
-    href: `/doctor/consultations/${params.appointment.id}`,
-    tone: "attention",
-  };
-}
-
-function buildDoctorPatientAttentionNotification(params: {
-  patientUserId: string;
-  patientName: string;
-  latestAppointment: RawDoctorNotificationAppointmentRecord | null;
-  careStatus: CareStatusRecord | undefined;
-  chat: PatientChatContext | undefined;
-  dueFollowUpCount: number;
-}): DoctorNotification | null {
-  const reasons: string[] = [];
-
-  if (params.careStatus?.care_status === "high_attention") {
-    reasons.push("care status is set to high attention");
-  }
-
-  if (params.chat?.latest_chat_escalation) {
-    reasons.push("Saheli recommended escalation");
-  }
-
-  if (isHighSeverityChat(params.chat?.latest_chat_severity)) {
-    reasons.push(
-      `latest Saheli severity is ${params.chat?.latest_chat_severity}`,
-    );
-  }
-
-  if (reasons.length === 0 || !params.latestAppointment) {
-    return null;
-  }
-
-  if (params.dueFollowUpCount > 0) {
-    reasons.push(
-      `${params.dueFollowUpCount} follow-up task${params.dueFollowUpCount === 1 ? "" : "s"} overdue`,
-    );
-  }
-
-  return {
-    id: `doctor-patient-attention-${params.patientUserId}`,
-    kind: "patient_attention",
-    title: "Patient needs attention",
-    message: `${params.patientName} requires review because ${reasons.join(", ")}.`,
-    timestamp:
-      pickLatestTimestamp([
-        params.chat?.last_chat_activity_at,
-        params.careStatus?.last_reviewed_at,
-        params.latestAppointment.updated_at,
-      ]) ?? params.latestAppointment.updated_at,
-    href: `/doctor/consultations/${params.latestAppointment.id}`,
-    tone: "attention",
-  };
 }
 
 export async function getDoctorDashboardData(

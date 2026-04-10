@@ -12,9 +12,9 @@ import {
 } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
-import { MinimalFooter } from "@/src/public/homepage";
-import { homepageEase } from "@/src/public/homepage/motion";
-import { SectionReveal } from "@/src/public/homepage/SectionReveal";
+import { MinimalFooter } from "@/src/features/public/homepage";
+import { homepageEase } from "@/src/features/public/homepage/motion";
+import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 
 const navLinks = [
   { label: "Home", href: "/" },

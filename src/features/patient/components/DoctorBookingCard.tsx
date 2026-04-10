@@ -21,10 +21,6 @@ type DoctorBookingCardProps = {
   initialSelectedSlotId?: string;
 };
 
-type AppointmentsApiResponse =
-  | PatientPaginatedCollection<PatientDashboardAppointment>
-  | { error: string };
-
 type CreateAppointmentApiResponse =
   | { appointment: AppointmentRecord }
   | {

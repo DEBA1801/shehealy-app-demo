@@ -12,8 +12,6 @@ type PatientReportPageProps = {
   assessmentSessionId: string;
 };
 
-type ReportApiResponse = PatientAssessmentReport | { error: string };
-
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
     return 'Not available';

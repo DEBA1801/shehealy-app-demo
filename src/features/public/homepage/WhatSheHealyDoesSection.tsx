@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 
-import { homepageEase } from '@/src/public/homepage/motion';
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { homepageEase } from '@/src/features/public/homepage/motion';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 export function WhatSheHealyDoesSection() {
   return (

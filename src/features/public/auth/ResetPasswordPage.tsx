@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
-import styles from "@/src/public/components/AuthPage.module.css";
+import styles from "@/src/features/public/auth/AuthPage.module.css";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 
 export default function ResetPasswordPage() {

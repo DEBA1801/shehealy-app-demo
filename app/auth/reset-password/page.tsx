@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
-import ResetPasswordPage from '@/src/public/components/ResetPasswordPage';
+import ResetPasswordPage from '@/src/features/public/auth/ResetPasswordPage';
 
 export default function ResetPasswordRoute() {
   return (

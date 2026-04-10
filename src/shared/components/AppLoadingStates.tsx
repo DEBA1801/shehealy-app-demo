@@ -29,7 +29,7 @@ function RepeatedSkeletonCards({
   ));
 }
 
-function LoadingHero({ eyebrow, title, body }: LoadingCopy) {
+function LoadingHero({ eyebrow, title: _title, body }: LoadingCopy) {
   return (
     <section className={styles.hero}>
       <div>

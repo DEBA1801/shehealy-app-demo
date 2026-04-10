@@ -10,7 +10,7 @@ import {
   SaheliShowcaseSection,
   TrustSection,
   WhatSheHealyDoesSection,
-} from '@/src/public/homepage';
+} from '@/src/features/public/homepage';
 
 export default function HomePage() {
   return (

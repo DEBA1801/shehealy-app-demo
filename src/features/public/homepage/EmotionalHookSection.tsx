@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 export function EmotionalHookSection() {
   return (

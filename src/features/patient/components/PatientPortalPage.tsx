@@ -13,8 +13,10 @@ import type {
   PatientDashboardAppointment,
   PatientDashboardChat,
 } from '@/src/features/patient/lib/patientPortal';
-import { usePatientDashboardData } from '@/src/features/patient/lib/usePatientDashboardData';
-import { usePatientPaginatedCollection } from '@/src/features/patient/lib/usePatientPaginatedCollection';
+import {
+  usePatientDashboardData,
+  usePatientPaginatedCollection,
+} from '@/src/features/patient/hooks';
 
 type ConsultationView = 'next' | 'upcoming' | 'past';
 

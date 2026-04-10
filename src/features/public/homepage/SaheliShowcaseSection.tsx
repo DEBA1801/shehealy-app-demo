@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 
-import { saheliMessages, saheliStoryMoments } from '@/src/public/homepage/content';
-import { homepageEase } from '@/src/public/homepage/motion';
+import { saheliMessages, saheliStoryMoments } from '@/src/features/public/homepage/content';
+import { homepageEase } from '@/src/features/public/homepage/motion';
 
 export function SaheliShowcaseSection() {
   const prefersReducedMotion = useReducedMotion();

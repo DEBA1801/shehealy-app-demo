@@ -129,13 +129,6 @@ function getPatientInitials(name: string): string {
   return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
 }
 
-function getDisplayStatus(appointment: DoctorDashboardScheduleAppointment): {
-  label: string;
-  className: string;
-} {
-  return getDisplayStatusWithOverride(appointment, null);
-}
-
 function getDisplayStatusWithOverride(
   appointment: DoctorDashboardScheduleAppointment,
   statusOverride: AppointmentStatusOverride | null

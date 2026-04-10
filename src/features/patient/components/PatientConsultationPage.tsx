@@ -18,7 +18,6 @@ type PatientConsultationPageProps = {
   appointmentId: string;
 };
 
-type ConsultationApiResponse = AppointmentDetail | { error: string };
 type CancelConsultationApiResponse = { appointment: AppointmentRecord } | { error: string };
 
 function formatDateTime(dateString: string | null): string {

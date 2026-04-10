@@ -30,23 +30,6 @@ type ChatMessageRecord = {
   } | null;
 };
 
-type ChatSessionApiResponse =
-  | {
-      session: ChatSessionRecord;
-      messages: ChatMessageRecord[];
-    }
-  | {
-      error: string;
-    };
-
-type ChatMessageApiResponse =
-  | {
-      message: ChatMessageRecord;
-    }
-  | {
-      error: string;
-    };
-
 type MessageBlock =
   | { type: 'paragraph'; content: string }
   | { type: 'ordered-list'; items: string[] }

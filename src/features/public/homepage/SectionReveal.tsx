@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
-import { homepageEase } from '@/src/public/homepage/motion';
+import { homepageEase } from '@/src/features/public/homepage/motion';
 
 type SectionRevealProps = {
   children: ReactNode;

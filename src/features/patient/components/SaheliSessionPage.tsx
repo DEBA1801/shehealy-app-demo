@@ -5,32 +5,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 
 import type { MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
 import styles from '@/src/features/patient/components/SaheliSessionPage.module.css';
-import {
-  clientAuthedFetchJson,
-  getClientAccessToken,
-} from '@/src/shared/lib/clientSession';
-
-type StartSessionResponse =
-  | { session_id: string; question: MentalFlowQuestion }
-  | { error: string };
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type FlowNextResponse =
   | { done: true }
   | { done: false; question: MentalFlowQuestion }
-  | { error: string };
-
-type SessionDetailResponse =
-  | {
-      session: {
-        id: string;
-        status: string;
-        started_at: string | null;
-        last_activity_at: string | null;
-        completed_at: string | null;
-      };
-      done: boolean;
-      question: MentalFlowQuestion | null;
-    }
   | { error: string };
 
 function formatErrorMessage(message: string): string {

@@ -4,7 +4,6 @@ import type { DoctorCareStatus } from "@/src/features/doctor/lib/doctorPortal";
 import type {
   EmailDeliveryStatus,
   EmailNotificationDetail,
-  EmailNotificationEventRecord,
   EmailNotificationListItem,
   EmailProviderEventType,
   EmailQueueStatus,

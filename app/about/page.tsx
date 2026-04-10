@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { AboutPage } from '@/src/public/about/AboutPage';
+import { AboutPage } from '@/src/features/public/about/AboutPage';
 
 export const metadata: Metadata = {
   title: 'About SheHealy',

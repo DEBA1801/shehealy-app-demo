@@ -3,9 +3,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 
-import { type TrustPoint, trustPoints } from '@/src/public/homepage/content';
-import { homepageEase } from '@/src/public/homepage/motion';
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { type TrustPoint, trustPoints } from '@/src/features/public/homepage/content';
+import { homepageEase } from '@/src/features/public/homepage/motion';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 export function TrustSection() {
   const [activeTrustPoint, setActiveTrustPoint] = useState<TrustPoint | null>(null);

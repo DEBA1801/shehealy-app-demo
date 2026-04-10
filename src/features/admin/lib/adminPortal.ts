@@ -312,17 +312,6 @@ function getTimestampMs(value: string | null | undefined): number {
   return Number.isFinite(timestamp) ? timestamp : 0;
 }
 
-function pickLatestTimestamp(
-  values: Array<string | null | undefined>,
-): string | null {
-  const normalized = values
-    .map((value) => ({ value, timestamp: getTimestampMs(value ?? null) }))
-    .filter((entry) => entry.timestamp > 0)
-    .sort((left, right) => right.timestamp - left.timestamp);
-
-  return normalized[0]?.value ?? null;
-}
-
 function isPastDue(value: string | null | undefined): boolean {
   const timestamp = getTimestampMs(value);
   return timestamp > 0 && timestamp <= Date.now();

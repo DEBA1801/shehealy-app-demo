@@ -2,8 +2,8 @@
 
 import { motion } from 'framer-motion';
 
-import { relatabilityStatements } from '@/src/public/homepage/content';
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { relatabilityStatements } from '@/src/features/public/homepage/content';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 export function RelatabilitySection() {
   return (

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 
-import { SectionReveal } from '@/src/public/homepage/SectionReveal';
+import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
 
 const valuePoints = [
   'A women-first environment designed to feel emotionally safe.',

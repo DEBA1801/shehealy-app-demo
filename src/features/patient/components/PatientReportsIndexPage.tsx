@@ -8,7 +8,7 @@ import {
   PortalLoadingState,
 } from '@/src/features/patient/components/PatientPortalStates';
 import type { PatientDashboardAssessment } from '@/src/features/patient/lib/patientPortal';
-import { usePatientPaginatedCollection } from '@/src/features/patient/lib/usePatientPaginatedCollection';
+import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
