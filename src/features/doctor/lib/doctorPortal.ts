@@ -1950,6 +1950,46 @@ async function getDoctorPatientWorkflowBundle(params: {
   };
 }
 
+async function getDoctorNotificationWorkflowBundle(params: {
+  doctorUserId: string;
+  patientUserIds: string[];
+}): Promise<{
+  chatsByPatient: Map<string, PatientChatContext>;
+  careStatusesByPatient: Map<string, CareStatusRecord>;
+  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+}> {
+  const uniquePatientIds = [...new Set(params.patientUserIds)];
+
+  if (uniquePatientIds.length === 0) {
+    return {
+      chatsByPatient: new Map(),
+      careStatusesByPatient: new Map(),
+      followUpTasksByPatient: new Map(),
+      notesByPatient: new Map(),
+    };
+  }
+
+  const [
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    notesByPatient,
+  ] = await Promise.all([
+    getLatestChatContextByPatientIds(uniquePatientIds),
+    listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
+    listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
+    listConsultationNotesByPatientIds(params.doctorUserId, uniquePatientIds),
+  ]);
+
+  return {
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    notesByPatient,
+  };
+}
+
 function buildPatientTimeline(params: {
   patientUserId: string;
   appointments: RawDoctorAppointmentRecord[];
@@ -2847,6 +2887,11 @@ export async function getDoctorNotifications(params: {
   const appointments = await listDoctorNotificationAppointments(
     params.doctorUserId,
   );
+
+  if (appointments.length === 0) {
+    return [];
+  }
+
   const latestAppointmentByPatient = new Map<
     string,
     RawDoctorNotificationAppointmentRecord
@@ -2859,14 +2904,20 @@ export async function getDoctorNotifications(params: {
   }
 
   const patientIds = [...latestAppointmentByPatient.keys()];
-  const [profiles, authUsers, workflow] = await Promise.all([
+  const [profiles, workflow] = await Promise.all([
     getProfiles(patientIds),
-    getAuthUsers(patientIds),
-    getDoctorPatientWorkflowBundle({
+    getDoctorNotificationWorkflowBundle({
       doctorUserId: params.doctorUserId,
       patientUserIds: patientIds,
     }),
   ]);
+  const missingNamePatientIds = patientIds.filter((patientUserId) => {
+    return !profiles.get(patientUserId)?.full_name?.trim();
+  });
+  const authUsers =
+    missingNamePatientIds.length > 0
+      ? await getAuthUsers(missingNamePatientIds)
+      : new Map<string, AuthUserLookup>();
 
   const notifications: DoctorNotification[] = [];
 

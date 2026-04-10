@@ -282,6 +282,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     async function loadNotifications() {
       setNotificationsLoading(true);
       setNotificationsError(null);
+      let requestTimeoutId: number | null = null;
 
       try {
         const session = await getClientSession();
@@ -310,10 +311,16 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           storedDismissedIds ? ((JSON.parse(storedDismissedIds) as string[]).filter(Boolean)) : []
         );
 
+        const controller = new AbortController();
+        requestTimeoutId = window.setTimeout(() => {
+          controller.abort();
+        }, 10000);
+
         const response = await fetch('/api/doctor/notifications', {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
+          signal: controller.signal,
         });
 
         const data = (await response.json()) as NotificationsApiResponse;
@@ -333,11 +340,17 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         }
 
         setNotificationsError(
-          caughtError instanceof Error
+          caughtError instanceof Error && caughtError.name === 'AbortError'
+            ? 'Timed out while loading doctor notifications.'
+            : caughtError instanceof Error
             ? caughtError.message
             : 'Something went wrong while loading doctor notifications.'
         );
       } finally {
+        if (requestTimeoutId !== null) {
+          window.clearTimeout(requestTimeoutId);
+        }
+
         if (active) {
           setNotificationsLoading(false);
         }
