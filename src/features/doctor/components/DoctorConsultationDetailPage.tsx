@@ -13,6 +13,10 @@ import type {
   DoctorConsultationDetail,
   DoctorFollowUpTaskType,
 } from "@/src/features/doctor/lib/doctorPortal";
+import {
+  getPrescriptionPreviewText,
+  parsePrescriptionMedicationRows,
+} from "@/src/features/doctor/lib/prescriptions";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorConsultationResponse = DoctorConsultationDetail | { error: string };
@@ -452,9 +456,8 @@ export default function DoctorConsultationDetailPage({
   const [medicationRows, setMedicationRows] = useState<MedicationRow[]>([
     createMedicationRow(),
   ]);
-  const [showPrescriptionHistory, setShowPrescriptionHistory] = useState(false);
-  const [selectedPrescriptionIndex, setSelectedPrescriptionIndex] = useState<
-    number | null
+  const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<
+    string | null
   >(null);
 
   useEffect(() => {
@@ -528,6 +531,43 @@ export default function DoctorConsultationDetailPage({
       block: "start",
     });
   }, [detail, loading, searchParams]);
+
+  const selectedPrescription =
+    detail?.prescription_history.find(
+      (entry) => entry.id === selectedPrescriptionId,
+    ) ?? null;
+  const selectedPrescriptionRows = parsePrescriptionMedicationRows(
+    selectedPrescription?.prescription_text ?? null,
+  );
+
+  useEffect(() => {
+    if (!selectedPrescriptionId) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closePrescriptionModal();
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedPrescriptionId]);
+
+  function openPrescriptionModal(prescriptionId: string) {
+    setSelectedPrescriptionId(prescriptionId);
+  }
+
+  function closePrescriptionModal() {
+    setSelectedPrescriptionId(null);
+  }
 
   async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -753,16 +793,18 @@ export default function DoctorConsultationDetailPage({
         </div>
 
         <div className={detailStyles.headerActions}>
-          <Link
-            className={detailStyles.headerAction}
-            href={`/doctor/appointments/${appointmentId}/reschedule`}
-          >
-            <svg viewBox="0 0 20 20" focusable="false">
-              <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
-              <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
-            </svg>
-            <span>Reschedule</span>
-          </Link>
+          {detail?.appointment.can_reschedule ? (
+            <Link
+              className={detailStyles.headerAction}
+              href={`/doctor/appointments/${appointmentId}/reschedule`}
+            >
+              <svg viewBox="0 0 20 20" focusable="false">
+                <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
+                <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
+              </svg>
+              <span>Reschedule</span>
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -1578,118 +1620,90 @@ export default function DoctorConsultationDetailPage({
                 )}
               </article>
 
-              {detail?.prescription_history &&
-              detail.prescription_history.length > 0 ? (
-                <article
-                  className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel}`}
-                >
-                  <div className={styles.panelHeader}>
-                    <div>
-                      <p className={styles.kicker}>History</p>
-                      <h2 className={styles.sectionTitle}>
-                        Prescription and plan history
-                      </h2>
-                    </div>
+              <article
+                className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel} ${detailStyles.timelineSidePanel}`}
+              >
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Timeline</p>
+                    <h2 className={styles.sectionTitle}>
+                      Recent patient journey
+                    </h2>
+                    <p className={styles.sectionBody}>
+                      Keep the recent milestones visible while you review or
+                      update this appointment.
+                    </p>
                   </div>
-
-                  {selectedPrescriptionIndex !== null ? (
-                    <div className={styles.prescriptionDetailView}>
-                      <button
-                        type="button"
-                        className={styles.secondaryButton}
-                        onClick={() => setSelectedPrescriptionIndex(null)}
-                        style={{ marginBottom: "16px" }}
-                      >
-                        ← Back to list
-                      </button>
-
-                      <div className={styles.prescriptionCard}>
-                        <div className={styles.prescriptionCardHeader}>
-                          <div>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Date
-                            </p>
-                            <p className={styles.sectionBody}>
-                              {detail.prescription_history[
-                                selectedPrescriptionIndex
-                              ]?.starts_at
-                                ? formatDateTime(
-                                    detail.prescription_history[
-                                      selectedPrescriptionIndex
-                                    ].starts_at!,
-                                  )
-                                : "Date not available"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {detail.prescription_history[selectedPrescriptionIndex]
-                          ?.prescription_text ? (
-                          <div style={{ marginTop: "16px" }}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Medications
-                            </p>
-                            <div className={detailStyles.medicationTable}>
-                              <div className={detailStyles.medicationHeaderRow}>
-                                <span>Medicine</span>
-                                <span>Dosage</span>
-                                <span>Frequency</span>
-                                <span>Duration</span>
-                              </div>
-
-                              <div className={detailStyles.medicationRows}>
-                                {parseMedicationRows(
-                                  detail.prescription_history[
-                                    selectedPrescriptionIndex
-                                  ].prescription_text!,
-                                ).map((row) => (
-                                  <div
-                                    key={row.id}
-                                    className={detailStyles.medicationRow}
-                                  >
-                                    <span>{row.medicine}</span>
-                                    <span>{row.dosage}</span>
-                                    <span>{row.frequency}</span>
-                                    <span>{row.duration}</span>
-                                  </div>
-                                ))}
-                              </div>
+                </div>
+                <div
+                  className={`${styles.timelineScrollArea} ${detailStyles.timelineSideScroll}`}
+                >
+                  <div className={styles.compactList}>
+                    {detail.timeline.length > 0 ? (
+                      detail.timeline.map((event) => (
+                        <article
+                          key={event.id}
+                          className={`${styles.compactListItemStatic} ${styles.timelineCard}`}
+                        >
+                          <div className={styles.timelineItemContent}>
+                            {event.source ? (
+                              <span
+                                className={`${styles.timelineSourceBadge} ${getTimelineSourceBadgeClass(event.kind)}`}
+                              >
+                                {event.source}
+                              </span>
+                            ) : null}
+                            <div className={styles.timelineItemHeader}>
+                              <p className={styles.itemTitle}>{event.title}</p>
                             </div>
+                            <p className={styles.itemMeta}>
+                              {formatDateTime(event.timestamp)}
+                            </p>
+                            {event.meta ? (
+                              <p className={styles.itemBody}>{event.meta}</p>
+                            ) : null}
                           </div>
-                        ) : null}
+                        </article>
+                      ))
+                    ) : (
+                      <article className={styles.itemCard}>
+                        <p className={styles.itemTitle}>
+                          No timeline events available
+                        </p>
+                      </article>
+                    )}
+                  </div>
+                </div>
+              </article>
 
-                        {detail.prescription_history[selectedPrescriptionIndex]
-                          ?.care_plan ? (
-                          <div style={{ marginTop: "16px" }}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Care Plan
-                            </p>
-                            <p className={styles.sectionBody}>
-                              {
-                                detail.prescription_history[
-                                  selectedPrescriptionIndex
-                                ].care_plan
-                              }
-                            </p>
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={styles.prescriptionList}>
-                      {detail.prescription_history
-                        .slice()
-                        .reverse()
-                        .map((prescription, index) => (
+              <article
+                className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel} ${detailStyles.historyFullWidth}`}
+              >
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>History</p>
+                    <h2 className={styles.sectionTitle}>
+                      Prescription and plan history
+                    </h2>
+                  </div>
+                </div>
+
+                <div className={styles.prescriptionList}>
+                  {detail.prescription_history.length > 0 ? (
+                    detail.prescription_history
+                      .slice()
+                      .reverse()
+                      .map((prescription) => {
+                        const medicationCount = parsePrescriptionMedicationRows(
+                          prescription.prescription_text,
+                        ).filter((row) => row.medicine.trim()).length;
+
+                        return (
                           <button
-                            key={detail.prescription_history.length - 1 - index}
+                            key={prescription.id}
                             type="button"
                             className={styles.prescriptionListItem}
-                            onClick={() =>
-                              setSelectedPrescriptionIndex(
-                                detail.prescription_history.length - 1 - index,
-                              )
-                            }
+                            onClick={() => openPrescriptionModal(prescription.id)}
                           >
                             <div className={styles.prescriptionListItemContent}>
                               <p className={styles.prescriptionSectionLabel}>
@@ -1698,14 +1712,20 @@ export default function DoctorConsultationDetailPage({
                                   : "Date not available"}
                               </p>
                               <p className={styles.sectionBody}>
-                                {prescription.prescription_text
-                                  ? `${
-                                      parseMedicationRows(
-                                        prescription.prescription_text,
-                                      ).filter((row) => row.medicine.trim())
-                                        .length
-                                    } medications`
-                                  : "No medications"}
+                                <span className={detailStyles.historyPreviewText}>
+                                  {getPrescriptionPreviewText({
+                                    prescriptionText:
+                                      prescription.prescription_text,
+                                    carePlan: prescription.care_plan,
+                                  })}
+                                </span>
+                              </p>
+                              <p className={detailStyles.historyPreviewMeta}>
+                                {medicationCount > 0
+                                  ? `${medicationCount} medication${
+                                      medicationCount > 1 ? "s" : ""
+                                    }`
+                                  : "Care guidance only"}
                               </p>
                             </div>
                             <span
@@ -1714,161 +1734,196 @@ export default function DoctorConsultationDetailPage({
                               →
                             </span>
                           </button>
-                        ))}
-                    </div>
+                        );
+                      })
+                  ) : (
+                    <article className={styles.itemCard}>
+                      <p className={styles.itemTitle}>
+                        No prescription history yet
+                      </p>
+                      <p className={styles.itemMeta}>
+                        Structured prescriptions and plans will accumulate here
+                        across visits.
+                      </p>
+                    </article>
                   )}
-                </article>
-              ) : null}
+                </div>
+              </article>
+            </section>
 
-              <aside
-                className={`${styles.consultationTimelineRail} ${detailStyles.workflowSticky}`}
-              >
-                <article
-                  className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel}`}
+          </div>
+        </>
+      ) : null}
+
+      {selectedPrescriptionId ? (
+        <div
+          className={detailStyles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="doctor-prescription-modal-title"
+          onClick={closePrescriptionModal}
+        >
+          <div
+            className={detailStyles.modalCard}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={detailStyles.modalHeader}>
+              <div>
+                <p className={styles.kicker}>Prescription</p>
+                <h2
+                  id="doctor-prescription-modal-title"
+                  className={styles.sectionTitle}
                 >
-                  <div className={styles.panelHeader}>
-                    <div>
-                      <p className={styles.kicker}>Timeline</p>
-                      <h2 className={styles.sectionTitle}>
-                        Recent patient journey
-                      </h2>
-                      <p className={styles.sectionBody}>
-                        Keep the timeline visible while writing so the recent
-                        context stays in view.
+                  Prescription record
+                </h2>
+                <p className={styles.sectionBody}>
+                  {selectedPrescription
+                    ? `${
+                        selectedPrescription.starts_at
+                          ? formatDateTime(selectedPrescription.starts_at)
+                          : "Date not available"
+                      } • Updated ${formatDateTime(
+                        selectedPrescription.updated_at,
+                      )}`
+                    : "This prescription entry could not be found."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={detailStyles.modalCloseButton}
+                aria-label="Close prescription"
+                onClick={closePrescriptionModal}
+              >
+                ×
+              </button>
+            </div>
+
+            {selectedPrescription ? (
+              <div className={detailStyles.modalContent}>
+                <section className={detailStyles.modalSection}>
+                  <p className={detailStyles.modalLabel}>
+                    Present concerns and diagnosis
+                  </p>
+                  <div className={detailStyles.modalGrid}>
+                    <div className={detailStyles.modalInfoCard}>
+                      <p className={detailStyles.modalLabel}>Present concerns</p>
+                      <p className={detailStyles.modalBody}>
+                        {selectedPrescription.presenting_concern?.trim() ||
+                          "No present concerns were attached to this prescription entry."}
+                      </p>
+                    </div>
+                    <div className={detailStyles.modalInfoCard}>
+                      <p className={detailStyles.modalLabel}>Diagnosis</p>
+                      <p className={detailStyles.modalBody}>
+                        {selectedPrescription.clinical_observations?.trim() ||
+                          "No diagnosis notes were attached to this prescription entry."}
                       </p>
                     </div>
                   </div>
-                  <div className={styles.timelineScrollArea}>
-                    <div className={styles.compactList}>
-                      {detail.timeline.length > 0 ? (
-                        detail.timeline.map((event) => (
-                          <article
-                            key={event.id}
-                            className={`${styles.compactListItemStatic} ${styles.timelineCard}`}
+                </section>
+
+                <section className={detailStyles.modalSection}>
+                  <p className={detailStyles.modalLabel}>Medication plan</p>
+                  {selectedPrescriptionRows.length > 0 ? (
+                    <div className={detailStyles.medicationTable}>
+                      <div className={detailStyles.medicationHeaderRow}>
+                        <span>Medicine</span>
+                        <span>Dosage</span>
+                        <span>Frequency</span>
+                        <span>Duration</span>
+                      </div>
+
+                      <div className={detailStyles.medicationRows}>
+                        {selectedPrescriptionRows.map((row, index) => (
+                          <div
+                            key={`${row.medicine}-${row.dosage}-${index}`}
+                            className={detailStyles.medicationRow}
                           >
-                            <div className={styles.timelineItemContent}>
-                              {event.source ? (
-                                <span
-                                  className={`${styles.timelineSourceBadge} ${getTimelineSourceBadgeClass(event.kind)}`}
-                                >
-                                  {event.source}
-                                </span>
-                              ) : null}
-                              <div className={styles.timelineItemHeader}>
-                                <p className={styles.itemTitle}>
-                                  {event.title}
-                                </p>
-                              </div>
-                              <p className={styles.itemMeta}>
-                                {formatDateTime(event.timestamp)}
-                              </p>
-                              {event.meta ? (
-                                <p className={styles.itemBody}>{event.meta}</p>
-                              ) : null}
-                            </div>
-                          </article>
-                        ))
-                      ) : (
-                        <article className={styles.itemCard}>
-                          <p className={styles.itemTitle}>
-                            No timeline events available
-                          </p>
-                        </article>
-                      )}
+                            <span>{row.medicine || "Not specified"}</span>
+                            <span>{row.dosage || "Not specified"}</span>
+                            <span>{row.frequency || "Not specified"}</span>
+                            <span>{row.duration || "Not specified"}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className={styles.sectionBody}>
+                      No medication rows were attached to this prescription.
+                    </p>
+                  )}
+                </section>
+
+                <section className={detailStyles.modalSection}>
+                  <p className={detailStyles.modalLabel}>
+                    Care plan and additional notes
+                  </p>
+                  <div className={detailStyles.modalGrid}>
+                    <div className={detailStyles.modalInfoCard}>
+                      <p className={detailStyles.modalLabel}>Care plan</p>
+                      <p className={detailStyles.modalBody}>
+                        {selectedPrescription.care_plan?.trim() ||
+                          "No care plan text was attached to this prescription entry."}
+                      </p>
+                    </div>
+                    <div className={detailStyles.modalInfoCard}>
+                      <p className={detailStyles.modalLabel}>
+                        Additional notes
+                      </p>
+                      <p className={detailStyles.modalBody}>
+                        {selectedPrescription.additional_notes?.trim() ||
+                          "No additional notes were attached to this prescription entry."}
+                      </p>
                     </div>
                   </div>
-                </article>
-              </aside>
-            </section>
+                </section>
 
-            <section
-              className={`${styles.panel} ${detailStyles.workflowPanel}`}
-            >
-              <div className={styles.panelHeader}>
-                <div>
-                  <p className={styles.kicker}>History</p>
-                  <h2 className={styles.sectionTitle}>
-                    Prescription and plan history
-                  </h2>
+                <section className={detailStyles.modalSection}>
+                  <p className={detailStyles.modalLabel}>Follow-up timeline</p>
+                  <div className={detailStyles.modalInfoCard}>
+                    <p className={detailStyles.modalBody}>
+                      {selectedPrescription.follow_up_at
+                        ? formatDateTime(selectedPrescription.follow_up_at)
+                        : "No follow-up timeline was attached to this prescription entry."}
+                    </p>
+                  </div>
+                </section>
+
+                <div className={detailStyles.modalActions}>
+                  <Link
+                    className={styles.secondaryButton}
+                    href={`/doctor/consultations/${appointmentId}/prescriptions/${selectedPrescription.id}`}
+                  >
+                    Open full page
+                  </Link>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={closePrescriptionModal}
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
-              <div className={styles.compactList}>
-                {detail.prescription_history.length > 0 ? (
-                  detail.prescription_history.map((entry) => (
-                    <article
-                      key={`${entry.appointment_id}-${entry.updated_at}`}
-                      className={styles.compactListItemStatic}
-                    >
-                      <div>
-                        <p className={styles.itemTitle}>
-                          {entry.prescription_text?.trim() ||
-                            entry.care_plan?.trim() ||
-                            "Care plan update"}
-                        </p>
-                        <p className={styles.itemMeta}>
-                          {formatDateTime(entry.starts_at)} • Updated{" "}
-                          {formatDateTime(entry.updated_at)}
-                        </p>
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <article className={styles.itemCard}>
-                    <p className={styles.itemTitle}>
-                      No prescription history yet
-                    </p>
-                    <p className={styles.itemMeta}>
-                      Structured prescriptions and plans will accumulate here
-                      across visits.
-                    </p>
-                  </article>
-                )}
-              </div>
-            </section>
-
-            <section
-              className={`${styles.panel} ${detailStyles.workflowPanel}`}
-            >
-              <div className={styles.panelHeader}>
-                <div>
-                  <p className={styles.kicker}>Task tracker</p>
-                  <h2 className={styles.sectionTitle}>
-                    Open and completed follow-ups
-                  </h2>
+            ) : (
+              <div className={detailStyles.modalContent}>
+                <p className={styles.sectionBody}>
+                  This prescription entry is no longer available in the current
+                  history list.
+                </p>
+                <div className={detailStyles.modalActions}>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={closePrescriptionModal}
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
-              <div className={styles.compactList}>
-                {detail.follow_up_tasks.length > 0 ? (
-                  detail.follow_up_tasks.map((task) => (
-                    <article
-                      key={task.id}
-                      className={styles.compactListItemStatic}
-                    >
-                      <div>
-                        <p className={styles.itemTitle}>{task.title}</p>
-                        <p className={styles.itemMeta}>
-                          {formatTaskTypeLabel(task.task_type)} • {task.status}{" "}
-                          • Due {formatDateTime(task.due_at)}
-                        </p>
-                        {task.notes?.trim() ? (
-                          <p className={styles.itemMeta}>{task.notes}</p>
-                        ) : null}
-                      </div>
-                    </article>
-                  ))
-                ) : (
-                  <article className={styles.itemCard}>
-                    <p className={styles.itemTitle}>No follow-up tasks yet</p>
-                    <p className={styles.itemMeta}>
-                      Scheduling a follow-up date will create a task for this
-                      patient.
-                    </p>
-                  </article>
-                )}
-              </div>
-            </section>
+            )}
           </div>
-        </>
+        </div>
       ) : null}
     </main>
   );

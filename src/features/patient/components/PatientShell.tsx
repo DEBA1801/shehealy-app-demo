@@ -149,6 +149,7 @@ function NotificationBell(params: {
   notificationsError: string | null;
   notifications: PatientNotification[];
   closeNotifications: () => void;
+  onNotificationClick: (notificationId: string) => void;
 }) {
   return (
     <div className={styles.notificationWrap}>
@@ -222,7 +223,10 @@ function NotificationBell(params: {
                   key={notification.id}
                   className={styles.notificationItem}
                   href={notification.href}
-                  onClick={params.closeNotifications}
+                  onClick={() => {
+                    params.onNotificationClick(notification.id);
+                    params.closeNotifications();
+                  }}
                 >
                   <p className={styles.notificationItemTitle}>{notification.title}</p>
                   <p className={styles.notificationItemBody}>{notification.message}</p>
@@ -254,7 +258,10 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(null);
   const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<string | null>(null);
   const [notificationClearedStorageKey, setNotificationClearedStorageKey] = useState<string | null>(null);
+  const [notificationDismissedStorageKey, setNotificationDismissedStorageKey] =
+    useState<string | null>(null);
   const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -291,8 +298,10 @@ export default function PatientShell({ children }: { children: ReactNode }) {
 
         const seenStorageKey = `patient-portal-notifications-seen-at:${session.user.id}`;
         const clearedStorageKey = `patient-portal-notifications-cleared-at:${session.user.id}`;
+        const dismissedStorageKey = `patient-portal-notifications-dismissed:${session.user.id}`;
         const storedSeenAt = window.localStorage.getItem(seenStorageKey);
         const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
+        const storedDismissedIds = window.localStorage.getItem(dismissedStorageKey);
 
         if (!active) {
           return;
@@ -300,8 +309,12 @@ export default function PatientShell({ children }: { children: ReactNode }) {
 
         setNotificationSeenStorageKey(seenStorageKey);
         setNotificationClearedStorageKey(clearedStorageKey);
+        setNotificationDismissedStorageKey(dismissedStorageKey);
         setNotificationsSeenAt(storedSeenAt);
         setNotificationsClearedAt(storedClearedAt);
+        setDismissedNotificationIds(
+          storedDismissedIds ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean) : []
+        );
 
         const response = await fetch('/api/patient/notifications', {
           headers: {
@@ -345,21 +358,25 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   }, [hidden, notificationsFetchedRef]);
 
   const visibleNotifications = useMemo(() => {
+    const baseNotifications = notifications.filter(
+      (notification) => !dismissedNotificationIds.includes(notification.id)
+    );
+
     if (!notificationsClearedAt) {
-      return notifications;
+      return baseNotifications;
     }
 
     const clearedAt = new Date(notificationsClearedAt).getTime();
 
     if (Number.isNaN(clearedAt)) {
-      return notifications;
+      return baseNotifications;
     }
 
-    return notifications.filter((notification) => {
+    return baseNotifications.filter((notification) => {
       const notificationTime = new Date(notification.timestamp).getTime();
       return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
     });
-  }, [notifications, notificationsClearedAt]);
+  }, [dismissedNotificationIds, notifications, notificationsClearedAt]);
 
   const unreadCount = useMemo(() => {
     if (!notificationsSeenAt) {
@@ -408,6 +425,22 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     setNotificationsSeenAt(latestTimestamp);
   }
 
+  function dismissNotification(notificationId: string) {
+    setDismissedNotificationIds((current) => {
+      if (current.includes(notificationId)) {
+        return current;
+      }
+
+      const next = [...current, notificationId];
+
+      if (notificationDismissedStorageKey) {
+        window.localStorage.setItem(notificationDismissedStorageKey, JSON.stringify(next));
+      }
+
+      return next;
+    });
+  }
+
   function toggleNotifications() {
     setNotificationsOpen((current) => {
       const next = !current;
@@ -445,6 +478,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
           notificationsError={notificationsError}
           notifications={visibleNotifications}
           closeNotifications={() => setNotificationsOpen(false)}
+          onNotificationClick={dismissNotification}
         />
         <GlobalSignOutButton className={styles.floatingSignOutButton} redirectTo="/auth" />
       </div>
@@ -510,6 +544,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
               notificationsError={notificationsError}
               notifications={visibleNotifications}
               closeNotifications={() => setNotificationsOpen(false)}
+              onNotificationClick={dismissNotification}
             />
             <button
               type="button"

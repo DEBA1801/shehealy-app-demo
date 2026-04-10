@@ -797,13 +797,15 @@ export default function DoctorAppointmentsPage() {
                                   Edit appointment
                                 </Link>
 
-                                <Link
-                                  href={`/doctor/appointments/${appointment.id}/reschedule`}
-                                  className={styles.actionMenuItem}
-                                  onClick={() => setOpenActionMenuId(null)}
-                                >
-                                  Reschedule
-                                </Link>
+                                {appointment.can_reschedule ? (
+                                  <Link
+                                    href={`/doctor/appointments/${appointment.id}/reschedule`}
+                                    className={styles.actionMenuItem}
+                                    onClick={() => setOpenActionMenuId(null)}
+                                  >
+                                    Reschedule
+                                  </Link>
+                                ) : null}
 
                                 <button
                                   type="button"

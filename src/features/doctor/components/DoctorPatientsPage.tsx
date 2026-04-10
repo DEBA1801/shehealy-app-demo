@@ -1,64 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import type { DoctorAssignedPatient } from '@/src/features/doctor/lib/doctorPortal';
-import {
-  clientAuthedFetchJson,
-  getClientAccessToken,
-} from '@/src/shared/lib/clientSession';
-
-type DoctorPatientsResponse = { patients: DoctorAssignedPatient[] } | { error: string };
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type SortBy = 'last_contact' | 'follow_up_due' | 'assessment' | 'urgency';
 type QuickFilter = 'all' | 'needs_review' | 'due_follow_up' | 'high_attention' | 'awaiting_response';
-type PatientSectionId = 'needs_attention' | 'awaiting_response' | 'active_care' | 'completed_care';
-
-type PatientSection = {
-  id: PatientSectionId;
-  title: string;
-  description: string;
-  emptyTitle: string;
-  emptyBody: string;
-  patients: DoctorAssignedPatient[];
+type ActionMenuState = {
+  patientUserId: string;
+  top: number;
+  left: number;
+  opensUpward: boolean;
 };
-
-const SECTION_CONFIG: Array<Omit<PatientSection, 'patients'>> = [
-  {
-    id: 'needs_attention',
-    title: 'Needs attention',
-    description: 'Review overdue follow-ups, escalations, and patients who should be looked at first.',
-    emptyTitle: 'No patients need immediate attention',
-    emptyBody: 'High-attention cases, overdue reviews, and recent escalations will appear here.',
-  },
-  {
-    id: 'awaiting_response',
-    title: 'Awaiting response',
-    description: 'Patients who are waiting on the next doctor touchpoint or update.',
-    emptyTitle: 'Nobody is waiting on a response',
-    emptyBody: 'Patients marked as awaiting response will appear here.',
-  },
-  {
-    id: 'active_care',
-    title: 'Active care',
-    description: 'Patients currently in care who do not need urgent review right now.',
-    emptyTitle: 'No active care patients match these filters',
-    emptyBody: 'New and ongoing care patients will appear here when they match the current view.',
-  },
-  {
-    id: 'completed_care',
-    title: 'Completed care',
-    description: 'Patients whose current care cycle is complete.',
-    emptyTitle: 'No completed care patients match these filters',
-    emptyBody: 'Completed care patients will appear here when available.',
-  },
-];
-
-const DEFAULT_COLLAPSED_SECTION_IDS: PatientSectionId[] = ['completed_care'];
 
 function isQuickFilter(value: string | null): value is QuickFilter {
   return (
@@ -98,7 +56,7 @@ function getTimestamp(dateString: string | null): number {
   return Number.isNaN(date.getTime()) ? 0 : date.getTime();
 }
 
-function formatDateTime(dateString: string | null): string {
+function formatDateLabel(dateString: string | null): string {
   if (!dateString) {
     return 'Not available';
   }
@@ -111,43 +69,37 @@ function formatDateTime(dateString: string | null): string {
 
   return new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
-    timeStyle: 'short',
   }).format(date);
 }
 
-function formatCareStatusLabel(status: DoctorAssignedPatient['care_status']): string {
-  switch (status) {
-    case 'new_patient':
-      return 'New patient';
-    case 'ongoing_care':
-      return 'Ongoing care';
-    case 'high_attention':
-      return 'High attention';
-    case 'awaiting_response':
-      return 'Awaiting response';
-    case 'completed_care':
-      return 'Completed care';
-    default:
-      return 'Patient status';
-  }
+function formatPatientDemographics(patient: DoctorAssignedPatient): string {
+  const ageLabel = patient.patient_age !== null ? String(patient.patient_age) : 'Age N/A';
+  const genderLabel = patient.patient_gender ?? 'Gender N/A';
+
+  return `${ageLabel} • ${genderLabel}`;
 }
 
 function formatPatientContact(patient: DoctorAssignedPatient): string {
-  const parts = [
-    patient.patient_phone_number ? `Phone ${patient.patient_phone_number}` : 'Phone unavailable',
-    patient.patient_email ?? 'Email unavailable',
-  ];
+  if (patient.patient_email?.trim()) {
+    return patient.patient_email.trim();
+  }
 
-  return parts.join(' • ');
+  if (patient.patient_phone_number?.trim()) {
+    return patient.patient_phone_number.trim();
+  }
+
+  return 'No contact details';
 }
 
-function formatPatientDemographics(patient: DoctorAssignedPatient): string {
-  const parts = [
-    patient.patient_age !== null ? `${patient.patient_age} years` : 'Age unavailable',
-    patient.patient_gender ?? 'Gender unavailable',
-  ];
+function getPatientInitials(name: string): string {
+  const initials = name
+    .split(' ')
+    .map((part) => part.trim()[0] ?? '')
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('');
 
-  return parts.join(' • ');
+  return initials.toUpperCase() || 'PT';
 }
 
 function isReviewDue(patient: DoctorAssignedPatient): boolean {
@@ -233,22 +185,6 @@ function sortPatients(patients: DoctorAssignedPatient[], sortBy: SortBy): Doctor
   return next;
 }
 
-function getPatientSectionId(patient: DoctorAssignedPatient): PatientSectionId {
-  if (needsAttention(patient)) {
-    return 'needs_attention';
-  }
-
-  if (patient.care_status === 'awaiting_response') {
-    return 'awaiting_response';
-  }
-
-  if (patient.care_status === 'completed_care') {
-    return 'completed_care';
-  }
-
-  return 'active_care';
-}
-
 function getPatientSummary(patient: DoctorAssignedPatient): string {
   return (
     patient.doctor_brief.summary ??
@@ -257,31 +193,84 @@ function getPatientSummary(patient: DoctorAssignedPatient): string {
   );
 }
 
-function getCareStatusBadgeClass(status: DoctorAssignedPatient['care_status']): string {
-  if (status === 'high_attention') {
-    return styles.statusNeedsChanges;
+function truncateCopy(value: string, maxLength: number): string {
+  if (value.length <= maxLength) {
+    return value;
   }
 
-  if (status === 'completed_care') {
-    return styles.statusApproved;
+  return `${value.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+function getCareStatusLabel(status: DoctorAssignedPatient['care_status']): string {
+  switch (status) {
+    case 'new_patient':
+      return 'New';
+    case 'ongoing_care':
+      return 'Active';
+    case 'high_attention':
+      return 'High attention';
+    case 'awaiting_response':
+      return 'Awaiting response';
+    case 'completed_care':
+      return 'Completed';
+    default:
+      return 'Patient';
+  }
+}
+
+function getCareStatusClass(status: DoctorAssignedPatient['care_status']): string {
+  switch (status) {
+    case 'high_attention':
+      return styles.patientStatusCritical;
+    case 'awaiting_response':
+      return styles.patientStatusWaiting;
+    case 'completed_care':
+      return styles.patientStatusComplete;
+    case 'new_patient':
+      return styles.patientStatusNew;
+    default:
+      return styles.patientStatusActive;
+  }
+}
+
+function getWorkflowSummary(patient: DoctorAssignedPatient): string {
+  if (patient.due_follow_up_count > 0) {
+    return `${patient.due_follow_up_count} due follow-up${patient.due_follow_up_count === 1 ? '' : 's'}`;
   }
 
-  return styles.statusPending;
+  if (patient.open_follow_up_count > 0) {
+    return `${patient.open_follow_up_count} open follow-up${patient.open_follow_up_count === 1 ? '' : 's'}`;
+  }
+
+  if (isReviewDue(patient)) {
+    return 'Review due';
+  }
+
+  return 'Stable workflow';
+}
+
+function getWorkflowMeta(patient: DoctorAssignedPatient): string {
+  if (patient.next_review_due_at) {
+    return `Review by ${formatDateLabel(patient.next_review_due_at)}`;
+  }
+
+  if (patient.last_reviewed_at) {
+    return `Reviewed ${formatDateLabel(patient.last_reviewed_at)}`;
+  }
+
+  return `Latest assessment ${formatDateLabel(patient.latest_assessment_at)}`;
 }
 
 export default function DoctorPatientsPage() {
   const searchParams = useSearchParams();
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [patients, setPatients] = useState<DoctorAssignedPatient[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickFilter, setQuickFilter] = useState<QuickFilter>(() => getInitialQuickFilter(searchParams));
   const [sortBy, setSortBy] = useState<SortBy>(() => getInitialSortBy(searchParams));
-  const [collapsedSectionIds, setCollapsedSectionIds] = useState<PatientSectionId[]>(
-    DEFAULT_COLLAPSED_SECTION_IDS
-  );
-  const [expandedPatientIds, setExpandedPatientIds] = useState<string[]>([]);
-  const [updatingPatientId, setUpdatingPatientId] = useState<string | null>(null);
+  const [actionMenuState, setActionMenuState] = useState<ActionMenuState | null>(null);
 
   useEffect(() => {
     const nextQuickFilter = searchParams.get('filter');
@@ -308,15 +297,12 @@ export default function DoctorPatientsPage() {
       setError(null);
 
       try {
-        const data = (await clientAuthedFetchJson(
-          '/api/doctor/patients',
-          {
-            onMissingSession: () => {
-              window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
-            },
-            defaultErrorMessage: 'Failed to load assigned patients.',
-          }
-        )) as { patients: DoctorAssignedPatient[] };
+        const data = (await clientAuthedFetchJson('/api/doctor/patients', {
+          onMissingSession: () => {
+            window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
+          },
+          defaultErrorMessage: 'Failed to load assigned patients.',
+        })) as { patients: DoctorAssignedPatient[] };
 
         if (!active) {
           return;
@@ -347,6 +333,53 @@ export default function DoctorPatientsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!actionMenuState) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!actionMenuRef.current) {
+        const target = event.target as HTMLElement | null;
+        if (!target?.closest('[data-patient-action-button="true"]')) {
+          setActionMenuState(null);
+        }
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+
+      if (
+        !actionMenuRef.current.contains(event.target as Node) &&
+        !target?.closest('[data-patient-action-button="true"]')
+      ) {
+        setActionMenuState(null);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setActionMenuState(null);
+      }
+    }
+
+    function handleViewportChange() {
+      setActionMenuState(null);
+    }
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
+    };
+  }, [actionMenuState]);
+
   const summary = useMemo(
     () => ({
       needsAttentionCount: patients.filter((patient) => needsAttention(patient)).length,
@@ -362,112 +395,24 @@ export default function DoctorPatientsPage() {
     [patients]
   );
 
-  const patientSections = useMemo(() => {
-    const filteredPatients = sortPatients(
-      patients.filter(
-        (patient) =>
-          matchesQuickFilter(patient, quickFilter) && matchesSearch(patient, searchQuery)
+  const visiblePatients = useMemo(
+    () =>
+      sortPatients(
+        patients.filter(
+          (patient) =>
+            matchesQuickFilter(patient, quickFilter) && matchesSearch(patient, searchQuery)
+        ),
+        sortBy
       ),
-      sortBy
-    );
-
-    const groupedPatients = new Map<PatientSectionId, DoctorAssignedPatient[]>(
-      SECTION_CONFIG.map((section) => [section.id, []])
-    );
-
-    filteredPatients.forEach((patient) => {
-      const sectionId = getPatientSectionId(patient);
-      groupedPatients.get(sectionId)?.push(patient);
-    });
-
-    return SECTION_CONFIG.map((section) => ({
-      ...section,
-      patients: groupedPatients.get(section.id) ?? [],
-    }));
-  }, [patients, quickFilter, searchQuery, sortBy]);
-
-  const visiblePatientCount = useMemo(
-    () => patientSections.reduce((count, section) => count + section.patients.length, 0),
-    [patientSections]
+    [patients, quickFilter, searchQuery, sortBy]
   );
 
   const hasActiveFilters = searchQuery.trim().length > 0 || quickFilter !== 'all' || sortBy !== 'urgency';
-
-  function toggleSection(sectionId: PatientSectionId) {
-    setCollapsedSectionIds((current) =>
-      current.includes(sectionId)
-        ? current.filter((entry) => entry !== sectionId)
-        : [...current, sectionId]
-    );
-  }
-
-  function togglePatientExpansion(patientUserId: string) {
-    setExpandedPatientIds((current) =>
-      current.includes(patientUserId)
-        ? current.filter((entry) => entry !== patientUserId)
-        : [...current, patientUserId]
-    );
-  }
 
   function resetFilters() {
     setSearchQuery('');
     setQuickFilter('all');
     setSortBy('urgency');
-  }
-
-  async function markPatientReviewed(patient: DoctorAssignedPatient) {
-    setUpdatingPatientId(patient.patient_user_id);
-    setError(null);
-
-    try {
-      const accessToken = await getClientAccessToken();
-
-      if (!accessToken) {
-        window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fpatients';
-        return;
-      }
-
-      const response = await fetch('/api/doctor/patients', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          patient_user_id: patient.patient_user_id,
-          latest_appointment_id: patient.latest_appointment.id,
-          care_status: patient.care_status,
-          notes: patient.care_status_note,
-          next_review_due_at: patient.next_review_due_at,
-          mark_reviewed: true,
-        }),
-      });
-
-      const data = (await response.json()) as { success?: true; error?: string };
-
-      if (!response.ok || data.error) {
-        throw new Error(data.error ?? 'Failed to update patient review status.');
-      }
-
-      setPatients((current) =>
-        current.map((entry) =>
-          entry.patient_user_id === patient.patient_user_id
-            ? {
-                ...entry,
-                last_reviewed_at: new Date().toISOString(),
-              }
-            : entry
-        )
-      );
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while marking the patient as reviewed.'
-      );
-    } finally {
-      setUpdatingPatientId(null);
-    }
   }
 
   return (
@@ -480,8 +425,8 @@ export default function DoctorPatientsPage() {
               <div className={styles.heroTitleBlock}>
                 <h1 className={`${styles.title} ${styles.dashboardTitle}`}>Patient roster</h1>
                 <p className={`${styles.body} ${styles.dashboardBody}`}>
-                  Triage who needs attention first, see why they are in the queue, and
-                  jump into the next action without scanning through a long card list.
+                  Manage your assigned patients, surface who needs attention first, and
+                  move into the next clinical action from one consistent roster view.
                 </p>
               </div>
               <div className={styles.dashboardActions}>
@@ -514,374 +459,275 @@ export default function DoctorPatientsPage() {
                 <span className={styles.utilityLabel}>Needs attention</span>
                 <span className={styles.utilityValue}>{summary.needsAttentionCount}</span>
                 <p className={styles.utilityMeta}>
-                  High-attention patients, escalations, or overdue reviews.
+                  Escalations, high attention, and overdue reviews.
                 </p>
               </article>
               <article className={styles.utilityPill}>
                 <span className={styles.utilityLabel}>Due follow-ups</span>
                 <span className={styles.utilityValue}>{summary.dueFollowUpCount}</span>
-                <p className={styles.utilityMeta}>Open follow-up tasks that are already due.</p>
+                <p className={styles.utilityMeta}>Open follow-up tasks already past due.</p>
               </article>
               <article className={styles.utilityPill}>
                 <span className={styles.utilityLabel}>Awaiting response</span>
                 <span className={styles.utilityValue}>{summary.awaitingResponseCount}</span>
-                <p className={styles.utilityMeta}>Patients waiting for the next doctor touchpoint.</p>
+                <p className={styles.utilityMeta}>Patients waiting on the next doctor touchpoint.</p>
               </article>
               <article className={styles.utilityPill}>
                 <span className={styles.utilityLabel}>Total assigned</span>
                 <span className={styles.utilityValue}>{summary.totalAssignedCount}</span>
-                <p className={styles.utilityMeta}>All patients currently assigned to your care.</p>
+                <p className={styles.utilityMeta}>Everyone currently under your care.</p>
               </article>
             </section>
 
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
-                  <p className={styles.kicker}>Care roster</p>
-                  <h2 className={styles.sectionTitle}>Organized by workflow priority</h2>
+                  <p className={styles.kicker}>Patients list</p>
+                  <h2 className={styles.sectionTitle}>Assigned patients</h2>
                   <p className={styles.sectionBody}>
-                    Search the roster, narrow the list with quick filters, and expand only
-                    the patient context you need.
+                    Search the roster, filter by workflow state, and open actions directly
+                    from each patient row.
                   </p>
                 </div>
               </div>
 
-              <div className={styles.rosterControls}>
-                <label className={styles.rosterSearchField}>
+              <div className={styles.patientRosterToolbar}>
+                <label className={styles.patientSearchField}>
                   <span className={styles.inputLabel}>Search patients</span>
                   <input
                     className={styles.input}
                     type="search"
-                    placeholder="Search by patient name, email, or phone"
+                    placeholder="Search patients..."
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                   />
                 </label>
 
-                <div className={styles.toolbarField}>
-                  <span className={styles.inputLabel}>Quick filters</span>
-                  <div className={styles.filterChipRow}>
-                    {(
-                      [
-                        ['all', 'All'],
-                        ['needs_review', 'Needs review'],
-                        ['due_follow_up', 'Due follow-up'],
-                        ['high_attention', 'High attention'],
-                        ['awaiting_response', 'Awaiting response'],
-                      ] as Array<[QuickFilter, string]>
-                    ).map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        className={`${styles.filterChip} ${
-                          quickFilter === value ? styles.filterChipActive : ''
-                        }`.trim()}
-                        onClick={() => setQuickFilter(value)}
-                        aria-pressed={quickFilter === value}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <label className={styles.patientSelectField}>
+                  <span className={styles.inputLabel}>Filter</span>
+                  <select
+                    className={styles.input}
+                    value={quickFilter}
+                    onChange={(event) => setQuickFilter(event.target.value as QuickFilter)}
+                  >
+                    <option value="all">All patients</option>
+                    <option value="needs_review">Needs review</option>
+                    <option value="due_follow_up">Due follow-up</option>
+                    <option value="high_attention">High attention</option>
+                    <option value="awaiting_response">Awaiting response</option>
+                  </select>
+                </label>
 
-                <div className={styles.rosterToolbarRow}>
-                  <label className={styles.toolbarField}>
-                    <span className={styles.inputLabel}>Sort by</span>
-                    <select
-                      className={styles.input}
-                      value={sortBy}
-                      onChange={(event) => setSortBy(event.target.value as SortBy)}
-                    >
-                      <option value="urgency">Urgency</option>
-                      <option value="last_contact">Last contact</option>
-                      <option value="follow_up_due">Follow-up due</option>
-                      <option value="assessment">Latest assessment</option>
-                    </select>
-                  </label>
-
-                  <div className={styles.rosterResults}>
-                    <p className={styles.utilityMeta}>
-                      Showing {visiblePatientCount} of {patients.length} assigned patient
-                      {patients.length === 1 ? '' : 's'}.
-                    </p>
-                    {hasActiveFilters ? (
-                      <button
-                        className={styles.secondaryButton}
-                        type="button"
-                        onClick={resetFilters}
-                      >
-                        Reset filters
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
+                <label className={styles.patientSelectField}>
+                  <span className={styles.inputLabel}>Sort by</span>
+                  <select
+                    className={styles.input}
+                    value={sortBy}
+                    onChange={(event) => setSortBy(event.target.value as SortBy)}
+                  >
+                    <option value="urgency">Urgency</option>
+                    <option value="last_contact">Last contact</option>
+                    <option value="follow_up_due">Follow-up due</option>
+                    <option value="assessment">Latest assessment</option>
+                  </select>
+                </label>
               </div>
 
-              {visiblePatientCount === 0 ? (
+              <div className={styles.patientRosterMetaRow}>
+                <p className={styles.utilityMeta}>
+                  Showing {visiblePatients.length} of {patients.length} assigned patient
+                  {patients.length === 1 ? '' : 's'}.
+                </p>
+                {hasActiveFilters ? (
+                  <button
+                    className={styles.secondaryButton}
+                    type="button"
+                    onClick={resetFilters}
+                  >
+                    Reset filters
+                  </button>
+                ) : null}
+              </div>
+
+              {visiblePatients.length > 0 ? (
+                <div className={styles.patientTableWrap}>
+                  <table className={styles.patientTable}>
+                    <thead>
+                      <tr>
+                        <th>Patient</th>
+                        <th>Age/Gender</th>
+                        <th>Status</th>
+                        <th>Last contact</th>
+                        <th>Snapshot</th>
+                        <th>Workflow</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visiblePatients.map((patient) => {
+                        const actionMenuOpen = actionMenuState?.patientUserId === patient.patient_user_id;
+                        const patientSummary = truncateCopy(getPatientSummary(patient), 108);
+
+                        return (
+                          <tr key={patient.patient_user_id}>
+                            <td>
+                              <div className={styles.patientIdentityCell}>
+                                <span className={styles.patientAvatar} aria-hidden="true">
+                                  {getPatientInitials(patient.patient_name)}
+                                </span>
+                                <div className={styles.patientIdentityCopy}>
+                                  <p className={styles.patientTableName}>{patient.patient_name}</p>
+                                  <p className={styles.patientTableMeta}>
+                                    {formatPatientContact(patient)}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <p className={styles.patientTableValue}>
+                                {formatPatientDemographics(patient)}
+                              </p>
+                            </td>
+                            <td>
+                              <span
+                                className={`${styles.patientStatusBadge} ${getCareStatusClass(
+                                  patient.care_status
+                                )}`.trim()}
+                              >
+                                {getCareStatusLabel(patient.care_status)}
+                              </span>
+                            </td>
+                            <td>
+                              <p className={styles.patientTableValue}>
+                                {formatDateLabel(patient.last_contact_at)}
+                              </p>
+                              <p className={styles.patientTableMeta}>
+                                Review {formatDateLabel(patient.last_reviewed_at)}
+                              </p>
+                            </td>
+                            <td>
+                              <p className={styles.patientSummaryText}>{patientSummary}</p>
+                              <p className={styles.patientTableMeta}>
+                                Assessment {formatDateLabel(patient.latest_assessment_at)}
+                              </p>
+                            </td>
+                            <td>
+                              <p className={styles.patientTableValue}>
+                                {getWorkflowSummary(patient)}
+                              </p>
+                              <p className={styles.patientTableMeta}>
+                                {getWorkflowMeta(patient)}
+                              </p>
+                            </td>
+                            <td>
+                              <div
+                                className={styles.actionMenuWrap}
+                                ref={actionMenuOpen ? actionMenuRef : null}
+                              >
+                                <button
+                                  type="button"
+                                  className={styles.actionButton}
+                                  data-patient-action-button="true"
+                                  aria-label={`Open actions for ${patient.patient_name}`}
+                                  aria-expanded={actionMenuOpen}
+                                  onClick={(event) => {
+                                    if (actionMenuOpen) {
+                                      setActionMenuState(null);
+                                      return;
+                                    }
+
+                                    const rect = event.currentTarget.getBoundingClientRect();
+                                    const menuWidth = 248;
+                                    const viewportPadding = 16;
+                                    const estimatedMenuHeight = 232;
+                                    const opensUpward =
+                                      rect.bottom + estimatedMenuHeight >
+                                        window.innerHeight - viewportPadding &&
+                                      rect.top > estimatedMenuHeight;
+                                    const left = Math.min(
+                                      Math.max(viewportPadding, rect.right - menuWidth),
+                                      window.innerWidth - menuWidth - viewportPadding
+                                    );
+
+                                    setActionMenuState({
+                                      patientUserId: patient.patient_user_id,
+                                      top: opensUpward ? rect.top - 10 : rect.bottom + 10,
+                                      left,
+                                      opensUpward,
+                                    });
+                                  }}
+                                >
+                                  <svg viewBox="0 0 20 20" focusable="false">
+                                    <circle cx="5" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                    <circle cx="10" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                    <circle cx="15" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                  </svg>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
                 <article className={styles.emptyWorkflowItem}>
                   <p className={styles.itemTitle}>No patients match this view</p>
                   <p className={styles.itemMeta}>
-                    Try broadening your search or clearing the active filters to see more of
-                    your roster.
+                    Try broadening your search or clearing the active filters to see more
+                    of your roster.
                   </p>
                 </article>
-              ) : (
-                <div className={styles.rosterSectionStack}>
-                  {patientSections.map((section) => {
-                    const isCollapsed = collapsedSectionIds.includes(section.id);
-
-                    return (
-                      <section key={section.id} className={styles.rosterSection}>
-                        <div className={styles.rosterSectionHeader}>
-                          <div className={styles.rosterSectionCopy}>
-                            <div className={styles.rosterSectionTitleRow}>
-                              <h3 className={styles.sectionTitle}>{section.title}</h3>
-                              <span className={styles.rosterSectionCount}>
-                                {section.patients.length}
-                              </span>
-                            </div>
-                            <p className={styles.sectionBody}>{section.description}</p>
-                          </div>
-                          <button
-                            type="button"
-                            className={styles.sectionToggle}
-                            onClick={() => toggleSection(section.id)}
-                            aria-expanded={!isCollapsed}
-                            aria-controls={`patient-section-${section.id}`}
-                          >
-                            {isCollapsed ? 'Show section' : 'Hide section'}
-                          </button>
-                        </div>
-
-                        {!isCollapsed ? (
-                          <div
-                            id={`patient-section-${section.id}`}
-                            className={styles.rosterList}
-                          >
-                            {section.patients.length > 0 ? (
-                              section.patients.map((patient) => {
-                                const isExpanded = expandedPatientIds.includes(
-                                  patient.patient_user_id
-                                );
-                                const patientSummary = getPatientSummary(patient);
-                                const patientDetailsId = `patient-details-${patient.patient_user_id}`;
-
-                                return (
-                                  <article
-                                    key={patient.patient_user_id}
-                                    className={`${styles.patientRow} ${
-                                      isExpanded ? styles.patientRowExpanded : ''
-                                    }`.trim()}
-                                  >
-                                    <div className={styles.patientRowTop}>
-                                      <div className={styles.patientIdentityBlock}>
-                                        <div className={styles.patientIdentityHeader}>
-                                          <div>
-                                            <h4 className={styles.itemTitle}>
-                                              {patient.patient_name}
-                                            </h4>
-                                            <p className={styles.patientSubline}>
-                                              {formatPatientDemographics(patient)} • Last
-                                              contact {formatDateTime(patient.last_contact_at)}
-                                            </p>
-                                          </div>
-                                          <div className={styles.tagRow}>
-                                            <span
-                                              className={`${styles.statusBadge} ${getCareStatusBadgeClass(
-                                                patient.care_status
-                                              )}`.trim()}
-                                            >
-                                              {formatCareStatusLabel(patient.care_status)}
-                                            </span>
-                                            {patient.due_follow_up_count > 0 ? (
-                                              <span
-                                                className={`${styles.statusBadge} ${styles.statusNeedsChanges}`}
-                                              >
-                                                {patient.due_follow_up_count} due
-                                              </span>
-                                            ) : null}
-                                            {isReviewDue(patient) ? (
-                                              <span className={`${styles.tag} ${styles.warningTag}`}>
-                                                Review due
-                                              </span>
-                                            ) : null}
-                                            {patient.latest_chat_escalation ? (
-                                              <span className={`${styles.tag} ${styles.warningTag}`}>
-                                                Saheli escalation
-                                              </span>
-                                            ) : null}
-                                            {patient.latest_chat_severity ? (
-                                              <span className={styles.tag}>
-                                                Risk: {patient.latest_chat_severity}
-                                              </span>
-                                            ) : null}
-                                          </div>
-                                        </div>
-
-                                        <p className={styles.patientSummary}>{patientSummary}</p>
-                                      </div>
-
-                                      <div className={styles.patientActionGroup}>
-                                        <div className={styles.inlineActions}>
-                                          <Link
-                                            className={styles.inlineLink}
-                                            scroll
-                                            href={`/doctor/consultations/${patient.latest_appointment.id}`}
-                                          >
-                                            Open timeline
-                                          </Link>
-                                          <Link
-                                            className={styles.inlineLinkMuted}
-                                            scroll
-                                            href={`/doctor/consultations/${patient.latest_appointment.id}?focus=follow-up`}
-                                          >
-                                            Add follow-up
-                                          </Link>
-                                          <button
-                                            className={styles.secondaryButton}
-                                            type="button"
-                                            onClick={() => void markPatientReviewed(patient)}
-                                            disabled={updatingPatientId === patient.patient_user_id}
-                                          >
-                                            {updatingPatientId === patient.patient_user_id
-                                              ? 'Updating...'
-                                              : 'Mark reviewed'}
-                                          </button>
-                                        </div>
-
-                                        <button
-                                          type="button"
-                                          className={`${styles.expandButton} ${
-                                            isExpanded ? styles.expandButtonActive : ''
-                                          }`.trim()}
-                                          onClick={() =>
-                                            togglePatientExpansion(patient.patient_user_id)
-                                          }
-                                          aria-expanded={isExpanded}
-                                          aria-controls={patientDetailsId}
-                                        >
-                                          {isExpanded ? 'Hide details' : 'Show details'}
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    {isExpanded ? (
-                                      <div
-                                        id={patientDetailsId}
-                                        className={styles.patientDetailsPanel}
-                                      >
-                                        <div className={styles.patientDetailsGrid}>
-                                          <div className={styles.detailRowCompact}>
-                                            <span className={styles.detailLabel}>Doctor brief</span>
-                                            <span className={styles.detailValue}>
-                                              {patientSummary}
-                                            </span>
-                                          </div>
-                                          {patient.doctor_brief.since_last_visit ? (
-                                            <div className={styles.detailRowCompact}>
-                                              <span className={styles.detailLabel}>
-                                                Since last visit
-                                              </span>
-                                              <span className={styles.detailValue}>
-                                                {patient.doctor_brief.since_last_visit}
-                                              </span>
-                                            </div>
-                                          ) : null}
-                                          <div className={styles.detailRowCompact}>
-                                            <span className={styles.detailLabel}>Contact</span>
-                                            <span className={styles.detailValue}>
-                                              {formatPatientContact(patient)}
-                                            </span>
-                                          </div>
-                                          <div className={styles.detailRowCompact}>
-                                            <span className={styles.detailLabel}>Workflow</span>
-                                            <span className={styles.detailValue}>
-                                              {patient.open_follow_up_count} open follow-up
-                                              {patient.open_follow_up_count === 1 ? '' : 's'} •
-                                              Latest consultation{' '}
-                                              {patient.latest_appointment.status}
-                                            </span>
-                                          </div>
-                                          <div className={styles.detailRowCompact}>
-                                            <span className={styles.detailLabel}>Assessment</span>
-                                            <span className={styles.detailValue}>
-                                              Latest activity{' '}
-                                              {formatDateTime(patient.latest_assessment_at)}
-                                            </span>
-                                          </div>
-                                          <div className={styles.detailRowCompact}>
-                                            <span className={styles.detailLabel}>Review rhythm</span>
-                                            <span className={styles.detailValue}>
-                                              Last reviewed{' '}
-                                              {formatDateTime(patient.last_reviewed_at)} • Next
-                                              review due {formatDateTime(patient.next_review_due_at)}
-                                            </span>
-                                          </div>
-                                        </div>
-
-                                        {patient.doctor_brief.risk_flags.length > 0 ? (
-                                          <div className={styles.patientDetailsStack}>
-                                            <p className={styles.patientDetailsLabel}>
-                                              Risk flags
-                                            </p>
-                                            <div className={styles.tagRow}>
-                                              {patient.doctor_brief.risk_flags.map((flag) => (
-                                                <span
-                                                  key={flag}
-                                                  className={`${styles.tag} ${styles.warningTag}`}
-                                                >
-                                                  {flag}
-                                                </span>
-                                              ))}
-                                            </div>
-                                          </div>
-                                        ) : null}
-
-                                        {patient.doctor_brief.snapshot_points.length > 0 ? (
-                                          <div className={styles.patientDetailsStack}>
-                                            <p className={styles.patientDetailsLabel}>
-                                              Snapshot points
-                                            </p>
-                                            <div className={styles.tagRow}>
-                                              {patient.doctor_brief.snapshot_points.map((point) => (
-                                                <span key={point} className={styles.tag}>
-                                                  {point}
-                                                </span>
-                                              ))}
-                                            </div>
-                                          </div>
-                                        ) : null}
-
-                                        {patient.care_status_note?.trim() ? (
-                                          <div className={styles.patientDetailsStack}>
-                                            <p className={styles.patientDetailsLabel}>
-                                              Care note
-                                            </p>
-                                            <p className={styles.itemBody}>
-                                              {patient.care_status_note}
-                                            </p>
-                                          </div>
-                                        ) : null}
-                                      </div>
-                                    ) : null}
-                                  </article>
-                                );
-                              })
-                            ) : (
-                              <article className={styles.emptyWorkflowItem}>
-                                <p className={styles.itemTitle}>{section.emptyTitle}</p>
-                                <p className={styles.itemMeta}>{section.emptyBody}</p>
-                              </article>
-                            )}
-                          </div>
-                        ) : null}
-                      </section>
-                    );
-                  })}
-                </div>
               )}
             </section>
+
+            {actionMenuState
+              ? (() => {
+                  const activePatient = visiblePatients.find(
+                    (patient) => patient.patient_user_id === actionMenuState.patientUserId
+                  );
+
+                  if (!activePatient) {
+                    return null;
+                  }
+
+                  return (
+                    <div
+                      ref={actionMenuRef}
+                      className={`${styles.actionMenu} ${styles.floatingActionMenu} ${
+                        actionMenuState.opensUpward ? styles.floatingActionMenuUpward : ''
+                      }`.trim()}
+                      role="menu"
+                      aria-label="Patient actions"
+                      style={{
+                        top: `${actionMenuState.top}px`,
+                        left: `${actionMenuState.left}px`,
+                      }}
+                    >
+                      <p className={styles.actionMenuTitle}>Actions</p>
+
+                      <Link
+                        href={`/doctor/patients/${activePatient.patient_user_id}`}
+                        className={styles.actionMenuItem}
+                        onClick={() => setActionMenuState(null)}
+                      >
+                        Open Patient Profile
+                      </Link>
+
+                      {activePatient.latest_appointment?.id ? (
+                        <Link
+                          href={`/doctor/consultations/${activePatient.latest_appointment.id}`}
+                          className={styles.actionMenuItem}
+                          onClick={() => setActionMenuState(null)}
+                        >
+                          Open last consultation
+                        </Link>
+                      ) : null}
+                    </div>
+                  );
+                })()
+              : null}
           </>
         ) : null}
       </div>

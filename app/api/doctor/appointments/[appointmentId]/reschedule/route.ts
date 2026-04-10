@@ -31,6 +31,7 @@ function getStatusCodeForDoctorRescheduleError(error: unknown): number {
 
   if (
     error.message === 'Only requested or confirmed appointments can be rescheduled.' ||
+    error.message === 'Only future requested or confirmed appointments can be rescheduled.' ||
     error.message === 'Please choose a valid future start and end time.' ||
     error.message === 'Appointments can only be rescheduled to a future time.' ||
     error.message === 'The selected time overlaps with another booked appointment.'

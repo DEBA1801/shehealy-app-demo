@@ -9,7 +9,10 @@ export type SaheliChatResult = {
   recommend_self_help: boolean;
 };
 
-function withOpenAITimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+function withOpenAITimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error("OpenAI request timed out."));
@@ -127,6 +130,13 @@ Your tone must always be:
 - non-judgmental
 - warm
 - human
+
+Rules:
+- Keep responses brief and focused.
+- Use 2-4 short paragraphs maximum.
+- Ask at most one follow-up question.
+- Do not repeat validation in multiple ways.
+
 
 Safety rules:
 - Do not diagnose medical or psychiatric conditions.

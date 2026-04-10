@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { NextRequest, NextResponse } from "next/server";
+import OpenAI from "openai";
 
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
-import { sessionExists } from '@/src/features/patient/lib/sessionExists';
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
+import { sessionExists } from "@/src/features/patient/lib/sessionExists";
 
 type SaheliRequestBody = {
   session_id?: unknown;
@@ -19,29 +19,27 @@ type StoredAnswer = {
   answered_at: string;
 };
 
-type SaheliResponse =
-  | { message: string }
-  | { error: string };
+type SaheliResponse = { message: string } | { error: string };
 
 let openaiSingleton: OpenAI | null = null;
 
 function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+  return typeof value === "string" && value.trim().length > 0;
 }
 
 async function fetchSessionAnswers(sessionId: string): Promise<StoredAnswer[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('assessment_answers')
-        .select('response_value, answered_at')
-        .eq('assessment_session_id', sessionId)
-        .order('answered_at', { ascending: true }))(),
-    8000
+        .from("assessment_answers")
+        .select("response_value, answered_at")
+        .eq("assessment_session_id", sessionId)
+        .order("answered_at", { ascending: true }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to fetch answers.');
+    throw new Error(error.message || "Failed to fetch answers.");
   }
 
   return (data ?? []) as StoredAnswer[];
@@ -52,7 +50,8 @@ function buildReadableContext(answers: StoredAnswer[]): string {
     .map((entry) => {
       const responseValue = entry.response_value ?? {};
       const questionKey = responseValue.question_key;
-      const readableAnswer = responseValue.label ?? responseValue.value ?? 'No answer provided';
+      const readableAnswer =
+        responseValue.label ?? responseValue.value ?? "No answer provided";
 
       if (!questionKey) {
         return null;
@@ -63,17 +62,17 @@ function buildReadableContext(answers: StoredAnswer[]): string {
     .filter((entry): entry is string => Boolean(entry));
 
   if (summaryFragments.length === 0) {
-    return 'The user has started a session, but no mental health answers are available yet.';
+    return "The user has started a session, but no mental health answers are available yet.";
   }
 
-  return summaryFragments.join(' ');
+  return summaryFragments.join(" ");
 }
 
 async function generateSaheliMessage(context: string): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
-    throw new Error('Missing env var: OPENAI_API_KEY');
+    throw new Error("Missing env var: OPENAI_API_KEY");
   }
 
   if (!openaiSingleton) {
@@ -84,8 +83,8 @@ async function generateSaheliMessage(context: string): Promise<string> {
 
   const response = await withTimeout(
     openai.responses.create({
-      model: 'gpt-5.2',
-      instructions: `You are Heli, a compassionate and empathetic mental health assistant designed for women.
+      model: "gpt-5.2",
+      instructions: `You are Saheli, a compassionate and empathetic mental health assistant designed for women.
 
 Your tone must be:
 
@@ -111,38 +110,35 @@ Keep response structured:
 4. Optional encouragement to seek help`,
       input: `Session reflection summary:\n${context}`,
     }),
-    20000
+    20000,
   );
 
   const message = response.output_text?.trim();
 
   if (!message) {
-    throw new Error('OpenAI returned an empty response.');
+    throw new Error("OpenAI returned an empty response.");
   }
 
   return message;
 }
 
 export async function POST(
-  request: NextRequest
+  request: NextRequest,
 ): Promise<NextResponse<SaheliResponse>> {
   let body: SaheliRequestBody;
 
   try {
     body = (await request.json()) as SaheliRequestBody;
   } catch {
-    return NextResponse.json(
-      { error: 'Invalid JSON body.' },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
   const { session_id } = body;
 
   if (!isNonEmptyString(session_id)) {
     return NextResponse.json(
-      { error: 'session_id is required.' },
-      { status: 400 }
+      { error: "session_id is required." },
+      { status: 400 },
     );
   }
 
@@ -153,8 +149,8 @@ export async function POST(
 
     if (!hasSession) {
       return NextResponse.json(
-        { error: 'session_id was not found.' },
-        { status: 404 }
+        { error: "session_id was not found." },
+        { status: 404 },
       );
     }
 
@@ -162,40 +158,37 @@ export async function POST(
 
     if (answers.length === 0) {
       return NextResponse.json(
-        { error: 'No answers found for this session.' },
-        { status: 404 }
+        { error: "No answers found for this session." },
+        { status: 404 },
       );
     }
 
     const readableContext = buildReadableContext(answers);
     const message = await generateSaheliMessage(readableContext);
 
-    return NextResponse.json(
-      { message },
-      { status: 200 }
-    );
+    return NextResponse.json({ message }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while generating Saheli response:', error);
+    console.error("Unexpected error while generating Saheli response:", error);
 
     if (error instanceof Error) {
-      if (error.message === 'Request timed out.') {
+      if (error.message === "Request timed out.") {
         return NextResponse.json(
-          { error: 'Timed out while processing the Saheli response.' },
-          { status: 504 }
+          { error: "Timed out while processing the Saheli response." },
+          { status: 504 },
         );
       }
 
-      if (error.message === 'Missing env var: OPENAI_API_KEY') {
+      if (error.message === "Missing env var: OPENAI_API_KEY") {
         return NextResponse.json(
-          { error: 'OpenAI API key is not configured.' },
-          { status: 500 }
+          { error: "OpenAI API key is not configured." },
+          { status: 500 },
         );
       }
     }
 
     return NextResponse.json(
-      { error: 'Internal server error.' },
-      { status: 500 }
+      { error: "Internal server error." },
+      { status: 500 },
     );
   }
 }

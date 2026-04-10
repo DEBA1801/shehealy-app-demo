@@ -31,19 +31,6 @@ const DEFAULT_CONSULTATION_MODE = "video" as const;
 const DEFAULT_LOCATION_LABEL = "Online via SheHealy";
 const CONSULTATION_SLOT_DURATION_MINUTES = 60;
 
-function formatDateTime(dateString: string): string {
-  const date = new Date(dateString);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Not available";
-  }
-
-  return new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
-
 function formatTimeOnly(dateString: string): string {
   const date = new Date(dateString);
 
@@ -87,22 +74,6 @@ function getLocalDateKeyFromIso(dateString: string): string {
   }
 
   return toLocalDateInputValue(date);
-}
-
-function isFullDayBlockedPlaceholder(slot: DoctorAvailabilitySlot): boolean {
-  const start = new Date(slot.starts_at);
-  const end = new Date(slot.ends_at);
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return false;
-  }
-
-  return (
-    start.getHours() === 0 &&
-    start.getMinutes() === 0 &&
-    end.getHours() === 23 &&
-    end.getMinutes() === 59
-  );
 }
 
 function combineDateAndTime(dateValue: string, timeValue: string): string {
@@ -224,6 +195,10 @@ export default function DoctorAvailabilityPage() {
   const [blockingDates, setBlockingDates] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [datePopup, setDatePopup] = useState<{
+    dateValue: string;
+    message: string;
+  } | null>(null);
   const [slots, setSlots] = useState<DoctorAvailabilitySlot[]>([]);
   const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([
     1, 2, 3, 4, 5,
@@ -309,10 +284,6 @@ export default function DoctorAvailabilityPage() {
     };
   }, []);
 
-  const availableSlots = useMemo(
-    () => slots.filter((slot) => slot.status === "available"),
-    [slots],
-  );
   const blockedSlots = useMemo(
     () => slots.filter((slot) => slot.status === "blocked"),
     [slots],
@@ -583,6 +554,7 @@ export default function DoctorAvailabilityPage() {
     setBlockingDates(true);
     setError(null);
     setInfo(null);
+    setDatePopup(null);
 
     try {
       const dateSlots = slotsByDate.get(dateValue) ?? [];
@@ -612,7 +584,6 @@ export default function DoctorAvailabilityPage() {
           .sort((left, right) => left.starts_at.localeCompare(right.starts_at)),
       );
       setPendingDateAction(null);
-      setInfo(`Unblocked ${formatDateOnly(dateValue)}.`);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -628,9 +599,23 @@ export default function DoctorAvailabilityPage() {
     setBlockingDates(true);
     setError(null);
     setInfo(null);
+    setDatePopup(null);
 
     try {
       const dateSlots = slotsByDate.get(dateValue) ?? [];
+      const hasBookedSlotOnDate = dateSlots.some(
+        (slot) => slot.status === "booked",
+      );
+
+      if (hasBookedSlotOnDate) {
+        setPendingDateAction(null);
+        setDatePopup({
+          dateValue,
+          message:
+            "This date has a booked appointment. Please reschedule the appointment before blocking the date.",
+        });
+        return;
+      }
 
       const availableSlotsOnDate = dateSlots.filter(
         (slot) => slot.status === "available",
@@ -672,7 +657,6 @@ export default function DoctorAvailabilityPage() {
         );
       });
       setPendingDateAction(null);
-      setInfo(`Blocked ${formatDateOnly(dateValue)}.`);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -681,30 +665,6 @@ export default function DoctorAvailabilityPage() {
       );
     } finally {
       setBlockingDates(false);
-    }
-  }
-
-  async function updateSlotStatus(
-    slotId: string,
-    status: "available" | "blocked" | "cancelled",
-  ) {
-    setError(null);
-    setInfo(null);
-    setPendingDateAction(null);
-
-    try {
-      await withDoctorSession(async (accessToken) => {
-        const slot = await patchSlotStatus(accessToken, slotId, status);
-        setSlots((current) =>
-          current.map((entry) => (entry.id === slotId ? slot : entry)),
-        );
-      });
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while updating the slot.",
-      );
     }
   }
 
@@ -964,6 +924,8 @@ export default function DoctorAvailabilityPage() {
                               return;
                             }
 
+                            setDatePopup(null);
+
                             if (cell.isBlocked) {
                               setPendingDateAction((current) =>
                                 current?.dateValue === cell.dateValue &&
@@ -1021,6 +983,35 @@ export default function DoctorAvailabilityPage() {
                               </div>
                             </div>
                           ) : null}
+                          {datePopup?.dateValue === cell.dateValue ? (
+                            <div
+                              className={styles.dateWarningPopup}
+                              role="alertdialog"
+                              aria-live="polite"
+                              aria-label="Unable to block date"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <div className={styles.dateWarningPopupHeader}>
+                                <div>
+                                  <p className={styles.kicker}>Unable to block date</p>
+                                  <p className={styles.dateWarningPopupTitle}>
+                                    Reschedule first
+                                  </p>
+                                </div>
+                                <button
+                                  className={styles.dateWarningPopupClose}
+                                  type="button"
+                                  aria-label="Dismiss blocked date message"
+                                  onClick={() => setDatePopup(null)}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                              <p className={styles.dateWarningPopupBody}>
+                                {datePopup.message}
+                              </p>
+                            </div>
+                          ) : null}
                         </div>
                       ),
                     )}
@@ -1071,84 +1062,10 @@ export default function DoctorAvailabilityPage() {
               )}
             </section>
 
-            {availableSlots.length > 0 ? (
-              <section className={styles.panel}>
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.kicker}>Bookable slots</p>
-                    <h2 className={styles.sectionTitle}>Upcoming 60-minute consultations</h2>
-                  </div>
-                </div>
-
-                <div className={styles.stack}>
-                  {availableSlots.slice(0, 12).map((slot) => (
-                    <article key={slot.id} className={styles.itemCard}>
-                      <div className={styles.itemTop}>
-                        <div>
-                          <h3 className={styles.itemTitle}>{formatDateTime(slot.starts_at)}</h3>
-                          <p className={styles.itemMeta}>
-                            {formatTimeOnly(slot.starts_at)} - {formatTimeOnly(slot.ends_at)} •{" "}
-                            60 minutes • {slot.mode}
-                          </p>
-                        </div>
-                        <button
-                          className={styles.secondaryButton}
-                          type="button"
-                          onClick={() => void updateSlotStatus(slot.id, "cancelled")}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
-            {blockedSlots.length > 0 ? (
-              <section className={styles.panel}>
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.kicker}>Blocked entries</p>
-                    <h2 className={styles.sectionTitle}>Unavailable dates</h2>
-                  </div>
-                </div>
-
-                <div className={styles.stack}>
-                  {blockedSlots.map((slot) => (
-                    <article key={slot.id} className={styles.itemCard}>
-                      <div className={styles.itemTop}>
-                        <div>
-                          <h3 className={styles.itemTitle}>
-                            {formatDateTime(slot.starts_at)}
-                          </h3>
-                          <p className={styles.itemMeta}>
-                            Until {formatDateTime(slot.ends_at)} • {slot.status}
-                          </p>
-                        </div>
-                        <button
-                          className={styles.secondaryButton}
-                          type="button"
-                          onClick={() =>
-                            void updateSlotStatus(
-                              slot.id,
-                              isFullDayBlockedPlaceholder(slot)
-                                ? "cancelled"
-                                : "available",
-                            )
-                          }
-                        >
-                          Unblock
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            ) : null}
             </div>
           </div>
         ) : null}
+
       </div>
     </main>
   );
