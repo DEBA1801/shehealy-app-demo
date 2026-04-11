@@ -57,7 +57,14 @@ function FieldIcon({ name }: { name: FieldIconName }) {
           strokeLinejoin="round"
           strokeWidth="1.7"
         />
-        <circle cx="19" cy="14" r="1.75" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle
+          cx="19"
+          cy="14"
+          r="1.75"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
       </svg>
     );
   }
@@ -151,6 +158,60 @@ function FieldIcon({ name }: { name: FieldIconName }) {
   );
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  if (open) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 5C7 5 2.73 8.11 1 12.46c1.73 4.35 6 7.54 11 7.54s9.27-3.19 11-7.54C21.27 8.11 17 5 12 5Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M3 3l18 18"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+        fill="none"
+      />
+      <path
+        d="M10.584 10.587A2.5 2.5 0 0 0 12 15c1.38 0 2.5-1.12 2.5-2.5 0-.554-.184-1.063-.5-1.482"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M9.513 5.73c.881-.36 1.86-.57 2.987-.57 5 0 9.27 3.11 11 7.46-.595 1.494-1.635 2.793-2.974 3.75M5.106 7.697C4.054 8.84 3.264 10.24 2.905 11.82c1.73 4.35 6 7.54 11 7.54.844 0 1.663-.053 2.458-.153"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
 function LoadingSpinner() {
   return <span className={styles.loadingSpinner} aria-hidden="true" />;
 }
@@ -173,6 +234,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [info, setInfo] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [patientConsentAccepted, setPatientConsentAccepted] = useState(false);
 
@@ -233,10 +295,12 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           throw new Error("Please enter your email address.");
         }
 
-        const { error: resetError } =
-          await supabase.auth.resetPasswordForEmail(email.trim(), {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
             redirectTo: `${window.location.origin}/auth/reset-password`,
-          });
+          },
+        );
 
         if (resetError) {
           throw resetError;
@@ -584,7 +648,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             type="text"
                             autoComplete="name"
                             value={fullName}
-                            onChange={(event) => setFullName(event.target.value)}
+                            onChange={(event) =>
+                              setFullName(event.target.value)
+                            }
                             placeholder={
                               userType === "doctor"
                                 ? "Dr. Jane Doe"
@@ -622,15 +688,28 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         </span>
                         <input
                           className={`${styles.input} ${styles.inputWithIcon}`}
-                          type="password"
+                          type={showPassword ? "text" : "password"}
                           autoComplete={
-                            mode === "signup" ? "new-password" : "current-password"
+                            mode === "signup"
+                              ? "new-password"
+                              : "current-password"
                           }
                           value={password}
                           onChange={(event) => setPassword(event.target.value)}
                           placeholder="At least 6 characters"
                           disabled={pending}
                         />
+                        <button
+                          type="button"
+                          className={styles.passwordToggle}
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          disabled={pending}
+                        >
+                          <EyeIcon open={showPassword} />
+                        </button>
                       </div>
                     </label>
 
@@ -660,9 +739,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                           disabled={pending}
                         />
                         <span className={styles.checkboxText}>
-                          I consent to SheHealy using my information for AI support,
-                          summaries, secure data storage, and future care
-                          continuity.
+                          I consent to SheHealy using my information for AI
+                          support, summaries, secure data storage, and future
+                          care continuity.
                         </span>
                       </label>
                     ) : null}
