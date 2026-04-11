@@ -215,36 +215,6 @@ export async function getFlowOptions(
   return (data ?? []) as FlowOptionRecord[];
 }
 
-export async function resolvePatientUserId(): Promise<string> {
-  const envPatientUserId = process.env.TEST_PATIENT_USER_ID?.trim();
-
-  if (envPatientUserId) {
-    return envPatientUserId;
-  }
-
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('patient_profiles')
-        .select('user_id')
-        .limit(1)
-        .maybeSingle<{ user_id: string }>())(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to look up a patient profile.');
-  }
-
-  if (!data?.user_id) {
-    throw new Error(
-      'No patient profile found. Create one test auth user and matching patient_profiles row, or set TEST_PATIENT_USER_ID in .env.local.'
-    );
-  }
-
-  return data.user_id;
-}
-
 export async function updateAssessmentSessionProgress(params: {
   sessionId: string;
   status?: 'in_progress' | 'completed';

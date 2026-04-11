@@ -4,6 +4,8 @@ import PatientProfilePage from '@/src/features/patient/components/PatientProfile
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
+export const dynamic = 'force-dynamic';
+
 type PatientProfileRouteProps = {
   searchParams?: Promise<{
     next?: string;

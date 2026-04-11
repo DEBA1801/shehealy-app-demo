@@ -5,6 +5,8 @@ import SaheliChatPage from '@/src/features/patient/components/SaheliChatPage';
 import PatientPortalHeader from '@/src/features/patient/components/PatientPortalHeader';
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
+export const dynamic = 'force-dynamic';
+
 type ChatRouteProps = {
   searchParams?: Promise<{
     assessment_session_id?: string;

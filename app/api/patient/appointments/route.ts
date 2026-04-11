@@ -103,8 +103,14 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function isSafePath(value: unknown): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//');
+function isSafeDoctorProfilePath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    !value.startsWith('//') &&
+    (value === '/patient/doctors' ||
+      value.startsWith('/patient/doctors/') ||
+      value.startsWith('/patient/doctors?'))
+  );
 }
 
 function buildConsultationProfileRedirect(params: { nextPath: string }): string {
@@ -151,7 +157,7 @@ export async function POST(
           error_code: 'consultation_profile_incomplete',
           missing_fields: consultationProfile.missingFields,
           redirect_to: buildConsultationProfileRedirect({
-            nextPath: isSafePath(body.doctor_profile_path)
+            nextPath: isSafeDoctorProfilePath(body.doctor_profile_path)
               ? body.doctor_profile_path
               : '/patient/doctors',
           }),

@@ -1033,11 +1033,26 @@ export async function getPatientDashboardData(params: {
   fullName: string | null;
   profileComplete: boolean;
 }): Promise<PatientDashboardData> {
-  // By initiating the appointment stream early and NOT waiting for it to block
-  // the second-round fetching of assessment and chat details, we save an entire
-  // round trip of latency from the critical path because enriching appointments
-  // takes multiple steps.
-  const appointmentsPromise = listAppointmentsByUserId(params.userId);
+  const appointmentsPromise = Promise.all([
+    listAppointmentsPageByUserId({
+      userId: params.userId,
+      limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
+      bucket: 'upcoming',
+    }),
+    countAppointmentsByUserId({
+      userId: params.userId,
+      bucket: 'upcoming',
+    }),
+    listAppointmentsPageByUserId({
+      userId: params.userId,
+      limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
+      bucket: 'past',
+    }),
+    countAppointmentsByUserId({
+      userId: params.userId,
+      bucket: 'past',
+    }),
+  ]);
 
   // FLAT PARALLEL FETCH: Run all independent leaf queries in a single
   // Promise.all round instead of cascading through getPatientAssessmentHistory
@@ -1065,7 +1080,12 @@ export async function getPatientDashboardData(params: {
     .filter((entry): entry is string => Boolean(entry));
   const chatSessionIds = chatSessions.map((entry) => entry.id);
 
-  const [answersBatch, chatByJourneyId, chatMessages, appointments] = await Promise.all([
+  const [
+    answersBatch,
+    chatByJourneyId,
+    chatMessages,
+    [upcomingAppointmentRecords, upcomingAppointmentTotal, pastAppointmentRecords, pastAppointmentTotal],
+  ] = await Promise.all([
     fetchAssessmentAnswersBatch(assessmentSessionIds),
     mapChatSessionIdsByJourneyId(params.userId, journeyIds),
     listLatestChatMessages(chatSessionIds),
@@ -1084,15 +1104,8 @@ export async function getPatientDashboardData(params: {
     formatChatListItem(entry, chatMetadataMap)
   );
 
-  // Build appointment buckets (pure in-memory, no queries)
-  const upcomingAppointments = buildPatientAppointmentHistoryFromAppointments(appointments, {
-    limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
-    bucket: 'upcoming',
-  });
-  const pastAppointments = buildPatientAppointmentHistoryFromAppointments(appointments, {
-    limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
-    bucket: 'past',
-  });
+  const upcomingAppointmentItems = upcomingAppointmentRecords.map(formatAppointmentListItem);
+  const pastAppointmentItems = pastAppointmentRecords.map(formatAppointmentListItem);
 
   // Build the activity timeline from already-fetched data instead of calling
   // getPatientActivityFeed, which would re-fetch assessments, chats, and
@@ -1108,8 +1121,8 @@ export async function getPatientDashboardData(params: {
   }
 
   const allPreviewAppointments = [
-    ...upcomingAppointments.items,
-    ...pastAppointments.items,
+    ...upcomingAppointmentItems,
+    ...pastAppointmentItems,
   ];
 
   for (const appointment of allPreviewAppointments) {
@@ -1123,7 +1136,7 @@ export async function getPatientDashboardData(params: {
 
   const slicedActivity = recentActivityEvents.slice(0, DASHBOARD_ACTIVITY_LIMIT);
   const totalActivity =
-    assessmentTotal * 2 + chatTotal * 2 + upcomingAppointments.total + pastAppointments.total;
+    assessmentTotal * 2 + chatTotal * 2 + upcomingAppointmentTotal + pastAppointmentTotal;
 
   return {
     user: {
@@ -1135,16 +1148,16 @@ export async function getPatientDashboardData(params: {
     counts: {
       assessments: assessmentTotal,
       chats: chatTotal,
-      appointments: upcomingAppointments.total + pastAppointments.total,
-      upcoming_appointments: upcomingAppointments.total,
-      past_appointments: pastAppointments.total,
+      appointments: upcomingAppointmentTotal + pastAppointmentTotal,
+      upcoming_appointments: upcomingAppointmentTotal,
+      past_appointments: pastAppointmentTotal,
     },
     recent_assessments: assessmentItems,
     recent_chats: chatItems,
-    upcoming_appointments: upcomingAppointments.items,
-    upcoming_appointments_has_more: upcomingAppointments.has_more,
-    past_appointments_preview: pastAppointments.items,
-    past_appointments_has_more: pastAppointments.has_more,
+    upcoming_appointments: upcomingAppointmentItems,
+    upcoming_appointments_has_more: upcomingAppointmentItems.length < upcomingAppointmentTotal,
+    past_appointments_preview: pastAppointmentItems,
+    past_appointments_has_more: pastAppointmentItems.length < pastAppointmentTotal,
     recent_activity: slicedActivity,
     recent_activity_has_more: slicedActivity.length < recentActivityEvents.length || totalActivity > DASHBOARD_ACTIVITY_LIMIT,
   };

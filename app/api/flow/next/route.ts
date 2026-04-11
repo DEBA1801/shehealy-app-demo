@@ -202,6 +202,7 @@ export async function POST(
       sessionId: session_id.trim(),
       questionId: currentQuestion.id,
       answerValue: normalizedAnswer,
+      session: verifiedSession,
     });
 
     if (saveError) {

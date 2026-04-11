@@ -59,7 +59,18 @@ function normalizeNextPath(nextPath?: string): string {
     return '/patient';
   }
 
-  return nextPath;
+  if (
+    nextPath === '/patient' ||
+    nextPath.startsWith('/patient/') ||
+    nextPath === '/chat' ||
+    nextPath.startsWith('/chat?') ||
+    nextPath === '/saheli-session' ||
+    nextPath.startsWith('/saheli-session?')
+  ) {
+    return nextPath;
+  }
+
+  return '/patient';
 }
 
 export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {

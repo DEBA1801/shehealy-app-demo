@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 
+export const dynamic = 'force-dynamic';
+
 type PatientAuthRouteProps = {
   searchParams?: Promise<{
     next?: string;

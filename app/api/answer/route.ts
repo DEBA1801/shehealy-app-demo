@@ -7,7 +7,6 @@ import {
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import { saveAnswer } from '@/src/features/patient/lib/saveAnswer';
-import { sessionExists } from '@/src/features/patient/lib/sessionExists';
 
 type AnswerRequestBody = {
   session_id?: unknown;
@@ -69,15 +68,6 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const hasSession = await sessionExists(session_id.trim());
-
-    if (!hasSession) {
-      return NextResponse.json(
-        { error: 'session_id was not found.' },
-        { status: 404 }
-      );
-    }
-
     const session = await getAssessmentSession(session_id.trim());
 
     if (!session) {
@@ -98,6 +88,7 @@ export async function POST(
       sessionId: session_id.trim(),
       questionId: question_id.trim(),
       answerValue: answer.trim(),
+      session,
     });
 
     if (saveError) {

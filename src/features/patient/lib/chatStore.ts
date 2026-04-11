@@ -201,6 +201,30 @@ export async function getChatMessages(
   return (data ?? []) as ChatMessageRecord[];
 }
 
+async function getRecentChatMessages(
+  chatSessionId: string,
+  limit = 30
+): Promise<ChatMessageRecord[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_messages')
+        .select(
+          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+        )
+        .eq('chat_session_id', chatSessionId)
+        .order('created_at', { ascending: false })
+        .limit(limit))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to fetch recent chat messages.');
+  }
+
+  return ((data ?? []) as ChatMessageRecord[]).reverse();
+}
+
 export async function createChatSessionFromAssessment(
   assessmentSessionId: string,
   patientUserId: string
@@ -282,7 +306,7 @@ export async function addUserMessageAndRespond(params: {
     throw new Error('You do not have access to this chat session.');
   }
 
-  const existingMessagesPromise = getChatMessages(params.chatSessionId);
+  const existingMessagesPromise = getRecentChatMessages(params.chatSessionId);
 
   const { error: userMessageError } = await withTimeout(
     (async () =>

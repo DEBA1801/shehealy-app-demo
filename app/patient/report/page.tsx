@@ -4,6 +4,8 @@ import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStat
 import PatientReportPage from '@/src/features/patient/components/PatientReportPage';
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
+export const dynamic = 'force-dynamic';
+
 type PatientReportRouteProps = {
   searchParams?: Promise<{
     assessment_session_id?: string;

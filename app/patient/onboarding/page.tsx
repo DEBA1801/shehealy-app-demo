@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
 import PatientAuthPage from '@/src/features/patient/components/PatientAuthPage';
 
+export const dynamic = 'force-dynamic';
+
 type PatientOnboardingRouteProps = {
   searchParams?: Promise<{
     next?: string;

@@ -1,9 +1,6 @@
 .shell {
   min-height: 100vh;
   padding: 32px 20px 48px;
-}
-
-:root {
   --saheli-rail-top-offset: 108px;
   --saheli-rail-bottom-gap: 24px;
 }

@@ -1,6 +1,7 @@
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import {
+  type AssessmentSessionRecord,
   getAssessmentSession,
   getFlowOptions,
   getFlowQuestionByKey,
@@ -10,6 +11,7 @@ type SaveAnswerInput = {
   sessionId: string;
   questionId: string;
   answerValue: string;
+  session?: AssessmentSessionRecord;
 };
 
 function normalizeSaveAnswerError(message: string): string {
@@ -26,8 +28,9 @@ export async function saveAnswer({
   sessionId,
   questionId,
   answerValue,
+  session: providedSession,
 }: SaveAnswerInput): Promise<string | null> {
-  const session = await getAssessmentSession(sessionId);
+  const session = providedSession ?? (await getAssessmentSession(sessionId));
 
   if (!session) {
     return "assessment_session_id was not found.";

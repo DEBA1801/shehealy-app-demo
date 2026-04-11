@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
 import AuthPage from '@/src/features/public/auth/AuthPage';
 
+export const dynamic = 'force-dynamic';
+
 type AuthRouteProps = {
   searchParams?: Promise<{
     next?: string;

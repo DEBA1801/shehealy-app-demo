@@ -3,7 +3,11 @@ import OpenAI from "openai";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
-import { sessionExists } from "@/src/features/patient/lib/sessionExists";
+import { getAssessmentSession } from "@/src/features/patient/lib/assessmentFlow";
+import {
+  PatientAuthError,
+  requireAuthenticatedUserFromRequest,
+} from "@/src/features/patient/lib/patientAuth";
 
 type SaheliRequestBody = {
   session_id?: unknown;
@@ -145,12 +149,20 @@ export async function POST(
   const sessionId = session_id.trim();
 
   try {
-    const hasSession = await sessionExists(sessionId);
+    const user = await requireAuthenticatedUserFromRequest(request);
+    const session = await getAssessmentSession(sessionId);
 
-    if (!hasSession) {
+    if (!session) {
       return NextResponse.json(
         { error: "session_id was not found." },
         { status: 404 },
+      );
+    }
+
+    if (session.patient_user_id !== user.id) {
+      return NextResponse.json(
+        { error: "You do not have access to this assessment session." },
+        { status: 403 },
       );
     }
 
@@ -170,8 +182,15 @@ export async function POST(
   } catch (error) {
     console.error("Unexpected error while generating Saheli response:", error);
 
+    if (error instanceof PatientAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode },
+      );
+    }
+
     if (error instanceof Error) {
-      if (error.message === "Request timed out.") {
+      if (error.message === "Supabase request timed out.") {
         return NextResponse.json(
           { error: "Timed out while processing the Saheli response." },
           { status: 504 },

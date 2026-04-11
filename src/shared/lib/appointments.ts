@@ -187,7 +187,8 @@ async function markOverdueAppointmentsAsNoShowForScope(
   let query = supabaseServer
     .from('appointments')
     .select(baseAppointmentsSelect())
-    .in('status', ['requested', 'confirmed']);
+    .in('status', ['requested', 'confirmed'])
+    .lt('starts_at', new Date().toISOString());
 
   if (scope.patientUserId) {
     query = query.eq('patient_user_id', scope.patientUserId);

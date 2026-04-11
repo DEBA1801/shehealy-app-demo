@@ -275,11 +275,12 @@ export default function SaheliChatPage() {
       }
 
       try {
-        const authNext = `/auth?next=${encodeURIComponent(
-          chatSessionId
-            ? `/chat?chat_session_id=${chatSessionId}`
-            : '/chat'
-        )}`;
+        const chatNextPath = chatSessionId
+          ? `/chat?chat_session_id=${chatSessionId}`
+          : assessmentSessionId
+            ? `/chat?assessment_session_id=${assessmentSessionId}`
+            : '/chat';
+        const authNext = `/auth?next=${encodeURIComponent(chatNextPath)}`;
 
         if (chatSessionId) {
           const data: {

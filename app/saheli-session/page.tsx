@@ -5,6 +5,8 @@ import SaheliSessionPage from '@/src/features/patient/components/SaheliSessionPa
 import PatientPortalHeader from '@/src/features/patient/components/PatientPortalHeader';
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
+export const dynamic = 'force-dynamic';
+
 type SaheliSessionRouteProps = {
   searchParams?: Promise<{
     session_id?: string;
