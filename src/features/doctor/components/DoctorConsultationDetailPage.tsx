@@ -855,7 +855,15 @@ export default function DoctorConsultationDetailPage({
 
                 <div className={detailStyles.identityBlock}>
                   <span className={detailStyles.avatar} aria-hidden="true">
-                    {getPatientInitials(detail.appointment.doctor_name)}
+                    {detail.appointment.doctor_photo_url ? (
+                      <img
+                        className={detailStyles.avatarImage}
+                        src={detail.appointment.doctor_photo_url}
+                        alt=""
+                      />
+                    ) : (
+                      getPatientInitials(detail.appointment.doctor_name)
+                    )}
                   </span>
                   <div>
                     <p className={detailStyles.identityName}>

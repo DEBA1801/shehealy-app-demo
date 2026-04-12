@@ -69,6 +69,10 @@ export async function GET(
     }
 
     if (isDashboardView) {
+      const photoUrl = await createDoctorProfilePhotoSignedUrl(
+        doctorProfile?.photo_path ?? null
+      );
+
       return NextResponse.json(
         {
           authenticated: true,
@@ -84,8 +88,8 @@ export async function GET(
           profile: doctorProfile
             ? {
                 slug: doctorProfile.slug,
-                photo_path: null,
-                photo_url: null,
+                photo_path: doctorProfile.photo_path ?? null,
+                photo_url: photoUrl,
                 license_number: '',
                 years_experience: 0,
                 bio: '',

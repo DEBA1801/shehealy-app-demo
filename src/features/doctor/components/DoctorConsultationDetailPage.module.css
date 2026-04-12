@@ -626,6 +626,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -638,6 +639,13 @@
   font-size: 0.96rem;
   font-weight: 700;
   letter-spacing: 0.04em;
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .identityName {

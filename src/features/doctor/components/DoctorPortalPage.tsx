@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
+import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import {
   getDoctorAppointmentQuickActions,
@@ -523,6 +524,10 @@ export default function DoctorPortalPage() {
   const verificationStatusClassName = doctor?.profile
     ? getVerificationStatusClassName(doctor.profile.verification_status)
     : "";
+  const doctorDisplayName = formatDoctorDisplayName(
+    doctor?.user.full_name,
+    "Doctor",
+  );
 
   const todaySummary = useMemo(() => {
     if (!dashboard) {
@@ -731,10 +736,19 @@ export default function DoctorPortalPage() {
                 <p className={styles.eyebrow}>Daily command center</p>
                 <div className={styles.heroHeader}>
                   <div className={styles.heroTitleBlock}>
-                    <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
-                      Welcome back,{" "}
-                      {formatDoctorDisplayName(doctor.user.full_name, "Doctor")}
-                    </h1>
+                    <div className={styles.doctorHeroNameRow}>
+                      <ProfilePhoto
+                        src={doctor.profile.photo_url}
+                        alt={`${doctorDisplayName} profile photo`}
+                        size="md"
+                        className={styles.doctorHeroPhoto}
+                      />
+                      <h1
+                        className={`${styles.title} ${styles.dashboardTitle}`}
+                      >
+                        Welcome back, {doctorDisplayName}
+                      </h1>
+                    </div>
                     {doctor.user.email ? (
                       <p className={styles.profileEmail}>
                         <span

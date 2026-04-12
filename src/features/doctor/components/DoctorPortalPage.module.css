@@ -107,6 +107,110 @@
   border-color: var(--color-shehealy-success-border);
 }
 
+.toastViewport {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  width: min(420px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+  box-shadow: 0 20px 48px var(--color-shehealy-shadow-soft);
+  pointer-events: auto;
+}
+
+.successToast {
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
+}
+
+.toastIcon,
+.toastDismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.toastIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--color-shehealy-success-border);
+  color: var(--color-shehealy-success-text);
+}
+
+.toastIcon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toastCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.toastTitle,
+.toastBody {
+  margin: 0;
+}
+
+.toastTitle {
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+.toastBody {
+  margin-top: 4px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.toastDismiss {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-shehealy-success-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+}
+
+.toastDismiss:hover {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.toastDismiss:focus-visible {
+  outline: 3px solid var(--color-shehealy-success-border);
+  outline-offset: 2px;
+}
+
+.toastDismiss svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .statusNoticeTitle,
 .statusNoticeBody {
   margin: 0;
@@ -199,6 +303,22 @@
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 0.95;
   letter-spacing: -0.06em;
+}
+
+.doctorHeroNameRow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.doctorHeroPhoto {
+  width: 72px;
+  height: 72px;
+  border-color: rgba(82, 67, 112, 0.18);
+  box-shadow:
+    0 14px 30px rgba(109, 87, 146, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.84);
 }
 
 .profileEmail {
@@ -976,7 +1096,8 @@
 }
 
 .settingsPanel {
-  padding: 20px 22px;
+  padding: 50px 24px 24px;
+  border-radius: 8px;
 }
 
 .availabilityColumns {
@@ -1321,7 +1442,10 @@
 
 .patientRosterToolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(180px, 0.75fr) minmax(180px, 0.75fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(180px, 0.75fr) minmax(
+      180px,
+      0.75fr
+    );
   gap: 14px;
   align-items: end;
 }
@@ -1626,6 +1750,201 @@
 
 .settingsEditorWrap {
   margin-top: 16px;
+}
+
+.profileViewHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.profileEditButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.profileEditButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+}
+
+.profileEditButton:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.profileEditButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profileViewCard {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.profileViewIdentity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+}
+
+.profileViewPhotoFrame {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.profileViewPhoto {
+  width: 96px;
+  height: 96px;
+  border-color: var(--color-shehealy-accent-border);
+  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+}
+
+.profileVerifiedPhotoBadge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-shehealy-surface-card);
+  border-radius: 999px;
+  background: var(--color-shehealy-success-text);
+  color: white;
+  box-shadow: 0 8px 18px rgba(70, 113, 87, 0.22);
+}
+
+.profileVerifiedPhotoBadge svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profileViewIdentityCopy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profileViewName,
+.profileViewMeta,
+.profileViewBio {
+  margin: 0;
+}
+
+.profileViewNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.profileViewName {
+  color: var(--color-shehealy-ink);
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+
+.profileViewStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.profileViewStatusBadge .statusBadgeIcon {
+  width: 15px;
+  height: 15px;
+}
+
+.profileViewStatusBadge .statusBadgeIcon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.profileViewMeta {
+  color: var(--color-shehealy-muted);
+  line-height: 1.5;
+}
+
+.profileViewEmail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.5;
+}
+
+.profileViewDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.profileViewDetail {
+  min-height: 104px;
+  padding: 14px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.profileViewBioBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+}
+
+.profileViewBio {
+  max-width: 900px;
+  color: var(--color-shehealy-ink);
+  line-height: 1.75;
 }
 
 .tagRow {
@@ -2347,6 +2666,10 @@
     grid-template-columns: 1fr;
   }
 
+  .profileViewDetailGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .utilityBand,
   .loadingMetricBand,
   .consultationUtilityStrip {
@@ -2414,9 +2737,15 @@
 
   .schedulePanelHeader,
   .upcomingScheduleRow,
-  .overviewPatientPanel .panelHeader {
+  .overviewPatientPanel .panelHeader,
+  .profileViewHeader,
+  .profileViewIdentity {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .profileViewDetailGrid {
+    grid-template-columns: 1fr;
   }
 
   .scheduleCountCard {
@@ -2454,6 +2783,15 @@
   .heroHeader {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .doctorHeroNameRow {
+    gap: 14px;
+  }
+
+  .doctorHeroPhoto {
+    width: 56px;
+    height: 56px;
   }
 
   .prescriptionHeader,

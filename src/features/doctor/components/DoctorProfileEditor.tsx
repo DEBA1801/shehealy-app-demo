@@ -33,6 +33,7 @@ type DoctorProfileEditorProps = {
   submitLabel: string;
   pending: boolean;
   variant?: 'default' | 'compact';
+  isVerifiedDoctor?: boolean;
   onPhotoUpload: (file: File) => Promise<{
     photoPath: string;
     photoUrl: string;
@@ -128,6 +129,7 @@ export default function DoctorProfileEditor({
   submitLabel,
   pending,
   variant = 'default',
+  isVerifiedDoctor = false,
   onPhotoUpload,
   onSubmit,
 }: DoctorProfileEditorProps) {
@@ -179,6 +181,26 @@ export default function DoctorProfileEditor({
     });
   }
 
+  function handlePrimarySpecializationChange(specializationId: number | null) {
+    setValue((current) => {
+      if (specializationId === null) {
+        return {
+          ...current,
+          specializationIds: [],
+          primarySpecializationId: null,
+        };
+      }
+
+      return {
+        ...current,
+        specializationIds: current.specializationIds.includes(specializationId)
+          ? current.specializationIds
+          : [...current.specializationIds, specializationId],
+        primarySpecializationId: specializationId,
+      };
+    });
+  }
+
   async function handlePhotoSelection(file: File | null) {
     if (!file) {
       return;
@@ -204,6 +226,16 @@ export default function DoctorProfileEditor({
     } finally {
       setUploadingPhoto(false);
     }
+  }
+
+  function handlePhotoRemoval() {
+    setValue((current) => ({
+      ...current,
+      photoPath: null,
+      photoUrl: null,
+    }));
+    setPhotoError(null);
+    setPhotoMessage('Photo removed. Save changes to update your profile.');
   }
 
   return (
@@ -245,11 +277,33 @@ export default function DoctorProfileEditor({
 
         <div className={`${styles.photoSection} ${isCompact ? styles.photoSectionCompact : ''}`}>
           <div className={styles.photoPreview}>
-            <ProfilePhoto
-              src={value.photoUrl}
-              alt={value.fullName ? `${value.fullName} profile photo` : 'Doctor profile photo'}
-              size="lg"
-            />
+            <div className={styles.photoFrame}>
+              <ProfilePhoto
+                src={value.photoUrl}
+                alt={value.fullName ? `${value.fullName} profile photo` : 'Doctor profile photo'}
+                size="lg"
+              />
+              {isVerifiedDoctor && value.photoUrl ? (
+                <span className={styles.verifiedPhotoBadge} aria-label="Verified doctor">
+                  <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                    <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
+                  </svg>
+                </span>
+              ) : null}
+              {value.photoUrl || value.photoPath ? (
+                <button
+                  type="button"
+                  className={styles.photoRemoveButton}
+                  onClick={handlePhotoRemoval}
+                  disabled={pending || uploadingPhoto}
+                  aria-label="Remove doctor profile photo"
+                >
+                  <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                    <path d="M7.2 5.2V4a1.2 1.2 0 0 1 1.2-1.2h3.2A1.2 1.2 0 0 1 12.8 4v1.2M4.8 5.2h10.4M6.1 7.4l.5 8.1a1.4 1.4 0 0 0 1.4 1.3h4a1.4 1.4 0 0 0 1.4-1.3l.5-8.1M8.7 9.1v5.1M11.3 9.1v5.1" />
+                  </svg>
+                </button>
+              ) : null}
+            </div>
             <div className={styles.photoCopy}>
               <span className={styles.label}>Profile photo</span>
               <p className={styles.photoBody}>
@@ -340,6 +394,31 @@ export default function DoctorProfileEditor({
               }
               placeholder="1200"
             />
+          </label>
+
+          <label className={styles.field}>
+            <span className={styles.label}>Primary specialization</span>
+            <select
+              className={styles.input}
+              value={value.primarySpecializationId ?? ''}
+              onChange={(event) =>
+                handlePrimarySpecializationChange(
+                  event.target.value ? Number(event.target.value) : null
+                )
+              }
+              disabled={specializationOptions.length === 0}
+            >
+              <option value="">
+                {specializationOptions.length > 0
+                  ? 'Select a specialization'
+                  : 'No specializations available'}
+              </option>
+              {specializationOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
       </section>

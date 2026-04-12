@@ -1,17 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 
 import DoctorProfileEditor, {
   createEmptyDoctorProfileFormValue,
   type DoctorProfileFormValue,
-} from '@/src/features/doctor/components/DoctorProfileEditor';
-import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
-import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
-import { sanitizeDoctorProfileConsultationModes } from '@/src/features/doctor/lib/doctorConsultationModes';
-import { getClientAccessToken, getClientSession } from '@/src/shared/lib/clientSession';
-import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+} from "@/src/features/doctor/components/DoctorProfileEditor";
+import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
+import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
+import { sanitizeDoctorProfileConsultationModes } from "@/src/features/doctor/lib/doctorConsultationModes";
+import {
+  getClientAccessToken,
+  getClientSession,
+} from "@/src/shared/lib/clientSession";
+import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
+import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
 type DoctorMeResponse =
   | {
@@ -72,79 +76,64 @@ type DoctorPhotoUploadResponse =
     };
 
 function mapProfileToFormValue(
-  profile: Extract<DoctorMeResponse, { authenticated: true }>['profile'],
-  fullName: string
+  profile: Extract<DoctorMeResponse, { authenticated: true }>["profile"],
+  fullName: string,
 ): DoctorProfileFormValue {
   if (!profile) {
     return createEmptyDoctorProfileFormValue(fullName);
   }
 
   const primarySpecialization =
-    profile.specializations.find((entry) => entry.is_primary) ?? profile.specializations[0];
+    profile.specializations.find((entry) => entry.is_primary) ??
+    profile.specializations[0];
 
   return {
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
     licenseNumber: profile.license_number,
-    yearsExperience: String(profile.years_experience ?? ''),
+    yearsExperience: String(profile.years_experience ?? ""),
     bio: profile.bio,
-    languages: profile.languages.join(', '),
+    languages: profile.languages.join(", "),
     specializationIds: profile.specializations.map((entry) => entry.id),
     primarySpecializationId: primarySpecialization?.id ?? null,
-    consultationModes: sanitizeDoctorProfileConsultationModes(profile.consultation_modes),
-    feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
+    consultationModes: sanitizeDoctorProfileConsultationModes(
+      profile.consultation_modes,
+    ),
+    feeAmount: profile.fee_amount ? String(profile.fee_amount) : "",
     isAcceptingPatients: profile.is_accepting_patients,
   };
 }
 
-function getDirectoryVisibilityMessage(
-  profile: NonNullable<Extract<DoctorMeResponse, { authenticated: true }>['profile']>
-): string | null {
-  if (!profile.is_accepting_patients) {
-    return 'Your profile is hidden because accepting new patients is turned off.';
-  }
-
-  if (profile.verification_status === 'pending') {
-    return 'Your profile is under review and not yet visible in the patient portal.';
-  }
-
-  if (profile.verification_status === 'rejected') {
-    return 'Your profile is hidden until verification issues are updated and reviewed again.';
-  }
-
-  return null;
-}
-
 function formatVerificationStatus(status: string): string {
   switch (status) {
-    case 'pending':
-      return 'Under review';
-    case 'verified':
-      return 'Approved';
-    case 'rejected':
-      return 'Needs changes';
+    case "pending":
+      return "Under review";
+    case "verified":
+      return "Approved";
+    case "rejected":
+      return "Needs changes";
     default:
-      return status.replace(/_/g, ' ');
+      return status.replace(/_/g, " ");
   }
 }
 
 function getVerificationStatusClassName(status: string): string {
   switch (status) {
-    case 'pending':
+    case "pending":
       return styles.statusPending;
-    case 'verified':
+    case "verified":
       return styles.statusApproved;
-    case 'rejected':
+    case "rejected":
       return styles.statusNeedsChanges;
     default:
-      return '';
+      return "";
   }
 }
 
 function renderVerificationStatusIcon(status: string): ReactNode {
   switch (status) {
-    case 'verified':
+    case "verified":
       return (
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
           <circle cx="10" cy="10" r="8" fill="currentColor" opacity="0.14" />
@@ -158,7 +147,7 @@ function renderVerificationStatusIcon(status: string): ReactNode {
           />
         </svg>
       );
-    case 'pending':
+    case "pending":
       return (
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
           <circle
@@ -179,7 +168,7 @@ function renderVerificationStatusIcon(status: string): ReactNode {
           />
         </svg>
       );
-    case 'rejected':
+    case "rejected":
       return (
         <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
           <path
@@ -205,9 +194,9 @@ function renderVerificationStatusIcon(status: string): ReactNode {
 
 function toTitleCaseLabel(value: string): string {
   return value
-    .split('_')
+    .split("_")
     .map((entry) => entry.charAt(0).toUpperCase() + entry.slice(1))
-    .join(' ');
+    .join(" ");
 }
 
 export default function DoctorProfilePage() {
@@ -216,11 +205,16 @@ export default function DoctorProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [doctor, setDoctor] = useState<Extract<DoctorMeResponse, { authenticated: true }> | null>(
-    null
-  );
+  const [doctor, setDoctor] = useState<Extract<
+    DoctorMeResponse,
+    { authenticated: true }
+  > | null>(null);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [specializationOptions, setSpecializationOptions] = useState<
-    Extract<DoctorMeResponse, { authenticated: true }>['available_specializations']
+    Extract<
+      DoctorMeResponse,
+      { authenticated: true }
+    >["available_specializations"]
   >([]);
 
   useEffect(() => {
@@ -234,12 +228,12 @@ export default function DoctorProfilePage() {
         const session = await getClientSession();
 
         if (!session?.access_token) {
-          router.replace('/auth?type=doctor&next=%2Fdoctor%2Fprofile');
+          router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
           return;
         }
 
         const accessToken = session.access_token;
-        const response = await fetch('/api/doctor/me', {
+        const response = await fetch("/api/doctor/me", {
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
@@ -253,16 +247,19 @@ export default function DoctorProfilePage() {
 
         if (!response.ok || !data.authenticated) {
           throw new Error(
-            !response.ok && 'error' in data ? data.error : 'Failed to load doctor profile.'
+            !response.ok && "error" in data
+              ? data.error
+              : "Failed to load doctor profile.",
           );
         }
 
         if (!data.profile_complete) {
-          router.replace('/doctor/onboarding?next=%2Fdoctor%2Fprofile');
+          router.replace("/doctor/onboarding?next=%2Fdoctor%2Fprofile");
           return;
         }
 
         setDoctor(data);
+        setEditingProfile(false);
         setSpecializationOptions(data.available_specializations);
       } catch (caughtError) {
         if (!active) {
@@ -272,7 +269,7 @@ export default function DoctorProfilePage() {
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your doctor profile.'
+            : "Something went wrong while loading your doctor profile.",
         );
       } finally {
         if (active) {
@@ -289,21 +286,25 @@ export default function DoctorProfilePage() {
   }, [router]);
 
   const profileValue = useMemo(
-    () => mapProfileToFormValue(doctor?.profile ?? null, doctor?.user.full_name ?? ''),
-    [doctor]
-  );
-
-  const directoryVisibilityMessage = useMemo(
-    () => (doctor?.profile ? getDirectoryVisibilityMessage(doctor.profile) : null),
-    [doctor]
+    () =>
+      mapProfileToFormValue(
+        doctor?.profile ?? null,
+        doctor?.user.full_name ?? "",
+      ),
+    [doctor],
   );
 
   const verificationStatusLabel = doctor?.profile
     ? formatVerificationStatus(doctor.profile.verification_status)
-    : '';
+    : "";
   const verificationStatusClassName = doctor?.profile
     ? getVerificationStatusClassName(doctor.profile.verification_status)
-    : '';
+    : "";
+  const isDoctorVerified = doctor?.profile?.verification_status === "verified";
+  const doctorDisplayName = formatDoctorDisplayName(
+    doctor?.user.full_name,
+    "Doctor profile",
+  );
 
   const settingsSummary = useMemo(() => {
     if (!doctor?.profile) {
@@ -313,39 +314,103 @@ export default function DoctorProfilePage() {
     const primarySpecialization =
       doctor.profile.specializations.find((entry) => entry.is_primary)?.name ??
       doctor.profile.specializations[0]?.name ??
-      'Specialization not set';
+      "Specialization not set";
     const consultationModes = sanitizeDoctorProfileConsultationModes(
-      doctor.profile.consultation_modes
+      doctor.profile.consultation_modes,
     )
       .map((entry) => toTitleCaseLabel(entry))
-      .join(', ');
+      .join(", ");
 
     return [
       primarySpecialization,
-      consultationModes || 'Consultation modes not set',
-      doctor.profile.fee_amount ? `Fee ₹${doctor.profile.fee_amount}` : 'Fee not set',
-      doctor.profile.is_accepting_patients ? 'Visible to patients' : 'Hidden from patients',
+      consultationModes || "Consultation modes not set",
+      doctor.profile.fee_amount
+        ? `Fee ₹${doctor.profile.fee_amount}`
+        : "Fee not set",
+      doctor.profile.is_accepting_patients
+        ? "Visible to patients"
+        : "Hidden from patients",
     ];
   }, [doctor]);
 
-  const practiceStatusSummary = useMemo(() => {
+  const savedProfileDetails = useMemo(() => {
     if (!doctor?.profile) {
-      return '';
+      return [];
     }
 
-    const directorySummary = directoryVisibilityMessage
-      ? `Directory needs attention: ${directoryVisibilityMessage}`
-      : 'Directory is live for patients';
-    const bookingSummary = doctor.profile.is_accepting_patients
-      ? 'new consultations are open'
-      : 'new consultations are paused';
+    const primarySpecialization =
+      doctor.profile.specializations.find((entry) => entry.is_primary)?.name ??
+      doctor.profile.specializations[0]?.name ??
+      "Specialization not set";
+    const languages =
+      doctor.profile.languages
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+        .join(", ") || "Languages not set";
+    const consultationModes =
+      sanitizeDoctorProfileConsultationModes(doctor.profile.consultation_modes)
+        .map((entry) => toTitleCaseLabel(entry))
+        .join(", ") || "Consultation modes not set";
 
-    return `${directorySummary}, ${bookingSummary}, and verification is ${verificationStatusLabel.toLowerCase()}.`;
-  }, [
-    directoryVisibilityMessage,
-    doctor?.profile,
-    verificationStatusLabel,
-  ]);
+    return [
+      {
+        label: "Primary specialization",
+        value: primarySpecialization,
+      },
+      {
+        label: "Years of experience",
+        value: `${doctor.profile.years_experience ?? 0} year${
+          doctor.profile.years_experience === 1 ? "" : "s"
+        }`,
+      },
+      {
+        label: "License number",
+        value: doctor.profile.license_number || "License not set",
+      },
+      {
+        label: "Languages",
+        value: languages,
+      },
+      {
+        label: "Consultation modes",
+        value: consultationModes,
+      },
+      {
+        label: "Consultation fee",
+        value: doctor.profile.fee_amount
+          ? `₹${doctor.profile.fee_amount}`
+          : "Fee not set",
+      },
+      {
+        label: "Directory visibility",
+        value: doctor.profile.is_accepting_patients
+          ? "Accepting new patients"
+          : "Not accepting new patients",
+      },
+      {
+        label: "Verification",
+        value: verificationStatusLabel || "Verification not set",
+      },
+    ];
+  }, [doctor?.profile, verificationStatusLabel]);
+
+  const specializationNames = useMemo(() => {
+    if (!doctor?.profile) {
+      return [];
+    }
+
+    return doctor.profile.specializations.map((entry) => entry.name);
+  }, [doctor?.profile]);
+
+  useEffect(() => {
+    if (!info) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => setInfo(null), 5000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [info]);
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
@@ -356,14 +421,14 @@ export default function DoctorProfilePage() {
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        router.replace('/auth?type=doctor&next=%2Fdoctor%2Fprofile');
+        router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
         return;
       }
 
-      const response = await fetch('/api/doctor/onboarding', {
-        method: 'POST',
+      const response = await fetch("/api/doctor/onboarding", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
@@ -373,22 +438,26 @@ export default function DoctorProfilePage() {
           years_experience: Number(value.yearsExperience),
           bio: value.bio.trim(),
           languages: value.languages
-            .split(',')
+            .split(",")
             .map((entry) => entry.trim())
             .filter(Boolean),
           specialization_ids: value.specializationIds,
           primary_specialization_id: value.primarySpecializationId,
-          consultation_modes: sanitizeDoctorProfileConsultationModes(value.consultationModes),
+          consultation_modes: sanitizeDoctorProfileConsultationModes(
+            value.consultationModes,
+          ),
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
-          fee_currency: 'INR',
+          fee_currency: "INR",
           is_accepting_patients: value.isAcceptingPatients,
         }),
       });
 
       const data = (await response.json()) as DoctorOnboardingResponse;
 
-      if (!response.ok || 'error' in data) {
-        throw new Error('error' in data ? data.error : 'Failed to save your doctor profile.');
+      if (!response.ok || "error" in data) {
+        throw new Error(
+          "error" in data ? data.error : "Failed to save your doctor profile.",
+        );
       }
 
       setDoctor((current) =>
@@ -408,33 +477,38 @@ export default function DoctorProfilePage() {
                     years_experience: Number(value.yearsExperience),
                     bio: value.bio.trim(),
                     languages: value.languages
-                      .split(',')
+                      .split(",")
                       .map((entry) => entry.trim())
                       .filter(Boolean),
                     specializations: specializationOptions
-                      .filter((entry) => value.specializationIds.includes(entry.id))
+                      .filter((entry) =>
+                        value.specializationIds.includes(entry.id),
+                      )
                       .map((entry) => ({
                         ...entry,
                         is_primary: value.primarySpecializationId === entry.id,
                       })),
                     consultation_modes: sanitizeDoctorProfileConsultationModes(
-                      value.consultationModes
+                      value.consultationModes,
                     ),
-                    fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
-                    fee_currency: 'INR',
+                    fee_amount: value.feeAmount.trim()
+                      ? Number(value.feeAmount)
+                      : null,
+                    fee_currency: "INR",
                     is_accepting_patients: value.isAcceptingPatients,
                   }
                 : null,
             }
-          : current
+          : current,
       );
 
-      setInfo('Your doctor profile and service listing were updated.');
+      setEditingProfile(false);
+      setInfo("Your doctor profile and service listing were updated.");
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while saving your profile.'
+          : "Something went wrong while saving your profile.",
       );
     } finally {
       setSaving(false);
@@ -448,15 +522,15 @@ export default function DoctorProfilePage() {
     const accessToken = await getClientAccessToken();
 
     if (!accessToken) {
-      router.replace('/auth?type=doctor&next=%2Fdoctor%2Fprofile');
-      throw new Error('Please sign in again to upload your photo.');
+      router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
+      throw new Error("Please sign in again to upload your photo.");
     }
 
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append("file", file);
 
-    const response = await fetch('/api/doctor/photo', {
-      method: 'POST',
+    const response = await fetch("/api/doctor/photo", {
+      method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -465,8 +539,10 @@ export default function DoctorProfilePage() {
 
     const data = (await response.json()) as DoctorPhotoUploadResponse;
 
-    if (!response.ok || 'error' in data) {
-      throw new Error('error' in data ? data.error : 'Failed to upload the doctor photo.');
+    if (!response.ok || "error" in data) {
+      throw new Error(
+        "error" in data ? data.error : "Failed to upload the doctor photo.",
+      );
     }
 
     return {
@@ -496,73 +572,217 @@ export default function DoctorProfilePage() {
         ) : null}
 
         {!loading && info ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Profile updated</h2>
-            <p className={styles.sectionBody}>{info}</p>
-          </section>
+          <div className={styles.toastViewport}>
+            <section
+              className={`${styles.toast} ${styles.successToast}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.toastIcon} aria-hidden="true">
+                <svg viewBox="0 0 20 20" focusable="false">
+                  <path d="M5 10.4 8.3 13.5 15.2 6.5" />
+                </svg>
+              </span>
+              <div className={styles.toastCopy}>
+                <h2 className={styles.toastTitle}>Profile saved</h2>
+                <p className={styles.toastBody}>{info}</p>
+              </div>
+              <button
+                type="button"
+                className={styles.toastDismiss}
+                onClick={() => setInfo(null)}
+                aria-label="Dismiss profile saved notification"
+              >
+                <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                  <path d="m5 5 10 10M15 5 5 15" />
+                </svg>
+              </button>
+            </section>
+          </div>
         ) : null}
 
         {!loading && !error && doctor?.profile ? (
           <>
-            <section className={`${styles.hero} ${styles.dashboardHero}`}>
-              <div className={styles.heroCopy}>
-                <p className={styles.eyebrow}>Profile settings</p>
-                <div className={styles.heroHeader}>
-                  <div className={styles.heroTitleBlock}>
-                    <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
-                      {formatDoctorDisplayName(doctor.user.full_name, 'Doctor profile')}
-                    </h1>
-                    {doctor.user.email ? (
-                      <p className={styles.profileEmail}>{doctor.user.email}</p>
-                    ) : null}
-                    <p className={`${styles.body} ${styles.dashboardBody}`}>
-                      Manage your directory listing, consultation details, fees, visibility,
-                      and practice information from one place.
-                    </p>
-                    <p className={styles.dashboardPulse}>{practiceStatusSummary}</p>
-                  </div>
-                  <span
-                    className={`${styles.heroStatusBadge} ${verificationStatusClassName}`.trim()}
-                  >
-                    <span className={styles.statusBadgeIcon}>
-                      {renderVerificationStatusIcon(doctor.profile.verification_status)}
-                    </span>
-                    <span>{verificationStatusLabel}</span>
-                  </span>
-                </div>
-              </div>
-            </section>
-
             <section className={`${styles.panel} ${styles.settingsPanel}`}>
-              <div className={styles.panelHeader}>
-                <div>
-                  <p className={styles.kicker}>Doctor profile</p>
-                  <h2 className={styles.sectionTitle}>Edit profile and listing settings</h2>
-                  <p className={styles.sectionBody}>
-                    Update your public listing, fee, consultation modes, and availability status.
-                  </p>
-                </div>
-              </div>
+              {editingProfile ? (
+                <>
+                  <div className={styles.profileViewHeader}>
+                    <div>
+                      <p className={styles.kicker}>Your profile</p>
+                      <h2 className={styles.sectionTitle}>
+                        Edit profile and listing settings
+                      </h2>
+                      <p className={styles.sectionBody}>
+                        Update your public listing, fee, consultation modes, and
+                        availability status.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.profileEditButton}
+                      onClick={() => setEditingProfile(false)}
+                      disabled={saving}
+                    >
+                      Cancel
+                    </button>
+                  </div>
 
-              <div className={styles.settingsSummaryRow}>
-                {settingsSummary.map((entry) => (
-                  <span key={entry} className={styles.settingsSummaryChip}>
-                    {entry}
-                  </span>
-                ))}
-              </div>
+                  <div className={styles.settingsEditorWrap}>
+                    <DoctorProfileEditor
+                      initialValue={profileValue}
+                      specializationOptions={specializationOptions}
+                      submitLabel="Save changes"
+                      pending={saving}
+                      variant="compact"
+                      isVerifiedDoctor={isDoctorVerified}
+                      onPhotoUpload={handlePhotoUpload}
+                      onSubmit={handleProfileSubmit}
+                    />
+                  </div>
+                </>
+              ) : (
+                <article className={styles.profileViewCard}>
+                  <div className={styles.profileViewHeader}>
+                    <div>
+                      <p className={styles.kicker}>Doctor profile</p>
+                      <p className={styles.sectionBody}>
+                        Manage your directory listing, consultation details,
+                        fees, visibility, and practice information from one
+                        place.
+                      </p>
+                      <p className={styles.sectionBody}>
+                        These details are used for your public listing and
+                        doctor workspace.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.profileEditButton}
+                      onClick={() => setEditingProfile(true)}
+                    >
+                      <svg
+                        viewBox="0 0 20 20"
+                        focusable="false"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 14.8V17h2.2L15.1 8.1l-2.2-2.2L4 14.8Z" />
+                        <path d="m11.8 7 2.2 2.2" />
+                      </svg>
+                      <span>Edit profile</span>
+                    </button>
+                  </div>
 
-              <div className={styles.settingsEditorWrap}>
-                <DoctorProfileEditor
-                  initialValue={profileValue}
-                  specializationOptions={specializationOptions}
-                  submitLabel="Save changes"
-                  pending={saving}
-                  variant="compact"
-                  onPhotoUpload={handlePhotoUpload}
-                  onSubmit={handleProfileSubmit}
-                />
-              </div>
+                  <div className={styles.profileViewIdentity}>
+                    <div className={styles.profileViewPhotoFrame}>
+                      <ProfilePhoto
+                        src={doctor.profile.photo_url}
+                        alt={`${doctorDisplayName} profile photo`}
+                        size="lg"
+                        className={styles.profileViewPhoto}
+                      />
+                      {isDoctorVerified && doctor.profile.photo_url ? (
+                        <span
+                          className={styles.profileVerifiedPhotoBadge}
+                          aria-label="Verified doctor"
+                        >
+                          <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                            <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
+                          </svg>
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className={styles.profileViewIdentityCopy}>
+                      <div className={styles.profileViewNameRow}>
+                        <h3 className={styles.profileViewName}>
+                          {doctorDisplayName}
+                        </h3>
+                        <span
+                          className={`${styles.profileViewStatusBadge} ${verificationStatusClassName}`.trim()}
+                        >
+                          <span className={styles.statusBadgeIcon}>
+                            {renderVerificationStatusIcon(
+                              doctor.profile.verification_status,
+                            )}
+                          </span>
+                          <span>{verificationStatusLabel}</span>
+                        </span>
+                      </div>
+                      {doctor.user.email ? (
+                        <p className={styles.profileViewEmail}>
+                          <span
+                            className={styles.profileEmailIcon}
+                            aria-hidden="true"
+                          >
+                            <svg viewBox="0 0 18 18" focusable="false">
+                              <rect
+                                x="2.25"
+                                y="4.25"
+                                width="13.5"
+                                height="9.5"
+                                rx="2.2"
+                              />
+                              <path d="M3.75 5.75 9 9.75l5.25-4" />
+                            </svg>
+                          </span>
+                          <span>{doctor.user.email}</span>
+                        </p>
+                      ) : null}
+                      <div className={styles.settingsSummaryRow}>
+                        {settingsSummary.map((entry) => (
+                          <span
+                            key={entry}
+                            className={styles.settingsSummaryChip}
+                          >
+                            {entry}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.profileViewDetailGrid}>
+                    {savedProfileDetails.map((entry) => (
+                      <div
+                        key={entry.label}
+                        className={styles.profileViewDetail}
+                      >
+                        <p className={styles.detailLabel}>{entry.label}</p>
+                        <p className={styles.detailValue}>{entry.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className={styles.profileViewBioBlock}>
+                    <p className={styles.detailLabel}>
+                      Bio and services summary
+                    </p>
+                    <p className={styles.profileViewBio}>
+                      {doctor.profile.bio ||
+                        "Bio and services summary not set."}
+                    </p>
+                  </div>
+
+                  <div className={styles.profileViewBioBlock}>
+                    <p className={styles.detailLabel}>Specializations</p>
+                    <div className={styles.settingsSummaryRow}>
+                      {specializationNames.length > 0 ? (
+                        specializationNames.map((entry) => (
+                          <span
+                            key={entry}
+                            className={styles.settingsSummaryChip}
+                          >
+                            {entry}
+                          </span>
+                        ))
+                      ) : (
+                        <span className={styles.settingsSummaryChip}>
+                          Specialization not set
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              )}
             </section>
           </>
         ) : null}

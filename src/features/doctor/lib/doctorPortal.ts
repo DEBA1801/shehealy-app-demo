@@ -24,6 +24,8 @@ import {
   formatPatientGenderLabel,
   type PatientConsultationGender,
 } from "@/src/features/patient/lib/patientProfile";
+import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
+import { createDoctorProfilePhotoSignedUrl } from "@/src/features/doctor/lib/doctorPhotos";
 import {
   dispatchEmailNotificationsByIds,
   queueAppointmentRescheduledNotifications,
@@ -192,6 +194,7 @@ export type DoctorConsultationDetail = {
     patient_phone_number: string | null;
     doctor_name: string;
     doctor_email: string | null;
+    doctor_photo_url: string | null;
     starts_at: string;
     ends_at: string | null;
     created_at: string;
@@ -2777,6 +2780,7 @@ export async function getDoctorConsultationDetail(params: {
     workflow,
     noteResult,
     currentSlot,
+    doctorListingProfile,
   ] = await Promise.all([
     getProfiles([data.patient_user_id, params.doctorUserId]),
     getAuthUsers([data.patient_user_id, params.doctorUserId]),
@@ -2826,8 +2830,9 @@ export async function getDoctorConsultationDetail(params: {
           }
 
           return slotData ?? null;
-        })
+      })
       : Promise.resolve(null),
+    getDoctorProfileByUserId(params.doctorUserId),
   ]);
 
   const profile = profiles.get(data.patient_user_id);
@@ -2850,6 +2855,9 @@ export async function getDoctorConsultationDetail(params: {
   });
   const doctorProfile = profiles.get(params.doctorUserId);
   const doctorAuthUser = authUsers.get(params.doctorUserId);
+  const doctorPhotoUrl = await createDoctorProfilePhotoSignedUrl(
+    doctorListingProfile?.photo_path ?? null,
+  );
   const noteHistory = workflow.notesByPatient.get(data.patient_user_id) ?? [];
   const doctorBrief = buildDoctorBrief({
     assessment,
@@ -2925,6 +2933,7 @@ export async function getDoctorConsultationDetail(params: {
           "SheHealy doctor",
       ),
       doctor_email: doctorAuthUser?.email ?? null,
+      doctor_photo_url: doctorPhotoUrl,
       starts_at: data.starts_at,
       ends_at: data.ends_at,
       created_at: data.created_at,
