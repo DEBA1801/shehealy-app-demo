@@ -25,12 +25,12 @@ type ConsultationModeFilter =
   | DoctorDashboardScheduleAppointment['consultation_mode'];
 
 const APPOINTMENT_TABS: Array<{ id: AppointmentTabId; label: string }> = [
-  { id: 'all', label: 'All Appointments' },
-  { id: 'upcoming', label: 'Upcoming' },
   { id: 'today', label: 'Today' },
-  { id: 'past', label: 'Past' },
+  { id: 'upcoming', label: 'Upcoming' },
   { id: 'completed', label: 'Completed' },
   { id: 'cancelled', label: 'Cancelled' },
+  { id: 'past', label: 'Past' },
+  { id: 'all', label: 'All Appointments' },
 ];
 
 function getTimestampMs(value: string | null | undefined): number {
@@ -303,7 +303,7 @@ export default function DoctorAppointmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [appointmentsData, setAppointmentsData] = useState<DoctorAppointmentsIndexResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<AppointmentTabId>('all');
+  const [activeTab, setActiveTab] = useState<AppointmentTabId>('today');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [modeFilter, setModeFilter] = useState<ConsultationModeFilter>('all');

@@ -46,6 +46,15 @@ type DoctorConsultationDetailPageProps = {
   appointmentId: string;
 };
 
+type PendingStatusConfirmation = {
+  actionId: string;
+  nextStatus: DoctorAppointmentStatusValue;
+  successMessage: string;
+  title: string;
+  body: string;
+  confirmLabel: string;
+};
+
 function getAppointmentStatusClassName(
   variant: DoctorAppointmentStatusVariant,
 ): string {
@@ -93,6 +102,8 @@ export default function DoctorConsultationDetailPage({
     string | null
   >(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
+  const [pendingStatusConfirmation, setPendingStatusConfirmation] =
+    useState<PendingStatusConfirmation | null>(null);
 
   function applyDetailState(
     data: DoctorConsultationDetail,
@@ -207,13 +218,17 @@ export default function DoctorConsultationDetailPage({
     : [];
 
   useEffect(() => {
-    if (!selectedPrescriptionId) {
+    if (!selectedPrescriptionId && !pendingStatusConfirmation) {
       return;
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        closePrescriptionModal();
+        if (pendingStatusConfirmation) {
+          closeStatusConfirmation();
+        } else {
+          closePrescriptionModal();
+        }
       }
     }
 
@@ -225,7 +240,7 @@ export default function DoctorConsultationDetailPage({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedPrescriptionId]);
+  }, [pendingStatusConfirmation, selectedPrescriptionId]);
 
   function openPrescriptionModal(prescriptionId: string) {
     setSelectedPrescriptionId(prescriptionId);
@@ -233,6 +248,14 @@ export default function DoctorConsultationDetailPage({
 
   function closePrescriptionModal() {
     setSelectedPrescriptionId(null);
+  }
+
+  function openStatusConfirmation(params: PendingStatusConfirmation) {
+    setPendingStatusConfirmation(params);
+  }
+
+  function closeStatusConfirmation() {
+    setPendingStatusConfirmation(null);
   }
 
   function scrollToWorkflow() {
@@ -246,22 +269,11 @@ export default function DoctorConsultationDetailPage({
     nextStatus: DoctorAppointmentStatusValue;
     actionId: string;
     successMessage: string;
-    requireConfirmation?: boolean;
-    confirmationMessage?: string;
   }) {
-    if (
-      params.requireConfirmation &&
-      !window.confirm(
-        params.confirmationMessage ??
-          "Are you sure you want to update this appointment status?",
-      )
-    ) {
-      return;
-    }
-
     setPendingActionId(params.actionId);
     setError(null);
     setStatusNotice(null);
+    setPendingStatusConfirmation(null);
 
     try {
       const updatedDetail = (await clientAuthedFetchJson(
@@ -538,25 +550,40 @@ export default function DoctorConsultationDetailPage({
                           type="button"
                           disabled={pendingActionId === action.id}
                           onClick={() =>
-                            void updateAppointmentStatus({
-                              actionId: action.id,
-                              nextStatus:
-                                (action.nextStatus ??
-                                  detail.appointment.status) as DoctorAppointmentStatusValue,
-                              successMessage:
-                                action.id === "confirm"
-                                  ? "Appointment confirmed."
-                                  : action.id === "cancel"
-                                    ? "Appointment cancelled."
-                                    : "Appointment marked as unattended.",
-                              requireConfirmation:
-                                action.id === "cancel" ||
-                                action.id === "mark_unattended",
-                              confirmationMessage:
-                                action.id === "cancel"
-                                  ? "Cancel this appointment?"
-                                  : "Mark this appointment as unattended?",
-                            })
+                            action.id === "cancel" ||
+                            action.id === "mark_unattended"
+                              ? openStatusConfirmation({
+                                  actionId: action.id,
+                                  nextStatus:
+                                    (action.nextStatus ??
+                                      detail.appointment.status) as DoctorAppointmentStatusValue,
+                                  successMessage:
+                                    action.id === "cancel"
+                                      ? "Appointment cancelled."
+                                      : "Appointment marked as unattended.",
+                                  title:
+                                    action.id === "cancel"
+                                      ? "Cancel this appointment?"
+                                      : "Mark this appointment as unattended?",
+                                  body:
+                                    action.id === "cancel"
+                                      ? "This will cancel the appointment and notify the patient and doctor."
+                                      : "This will mark the appointment as unattended and update the clinical record.",
+                                  confirmLabel:
+                                    action.id === "cancel"
+                                      ? "Cancel appointment"
+                                      : "Mark unattended",
+                                })
+                              : void updateAppointmentStatus({
+                                  actionId: action.id,
+                                  nextStatus:
+                                    (action.nextStatus ??
+                                      detail.appointment.status) as DoctorAppointmentStatusValue,
+                                  successMessage:
+                                    action.id === "confirm"
+                                      ? "Appointment confirmed."
+                                      : "Appointment updated.",
+                                })
                           }
                         >
                           {pendingActionId === action.id
@@ -1553,6 +1580,80 @@ export default function DoctorConsultationDetailPage({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      ) : null}
+
+      {pendingStatusConfirmation ? (
+        <div
+          className={detailStyles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="doctor-status-confirmation-title"
+          onClick={closeStatusConfirmation}
+        >
+          <div
+            className={`${detailStyles.modalCard} ${detailStyles.confirmationModalCard}`.trim()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={detailStyles.modalHeader}>
+              <div>
+                <p className={styles.kicker}>Appointment status</p>
+                <h2
+                  id="doctor-status-confirmation-title"
+                  className={styles.sectionTitle}
+                >
+                  {pendingStatusConfirmation.title}
+                </h2>
+                <p className={styles.sectionBody}>
+                  {pendingStatusConfirmation.body}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={detailStyles.modalCloseButton}
+                aria-label="Close confirmation"
+                onClick={closeStatusConfirmation}
+                disabled={
+                  pendingActionId === pendingStatusConfirmation.actionId
+                }
+              >
+                ×
+              </button>
+            </div>
+
+            <div className={detailStyles.modalContent}>
+              <div className={detailStyles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={closeStatusConfirmation}
+                  disabled={
+                    pendingActionId === pendingStatusConfirmation.actionId
+                  }
+                >
+                  Keep appointment
+                </button>
+                <button
+                  type="button"
+                  className={detailStyles.destructiveActionButton}
+                  onClick={() =>
+                    void updateAppointmentStatus({
+                      actionId: pendingStatusConfirmation.actionId,
+                      nextStatus: pendingStatusConfirmation.nextStatus,
+                      successMessage: pendingStatusConfirmation.successMessage,
+                    })
+                  }
+                  disabled={
+                    pendingActionId === pendingStatusConfirmation.actionId
+                  }
+                >
+                  {pendingActionId === pendingStatusConfirmation.actionId
+                    ? "Updating..."
+                    : pendingStatusConfirmation.confirmLabel}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       ) : null}
