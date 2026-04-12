@@ -89,6 +89,7 @@ export async function clientAuthedFetchJson<T>(
 
   const response = await fetch(input, {
     ...requestInit,
+    cache: requestInit.cache ?? 'no-store',
     headers: {
       ...(headers ?? {}),
       Authorization: `Bearer ${accessToken}`,

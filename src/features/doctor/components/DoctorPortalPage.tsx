@@ -1,12 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
@@ -443,7 +438,9 @@ export default function DoctorPortalPage() {
 
     const [data, dashboardData] = await Promise.all([
       response.json() as Promise<DoctorMeResponse>,
-      dashboardResponse.json() as Promise<DoctorDashboardData | { error: string }>,
+      dashboardResponse.json() as Promise<
+        DoctorDashboardData | { error: string }
+      >,
     ]);
 
     if (!response.ok || !data.authenticated) {
@@ -672,19 +669,22 @@ export default function DoctorPortalPage() {
     setActionNotice(null);
 
     try {
-      await clientAuthedFetchJson(`/api/doctor/appointments/${params.appointmentId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
+      await clientAuthedFetchJson(
+        `/api/doctor/appointments/${params.appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          onMissingSession: () => {
+            window.location.href = "/auth?type=doctor&next=%2Fdoctor";
+          },
+          defaultErrorMessage: "Failed to update appointment status.",
+          body: JSON.stringify({
+            status: params.nextStatus,
+          }),
         },
-        onMissingSession: () => {
-          window.location.href = "/auth?type=doctor&next=%2Fdoctor";
-        },
-        defaultErrorMessage: "Failed to update appointment status.",
-        body: JSON.stringify({
-          status: params.nextStatus,
-        }),
-      });
+      );
 
       await loadDoctorPortal({ showLoading: false });
       setActionNotice(params.successMessage);
@@ -884,7 +884,9 @@ export default function DoctorPortalPage() {
                         </span>
                         <span className={styles.scheduleCountLabel}>
                           appointment
-                          {todayScheduleAppointments.length === 1 ? "" : "s"}{" "}
+                          {todayScheduleAppointments.length === 1
+                            ? ""
+                            : "s"}{" "}
                           today
                         </span>
                       </div>
@@ -982,9 +984,8 @@ export default function DoctorPortalPage() {
                                       void updateAppointmentStatus({
                                         appointmentId: appointment.id,
                                         actionId: confirmAction.id,
-                                        nextStatus:
-                                          (confirmAction.nextStatus ??
-                                            appointment.status) as DoctorAppointmentStatusValue,
+                                        nextStatus: (confirmAction.nextStatus ??
+                                          appointment.status) as DoctorAppointmentStatusValue,
                                         successMessage:
                                           "Appointment confirmed.",
                                       })
@@ -1042,9 +1043,8 @@ export default function DoctorPortalPage() {
                     <div className={styles.upcomingScheduleList}>
                       {upcomingScheduleAppointments.length > 0 ? (
                         upcomingScheduleAppointments.map((appointment) => {
-                          const appointmentStatus = getAppointmentStatusPresentation(
-                            appointment,
-                          );
+                          const appointmentStatus =
+                            getAppointmentStatusPresentation(appointment);
                           const appointmentQuickActions =
                             getDoctorAppointmentQuickActions({
                               status:
@@ -1069,7 +1069,9 @@ export default function DoctorPortalPage() {
                                   {appointment.patient_name}
                                 </h3>
                                 <p className={styles.itemMeta}>
-                                  {formatScheduleDateTime(appointment.starts_at)}
+                                  {formatScheduleDateTime(
+                                    appointment.starts_at,
+                                  )}
                                 </p>
                               </div>
                               <div className={styles.upcomingScheduleTags}>
@@ -1092,9 +1094,8 @@ export default function DoctorPortalPage() {
                                       void updateAppointmentStatus({
                                         appointmentId: appointment.id,
                                         actionId: confirmAction.id,
-                                        nextStatus:
-                                          (confirmAction.nextStatus ??
-                                            appointment.status) as DoctorAppointmentStatusValue,
+                                        nextStatus: (confirmAction.nextStatus ??
+                                          appointment.status) as DoctorAppointmentStatusValue,
                                         successMessage:
                                           "Appointment confirmed.",
                                       })

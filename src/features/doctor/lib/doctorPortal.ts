@@ -25,6 +25,7 @@ import {
   type PatientConsultationGender,
 } from "@/src/features/patient/lib/patientProfile";
 import {
+  dispatchEmailNotificationsByIds,
   queueAppointmentRescheduledNotifications,
   queueAppointmentStatusChangedNotification,
   queueConsultationNoteAvailableNotification,
@@ -66,7 +67,7 @@ function getDoctorWorkspaceTag(doctorUserId: string): string {
 }
 
 export function invalidateDoctorWorkspaceCache(doctorUserId: string): void {
-  revalidateTag(getDoctorWorkspaceTag(doctorUserId), "max");
+  revalidateTag(getDoctorWorkspaceTag(doctorUserId), { expire: 0 });
 }
 
 export type DoctorAssignedPatient = {
@@ -3738,7 +3739,7 @@ export async function rescheduleDoctorAppointment(params: {
   );
 
   try {
-    await queueAppointmentRescheduledNotifications({
+    const notificationResults = await queueAppointmentRescheduledNotifications({
       appointmentId: params.appointmentId,
       patientUserId: appointment.patient_user_id,
       doctorUserId: params.doctorUserId,
@@ -3750,8 +3751,22 @@ export async function rescheduleDoctorAppointment(params: {
       notifyPatient: params.notifyPatient,
       notifyDoctor: params.notifyDoctor,
     });
+    const notificationIds = notificationResults.flatMap((result) =>
+      result.recordId ? [result.recordId] : [],
+    );
+
+    if (notificationIds.length > 0) {
+      const dispatchResult = await dispatchEmailNotificationsByIds(notificationIds);
+
+      if (dispatchResult.failed > 0 || dispatchResult.suppressed > 0) {
+        console.warn("Rescheduled appointment notifications were not all sent.", {
+          appointmentId: params.appointmentId,
+          dispatchResult,
+        });
+      }
+    }
   } catch (notificationError) {
-    console.error("Failed to queue appointment rescheduled notifications.", {
+    console.error("Failed to queue or dispatch appointment rescheduled notifications.", {
       appointmentId: params.appointmentId,
       error:
         notificationError instanceof Error

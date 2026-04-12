@@ -904,28 +904,68 @@ async function markEmailNotificationFailed(
   } as Partial<EmailNotificationRow>);
 }
 
-export async function dispatchPendingEmailNotifications(params?: {
-  batchSize?: number;
-}): Promise<EmailDispatchResult> {
-  const batchSize = Math.min(
-    Math.max(params?.batchSize ?? MAX_DISPATCH_BATCH_SIZE, 1),
-    MAX_DISPATCH_BATCH_SIZE
+async function listEmailNotificationsByIds(
+  notificationIds: string[]
+): Promise<EmailNotificationRow[]> {
+  const uniqueNotificationIds = [...new Set(notificationIds)].filter(Boolean);
+
+  if (uniqueNotificationIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select(
+          'id, template_key, template_version, recipient_role, recipient_user_id, to_email, subject, payload, idempotency_key, queue_status, delivery_status, status, scheduled_for, processing_started_at, sent_at, last_attempted_at, retry_count, provider_message_id, provider_name, provider_last_event_type, provider_last_event_at, last_error, html_snapshot, text_snapshot, replayed_from_notification_id, replayed_by_admin_user_id, replayed_at, created_at, updated_at'
+        )
+        .in('id', uniqueNotificationIds))(),
+    8000
   );
-  await primeOperationalReminderNotifications();
-  const { resendApiKey, fromAddress } = assertEmailDispatchConfiguration();
-  const resend = new Resend(resendApiKey);
-  const replyTo = getEmailReplyToAddress();
-  const pending = await listPendingEmailNotifications(batchSize);
-  const suppressions = await listActiveSuppressionsByEmails(
-    pending.map((entry) => entry.to_email)
-  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load email notifications.');
+  }
+
+  const rows = (data ?? []) as EmailNotificationRow[];
+  const rowsById = new Map(rows.map((row) => [row.id, row]));
+
+  return uniqueNotificationIds
+    .map((notificationId) => rowsById.get(notificationId))
+    .filter((row): row is EmailNotificationRow => Boolean(row));
+}
+
+async function dispatchEmailNotificationRows(
+  records: EmailNotificationRow[]
+): Promise<EmailDispatchResult> {
+  const now = Date.now();
+  const pending = records.filter((record) => {
+    if (record.queue_status !== 'pending') {
+      return false;
+    }
+
+    const scheduledFor = Date.parse(record.scheduled_for);
+    return Number.isFinite(scheduledFor) && scheduledFor <= now;
+  });
   const result: EmailDispatchResult = {
     claimed: 0,
     sent: 0,
     failed: 0,
-    skipped: 0,
+    skipped: records.length - pending.length,
     suppressed: 0,
   };
+
+  if (pending.length === 0) {
+    return result;
+  }
+
+  const { resendApiKey, fromAddress } = assertEmailDispatchConfiguration();
+  const resend = new Resend(resendApiKey);
+  const replyTo = getEmailReplyToAddress();
+  const suppressions = await listActiveSuppressionsByEmails(
+    pending.map((entry) => entry.to_email)
+  );
 
   for (const pendingRecord of pending) {
     const claimedRecord = await claimEmailNotification(pendingRecord);
@@ -1004,6 +1044,26 @@ export async function dispatchPendingEmailNotifications(params?: {
   }
 
   return result;
+}
+
+export async function dispatchEmailNotificationsByIds(
+  notificationIds: string[]
+): Promise<EmailDispatchResult> {
+  const records = await listEmailNotificationsByIds(notificationIds);
+
+  return dispatchEmailNotificationRows(records);
+}
+
+export async function dispatchPendingEmailNotifications(params?: {
+  batchSize?: number;
+}): Promise<EmailDispatchResult> {
+  const batchSize = Math.min(
+    Math.max(params?.batchSize ?? MAX_DISPATCH_BATCH_SIZE, 1),
+    MAX_DISPATCH_BATCH_SIZE
+  );
+  await primeOperationalReminderNotifications();
+  const pending = await listPendingEmailNotifications(batchSize);
+  return dispatchEmailNotificationRows(pending);
 }
 
 export async function listEmailNotificationsForAdmin(
@@ -1552,49 +1612,56 @@ export async function queueAppointmentRescheduledNotifications(params: {
   consultationMode: string;
   notifyPatient?: boolean;
   notifyDoctor?: boolean;
-}): Promise<void> {
+}): Promise<QueueEmailNotificationResult[]> {
   const [patient, doctor] = await Promise.all([
     getAuthUserContact(params.patientUserId),
     getAuthUserContact(params.doctorUserId),
   ]);
+  const results: QueueEmailNotificationResult[] = [];
 
   if ((params.notifyPatient ?? true) && patient?.email) {
-    await queueEmailNotification({
-      templateKey: 'appointment_rescheduled',
-      recipientRole: 'patient',
-      recipientUserId: params.patientUserId,
-      toEmail: patient.email,
-      payload: {
-        audience: 'patient',
-        recipient_name: patient.full_name ?? params.patientName,
-        counterpart_name: params.doctorName,
-        previous_starts_at: params.previousStartsAt,
-        next_starts_at: params.nextStartsAt,
-        consultation_mode: params.consultationMode,
-        consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
-      },
-      idempotencyKey: `appointment_rescheduled:${params.appointmentId}:patient:${params.doctorUserId}:${params.nextStartsAt}`,
-    });
+    results.push(
+      await queueEmailNotification({
+        templateKey: 'appointment_rescheduled',
+        recipientRole: 'patient',
+        recipientUserId: params.patientUserId,
+        toEmail: patient.email,
+        payload: {
+          audience: 'patient',
+          recipient_name: patient.full_name ?? params.patientName,
+          counterpart_name: params.doctorName,
+          previous_starts_at: params.previousStartsAt,
+          next_starts_at: params.nextStartsAt,
+          consultation_mode: params.consultationMode,
+          consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+        },
+        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:patient:${params.doctorUserId}:${params.nextStartsAt}`,
+      })
+    );
   }
 
   if ((params.notifyDoctor ?? true) && doctor?.email) {
-    await queueEmailNotification({
-      templateKey: 'appointment_rescheduled',
-      recipientRole: 'doctor',
-      recipientUserId: params.doctorUserId,
-      toEmail: doctor.email,
-      payload: {
-        audience: 'doctor',
-        recipient_name: params.doctorName,
-        counterpart_name: params.patientName,
-        previous_starts_at: params.previousStartsAt,
-        next_starts_at: params.nextStartsAt,
-        consultation_mode: params.consultationMode,
-        consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
-      },
-      idempotencyKey: `appointment_rescheduled:${params.appointmentId}:doctor:${params.doctorUserId}:${params.nextStartsAt}`,
-    });
+    results.push(
+      await queueEmailNotification({
+        templateKey: 'appointment_rescheduled',
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          audience: 'doctor',
+          recipient_name: params.doctorName,
+          counterpart_name: params.patientName,
+          previous_starts_at: params.previousStartsAt,
+          next_starts_at: params.nextStartsAt,
+          consultation_mode: params.consultationMode,
+          consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+        },
+        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:doctor:${params.doctorUserId}:${params.nextStartsAt}`,
+      })
+    );
   }
+
+  return results;
 }
 
 export async function queueConsultationNoteAvailableNotification(params: {

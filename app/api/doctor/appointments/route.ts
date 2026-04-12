@@ -11,6 +11,8 @@ import {
 
 type DoctorAppointmentsApiResponse = DoctorAppointmentsIndexResponse | { error: string };
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(
   request: NextRequest
 ): Promise<NextResponse<DoctorAppointmentsApiResponse>> {
@@ -18,7 +20,12 @@ export async function GET(
     const user = await requireAuthenticatedDoctorFromRequest(request);
     const appointments = await getDoctorAppointmentsIndex(user.id);
 
-    return NextResponse.json(appointments, { status: 200 });
+    return NextResponse.json(appointments, {
+      status: 200,
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    });
   } catch (error) {
     console.error('Unexpected error while loading doctor appointments:', error);
 

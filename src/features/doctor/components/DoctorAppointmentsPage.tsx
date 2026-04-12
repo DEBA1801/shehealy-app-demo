@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import styles from '@/src/features/doctor/components/DoctorAppointmentsPage.module.css';
@@ -314,33 +314,30 @@ export default function DoctorAppointmentsPage() {
   const deferredSearchTerm = useDeferredValue(searchTerm.trim().toLowerCase());
   const successNotice = searchParams.get('notice') === 'rescheduled';
 
-  async function loadAppointments(options?: { showLoading?: boolean }) {
-    if (options?.showLoading !== false) {
-      setLoading(true);
-    }
-
-    setError(null);
-
-    const data = await clientAuthedFetchJson<DoctorAppointmentsIndexResponse>(
-      '/api/doctor/appointments',
-      {
-        onMissingSession: () => {
-          window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fappointments';
-        },
-        defaultErrorMessage: 'Failed to load the doctor appointments page.',
-      }
-    );
-
-    setAppointmentsData(data);
-    return data;
-  }
+  const fetchAppointmentsData = useCallback(
+    () =>
+      clientAuthedFetchJson<DoctorAppointmentsIndexResponse>(
+        '/api/doctor/appointments',
+        {
+          cache: 'no-store',
+          onMissingSession: () => {
+            window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fappointments';
+          },
+          defaultErrorMessage: 'Failed to load the doctor appointments page.',
+        }
+      ),
+    []
+  );
 
   useEffect(() => {
     let active = true;
 
     async function loadAppointmentsPage() {
+      setLoading(true);
+      setError(null);
+
       try {
-        const data = await loadAppointments();
+        const data = await fetchAppointmentsData();
 
         if (!active) {
           return;
@@ -369,7 +366,47 @@ export default function DoctorAppointmentsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [fetchAppointmentsData]);
+
+  useEffect(() => {
+    if (!successNotice) {
+      return;
+    }
+
+    let active = true;
+
+    async function refreshAfterReschedule() {
+      try {
+        const data = await fetchAppointmentsData();
+
+        if (!active) {
+          return;
+        }
+
+        setAppointmentsData(data);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while refreshing the rescheduled appointment.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void refreshAfterReschedule();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchAppointmentsData, successNotice]);
 
   useEffect(() => {
     const requestedTab = searchParams.get('tab');
