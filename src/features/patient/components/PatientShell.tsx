@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -139,6 +139,7 @@ function NavLink({ item, pathname }: { item: PatientNavItem; pathname: string })
 }
 
 function NotificationBell(params: {
+  containerRef: RefObject<HTMLDivElement | null>;
   notificationsOpen: boolean;
   toggleNotifications: () => void;
   unreadCount: number;
@@ -152,7 +153,7 @@ function NotificationBell(params: {
   onNotificationClick: (notificationId: string) => void;
 }) {
   return (
-    <div className={styles.notificationWrap}>
+    <div ref={params.containerRef} className={styles.notificationWrap}>
       <button
         type="button"
         aria-expanded={params.notificationsOpen}
@@ -252,6 +253,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
@@ -262,6 +264,8 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     useState<string | null>(null);
   const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
+  const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -274,20 +278,48 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/patient/onboarding') ||
     pathname.startsWith('/admin');
 
-  const notificationsFetchedRef = useRef(false);
-
   useEffect(() => {
-    if (hidden || notificationsFetchedRef.current) {
+    if (!notificationsOpen) {
       return;
     }
 
-    notificationsFetchedRef.current = true;
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      const clickedInsideNotification =
+        desktopNotificationWrapRef.current?.contains(target) ||
+        mobileNotificationWrapRef.current?.contains(target);
+
+      if (!clickedInsideNotification) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+      }
+    }
+
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    if (hidden) {
+      return;
+    }
 
     let active = true;
 
     async function loadNotifications() {
       setNotificationsLoading(true);
       setNotificationsError(null);
+      let requestTimeoutId: number | null = null;
 
       try {
         const session = await getClientSession();
@@ -316,10 +348,16 @@ export default function PatientShell({ children }: { children: ReactNode }) {
           storedDismissedIds ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean) : []
         );
 
+        const controller = new AbortController();
+        requestTimeoutId = window.setTimeout(() => {
+          controller.abort();
+        }, 10000);
+
         const response = await fetch('/api/patient/notifications', {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
+          signal: controller.signal,
         });
 
         const data = (await response.json()) as NotificationsApiResponse;
@@ -339,11 +377,17 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         }
 
         setNotificationsError(
-          caughtError instanceof Error
+          caughtError instanceof Error && caughtError.name === 'AbortError'
+            ? 'Timed out while loading notifications.'
+            : caughtError instanceof Error
             ? caughtError.message
             : 'Something went wrong while loading notifications.'
         );
       } finally {
+        if (requestTimeoutId !== null) {
+          window.clearTimeout(requestTimeoutId);
+        }
+
         if (active) {
           setNotificationsLoading(false);
         }
@@ -355,7 +399,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [hidden, notificationsFetchedRef]);
+  }, [hidden, notificationsReloadKey, pathname]);
 
   const visibleNotifications = useMemo(() => {
     const baseNotifications = notifications.filter(
@@ -394,6 +438,14 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       return !Number.isNaN(notificationTime) && notificationTime > seenAt;
     }).length;
   }, [visibleNotifications, notificationsSeenAt]);
+
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+
+    markNotificationsSeen();
+  }, [notificationSeenStorageKey, notificationsOpen, visibleNotifications]);
 
   function markNotificationsSeen() {
     const latestTimestamp = visibleNotifications[0]?.timestamp;
@@ -445,7 +497,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     setNotificationsOpen((current) => {
       const next = !current;
       if (next) {
-        markNotificationsSeen();
+        setNotificationsReloadKey((reloadKey) => reloadKey + 1);
       }
       return next;
     });
@@ -468,6 +520,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
 
       <div className={styles.desktopActions}>
         <NotificationBell
+          containerRef={desktopNotificationWrapRef}
           notificationsOpen={notificationsOpen}
           toggleNotifications={toggleNotifications}
           unreadCount={unreadCount}
@@ -534,6 +587,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
           </Link>
           <div className={styles.mobileBarActions}>
             <NotificationBell
+              containerRef={mobileNotificationWrapRef}
               notificationsOpen={notificationsOpen}
               toggleNotifications={toggleNotifications}
               unreadCount={unreadCount}

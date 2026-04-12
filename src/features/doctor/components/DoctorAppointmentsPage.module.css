@@ -569,6 +569,34 @@
   color: var(--color-shehealy-lilac-500);
 }
 
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.quickActionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quickActionButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .actionMenuWrap {
   position: relative;
   display: inline-flex;

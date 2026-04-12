@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -16,6 +16,12 @@ import { getClientSession } from '@/src/shared/lib/clientSession';
 import styles from '@/src/features/doctor/components/DoctorShell.module.css';
 
 type NotificationsApiResponse = DoctorNotification[] | { error: string };
+type CachedNotificationsPayload = {
+  notifications: DoctorNotification[];
+  fetchedAt: number;
+};
+
+const NOTIFICATIONS_REFRESH_INTERVAL_MS = 30_000;
 
 function isActive(pathname: string, href: string): boolean {
   if (href === '/doctor') {
@@ -132,6 +138,7 @@ function formatNotificationTimestamp(dateString: string): string {
 }
 
 function NotificationBell(params: {
+  containerRef: RefObject<HTMLDivElement | null>;
   notificationsOpen: boolean;
   toggleNotifications: () => void;
   unreadCount: number;
@@ -145,7 +152,7 @@ function NotificationBell(params: {
   onNotificationClick: (notificationId: string) => void;
 }) {
   return (
-    <div className={styles.notificationWrap}>
+    <div ref={params.containerRef} className={styles.notificationWrap}>
       <button
         type="button"
         aria-expanded={params.notificationsOpen}
@@ -208,7 +215,7 @@ function NotificationBell(params: {
           </div>
 
           <div className={styles.notificationList}>
-            {params.notificationsLoading ? (
+            {params.notificationsLoading && params.notifications.length === 0 ? (
               <p className={styles.notificationEmpty}>Loading notifications...</p>
             ) : params.notificationsError ? (
               <p className={styles.notificationEmpty}>{params.notificationsError}</p>
@@ -247,6 +254,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [notifications, setNotifications] = useState<DoctorNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
@@ -256,6 +264,10 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   const [notificationDismissedStorageKey, setNotificationDismissedStorageKey] = useState<string | null>(null);
   const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
+  const hasResolvedNotificationsRef = useRef(false);
+  const lastNotificationsFetchAtRef = useRef(0);
+  const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -268,19 +280,46 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/doctor/onboarding') ||
     pathname.startsWith('/admin');
 
-  const notificationsFetchedRef = useRef(false);
-
   useEffect(() => {
-    if (hidden || notificationsFetchedRef.current) {
+    if (!notificationsOpen) {
       return;
     }
 
-    notificationsFetchedRef.current = true;
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      const clickedInsideNotification =
+        desktopNotificationWrapRef.current?.contains(target) ||
+        mobileNotificationWrapRef.current?.contains(target);
+
+      if (!clickedInsideNotification) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+      }
+    }
+
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    if (hidden) {
+      return;
+    }
 
     let active = true;
 
     async function loadNotifications() {
-      setNotificationsLoading(true);
+      setNotificationsLoading((current) => current || !hasResolvedNotificationsRef.current);
       setNotificationsError(null);
       let requestTimeoutId: number | null = null;
 
@@ -294,9 +333,11 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         const seenStorageKey = `doctor-portal-notifications-seen-at:${session.user.id}`;
         const clearedStorageKey = `doctor-portal-notifications-cleared-at:${session.user.id}`;
         const dismissedStorageKey = `doctor-portal-notifications-dismissed:${session.user.id}`;
+        const notificationsCacheKey = `doctor-portal-notifications-cache:${session.user.id}`;
         const storedSeenAt = window.localStorage.getItem(seenStorageKey);
         const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
         const storedDismissedIds = window.localStorage.getItem(dismissedStorageKey);
+        const cachedNotificationsPayload = window.sessionStorage.getItem(notificationsCacheKey);
 
         if (!active) {
           return;
@@ -310,6 +351,25 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         setDismissedNotificationIds(
           storedDismissedIds ? ((JSON.parse(storedDismissedIds) as string[]).filter(Boolean)) : []
         );
+
+        if (cachedNotificationsPayload) {
+          try {
+            const parsedCache = JSON.parse(
+              cachedNotificationsPayload
+            ) as CachedNotificationsPayload;
+
+            if (Array.isArray(parsedCache.notifications)) {
+              setNotifications(parsedCache.notifications);
+              hasResolvedNotificationsRef.current = true;
+              lastNotificationsFetchAtRef.current = Math.max(
+                lastNotificationsFetchAtRef.current,
+                parsedCache.fetchedAt || 0
+              );
+            }
+          } catch {
+            window.sessionStorage.removeItem(notificationsCacheKey);
+          }
+        }
 
         const controller = new AbortController();
         requestTimeoutId = window.setTimeout(() => {
@@ -334,6 +394,15 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         }
 
         setNotifications(data);
+        hasResolvedNotificationsRef.current = true;
+        lastNotificationsFetchAtRef.current = Date.now();
+        window.sessionStorage.setItem(
+          notificationsCacheKey,
+          JSON.stringify({
+            notifications: data,
+            fetchedAt: lastNotificationsFetchAtRef.current,
+          } satisfies CachedNotificationsPayload)
+        );
       } catch (caughtError) {
         if (!active) {
           return;
@@ -362,7 +431,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [hidden]);
+  }, [hidden, notificationsReloadKey]);
 
   const visibleNotifications = useMemo(() => {
     const baseNotifications = notifications.filter(
@@ -401,6 +470,14 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       return !Number.isNaN(notificationTime) && notificationTime > seenAt;
     }).length;
   }, [visibleNotifications, notificationsSeenAt]);
+
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+
+    markNotificationsSeen();
+  }, [notificationSeenStorageKey, notificationsOpen, visibleNotifications]);
 
   function markNotificationsSeen() {
     const latestTimestamp = visibleNotifications[0]?.timestamp;
@@ -452,8 +529,14 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     setNotificationsOpen((current) => {
       const next = !current;
 
-      if (next) {
-        markNotificationsSeen();
+      if (
+        next &&
+        !notificationsLoading &&
+        (lastNotificationsFetchAtRef.current === 0 ||
+          Date.now() - lastNotificationsFetchAtRef.current >=
+            NOTIFICATIONS_REFRESH_INTERVAL_MS)
+      ) {
+        setNotificationsReloadKey((reloadKey) => reloadKey + 1);
       }
 
       return next;
@@ -463,22 +546,6 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   if (hidden) {
     return <>{children}</>;
   }
-
-  const notificationBell = (
-    <NotificationBell
-      notificationsOpen={notificationsOpen}
-      toggleNotifications={toggleNotifications}
-      unreadCount={unreadCount}
-      notificationCount={visibleNotifications.length}
-      canClearNotifications={visibleNotifications.length > 0}
-      clearAllNotifications={clearAllNotifications}
-      notificationsLoading={notificationsLoading}
-      notificationsError={notificationsError}
-      notifications={visibleNotifications}
-      closeNotifications={() => setNotificationsOpen(false)}
-      onNotificationClick={dismissNotification}
-    />
-  );
 
   return (
     <div className={styles.shell}>
@@ -492,7 +559,20 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className={styles.desktopActions}>
-        {notificationBell}
+        <NotificationBell
+          containerRef={desktopNotificationWrapRef}
+          notificationsOpen={notificationsOpen}
+          toggleNotifications={toggleNotifications}
+          unreadCount={unreadCount}
+          notificationCount={visibleNotifications.length}
+          canClearNotifications={visibleNotifications.length > 0}
+          clearAllNotifications={clearAllNotifications}
+          notificationsLoading={notificationsLoading}
+          notificationsError={notificationsError}
+          notifications={visibleNotifications}
+          closeNotifications={() => setNotificationsOpen(false)}
+          onNotificationClick={dismissNotification}
+        />
         <GlobalSignOutButton
           className={styles.floatingSignOutButton}
           redirectTo="/auth?type=doctor"
@@ -554,7 +634,20 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             <span>SheHealy Doctor</span>
           </Link>
           <div className={styles.mobileBarActions}>
-            {notificationBell}
+            <NotificationBell
+              containerRef={mobileNotificationWrapRef}
+              notificationsOpen={notificationsOpen}
+              toggleNotifications={toggleNotifications}
+              unreadCount={unreadCount}
+              notificationCount={visibleNotifications.length}
+              canClearNotifications={visibleNotifications.length > 0}
+              clearAllNotifications={clearAllNotifications}
+              notificationsLoading={notificationsLoading}
+              notificationsError={notificationsError}
+              notifications={visibleNotifications}
+              closeNotifications={() => setNotificationsOpen(false)}
+              onNotificationClick={dismissNotification}
+            />
             <button
               type="button"
               aria-expanded={mobileMenuOpen}

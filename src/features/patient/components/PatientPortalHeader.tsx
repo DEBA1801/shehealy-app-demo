@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -83,6 +84,7 @@ function formatNotificationTimestamp(dateString: string): string {
 }
 
 function renderNotificationBell(params: {
+  containerRef: RefObject<HTMLDivElement | null>;
   notificationsOpen: boolean;
   toggleNotifications: () => void;
   unreadCount: number;
@@ -96,7 +98,7 @@ function renderNotificationBell(params: {
   onNotificationClick: (notificationId: string) => void;
 }) {
   return (
-    <div className={styles.notificationWrap}>
+    <div ref={params.containerRef} className={styles.notificationWrap}>
       <button
         type="button"
         aria-expanded={params.notificationsOpen}
@@ -199,6 +201,7 @@ export default function PatientPortalHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [checkInMenuOpen, setCheckInMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
@@ -210,6 +213,8 @@ export default function PatientPortalHeader() {
   const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const checkInMenuRef = useRef<HTMLDivElement | null>(null);
+  const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -243,7 +248,36 @@ export default function PatientPortalHeader() {
     };
   }, [checkInMenuOpen]);
 
-  const notificationsFetchedRef = useRef(false);
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      const clickedInsideNotification =
+        desktopNotificationWrapRef.current?.contains(target) ||
+        mobileNotificationWrapRef.current?.contains(target);
+
+      if (!clickedInsideNotification) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+      }
+    }
+
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [notificationsOpen]);
 
   useEffect(() => {
     // Skip notification fetch on pages where the header won't render
@@ -251,20 +285,12 @@ export default function PatientPortalHeader() {
       return;
     }
 
-    // Only fetch notifications once per mount — not on every route change.
-    // This prevents an API call to /api/patient/notifications on every
-    // client-side navigation within the patient portal.
-    if (notificationsFetchedRef.current) {
-      return;
-    }
-
-    notificationsFetchedRef.current = true;
-
     let active = true;
 
     async function loadNotifications() {
       setNotificationsLoading(true);
       setNotificationsError(null);
+      let requestTimeoutId: number | null = null;
 
       try {
         const session = await getClientSession();
@@ -293,10 +319,16 @@ export default function PatientPortalHeader() {
           storedDismissedIds ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean) : []
         );
 
+        const controller = new AbortController();
+        requestTimeoutId = window.setTimeout(() => {
+          controller.abort();
+        }, 10000);
+
         const response = await fetch('/api/patient/notifications', {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
+          signal: controller.signal,
         });
 
         const data = (await response.json()) as NotificationsApiResponse;
@@ -318,11 +350,17 @@ export default function PatientPortalHeader() {
         }
 
         setNotificationsError(
-          caughtError instanceof Error
+          caughtError instanceof Error && caughtError.name === 'AbortError'
+            ? 'Timed out while loading notifications.'
+            : caughtError instanceof Error
             ? caughtError.message
             : 'Something went wrong while loading notifications.'
         );
       } finally {
+        if (requestTimeoutId !== null) {
+          window.clearTimeout(requestTimeoutId);
+        }
+
         if (active) {
           setNotificationsLoading(false);
         }
@@ -334,7 +372,7 @@ export default function PatientPortalHeader() {
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [notificationsReloadKey, pathname]);
 
   const visibleNotifications = useMemo(() => {
     const baseNotifications = notifications.filter(
@@ -373,6 +411,14 @@ export default function PatientPortalHeader() {
       return !Number.isNaN(notificationTime) && notificationTime > seenAt;
     }).length;
   }, [visibleNotifications, notificationsSeenAt]);
+
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+
+    markNotificationsSeen();
+  }, [notificationSeenStorageKey, notificationsOpen, visibleNotifications]);
 
   const notificationCount = visibleNotifications.length;
 
@@ -427,14 +473,30 @@ export default function PatientPortalHeader() {
       const next = !current;
 
       if (next) {
-        markNotificationsSeen();
+        setNotificationsReloadKey((reloadKey) => reloadKey + 1);
       }
 
       return next;
     });
   }
 
-  const notificationBell = renderNotificationBell({
+  const mobileNotificationBell = renderNotificationBell({
+    containerRef: mobileNotificationWrapRef,
+    notificationsOpen,
+    toggleNotifications,
+    unreadCount,
+    notificationCount,
+    canClearNotifications: visibleNotifications.length > 0,
+    clearAllNotifications,
+    notificationsLoading,
+    notificationsError,
+    notifications: visibleNotifications,
+    closeNotifications: () => setNotificationsOpen(false),
+    onNotificationClick: dismissNotification,
+  });
+
+  const desktopNotificationBell = renderNotificationBell({
+    containerRef: desktopNotificationWrapRef,
     notificationsOpen,
     toggleNotifications,
     unreadCount,
@@ -465,7 +527,7 @@ export default function PatientPortalHeader() {
             <p className={styles.caption}>Patient portal navigation</p>
           </div>
           <div className={styles.topActions}>
-            <div className={styles.mobileNotificationOnly}>{notificationBell}</div>
+            <div className={styles.mobileNotificationOnly}>{mobileNotificationBell}</div>
             <button
               type="button"
               aria-expanded={mobileMenuOpen}
@@ -574,7 +636,7 @@ export default function PatientPortalHeader() {
       </div>
 
       <div className={styles.desktopActions}>
-        <div className={styles.desktopNotificationOnly}>{notificationBell}</div>
+        <div className={styles.desktopNotificationOnly}>{desktopNotificationBell}</div>
         <GlobalSignOutButton
           className={styles.floatingSignOutButton}
           redirectTo="/auth"

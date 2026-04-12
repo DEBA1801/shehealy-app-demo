@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
+  DoctorAppointmentTransitionError,
   type DoctorAppointmentOutcome,
   type DoctorCareStatus,
   type DoctorFollowUpTaskStatus,
@@ -165,40 +166,96 @@ export async function PATCH(
       doctorUserId: user.id,
       appointmentId,
       status: body.status as 'requested' | 'confirmed' | 'completed' | 'cancelled' | 'no_show',
-      noteText: typeof body.note_text === 'string' ? body.note_text : null,
+      noteText:
+        body.note_text === undefined
+          ? undefined
+          : typeof body.note_text === 'string'
+            ? body.note_text
+            : null,
       prescriptionText:
-        typeof body.prescription_text === 'string' ? body.prescription_text : null,
-      followUpPlan: typeof body.follow_up_plan === 'string' ? body.follow_up_plan : null,
+        body.prescription_text === undefined
+          ? undefined
+          : typeof body.prescription_text === 'string'
+            ? body.prescription_text
+            : null,
+      followUpPlan:
+        body.follow_up_plan === undefined
+          ? undefined
+          : typeof body.follow_up_plan === 'string'
+            ? body.follow_up_plan
+            : null,
       presentingConcern:
-        typeof body.presenting_concern === 'string' ? body.presenting_concern : null,
+        body.presenting_concern === undefined
+          ? undefined
+          : typeof body.presenting_concern === 'string'
+            ? body.presenting_concern
+            : null,
       clinicalObservations:
-        typeof body.clinical_observations === 'string' ? body.clinical_observations : null,
-      carePlan: typeof body.care_plan === 'string' ? body.care_plan : null,
-      followUpAt: typeof body.follow_up_at === 'string' ? body.follow_up_at : null,
+        body.clinical_observations === undefined
+          ? undefined
+          : typeof body.clinical_observations === 'string'
+            ? body.clinical_observations
+            : null,
+      carePlan:
+        body.care_plan === undefined
+          ? undefined
+          : typeof body.care_plan === 'string'
+            ? body.care_plan
+            : null,
+      followUpAt:
+        body.follow_up_at === undefined
+          ? undefined
+          : typeof body.follow_up_at === 'string'
+            ? body.follow_up_at
+            : null,
       appointmentOutcome:
-        typeof body.appointment_outcome === 'string'
-          ? (body.appointment_outcome as DoctorAppointmentOutcome)
-          : null,
+        body.appointment_outcome === undefined
+          ? undefined
+          : typeof body.appointment_outcome === 'string'
+            ? (body.appointment_outcome as DoctorAppointmentOutcome)
+            : null,
       careStatus:
-        typeof body.care_status === 'string'
-          ? (body.care_status as DoctorCareStatus)
-          : null,
+        body.care_status === undefined
+          ? undefined
+          : typeof body.care_status === 'string'
+            ? (body.care_status as DoctorCareStatus)
+            : null,
       careStatusNote:
-        typeof body.care_status_note === 'string' ? body.care_status_note : null,
+        body.care_status_note === undefined
+          ? undefined
+          : typeof body.care_status_note === 'string'
+            ? body.care_status_note
+            : null,
       nextReviewDueAt:
-        typeof body.next_review_due_at === 'string' ? body.next_review_due_at : null,
+        body.next_review_due_at === undefined
+          ? undefined
+          : typeof body.next_review_due_at === 'string'
+            ? body.next_review_due_at
+            : null,
       followUpTaskTitle:
-        typeof body.follow_up_task_title === 'string' ? body.follow_up_task_title : null,
+        body.follow_up_task_title === undefined
+          ? undefined
+          : typeof body.follow_up_task_title === 'string'
+            ? body.follow_up_task_title
+            : null,
       followUpTaskNotes:
-        typeof body.follow_up_task_notes === 'string' ? body.follow_up_task_notes : null,
+        body.follow_up_task_notes === undefined
+          ? undefined
+          : typeof body.follow_up_task_notes === 'string'
+            ? body.follow_up_task_notes
+            : null,
       followUpTaskType:
-        typeof body.follow_up_task_type === 'string'
-          ? (body.follow_up_task_type as DoctorFollowUpTaskType)
-          : null,
+        body.follow_up_task_type === undefined
+          ? undefined
+          : typeof body.follow_up_task_type === 'string'
+            ? (body.follow_up_task_type as DoctorFollowUpTaskType)
+            : null,
       followUpTaskStatus:
-        typeof body.follow_up_task_status === 'string'
-          ? (body.follow_up_task_status as DoctorFollowUpTaskStatus)
-          : null,
+        body.follow_up_task_status === undefined
+          ? undefined
+          : typeof body.follow_up_task_status === 'string'
+            ? (body.follow_up_task_status as DoctorFollowUpTaskStatus)
+            : null,
     });
 
     return NextResponse.json(detail, { status: 200 });
@@ -206,6 +263,10 @@ export async function PATCH(
     console.error('Unexpected error while saving doctor consultation detail:', error);
 
     if (error instanceof DoctorAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    }
+
+    if (error instanceof DoctorAppointmentTransitionError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

@@ -333,6 +333,16 @@ export type DoctorDashboardData = {
   patients_requiring_review: DoctorDashboardActionItem[];
 };
 
+export class DoctorAppointmentTransitionError extends Error {
+  statusCode: number;
+
+  constructor(message: string, statusCode = 400) {
+    super(message);
+    this.name = "DoctorAppointmentTransitionError";
+    this.statusCode = statusCode;
+  }
+}
+
 export type DoctorAppointmentsIndexResponse = {
   generated_at: string;
   doctor_name: string;
@@ -871,6 +881,46 @@ function canDoctorRescheduleAppointment(appointment: {
   );
 }
 
+function isAllowedDoctorAppointmentStatusTransition(params: {
+  currentStatus: string;
+  nextStatus: string;
+}): boolean {
+  if (params.currentStatus === params.nextStatus) {
+    return true;
+  }
+
+  switch (params.currentStatus) {
+    case "requested":
+      return (
+        params.nextStatus === "confirmed" || params.nextStatus === "cancelled"
+      );
+    case "confirmed":
+      return (
+        params.nextStatus === "completed" ||
+        params.nextStatus === "cancelled" ||
+        params.nextStatus === "no_show"
+      );
+    case "completed":
+    case "cancelled":
+    case "no_show":
+    default:
+      return false;
+  }
+}
+
+function assertValidDoctorAppointmentStatusTransition(params: {
+  currentStatus: string;
+  nextStatus: string;
+}): void {
+  if (isAllowedDoctorAppointmentStatusTransition(params)) {
+    return;
+  }
+
+  throw new DoctorAppointmentTransitionError(
+    `Appointment status can't change from ${params.currentStatus.replace(/_/g, " ")} to ${params.nextStatus.replace(/_/g, " ")}.`,
+  );
+}
+
 function hasStructuredConsultationNoteContent(
   note: ConsultationNoteRecord | null | undefined,
 ): boolean {
@@ -1289,6 +1339,49 @@ async function listFollowUpTasksByPatientIds(
   return tasksByPatient;
 }
 
+async function listDoctorNotificationFollowUpTasksByPatientIds(
+  doctorUserId: string,
+  patientUserIds: string[],
+): Promise<Map<string, FollowUpTaskRecord[]>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const nowIso = new Date().toISOString();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("doctor_follow_up_tasks")
+        .select(
+          "id, patient_user_id, appointment_id, task_type, title, notes, due_at, status, completed_at, created_at, updated_at",
+        )
+        .eq("doctor_user_id", doctorUserId)
+        .eq("status", "open")
+        .lte("due_at", nowIso)
+        .in("patient_user_id", patientUserIds)
+        .order("due_at", { ascending: true }))(),
+    8000,
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, "doctor_follow_up_tasks")) {
+      return new Map();
+    }
+
+    throw new Error(error.message || "Failed to load follow-up tasks.");
+  }
+
+  const tasksByPatient = new Map<string, FollowUpTaskRecord[]>();
+
+  for (const task of (data ?? []) as FollowUpTaskRecord[]) {
+    const current = tasksByPatient.get(task.patient_user_id) ?? [];
+    current.push(task);
+    tasksByPatient.set(task.patient_user_id, current);
+  }
+
+  return tasksByPatient;
+}
+
 async function listConsultationNotesByPatientIds(
   doctorUserId: string,
   patientUserIds: string[],
@@ -1327,6 +1420,46 @@ async function listConsultationNotesByPatientIds(
   }
 
   return notesByPatient;
+}
+
+async function listConsultationNotesByAppointmentIds(
+  doctorUserId: string,
+  appointmentIds: string[],
+): Promise<Map<string, ConsultationNoteRecord>> {
+  if (appointmentIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("doctor_consultation_notes")
+        .select(
+          "id, appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+        )
+        .eq("doctor_user_id", doctorUserId)
+        .in("appointment_id", appointmentIds)
+        .order("updated_at", { ascending: false }))(),
+    8000,
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, "doctor_consultation_notes")) {
+      return new Map();
+    }
+
+    throw new Error(error.message || "Failed to load consultation notes.");
+  }
+
+  const notesByAppointment = new Map<string, ConsultationNoteRecord>();
+
+  for (const note of (data ?? []) as ConsultationNoteRecord[]) {
+    if (!notesByAppointment.has(note.appointment_id)) {
+      notesByAppointment.set(note.appointment_id, note);
+    }
+  }
+
+  return notesByAppointment;
 }
 
 export async function listDoctorAvailabilitySlots(
@@ -1555,8 +1688,6 @@ async function listDoctorAppointmentsByPatient(params: {
 async function listDoctorNotificationAppointments(
   doctorUserId: string,
 ): Promise<RawDoctorNotificationAppointmentRecord[]> {
-  await normalizeOverdueAppointmentsStatus({ doctorUserId });
-
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -1575,6 +1706,29 @@ async function listDoctorNotificationAppointments(
   }
 
   return (data ?? []) as RawDoctorNotificationAppointmentRecord[];
+}
+
+function toNotificationAppointmentRecord(
+  appointment: RawDoctorNotificationAppointmentRecord,
+): RawDoctorNotificationAppointmentRecord {
+  const appointmentCutoffMs = getTimestampMs(
+    appointment.ends_at ?? appointment.starts_at,
+  );
+  const appointmentHasPassed =
+    appointmentCutoffMs > 0 && appointmentCutoffMs <= Date.now();
+
+  if (
+    appointmentHasPassed &&
+    (appointment.status === "requested" || appointment.status === "confirmed")
+  ) {
+    return {
+      ...appointment,
+      status: "no_show",
+      updated_at: appointment.ends_at ?? appointment.starts_at,
+    };
+  }
+
+  return appointment;
 }
 
 function toFollowUpTask(task: FollowUpTaskRecord): DoctorFollowUpTask {
@@ -1655,20 +1809,22 @@ async function getDoctorPatientWorkflowBundle(params: {
 async function getDoctorNotificationWorkflowBundle(params: {
   doctorUserId: string;
   patientUserIds: string[];
+  latestAppointmentIds: string[];
 }): Promise<{
   chatsByPatient: Map<string, PatientChatContext>;
   careStatusesByPatient: Map<string, CareStatusRecord>;
   followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+  notesByAppointment: Map<string, ConsultationNoteRecord>;
 }> {
   const uniquePatientIds = [...new Set(params.patientUserIds)];
+  const uniqueAppointmentIds = [...new Set(params.latestAppointmentIds)];
 
   if (uniquePatientIds.length === 0) {
     return {
       chatsByPatient: new Map(),
       careStatusesByPatient: new Map(),
       followUpTasksByPatient: new Map(),
-      notesByPatient: new Map(),
+      notesByAppointment: new Map(),
     };
   }
 
@@ -1676,19 +1832,25 @@ async function getDoctorNotificationWorkflowBundle(params: {
     chatsByPatient,
     careStatusesByPatient,
     followUpTasksByPatient,
-    notesByPatient,
+    notesByAppointment,
   ] = await Promise.all([
     getLatestChatContextByPatientIds(uniquePatientIds),
     listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
-    listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
-    listConsultationNotesByPatientIds(params.doctorUserId, uniquePatientIds),
+    listDoctorNotificationFollowUpTasksByPatientIds(
+      params.doctorUserId,
+      uniquePatientIds,
+    ),
+    listConsultationNotesByAppointmentIds(
+      params.doctorUserId,
+      uniqueAppointmentIds,
+    ),
   ]);
 
   return {
     chatsByPatient,
     careStatusesByPatient,
     followUpTasksByPatient,
-    notesByPatient,
+    notesByAppointment,
   };
 }
 
@@ -2423,124 +2585,135 @@ export async function getDoctorNotifications(params: {
   doctorUserId: string;
   limit?: number;
 }): Promise<DoctorNotification[]> {
-  const appointments = await listDoctorNotificationAppointments(
-    params.doctorUserId,
-  );
+  const cached = unstable_cache(
+    async () => {
+      const appointments = (
+        await listDoctorNotificationAppointments(params.doctorUserId)
+      ).map(toNotificationAppointmentRecord);
 
-  if (appointments.length === 0) {
-    return [];
-  }
-
-  const latestAppointmentByPatient = new Map<
-    string,
-    RawDoctorNotificationAppointmentRecord
-  >();
-
-  for (const appointment of appointments) {
-    if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
-      latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
-    }
-  }
-
-  const patientIds = [...latestAppointmentByPatient.keys()];
-  const [profiles, workflow] = await Promise.all([
-    getProfiles(patientIds),
-    getDoctorNotificationWorkflowBundle({
-      doctorUserId: params.doctorUserId,
-      patientUserIds: patientIds,
-    }),
-  ]);
-  const missingNamePatientIds = patientIds.filter((patientUserId) => {
-    return !profiles.get(patientUserId)?.full_name?.trim();
-  });
-  const authUsers =
-    missingNamePatientIds.length > 0
-      ? await getAuthUsers(missingNamePatientIds)
-      : new Map<string, AuthUserLookup>();
-
-  const notifications: DoctorNotification[] = [];
-
-  for (const appointment of appointments) {
-    const patientName =
-      authUsers.get(appointment.patient_user_id)?.full_name?.trim() ||
-      profiles.get(appointment.patient_user_id)?.full_name?.trim() ||
-      "SheHealy patient";
-    const notification = buildDoctorConsultationNotification({
-      appointment,
-      patientName,
-    });
-
-    if (notification) {
-      notifications.push(notification);
-    }
-  }
-
-  for (const patientUserId of patientIds) {
-    const patientName =
-      authUsers.get(patientUserId)?.full_name?.trim() ||
-      profiles.get(patientUserId)?.full_name?.trim() ||
-      "SheHealy patient";
-    const latestAppointment =
-      latestAppointmentByPatient.get(patientUserId) ?? null;
-    const careStatus = workflow.careStatusesByPatient.get(patientUserId);
-    const chat = workflow.chatsByPatient.get(patientUserId);
-    const followUpTasks =
-      workflow.followUpTasksByPatient.get(patientUserId) ?? [];
-    const noteHistory = workflow.notesByPatient.get(patientUserId) ?? [];
-
-    for (const task of followUpTasks) {
-      const notification = buildDoctorFollowUpNotification({
-        patientName,
-        task,
-      });
-
-      if (notification) {
-        notifications.push(notification);
+      if (appointments.length === 0) {
+        return [];
       }
-    }
 
-    if (latestAppointment) {
-      const note =
-        noteHistory.find(
-          (entry) => entry.appointment_id === latestAppointment.id,
-        ) ?? null;
-      const documentationNotification =
-        buildDoctorDocumentationPendingNotification({
-          appointment: latestAppointment,
+      const latestAppointmentByPatient = new Map<
+        string,
+        RawDoctorNotificationAppointmentRecord
+      >();
+
+      for (const appointment of appointments) {
+        if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
+          latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
+        }
+      }
+
+      const patientIds = [...latestAppointmentByPatient.keys()];
+      const latestAppointmentIds = [...latestAppointmentByPatient.values()].map(
+        (appointment) => appointment.id,
+      );
+      const [profiles, workflow] = await Promise.all([
+        getProfiles(patientIds),
+        getDoctorNotificationWorkflowBundle({
+          doctorUserId: params.doctorUserId,
+          patientUserIds: patientIds,
+          latestAppointmentIds,
+        }),
+      ]);
+      const missingNamePatientIds = patientIds.filter((patientUserId) => {
+        return !profiles.get(patientUserId)?.full_name?.trim();
+      });
+      const authUsers =
+        missingNamePatientIds.length > 0
+          ? await getAuthUsers(missingNamePatientIds)
+          : new Map<string, AuthUserLookup>();
+
+      const notifications: DoctorNotification[] = [];
+
+      for (const appointment of appointments) {
+        const patientName =
+          authUsers.get(appointment.patient_user_id)?.full_name?.trim() ||
+          profiles.get(appointment.patient_user_id)?.full_name?.trim() ||
+          "SheHealy patient";
+        const notification = buildDoctorConsultationNotification({
+          appointment,
           patientName,
-          note,
-          careStatus,
         });
 
-      if (documentationNotification) {
-        notifications.push(documentationNotification);
+        if (notification) {
+          notifications.push(notification);
+        }
       }
-    }
 
-    const dueFollowUpCount = followUpTasks.filter(
-      (task) =>
-        task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
-    ).length;
-    const attentionNotification = buildDoctorPatientAttentionNotification({
-      patientUserId,
-      patientName,
-      latestAppointment,
-      careStatus,
-      chat,
-      dueFollowUpCount,
-    });
+      for (const patientUserId of patientIds) {
+        const patientName =
+          authUsers.get(patientUserId)?.full_name?.trim() ||
+          profiles.get(patientUserId)?.full_name?.trim() ||
+          "SheHealy patient";
+        const latestAppointment =
+          latestAppointmentByPatient.get(patientUserId) ?? null;
+        const careStatus = workflow.careStatusesByPatient.get(patientUserId);
+        const chat = workflow.chatsByPatient.get(patientUserId);
+        const followUpTasks =
+          workflow.followUpTasksByPatient.get(patientUserId) ?? [];
 
-    if (attentionNotification) {
-      notifications.push(attentionNotification);
-    }
-  }
+        for (const task of followUpTasks) {
+          const notification = buildDoctorFollowUpNotification({
+            patientName,
+            task,
+          });
 
-  notifications.sort(
-    (left, right) =>
-      getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp),
+          if (notification) {
+            notifications.push(notification);
+          }
+        }
+
+        if (latestAppointment) {
+          const note = workflow.notesByAppointment.get(latestAppointment.id) ?? null;
+          const documentationNotification =
+            buildDoctorDocumentationPendingNotification({
+              appointment: latestAppointment,
+              patientName,
+              note,
+              careStatus,
+            });
+
+          if (documentationNotification) {
+            notifications.push(documentationNotification);
+          }
+        }
+
+        const dueFollowUpCount = followUpTasks.filter(
+          (task) =>
+            task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
+        ).length;
+        const attentionNotification = buildDoctorPatientAttentionNotification({
+          patientUserId,
+          patientName,
+          latestAppointment,
+          careStatus,
+          chat,
+          dueFollowUpCount,
+        });
+
+        if (attentionNotification) {
+          notifications.push(attentionNotification);
+        }
+      }
+
+      notifications.sort(
+        (left, right) =>
+          getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp),
+      );
+
+      return notifications.slice(0, params.limit ?? 8);
+    },
+    ["doctor-notifications", params.doctorUserId, String(params.limit ?? 8)],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(params.doctorUserId)],
+    },
   );
 
-  return notifications.slice(0, params.limit ?? 8);
+  return cached();
 }
 
 async function getConsultationNoteByAppointmentId(
@@ -2918,26 +3091,45 @@ export async function saveDoctorConsultationDetail(params: {
   doctorUserId: string;
   appointmentId: string;
   status: "requested" | "confirmed" | "completed" | "cancelled" | "no_show";
-  noteText?: string | null;
-  prescriptionText?: string | null;
-  followUpPlan?: string | null;
-  presentingConcern?: string | null;
-  clinicalObservations?: string | null;
-  carePlan?: string | null;
-  followUpAt?: string | null;
-  appointmentOutcome?: DoctorAppointmentOutcome | null;
-  careStatus?: DoctorCareStatus | null;
-  careStatusNote?: string | null;
-  nextReviewDueAt?: string | null;
-  followUpTaskTitle?: string | null;
-  followUpTaskNotes?: string | null;
-  followUpTaskType?: DoctorFollowUpTaskType | null;
-  followUpTaskStatus?: DoctorFollowUpTaskStatus | null;
+  noteText?: string | null | undefined;
+  prescriptionText?: string | null | undefined;
+  followUpPlan?: string | null | undefined;
+  presentingConcern?: string | null | undefined;
+  clinicalObservations?: string | null | undefined;
+  carePlan?: string | null | undefined;
+  followUpAt?: string | null | undefined;
+  appointmentOutcome?: DoctorAppointmentOutcome | null | undefined;
+  careStatus?: DoctorCareStatus | null | undefined;
+  careStatusNote?: string | null | undefined;
+  nextReviewDueAt?: string | null | undefined;
+  followUpTaskTitle?: string | null | undefined;
+  followUpTaskNotes?: string | null | undefined;
+  followUpTaskType?: DoctorFollowUpTaskType | null | undefined;
+  followUpTaskStatus?: DoctorFollowUpTaskStatus | null | undefined;
 }): Promise<DoctorConsultationDetail> {
   const appointment = await getDoctorConsultationDetail({
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
   });
+  assertValidDoctorAppointmentStatusTransition({
+    currentStatus: appointment.appointment.status,
+    nextStatus: params.status,
+  });
+  const shouldUpdateNotes =
+    params.noteText !== undefined ||
+    params.prescriptionText !== undefined ||
+    params.followUpPlan !== undefined ||
+    params.presentingConcern !== undefined ||
+    params.clinicalObservations !== undefined ||
+    params.carePlan !== undefined ||
+    params.followUpAt !== undefined ||
+    params.appointmentOutcome !== undefined;
+  const shouldUpdateCareStatus =
+    params.careStatus !== undefined ||
+    params.careStatusNote !== undefined ||
+    params.nextReviewDueAt !== undefined ||
+    params.followUpAt !== undefined ||
+    params.appointmentOutcome !== undefined;
   const hasNoteContent = Boolean(
     params.noteText?.trim() ||
     params.prescriptionText?.trim() ||
@@ -2965,7 +3157,7 @@ export async function saveDoctorConsultationDetail(params: {
     );
   }
 
-  if (appointment.notes_available) {
+  if (shouldUpdateNotes && appointment.notes_available) {
     const { error: noteError } = await withTimeout(
       (async () =>
         supabaseServer.from("doctor_consultation_notes").upsert(
@@ -2994,54 +3186,59 @@ export async function saveDoctorConsultationDetail(params: {
         noteError.message || "Failed to save the consultation note.",
       );
     }
-  } else if (hasNoteContent) {
+  } else if (shouldUpdateNotes && hasNoteContent) {
     throw new Error(
       "Consultation notes are not available yet because the notes table has not been created in Supabase.",
     );
   }
 
-  try {
-    const statusPayload = {
-      doctor_user_id: params.doctorUserId,
-      patient_user_id: appointment.appointment.patient_user_id,
-      latest_appointment_id: params.appointmentId,
-      care_status:
-        params.careStatus ??
-        appointment.care_status?.status ??
-        (params.status === "completed" ? "ongoing_care" : "new_patient"),
-      notes:
-        params.careStatusNote !== undefined
-          ? params.careStatusNote?.trim() || null
-          : (appointment.care_status?.notes ?? null),
-      last_reviewed_at: new Date().toISOString(),
-      next_review_due_at:
-        params.nextReviewDueAt ??
-        appointment.care_status?.next_review_due_at ??
-        params.followUpAt ??
-        null,
-    };
+  if (shouldUpdateCareStatus) {
+    try {
+      const statusPayload = {
+        doctor_user_id: params.doctorUserId,
+        patient_user_id: appointment.appointment.patient_user_id,
+        latest_appointment_id: params.appointmentId,
+        care_status:
+          params.careStatus ??
+          appointment.care_status?.status ??
+          (params.status === "completed" ? "ongoing_care" : "new_patient"),
+        notes:
+          params.careStatusNote !== undefined
+            ? params.careStatusNote?.trim() || null
+            : (appointment.care_status?.notes ?? null),
+        last_reviewed_at: new Date().toISOString(),
+        next_review_due_at:
+          params.nextReviewDueAt ??
+          appointment.care_status?.next_review_due_at ??
+          params.followUpAt ??
+          null,
+      };
 
-    const { error: careStatusError } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from("doctor_patient_care_statuses")
-          .upsert(statusPayload, {
-            onConflict: "doctor_user_id,patient_user_id",
-          }))(),
-      8000,
-    );
-
-    if (
-      careStatusError &&
-      !isMissingNamedTableError(careStatusError, "doctor_patient_care_statuses")
-    ) {
-      throw new Error(
-        careStatusError.message || "Failed to update patient care status.",
+      const { error: careStatusError } = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("doctor_patient_care_statuses")
+            .upsert(statusPayload, {
+              onConflict: "doctor_user_id,patient_user_id",
+            }))(),
+        8000,
       );
-    }
-  } catch (error) {
-    if (!isMissingNamedTableError(error, "doctor_patient_care_statuses")) {
-      throw error;
+
+      if (
+        careStatusError &&
+        !isMissingNamedTableError(
+          careStatusError,
+          "doctor_patient_care_statuses",
+        )
+      ) {
+        throw new Error(
+          careStatusError.message || "Failed to update patient care status.",
+        );
+      }
+    } catch (error) {
+      if (!isMissingNamedTableError(error, "doctor_patient_care_statuses")) {
+        throw error;
+      }
     }
   }
 

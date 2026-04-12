@@ -7,6 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import detailStyles from "@/src/features/doctor/components/DoctorConsultationDetailPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
+import {
+  getDoctorAppointmentQuickActions,
+  getDoctorAppointmentStatusPresentation,
+  type DoctorAppointmentStatusValue,
+  type DoctorAppointmentStatusVariant,
+} from "@/src/features/doctor/lib/doctorAppointmentStatus";
 import type {
   DoctorCareStatus,
   DoctorConsultationDetail,
@@ -26,7 +32,6 @@ import {
   getAppointmentNotes,
   getPatientInitials,
   getVisitReason,
-  isInProgressAppointment,
   parseMedicationRows,
   type FollowUpPresetId,
   type MedicationRow,
@@ -37,35 +42,27 @@ import {
 } from "@/src/features/doctor/lib/prescriptions";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
-type DoctorPrescriptionSendResponse = {
-  queued: boolean;
-  patient_email: string;
-};
-
 type DoctorConsultationDetailPageProps = {
   appointmentId: string;
 };
 
-function getAppointmentStatusClass(detail: DoctorConsultationDetail): string {
-  if (isInProgressAppointment(detail)) {
-    return detailStyles.statusInProgress;
-  }
-
-  switch (detail.appointment.status) {
-    case "requested":
+function getAppointmentStatusClassName(
+  variant: DoctorAppointmentStatusVariant,
+): string {
+  switch (variant) {
+    case "pending":
       return detailStyles.statusPending;
     case "confirmed":
       return detailStyles.statusConfirmed;
+    case "in_progress":
+      return detailStyles.statusInProgress;
     case "completed":
       return detailStyles.statusCompleted;
     case "cancelled":
-    case "no_show":
-      return detailStyles.statusCancelled;
     default:
-      return detailStyles.statusPending;
+      return detailStyles.statusCancelled;
   }
 }
-
 
 export default function DoctorConsultationDetailPage({
   appointmentId,
@@ -77,15 +74,9 @@ export default function DoctorConsultationDetailPage({
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showSuccessState, setShowSuccessState] = useState(false);
-  const [prescriptionNotice, setPrescriptionNotice] = useState<string | null>(
-    null,
-  );
-  const [prescriptionError, setPrescriptionError] = useState<string | null>(
-    null,
-  );
   const [detail, setDetail] = useState<DoctorConsultationDetail | null>(null);
-  const [status, setStatus] = useState("requested");
   const [noteText, setNoteText] = useState("");
   const [followUpPlan, setFollowUpPlan] = useState("");
   const [presentingConcern, setPresentingConcern] = useState("");
@@ -101,44 +92,62 @@ export default function DoctorConsultationDetailPage({
   const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<
     string | null
   >(null);
+  const [pendingActionId, setPendingActionId] = useState<string | null>(null);
+
+  function applyDetailState(
+    data: DoctorConsultationDetail,
+    options?: { syncForm?: boolean },
+  ) {
+    setDetail(data);
+
+    if (options?.syncForm === false) {
+      return;
+    }
+
+    setNoteText(data.note?.note_text ?? "");
+    setFollowUpPlan(data.note?.follow_up_plan ?? "");
+    setPresentingConcern(data.note?.presenting_concern ?? "");
+    setClinicalObservations(data.note?.clinical_observations ?? "");
+    setCarePlan(data.note?.care_plan ?? "");
+    setMedicationRows(parseMedicationRows(data.note?.prescription_text ?? null));
+    setFollowUpPreset("");
+    setCareStatus(data.care_status?.status ?? "ongoing_care");
+    setCareStatusNote(data.care_status?.notes ?? "");
+  }
+
+  async function fetchDetail(options?: { showLoading?: boolean; syncForm?: boolean }) {
+    if (options?.showLoading !== false) {
+      setLoading(true);
+    }
+
+    setError(null);
+
+    const data = (await clientAuthedFetchJson(
+      `/api/doctor/appointments/${appointmentId}`,
+      {
+        onMissingSession: () => {
+          window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+        },
+        defaultErrorMessage: "Failed to load consultation.",
+      },
+    )) as DoctorConsultationDetail;
+
+    applyDetailState(data, { syncForm: options?.syncForm });
+    return data;
+  }
 
   useEffect(() => {
     let active = true;
 
     async function loadDetail() {
-      setLoading(true);
-      setError(null);
-      setPrescriptionNotice(null);
-      setPrescriptionError(null);
+      setStatusNotice(null);
 
       try {
-        const data = (await clientAuthedFetchJson(
-          `/api/doctor/appointments/${appointmentId}`,
-          {
-            onMissingSession: () => {
-              window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-            },
-            defaultErrorMessage: "Failed to load consultation.",
-          },
-        )) as DoctorConsultationDetail;
+        await fetchDetail({ syncForm: true });
 
         if (!active) {
           return;
         }
-
-        setDetail(data);
-        setStatus(data.appointment.status);
-        setNoteText(data.note?.note_text ?? "");
-        setFollowUpPlan(data.note?.follow_up_plan ?? "");
-        setPresentingConcern(data.note?.presenting_concern ?? "");
-        setClinicalObservations(data.note?.clinical_observations ?? "");
-        setCarePlan(data.note?.care_plan ?? "");
-        setMedicationRows(
-          parseMedicationRows(data.note?.prescription_text ?? null),
-        );
-        setFollowUpPreset("");
-        setCareStatus(data.care_status?.status ?? "ongoing_care");
-        setCareStatusNote(data.care_status?.notes ?? "");
       } catch (caughtError) {
         if (!active) {
           return;
@@ -181,6 +190,21 @@ export default function DoctorConsultationDetailPage({
   const selectedPrescriptionRows = parsePrescriptionMedicationRows(
     selectedPrescription?.prescription_text ?? null,
   );
+  const appointmentStatusPresentation = detail
+    ? getDoctorAppointmentStatusPresentation({
+        status: detail.appointment.status as DoctorAppointmentStatusValue,
+        startsAt: detail.appointment.starts_at,
+        endsAt: detail.appointment.ends_at,
+      })
+    : null;
+  const appointmentQuickActions = detail
+    ? getDoctorAppointmentQuickActions({
+        status: detail.appointment.status as DoctorAppointmentStatusValue,
+        startsAt: detail.appointment.starts_at,
+        endsAt: detail.appointment.ends_at,
+        canReschedule: detail.appointment.can_reschedule,
+      })
+    : [];
 
   useEffect(() => {
     if (!selectedPrescriptionId) {
@@ -211,13 +235,78 @@ export default function DoctorConsultationDetailPage({
     setSelectedPrescriptionId(null);
   }
 
-  async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function scrollToWorkflow() {
+    workflowSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  async function updateAppointmentStatus(params: {
+    nextStatus: DoctorAppointmentStatusValue;
+    actionId: string;
+    successMessage: string;
+    requireConfirmation?: boolean;
+    confirmationMessage?: string;
+  }) {
+    if (
+      params.requireConfirmation &&
+      !window.confirm(
+        params.confirmationMessage ??
+          "Are you sure you want to update this appointment status?",
+      )
+    ) {
+      return;
+    }
+
+    setPendingActionId(params.actionId);
+    setError(null);
+    setStatusNotice(null);
+
+    try {
+      const updatedDetail = (await clientAuthedFetchJson(
+        `/api/doctor/appointments/${appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          onMissingSession: () => {
+            window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
+          },
+          defaultErrorMessage: "Failed to update appointment status.",
+          body: JSON.stringify({
+            status: params.nextStatus,
+          }),
+        },
+      )) as DoctorConsultationDetail;
+
+      applyDetailState(updatedDetail, { syncForm: false });
+      setStatusNotice(params.successMessage);
+      setShowSuccessState(false);
+      setSaveState("idle");
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while updating the appointment.",
+      );
+    } finally {
+      setPendingActionId(null);
+    }
+  }
+
+  async function persistConsultation(options?: { markComplete?: boolean }) {
+    if (!detail) {
+      return;
+    }
+
     setSaving(true);
+    setPendingActionId(options?.markComplete ? "complete-visit" : null);
     setSaveState("idle");
     setError(null);
+    setStatusNotice(null);
     setShowSuccessState(false);
-    setPrescriptionError(null);
 
     try {
       const followUpAtIso = buildFollowUpPresetDateIso(
@@ -238,7 +327,7 @@ export default function DoctorConsultationDetailPage({
           },
           defaultErrorMessage: "Failed to save consultation.",
           body: JSON.stringify({
-            status,
+            status: detail.appointment.status,
             note_text: noteText,
             prescription_text: formattedPrescriptionText,
             follow_up_plan: followUpPlan,
@@ -254,44 +343,10 @@ export default function DoctorConsultationDetailPage({
         },
       )) as DoctorConsultationDetail;
 
-      setDetail(data);
-      setStatus(data.appointment.status);
-      setMedicationRows(
-        parseMedicationRows(data.note?.prescription_text ?? null),
-      );
-      setFollowUpPreset("");
+      applyDetailState(data, { syncForm: true });
       setSaveState("saved");
 
-      // Automatically send prescription after consultation is saved
-      try {
-        const prescriptionData = (await clientAuthedFetchJson(
-          `/api/doctor/appointments/${appointmentId}/send-prescription`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            onMissingSession: () => {
-              window.location.href = `/auth?type=doctor&next=${encodeURIComponent(`/doctor/consultations/${appointmentId}`)}`;
-            },
-            defaultErrorMessage: "Failed to send the prescription.",
-            body: JSON.stringify({
-              note_text: noteText,
-              presenting_concern: presentingConcern,
-              clinical_observations: clinicalObservations,
-              care_plan: carePlan,
-              follow_up_at: followUpAtIso,
-              medications: medicationRows.map((row) => ({
-                medicine: row.medicine,
-                dosage: row.dosage,
-                frequency: row.frequency,
-                duration: row.duration,
-              })),
-            }),
-          },
-        )) as DoctorPrescriptionSendResponse;
-
-        // Update appointment status to completed after prescription is sent
+      if (options?.markComplete && data.appointment.status === "confirmed") {
         const completedDetail = (await clientAuthedFetchJson(
           `/api/doctor/appointments/${appointmentId}`,
           {
@@ -309,17 +364,8 @@ export default function DoctorConsultationDetailPage({
           },
         )) as DoctorConsultationDetail;
 
-        setDetail(completedDetail);
-        setStatus(completedDetail.appointment.status);
-        setPrescriptionNotice(
-          `Prescription emailed to ${prescriptionData.patient_email}.`,
-        );
-      } catch (prescriptionError) {
-        setPrescriptionError(
-          prescriptionError instanceof Error
-            ? prescriptionError.message
-            : "Something went wrong while sending the prescription.",
-        );
+        applyDetailState(completedDetail, { syncForm: false });
+        setStatusNotice("Consultation marked as completed.");
       }
 
       window.setTimeout(() => {
@@ -333,7 +379,13 @@ export default function DoctorConsultationDetailPage({
       );
     } finally {
       setSaving(false);
+      setPendingActionId(null);
     }
+  }
+
+  async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await persistConsultation();
   }
 
   function handleEditAgain() {
@@ -394,6 +446,15 @@ export default function DoctorConsultationDetailPage({
         </section>
       ) : null}
 
+      {!loading && !error && statusNotice ? (
+        <section
+          className={`${styles.infoCard} ${styles.successCard} ${detailStyles.inlineNotice}`}
+        >
+          <h2 className={styles.sectionTitle}>Appointment updated</h2>
+          <p className={styles.sectionBody}>{statusNotice}</p>
+        </section>
+      ) : null}
+
       {!loading && !error && detail ? (
         <>
           <section className={detailStyles.overviewLayout}>
@@ -418,13 +479,95 @@ export default function DoctorConsultationDetailPage({
                     </p>
                   </div>
                 </div>
-
-                <span
-                  className={`${detailStyles.statusBadge} ${getAppointmentStatusClass(detail)}`.trim()}
-                >
-                  {formatAppointmentStatusLabel(detail)}
-                </span>
               </div>
+
+              {appointmentStatusPresentation ? (
+                <section className={detailStyles.statusActionPanel}>
+                  <div className={detailStyles.statusActionLead}>
+                    <div className={detailStyles.statusActionHeader}>
+                      <p className={detailStyles.detailLabel}>
+                        Appointment status
+                      </p>
+                      <span
+                        className={`${detailStyles.statusBadge} ${getAppointmentStatusClassName(appointmentStatusPresentation.variant)}`.trim()}
+                      >
+                        {appointmentStatusPresentation.label}
+                      </span>
+                    </div>
+                    <p className={detailStyles.statusActionBody}>
+                      {appointmentStatusPresentation.description}
+                    </p>
+                  </div>
+                  <div className={detailStyles.statusActionButtons}>
+                    {appointmentQuickActions.map((action) => {
+                      if (action.id === "reschedule") {
+                        return (
+                          <Link
+                            key={action.id}
+                            className={styles.secondaryButton}
+                            href={`/doctor/appointments/${appointmentId}/reschedule`}
+                          >
+                            {action.label}
+                          </Link>
+                        );
+                      }
+
+                      if (action.id === "open_notes") {
+                        return (
+                          <button
+                            key={action.id}
+                            className={styles.primaryButton}
+                            type="button"
+                            onClick={scrollToWorkflow}
+                          >
+                            {action.label}
+                          </button>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={action.id}
+                          className={
+                            action.tone === "destructive"
+                              ? detailStyles.destructiveActionButton
+                              : action.tone === "secondary"
+                                ? styles.secondaryButton
+                                : styles.primaryButton
+                          }
+                          type="button"
+                          disabled={pendingActionId === action.id}
+                          onClick={() =>
+                            void updateAppointmentStatus({
+                              actionId: action.id,
+                              nextStatus:
+                                (action.nextStatus ??
+                                  detail.appointment.status) as DoctorAppointmentStatusValue,
+                              successMessage:
+                                action.id === "confirm"
+                                  ? "Appointment confirmed."
+                                  : action.id === "cancel"
+                                    ? "Appointment cancelled."
+                                    : "Appointment marked as unattended.",
+                              requireConfirmation:
+                                action.id === "cancel" ||
+                                action.id === "mark_unattended",
+                              confirmationMessage:
+                                action.id === "cancel"
+                                  ? "Cancel this appointment?"
+                                  : "Mark this appointment as unattended?",
+                            })
+                          }
+                        >
+                          {pendingActionId === action.id
+                            ? "Updating..."
+                            : action.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ) : null}
 
               <div className={detailStyles.detailsGrid}>
                 <div className={detailStyles.detailItem}>
@@ -762,14 +905,14 @@ export default function DoctorConsultationDetailPage({
                   >
                     <h2 className={styles.sectionTitle}>Consultation saved</h2>
                     <p className={styles.sectionBody}>
-                      The prescription note, workflow status, and follow-up
-                      schedule were saved successfully.
+                      Clinical notes, care status, and the follow-up plan were
+                      saved successfully.
                     </p>
                     <div className={styles.detailListCompact}>
                       <div className={styles.detailRowCompact}>
                         <span className={styles.detailLabel}>Saved status</span>
                         <span className={styles.detailValue}>
-                          {detail.appointment.status}
+                          {formatAppointmentStatusLabel(detail)}
                         </span>
                       </div>
                       <div className={styles.detailRowCompact}>
@@ -808,22 +951,6 @@ export default function DoctorConsultationDetailPage({
                       className={`${styles.consultationUtilityStrip} ${detailStyles.workflowToolbar}`.trim()}
                     >
                       <label className={styles.toolbarField}>
-                        <span className={styles.inputLabel}>
-                          Consultation status
-                        </span>
-                        <select
-                          className={styles.input}
-                          value={status}
-                          onChange={(event) => setStatus(event.target.value)}
-                        >
-                          <option value="requested">Requested</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
-                          <option value="no_show">Unattended</option>
-                        </select>
-                      </label>
-                      <label className={styles.toolbarField}>
                         <span className={styles.inputLabel}>Care status</span>
                         <select
                           className={styles.input}
@@ -853,7 +980,7 @@ export default function DoctorConsultationDetailPage({
                           </p>
                         </div>
                         <p className={styles.statusNoticeBody}>
-                          Consultation status can still be updated, but
+                          Appointment actions remain available above, but
                           structured notes are unavailable until the
                           `doctor_consultation_notes` table exists in Supabase.
                         </p>
@@ -1147,34 +1274,6 @@ export default function DoctorConsultationDetailPage({
                       </div>
                     </article>
 
-                    {prescriptionNotice ? (
-                      <section
-                        className={`${styles.infoCard} ${styles.successCard} ${detailStyles.inlineNotice}`.trim()}
-                      >
-                        <h2 className={styles.sectionTitle}>
-                          Prescription sent
-                        </h2>
-                        <p className={styles.sectionBody}>
-                          {prescriptionNotice}
-                        </p>
-                      </section>
-                    ) : null}
-
-                    {prescriptionError ? (
-                      <section
-                        className={`${styles.statusNotice} ${detailStyles.inlineNotice}`.trim()}
-                      >
-                        <div className={styles.statusNoticeHeader}>
-                          <p className={styles.statusNoticeTitle}>
-                            Unable to send prescription
-                          </p>
-                        </div>
-                        <p className={styles.statusNoticeBody}>
-                          {prescriptionError}
-                        </p>
-                      </section>
-                    ) : null}
-
                     <div className={styles.inlineActions}>
                       <button
                         className={styles.primaryButton}
@@ -1182,11 +1281,27 @@ export default function DoctorConsultationDetailPage({
                         disabled={saving}
                       >
                         {saving
-                          ? "Saving..."
+                          ? pendingActionId === "complete-visit"
+                            ? "Saving..."
+                            : "Saving..."
                           : saveState === "saved"
                             ? "Saved"
-                            : "Save consultation"}
+                            : "Save notes"}
                       </button>
+                      {detail.appointment.status === "confirmed" ? (
+                        <button
+                          className={styles.secondaryButton}
+                          type="button"
+                          disabled={saving}
+                          onClick={() =>
+                            void persistConsultation({ markComplete: true })
+                          }
+                        >
+                          {pendingActionId === "complete-visit"
+                            ? "Saving..."
+                            : "Save and mark complete"}
+                        </button>
+                      ) : null}
                     </div>
                   </form>
                 )}

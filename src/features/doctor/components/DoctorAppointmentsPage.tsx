@@ -6,7 +6,14 @@ import { useDeferredValue, useEffect, useRef, useState } from 'react';
 
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import styles from '@/src/features/doctor/components/DoctorAppointmentsPage.module.css';
+import {
+  getDoctorAppointmentQuickActions,
+  getDoctorAppointmentStatusPresentation,
+  type DoctorAppointmentStatusValue,
+  type DoctorAppointmentStatusVariant,
+} from '@/src/features/doctor/lib/doctorAppointmentStatus';
 import type {
+  DoctorConsultationDetail,
   DoctorAppointmentsIndexResponse,
   DoctorDashboardScheduleAppointment,
 } from '@/src/features/doctor/lib/doctorPortal';
@@ -16,7 +23,6 @@ type AppointmentTabId = 'all' | 'upcoming' | 'today' | 'past' | 'completed' | 'c
 type ConsultationModeFilter =
   | 'all'
   | DoctorDashboardScheduleAppointment['consultation_mode'];
-type AppointmentStatusOverride = 'in_progress' | 'cancelled';
 
 const APPOINTMENT_TABS: Array<{ id: AppointmentTabId; label: string }> = [
   { id: 'all', label: 'All Appointments' },
@@ -47,22 +53,6 @@ function isSameLocalDay(value: string, reference = new Date()): boolean {
     date.getMonth() === reference.getMonth() &&
     date.getDate() === reference.getDate()
   );
-}
-
-function isCurrentAppointment(appointment: DoctorDashboardScheduleAppointment): boolean {
-  const now = Date.now();
-  const startsAt = getTimestampMs(appointment.starts_at);
-  const endsAt = getTimestampMs(appointment.ends_at);
-
-  if (Number.isNaN(startsAt)) {
-    return false;
-  }
-
-  if (!Number.isNaN(endsAt)) {
-    return startsAt <= now && endsAt >= now;
-  }
-
-  return Math.abs(startsAt - now) <= 30 * 60 * 1000;
 }
 
 function formatDateLabel(value: string): string {
@@ -129,48 +119,40 @@ function getPatientInitials(name: string): string {
   return parts.map((part) => part[0]?.toUpperCase() ?? '').join('');
 }
 
-function getDisplayStatusWithOverride(
-  appointment: DoctorDashboardScheduleAppointment,
-  statusOverride: AppointmentStatusOverride | null
+function getStatusClassName(variant: DoctorAppointmentStatusVariant): string {
+  switch (variant) {
+    case 'pending':
+      return styles.statusPending;
+    case 'confirmed':
+      return styles.statusConfirmed;
+    case 'in_progress':
+      return styles.statusInProgress;
+    case 'completed':
+      return styles.statusCompleted;
+    case 'cancelled':
+    default:
+      return styles.statusCancelled;
+  }
+}
+
+function getAppointmentStatusDisplay(
+  appointment: DoctorDashboardScheduleAppointment
 ): {
   label: string;
+  description: string;
   className: string;
 } {
-  if (statusOverride === 'in_progress') {
-    return {
-      label: 'In progress',
-      className: styles.statusInProgress,
-    };
-  }
+  const presentation = getDoctorAppointmentStatusPresentation({
+    status: appointment.status as DoctorAppointmentStatusValue,
+    startsAt: appointment.starts_at,
+    endsAt: appointment.ends_at,
+  });
 
-  if (statusOverride === 'cancelled') {
-    return {
-      label: 'Cancelled',
-      className: styles.statusCancelled,
-    };
-  }
-
-  if (appointment.status === 'confirmed' && isCurrentAppointment(appointment)) {
-    return {
-      label: 'In progress',
-      className: styles.statusInProgress,
-    };
-  }
-
-  switch (appointment.status) {
-    case 'requested':
-      return { label: 'Pending', className: styles.statusPending };
-    case 'confirmed':
-      return { label: 'Confirmed', className: styles.statusConfirmed };
-    case 'completed':
-      return { label: 'Completed', className: styles.statusCompleted };
-    case 'cancelled':
-      return { label: 'Cancelled', className: styles.statusCancelled };
-    case 'no_show':
-      return { label: 'Unattended', className: styles.statusCancelled };
-    default:
-      return { label: appointment.status.replace(/_/g, ' '), className: styles.statusPending };
-  }
+  return {
+    label: presentation.label,
+    description: presentation.description,
+    className: getStatusClassName(presentation.variant),
+  };
 }
 
 function matchesAppointmentTab(
@@ -319,6 +301,7 @@ export default function DoctorAppointmentsPage() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [appointmentsData, setAppointmentsData] = useState<DoctorAppointmentsIndexResponse | null>(null);
   const [activeTab, setActiveTab] = useState<AppointmentTabId>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -326,28 +309,38 @@ export default function DoctorAppointmentsPage() {
   const [modeFilter, setModeFilter] = useState<ConsultationModeFilter>('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, AppointmentStatusOverride>>({});
+  const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const deferredSearchTerm = useDeferredValue(searchTerm.trim().toLowerCase());
   const successNotice = searchParams.get('notice') === 'rescheduled';
 
+  async function loadAppointments(options?: { showLoading?: boolean }) {
+    if (options?.showLoading !== false) {
+      setLoading(true);
+    }
+
+    setError(null);
+
+    const data = await clientAuthedFetchJson<DoctorAppointmentsIndexResponse>(
+      '/api/doctor/appointments',
+      {
+        onMissingSession: () => {
+          window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fappointments';
+        },
+        defaultErrorMessage: 'Failed to load the doctor appointments page.',
+      }
+    );
+
+    setAppointmentsData(data);
+    return data;
+  }
+
   useEffect(() => {
     let active = true;
 
-    async function loadAppointments() {
-      setLoading(true);
-      setError(null);
-
+    async function loadAppointmentsPage() {
       try {
-        const data = await clientAuthedFetchJson<DoctorAppointmentsIndexResponse>(
-          '/api/doctor/appointments',
-          {
-            onMissingSession: () => {
-              window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fappointments';
-            },
-            defaultErrorMessage: 'Failed to load the doctor appointments page.',
-          }
-        );
+        const data = await loadAppointments();
 
         if (!active) {
           return;
@@ -371,7 +364,7 @@ export default function DoctorAppointmentsPage() {
       }
     }
 
-    void loadAppointments();
+    void loadAppointmentsPage();
 
     return () => {
       active = false;
@@ -427,10 +420,7 @@ export default function DoctorAppointmentsPage() {
   );
   const visibleAppointments = sortVisibleAppointments(
     appointments.filter((appointment) => {
-      const displayStatus = getDisplayStatusWithOverride(
-        appointment,
-        statusOverrides[appointment.id] ?? null
-      );
+      const displayStatus = getAppointmentStatusDisplay(appointment);
       const matchesSearch =
         deferredSearchTerm.length === 0 ||
         appointment.patient_name.toLowerCase().includes(deferredSearchTerm) ||
@@ -476,10 +466,7 @@ export default function DoctorAppointmentsPage() {
     const rows = [
       ['Patient', 'Doctor', 'Date', 'Time', 'Status', 'Type', 'Mode', 'Duration', 'Link'].join(','),
       ...visibleAppointments.map((appointment) => {
-        const displayStatus = getDisplayStatusWithOverride(
-          appointment,
-          statusOverrides[appointment.id] ?? null
-        );
+        const displayStatus = getAppointmentStatusDisplay(appointment);
 
         return [
           escapeCsvValue(appointment.patient_name),
@@ -514,6 +501,70 @@ export default function DoctorAppointmentsPage() {
     router.replace(nextUrl);
   }
 
+  async function updateAppointmentStatus(params: {
+    appointmentId: string;
+    actionId: string;
+    nextStatus: DoctorAppointmentStatusValue;
+    successMessage: string;
+    confirmationMessage?: string;
+  }): Promise<void> {
+    if (params.confirmationMessage && !window.confirm(params.confirmationMessage)) {
+      return;
+    }
+
+    setPendingActionId(`${params.appointmentId}:${params.actionId}`);
+    setError(null);
+    setActionNotice(null);
+
+    try {
+      const updatedDetail = await clientAuthedFetchJson<DoctorConsultationDetail>(
+        `/api/doctor/appointments/${params.appointmentId}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          onMissingSession: () => {
+            window.location.href = '/auth?type=doctor&next=%2Fdoctor%2Fappointments';
+          },
+          defaultErrorMessage: 'Failed to update appointment status.',
+          body: JSON.stringify({
+            status: params.nextStatus,
+          }),
+        }
+      );
+
+      setAppointmentsData((current) => {
+        if (!current) {
+          return current;
+        }
+
+        return {
+          ...current,
+          appointments: current.appointments.map((appointment) =>
+            appointment.id === params.appointmentId
+              ? {
+                  ...appointment,
+                  status: updatedDetail.appointment.status,
+                  can_reschedule: updatedDetail.appointment.can_reschedule,
+                }
+              : appointment
+          ),
+        };
+      });
+      setActionNotice(params.successMessage);
+      setOpenActionMenuId(null);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while updating the appointment.'
+      );
+    } finally {
+      setPendingActionId(null);
+    }
+  }
+
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -536,6 +587,25 @@ export default function DoctorAppointmentsPage() {
             className={styles.successNoticeDismiss}
             onClick={dismissSuccessNotice}
             aria-label="Dismiss success notice"
+          >
+            <svg viewBox="0 0 20 20" focusable="false">
+              <path d="m5 5 10 10M15 5 5 15" />
+            </svg>
+          </button>
+        </section>
+      ) : null}
+
+      {actionNotice ? (
+        <section className={styles.successNotice} aria-live="polite">
+          <div>
+            <h2 className={styles.successNoticeTitle}>Appointment updated</h2>
+            <p className={styles.successNoticeBody}>{actionNotice}</p>
+          </div>
+          <button
+            type="button"
+            className={styles.successNoticeDismiss}
+            onClick={() => setActionNotice(null)}
+            aria-label="Dismiss appointment update notice"
           >
             <svg viewBox="0 0 20 20" focusable="false">
               <path d="m5 5 10 10M15 5 5 15" />
@@ -687,22 +757,20 @@ export default function DoctorAppointmentsPage() {
                 </thead>
                 <tbody>
                   {visibleAppointments.map((appointment) => {
-                    const statusOverride = statusOverrides[appointment.id] ?? null;
-                    const displayStatus = getDisplayStatusWithOverride(
-                      appointment,
-                      statusOverride
-                    );
+                    const displayStatus = getAppointmentStatusDisplay(appointment);
+                    const appointmentQuickActions = getDoctorAppointmentQuickActions({
+                      status: appointment.status as DoctorAppointmentStatusValue,
+                      startsAt: appointment.starts_at,
+                      endsAt: appointment.ends_at,
+                      canReschedule: appointment.can_reschedule,
+                    });
                     const actionMenuOpen = openActionMenuId === appointment.id;
-                    const canMarkInProgress =
-                      appointment.status !== 'cancelled' &&
-                      appointment.status !== 'completed' &&
-                      appointment.status !== 'no_show' &&
-                      statusOverride !== 'in_progress';
-                    const canCancelAppointment =
-                      appointment.status !== 'cancelled' &&
-                      appointment.status !== 'completed' &&
-                      appointment.status !== 'no_show' &&
-                      statusOverride !== 'cancelled';
+                    const appointmentActionBusy =
+                      pendingActionId !== null &&
+                      pendingActionId.startsWith(`${appointment.id}:`);
+                    const inlineConfirmAction = appointmentQuickActions.find(
+                      (action) => action.id === 'confirm'
+                    );
 
                     return (
                       <tr key={appointment.id}>
@@ -735,7 +803,10 @@ export default function DoctorAppointmentsPage() {
                           <p className={styles.cellMeta}>{formatTimeLabel(appointment.starts_at)}</p>
                         </td>
                         <td>
-                          <span className={`${styles.statusBadge} ${displayStatus.className}`.trim()}>
+                          <span
+                            className={`${styles.statusBadge} ${displayStatus.className}`.trim()}
+                            title={displayStatus.description}
+                          >
                             {displayStatus.label}
                           </span>
                         </td>
@@ -748,10 +819,30 @@ export default function DoctorAppointmentsPage() {
                           </p>
                         </td>
                         <td>
-                          <div
-                            className={styles.actionMenuWrap}
-                            ref={actionMenuOpen ? actionMenuRef : null}
-                          >
+                          <div className={styles.rowActions}>
+                            {inlineConfirmAction ? (
+                              <button
+                                type="button"
+                                className={styles.quickActionButton}
+                                disabled={appointmentActionBusy}
+                                onClick={() =>
+                                  void updateAppointmentStatus({
+                                    appointmentId: appointment.id,
+                                    actionId: inlineConfirmAction.id,
+                                    nextStatus:
+                                      (inlineConfirmAction.nextStatus ??
+                                        appointment.status) as DoctorAppointmentStatusValue,
+                                    successMessage: 'Appointment confirmed.',
+                                  })
+                                }
+                              >
+                                {appointmentActionBusy ? 'Updating...' : 'Confirm'}
+                              </button>
+                            ) : null}
+                            <div
+                              className={styles.actionMenuWrap}
+                              ref={actionMenuOpen ? actionMenuRef : null}
+                            >
                             <button
                               type="button"
                               className={styles.actionButton}
@@ -782,15 +873,21 @@ export default function DoctorAppointmentsPage() {
                                   View details
                                 </Link>
 
-                                <Link
-                                  href={`${appointment.href}?mode=edit`}
-                                  className={styles.actionMenuItem}
-                                  onClick={() => setOpenActionMenuId(null)}
-                                >
-                                  Edit appointment
-                                </Link>
+                                {appointmentQuickActions.some(
+                                  (action) => action.id === 'open_notes'
+                                ) ? (
+                                  <Link
+                                    href={`${appointment.href}?mode=edit`}
+                                    className={styles.actionMenuItem}
+                                    onClick={() => setOpenActionMenuId(null)}
+                                  >
+                                    Open consultation notes
+                                  </Link>
+                                ) : null}
 
-                                {appointment.can_reschedule ? (
+                                {appointmentQuickActions.some(
+                                  (action) => action.id === 'reschedule'
+                                ) ? (
                                   <Link
                                     href={`/doctor/appointments/${appointment.id}/reschedule`}
                                     className={styles.actionMenuItem}
@@ -800,44 +897,42 @@ export default function DoctorAppointmentsPage() {
                                   </Link>
                                 ) : null}
 
-                                <button
-                                  type="button"
-                                  className={styles.actionMenuItem}
-                                  disabled={!canMarkInProgress}
-                                  onClick={() => {
-                                    setStatusOverrides((current) => ({
-                                      ...current,
-                                      [appointment.id]: 'in_progress',
-                                    }));
-                                    setOpenActionMenuId(null);
-                                  }}
-                                >
-                                  <span className={styles.actionMenuCheck} aria-hidden="true">
-                                    <svg viewBox="0 0 20 20" focusable="false">
-                                      <path d="M4 10.5 8 14.5 16 5.5" />
-                                    </svg>
-                                  </span>
-                                  <span>Mark as in progress</span>
-                                </button>
-
-                                <div className={styles.actionMenuDivider} aria-hidden="true" />
-
-                                <button
-                                  type="button"
-                                  className={`${styles.actionMenuItem} ${styles.actionMenuDestructive}`.trim()}
-                                  disabled={!canCancelAppointment}
-                                  onClick={() => {
-                                    setStatusOverrides((current) => ({
-                                      ...current,
-                                      [appointment.id]: 'cancelled',
-                                    }));
-                                    setOpenActionMenuId(null);
-                                  }}
-                                >
-                                  Cancel appointment
-                                </button>
+                                {appointmentQuickActions
+                                  .filter(
+                                    (action) =>
+                                      action.id === 'cancel' ||
+                                      action.id === 'mark_unattended'
+                                  )
+                                  .map((action) => (
+                                    <button
+                                      key={action.id}
+                                      type="button"
+                                      className={`${styles.actionMenuItem} ${styles.actionMenuDestructive}`.trim()}
+                                      disabled={appointmentActionBusy}
+                                      onClick={() =>
+                                        void updateAppointmentStatus({
+                                          appointmentId: appointment.id,
+                                          actionId: action.id,
+                                          nextStatus:
+                                            (action.nextStatus ??
+                                              appointment.status) as DoctorAppointmentStatusValue,
+                                          successMessage:
+                                            action.id === 'cancel'
+                                              ? 'Appointment cancelled.'
+                                              : 'Appointment marked as unattended.',
+                                          confirmationMessage:
+                                            action.id === 'cancel'
+                                              ? 'Cancel this appointment?'
+                                              : 'Mark this appointment as unattended?',
+                                        })
+                                      }
+                                    >
+                                      {action.label}
+                                    </button>
+                                  ))}
                               </div>
                             ) : null}
+                          </div>
                           </div>
                         </td>
                       </tr>

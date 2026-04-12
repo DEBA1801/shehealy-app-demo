@@ -3,6 +3,10 @@ import type {
   DoctorCareStatus,
   DoctorConsultationDetail,
 } from "@/src/features/doctor/lib/doctorPortal";
+import {
+  getDoctorAppointmentStatusPresentation,
+  isDoctorAppointmentInProgress as getIsDoctorAppointmentInProgress,
+} from "@/src/features/doctor/lib/doctorAppointmentStatus";
 import { parsePrescriptionMedicationRows } from "@/src/features/doctor/lib/prescriptions";
 
 export type MedicationRow = {
@@ -189,48 +193,28 @@ export function formatConsultationModeLabel(
 export function isInProgressAppointment(
   detail: DoctorConsultationDetail,
 ): boolean {
-  if (detail.appointment.status !== "confirmed") {
-    return false;
-  }
-
-  const now = Date.now();
-  const startsAt = new Date(detail.appointment.starts_at).getTime();
-  const endsAt = detail.appointment.ends_at
-    ? new Date(detail.appointment.ends_at).getTime()
-    : Number.NaN;
-
-  if (Number.isNaN(startsAt)) {
-    return false;
-  }
-
-  if (!Number.isNaN(endsAt)) {
-    return startsAt <= now && endsAt >= now;
-  }
-
-  return Math.abs(startsAt - now) <= 30 * 60 * 1000;
+  return (
+    detail.appointment.status === "confirmed" &&
+    getIsDoctorAppointmentInProgress({
+      startsAt: detail.appointment.starts_at,
+      endsAt: detail.appointment.ends_at,
+    })
+  );
 }
 
 export function formatAppointmentStatusLabel(
   detail: DoctorConsultationDetail,
 ): string {
-  if (isInProgressAppointment(detail)) {
-    return "In progress";
-  }
-
-  switch (detail.appointment.status) {
-    case "requested":
-      return "Pending";
-    case "confirmed":
-      return "Confirmed";
-    case "completed":
-      return "Completed";
-    case "cancelled":
-      return "Cancelled";
-    case "no_show":
-      return "Unattended";
-    default:
-      return detail.appointment.status.replace(/_/g, " ");
-  }
+  return getDoctorAppointmentStatusPresentation({
+    status: detail.appointment.status as
+      | "requested"
+      | "confirmed"
+      | "completed"
+      | "cancelled"
+      | "no_show",
+    startsAt: detail.appointment.starts_at,
+    endsAt: detail.appointment.ends_at,
+  }).label;
 }
 
 export function getPatientInitials(name: string): string {
