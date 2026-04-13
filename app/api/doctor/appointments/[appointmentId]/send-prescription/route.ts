@@ -5,6 +5,7 @@ import {
   requireAuthenticatedDoctorFromRequest,
 } from '@/src/features/doctor/lib/doctorAuth';
 import {
+  DOCTOR_UNATTENDED_PRESCRIPTION_ERROR,
   type DoctorPrescriptionMedicationInput,
   sendDoctorPrescriptionToPatient,
 } from '@/src/features/doctor/lib/doctorPortal';
@@ -118,11 +119,18 @@ export async function POST(
 
     return NextResponse.json(result, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while sending prescription email:', error);
-
     if (error instanceof DoctorAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
+
+    if (
+      error instanceof Error &&
+      error.message === DOCTOR_UNATTENDED_PRESCRIPTION_ERROR
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    console.error('Unexpected error while sending prescription email:', error);
 
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error.' },

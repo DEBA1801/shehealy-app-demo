@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
+  DOCTOR_UNATTENDED_PRESCRIPTION_ERROR,
   DoctorAppointmentTransitionError,
   type DoctorAppointmentOutcome,
   type DoctorCareStatus,
@@ -260,8 +261,6 @@ export async function PATCH(
 
     return NextResponse.json(detail, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while saving doctor consultation detail:', error);
-
     if (error instanceof DoctorAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
@@ -269,6 +268,15 @@ export async function PATCH(
     if (error instanceof DoctorAppointmentTransitionError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
+
+    if (
+      error instanceof Error &&
+      error.message === DOCTOR_UNATTENDED_PRESCRIPTION_ERROR
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    console.error('Unexpected error while saving doctor consultation detail:', error);
 
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error.' },

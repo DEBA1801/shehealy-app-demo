@@ -192,6 +192,81 @@ function renderVerificationStatusIcon(status: string): ReactNode {
   }
 }
 
+function renderProfileCardTitleIcon(label: string): ReactNode {
+  switch (label) {
+    case "Primary specialization":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M10 3.2v13.6M3.2 10h13.6" />
+          <path d="M5.8 5.8h8.4v8.4H5.8z" />
+        </svg>
+      );
+    case "Years of experience":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M6.2 16V6.8a3.8 3.8 0 0 1 7.6 0V16" />
+          <path d="M4.5 16h11M7.7 10h4.6M7.7 13h4.6" />
+        </svg>
+      );
+    case "License number":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M5.2 3.5h6.6l3 3V16a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 16V4.7a1.2 1.2 0 0 1 1.2-1.2Z" />
+          <path d="M11.8 3.5v3h3M6.7 10h6.6M6.7 13h4.8" />
+        </svg>
+      );
+    case "Languages":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M3.8 5.2h7.4M7.5 3.7v1.5M6.1 5.2c.7 2.5 2.3 4.4 5 5.6" />
+          <path d="M10.5 5.2c-.7 2.5-2.4 4.5-5.2 5.7M10.2 16.2l3.1-7.4 3.1 7.4M11.4 13.8h3.8" />
+        </svg>
+      );
+    case "Consultation modes":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M4.6 5.1h7.8a2 2 0 0 1 2 2v4.1a2 2 0 0 1-2 2H8.7l-3.3 2.2v-2.2h-.8a2 2 0 0 1-2-2V7.1a2 2 0 0 1 2-2Z" />
+          <path d="m14.4 8 3-1.7v7.6l-3-1.7" />
+        </svg>
+      );
+    case "Consultation fee":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M5.2 5.5h8.9M5.2 8.2h8.9M8.2 5.5c4.1 0 4.1 6.2 0 6.2h-3l6.2 4.8" />
+        </svg>
+      );
+    case "Directory visibility":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M2.8 10s2.6-4.4 7.2-4.4 7.2 4.4 7.2 4.4-2.6 4.4-7.2 4.4S2.8 10 2.8 10Z" />
+          <circle cx="10" cy="10" r="2.2" />
+        </svg>
+      );
+    case "Verification":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M10 3.1 15.8 5v4.3c0 3.5-2.2 6.5-5.8 7.6-3.6-1.1-5.8-4.1-5.8-7.6V5L10 3.1Z" />
+          <path d="m7.3 10.1 1.8 1.8 3.7-4" />
+        </svg>
+      );
+    case "Bio and services summary":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M5 4.2h10a1.2 1.2 0 0 1 1.2 1.2v9.2a1.2 1.2 0 0 1-1.2 1.2H5a1.2 1.2 0 0 1-1.2-1.2V5.4A1.2 1.2 0 0 1 5 4.2Z" />
+          <path d="M6.8 7.4h6.4M6.8 10h6.4M6.8 12.6h4.1" />
+        </svg>
+      );
+    case "Specializations":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M10 3.2 12 7l4.2.6-3.1 3 .8 4.2L10 12.8l-3.8 2 .7-4.2-3.1-3L8 7l2-3.8Z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
 function toTitleCaseLabel(value: string): string {
   return value
     .split("_")
@@ -746,15 +821,29 @@ export default function DoctorProfilePage() {
                         key={entry.label}
                         className={styles.profileViewDetail}
                       >
-                        <p className={styles.detailLabel}>{entry.label}</p>
+                        <p className={styles.profileDetailTitle}>
+                          <span
+                            className={styles.profileDetailIcon}
+                            aria-hidden="true"
+                          >
+                            {renderProfileCardTitleIcon(entry.label)}
+                          </span>
+                          <span>{entry.label}</span>
+                        </p>
                         <p className={styles.detailValue}>{entry.value}</p>
                       </div>
                     ))}
                   </div>
 
                   <div className={styles.profileViewBioBlock}>
-                    <p className={styles.detailLabel}>
-                      Bio and services summary
+                    <p className={styles.profileDetailTitle}>
+                      <span
+                        className={styles.profileDetailIcon}
+                        aria-hidden="true"
+                      >
+                        {renderProfileCardTitleIcon("Bio and services summary")}
+                      </span>
+                      <span>Bio and services summary</span>
                     </p>
                     <p className={styles.profileViewBio}>
                       {doctor.profile.bio ||
@@ -763,7 +852,15 @@ export default function DoctorProfilePage() {
                   </div>
 
                   <div className={styles.profileViewBioBlock}>
-                    <p className={styles.detailLabel}>Specializations</p>
+                    <p className={styles.profileDetailTitle}>
+                      <span
+                        className={styles.profileDetailIcon}
+                        aria-hidden="true"
+                      >
+                        {renderProfileCardTitleIcon("Specializations")}
+                      </span>
+                      <span>Specializations</span>
+                    </p>
                     <div className={styles.settingsSummaryRow}>
                       {specializationNames.length > 0 ? (
                         specializationNames.map((entry) => (

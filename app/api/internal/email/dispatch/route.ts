@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getEmailDispatchSecret } from '@/src/shared/lib/notifications/config';
+import { getCronSecret, getEmailDispatchSecret } from '@/src/shared/lib/notifications/config';
 import { dispatchPendingEmailNotifications } from '@/src/shared/lib/notifications';
+
+export const dynamic = 'force-dynamic';
 
 type DispatchEmailResponse =
   | {
@@ -13,19 +15,20 @@ type DispatchEmailResponse =
       error: string;
     };
 
-function isAuthorized(request: NextRequest): boolean {
-  const secret = getEmailDispatchSecret();
-
-  if (!secret) {
-    return false;
-  }
-
+function getBearerToken(request: NextRequest): string | null {
   const authorization = request.headers.get('authorization');
-  const token = authorization?.startsWith('Bearer ')
+  return authorization?.startsWith('Bearer ')
     ? authorization.slice('Bearer '.length).trim()
     : null;
+}
 
-  return token === secret;
+function isAuthorized(request: NextRequest): boolean {
+  const token = getBearerToken(request);
+  const allowedSecrets = [getEmailDispatchSecret(), getCronSecret()].filter(
+    (secret): secret is string => Boolean(secret)
+  );
+
+  return token !== null && allowedSecrets.includes(token);
 }
 
 function parseBatchSize(request: NextRequest): number | undefined {
@@ -39,7 +42,7 @@ function parseBatchSize(request: NextRequest): number | undefined {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
-export async function POST(
+async function dispatchEmailQueue(
   request: NextRequest
 ): Promise<NextResponse<DispatchEmailResponse>> {
   if (!isAuthorized(request)) {
@@ -75,4 +78,16 @@ export async function POST(
       { status: 500 }
     );
   }
+}
+
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<DispatchEmailResponse>> {
+  return dispatchEmailQueue(request);
+}
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<DispatchEmailResponse>> {
+  return dispatchEmailQueue(request);
 }

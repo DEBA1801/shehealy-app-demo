@@ -216,6 +216,9 @@ export default function DoctorConsultationDetailPage({
         canReschedule: detail.appointment.can_reschedule,
       })
     : [];
+  const prescriptionFormLocked = detail?.appointment.status === "no_show";
+  const prescriptionFormDisabled =
+    !detail?.notes_available || prescriptionFormLocked;
 
   useEffect(() => {
     if (!selectedPrescriptionId && !pendingStatusConfirmation) {
@@ -310,6 +313,11 @@ export default function DoctorConsultationDetailPage({
 
   async function persistConsultation(options?: { markComplete?: boolean }) {
     if (!detail) {
+      return;
+    }
+
+    if (detail.appointment.status === "no_show") {
+      setError("Prescription editing is disabled for unattended appointments.");
       return;
     }
 
@@ -1022,7 +1030,28 @@ export default function DoctorConsultationDetailPage({
                       </section>
                     ) : null}
 
-                    <article className={styles.prescriptionPad}>
+                    {prescriptionFormLocked ? (
+                      <section className={styles.statusNotice}>
+                        <div className={styles.statusNoticeHeader}>
+                          <p className={styles.statusNoticeTitle}>
+                            Prescription locked
+                          </p>
+                        </div>
+                        <p className={styles.statusNoticeBody}>
+                          This appointment is marked unattended, so prescription
+                          editing is disabled.
+                        </p>
+                      </section>
+                    ) : null}
+
+                    <article
+                      aria-disabled={prescriptionFormLocked}
+                      className={`${styles.prescriptionPad} ${
+                        prescriptionFormLocked
+                          ? detailStyles.prescriptionPadLocked
+                          : ""
+                      }`.trim()}
+                    >
                       <header className={styles.prescriptionHeader}>
                         <div className={styles.prescriptionBrandBlock}>
                           <p className={styles.prescriptionLetterhead}>
@@ -1061,7 +1090,7 @@ export default function DoctorConsultationDetailPage({
                                   setPresentingConcern(event.target.value)
                                 }
                                 placeholder="Summarize what the patient is presenting with today."
-                                disabled={!detail.notes_available}
+                                disabled={prescriptionFormDisabled}
                               />
                             </label>
                             <label className={detailStyles.workflowField}>
@@ -1075,7 +1104,7 @@ export default function DoctorConsultationDetailPage({
                                   setClinicalObservations(event.target.value)
                                 }
                                 placeholder="Record observations, working diagnosis, or clinical impressions."
-                                disabled={!detail.notes_available}
+                                disabled={prescriptionFormDisabled}
                               />
                             </label>
                           </div>
@@ -1101,7 +1130,7 @@ export default function DoctorConsultationDetailPage({
                                   setCarePlan(event.target.value)
                                 }
                                 placeholder="Outline the care plan for this patient."
-                                disabled={!detail.notes_available}
+                                disabled={prescriptionFormDisabled}
                               />
                             </label>
                             <label className={detailStyles.workflowField}>
@@ -1115,7 +1144,7 @@ export default function DoctorConsultationDetailPage({
                                   setNoteText(event.target.value)
                                 }
                                 placeholder="Add any extra consultation notes that should stay with the visit."
-                                disabled={!detail.notes_available}
+                                disabled={prescriptionFormDisabled}
                               />
                             </label>
                           </div>
@@ -1137,7 +1166,7 @@ export default function DoctorConsultationDetailPage({
                                   createMedicationRow(),
                                 ])
                               }
-                              disabled={!detail.notes_available}
+                              disabled={prescriptionFormDisabled}
                               aria-label="Add medication row"
                             >
                               <span aria-hidden="true">+</span>
@@ -1175,7 +1204,7 @@ export default function DoctorConsultationDetailPage({
                                       )
                                     }
                                     placeholder="Medicine"
-                                    disabled={!detail.notes_available}
+                                    disabled={prescriptionFormDisabled}
                                   />
                                   <input
                                     className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
@@ -1194,7 +1223,7 @@ export default function DoctorConsultationDetailPage({
                                       )
                                     }
                                     placeholder="Dosage"
-                                    disabled={!detail.notes_available}
+                                    disabled={prescriptionFormDisabled}
                                   />
                                   <input
                                     className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
@@ -1213,7 +1242,7 @@ export default function DoctorConsultationDetailPage({
                                       )
                                     }
                                     placeholder="Frequency"
-                                    disabled={!detail.notes_available}
+                                    disabled={prescriptionFormDisabled}
                                   />
                                   <div
                                     className={
@@ -1237,7 +1266,7 @@ export default function DoctorConsultationDetailPage({
                                         )
                                       }
                                       placeholder="Duration"
-                                      disabled={!detail.notes_available}
+                                      disabled={prescriptionFormDisabled}
                                     />
                                     {medicationRows.length > 1 ? (
                                       <button
@@ -1252,7 +1281,7 @@ export default function DoctorConsultationDetailPage({
                                             ),
                                           )
                                         }
-                                        disabled={!detail.notes_available}
+                                        disabled={prescriptionFormDisabled}
                                         aria-label="Remove medication row"
                                       >
                                         ×
@@ -1279,7 +1308,7 @@ export default function DoctorConsultationDetailPage({
                                 event.target.value as FollowUpPresetId,
                               )
                             }
-                            disabled={!detail.notes_available}
+                            disabled={prescriptionFormDisabled}
                           >
                             <option value="">Not-required</option>
                             <option value="7_days">7 days</option>
@@ -1313,7 +1342,7 @@ export default function DoctorConsultationDetailPage({
                       <button
                         className={styles.primaryButton}
                         type="submit"
-                        disabled={saving}
+                        disabled={saving || prescriptionFormDisabled}
                       >
                         {saving
                           ? pendingActionId === "complete-visit"
@@ -1357,8 +1386,6 @@ export default function DoctorConsultationDetailPage({
                 <div className={styles.prescriptionList}>
                   {detail.prescription_history.length > 0 ? (
                     detail.prescription_history
-                      .slice()
-                      .reverse()
                       .map((prescription) => {
                         const medicationCount = parsePrescriptionMedicationRows(
                           prescription.prescription_text,

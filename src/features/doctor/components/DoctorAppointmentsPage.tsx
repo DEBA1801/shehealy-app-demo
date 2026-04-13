@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import styles from '@/src/features/doctor/components/DoctorAppointmentsPage.module.css';
@@ -32,6 +33,15 @@ const APPOINTMENT_TABS: Array<{ id: AppointmentTabId; label: string }> = [
   { id: 'past', label: 'Past' },
   { id: 'all', label: 'All Appointments' },
 ];
+const ACTION_MENU_WIDTH = 256;
+const ACTION_MENU_ESTIMATED_HEIGHT = 290;
+const ACTION_MENU_GAP = 10;
+const ACTION_MENU_VIEWPORT_PADDING = 16;
+
+type ActionMenuPosition = {
+  top: number;
+  left: number;
+};
 
 function getTimestampMs(value: string | null | undefined): number {
   if (!value) {
@@ -309,10 +319,55 @@ export default function DoctorAppointmentsPage() {
   const [modeFilter, setModeFilter] = useState<ConsultationModeFilter>('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+  const [actionMenuPosition, setActionMenuPosition] = useState<ActionMenuPosition | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
-  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuTriggerRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuPopupRef = useRef<HTMLDivElement | null>(null);
   const deferredSearchTerm = useDeferredValue(searchTerm.trim().toLowerCase());
   const successNotice = searchParams.get('notice') === 'rescheduled';
+
+  const updateActionMenuPosition = useCallback(() => {
+    const trigger = actionMenuTriggerRef.current;
+
+    if (!trigger) {
+      setActionMenuPosition(null);
+      return;
+    }
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuWidth = actionMenuPopupRef.current?.offsetWidth ?? ACTION_MENU_WIDTH;
+    const menuHeight =
+      actionMenuPopupRef.current?.offsetHeight ?? ACTION_MENU_ESTIMATED_HEIGHT;
+    const maxLeft = window.innerWidth - menuWidth - ACTION_MENU_VIEWPORT_PADDING;
+    const maxTop = window.innerHeight - menuHeight - ACTION_MENU_VIEWPORT_PADDING;
+    const belowTop = triggerRect.bottom + ACTION_MENU_GAP;
+    const aboveTop = triggerRect.top - menuHeight - ACTION_MENU_GAP;
+    const shouldOpenAbove =
+      belowTop + menuHeight > window.innerHeight - ACTION_MENU_VIEWPORT_PADDING &&
+      aboveTop >= ACTION_MENU_VIEWPORT_PADDING;
+    const nextPosition = {
+      top: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(shouldOpenAbove ? aboveTop : belowTop, maxTop)
+      ),
+      left: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(triggerRect.right - menuWidth, maxLeft)
+      ),
+    };
+
+    setActionMenuPosition((current) => {
+      if (
+        current &&
+        current.top === nextPosition.top &&
+        current.left === nextPosition.left
+      ) {
+        return current;
+      }
+
+      return nextPosition;
+    });
+  }, []);
 
   const fetchAppointmentsData = useCallback(
     () =>
@@ -425,11 +480,16 @@ export default function DoctorAppointmentsPage() {
 
   useEffect(() => {
     function handlePointerDown(event: MouseEvent) {
-      if (!actionMenuRef.current) {
+      if (!actionMenuTriggerRef.current && !actionMenuPopupRef.current) {
         return;
       }
 
-      if (!actionMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+
+      if (
+        !actionMenuTriggerRef.current?.contains(target) &&
+        !actionMenuPopupRef.current?.contains(target)
+      ) {
         setOpenActionMenuId(null);
       }
     }
@@ -448,6 +508,23 @@ export default function DoctorAppointmentsPage() {
       document.removeEventListener('keydown', handleEscape);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (!openActionMenuId) {
+      setActionMenuPosition(null);
+      return;
+    }
+
+    updateActionMenuPosition();
+
+    window.addEventListener('resize', updateActionMenuPosition);
+    window.addEventListener('scroll', updateActionMenuPosition, true);
+
+    return () => {
+      window.removeEventListener('resize', updateActionMenuPosition);
+      window.removeEventListener('scroll', updateActionMenuPosition, true);
+    };
+  }, [openActionMenuId, updateActionMenuPosition]);
 
   const doctorName = appointmentsData?.doctor_name ?? 'Dr. SheHealy';
   const appointments = appointmentsData?.appointments ?? [];
@@ -878,97 +955,110 @@ export default function DoctorAppointmentsPage() {
                             ) : null}
                             <div
                               className={styles.actionMenuWrap}
-                              ref={actionMenuOpen ? actionMenuRef : null}
+                              ref={actionMenuOpen ? actionMenuTriggerRef : null}
                             >
-                            <button
-                              type="button"
-                              className={styles.actionButton}
-                              aria-label={`Open actions for ${appointment.patient_name}`}
-                              aria-expanded={actionMenuOpen}
-                              onClick={() =>
-                                setOpenActionMenuId((current) =>
-                                  current === appointment.id ? null : appointment.id
-                                )
-                              }
-                            >
-                              <svg viewBox="0 0 20 20" focusable="false">
-                                <circle cx="5" cy="10" r="1.25" fill="currentColor" stroke="none" />
-                                <circle cx="10" cy="10" r="1.25" fill="currentColor" stroke="none" />
-                                <circle cx="15" cy="10" r="1.25" fill="currentColor" stroke="none" />
-                              </svg>
-                            </button>
-
-                            {actionMenuOpen ? (
-                              <div className={styles.actionMenu} role="menu" aria-label="Appointment actions">
-                                <p className={styles.actionMenuTitle}>Actions</p>
-
-                                <Link
-                                  href={appointment.href}
-                                  className={styles.actionMenuItem}
-                                  onClick={() => setOpenActionMenuId(null)}
-                                >
-                                  View details
-                                </Link>
-
-                                {appointmentQuickActions.some(
-                                  (action) => action.id === 'open_notes'
-                                ) ? (
-                                  <Link
-                                    href={`${appointment.href}?mode=edit`}
-                                    className={styles.actionMenuItem}
-                                    onClick={() => setOpenActionMenuId(null)}
-                                  >
-                                    Open consultation notes
-                                  </Link>
-                                ) : null}
-
-                                {appointmentQuickActions.some(
-                                  (action) => action.id === 'reschedule'
-                                ) ? (
-                                  <Link
-                                    href={`/doctor/appointments/${appointment.id}/reschedule`}
-                                    className={styles.actionMenuItem}
-                                    onClick={() => setOpenActionMenuId(null)}
-                                  >
-                                    Reschedule
-                                  </Link>
-                                ) : null}
-
-                                {appointmentQuickActions
-                                  .filter(
-                                    (action) =>
-                                      action.id === 'cancel' ||
-                                      action.id === 'mark_unattended'
+                              <button
+                                type="button"
+                                className={styles.actionButton}
+                                aria-label={`Open actions for ${appointment.patient_name}`}
+                                aria-expanded={actionMenuOpen}
+                                onClick={() =>
+                                  setOpenActionMenuId((current) =>
+                                    current === appointment.id ? null : appointment.id
                                   )
-                                  .map((action) => (
-                                    <button
-                                      key={action.id}
-                                      type="button"
-                                      className={`${styles.actionMenuItem} ${styles.actionMenuDestructive}`.trim()}
-                                      disabled={appointmentActionBusy}
-                                      onClick={() =>
-                                        void updateAppointmentStatus({
-                                          appointmentId: appointment.id,
-                                          actionId: action.id,
-                                          nextStatus:
-                                            (action.nextStatus ??
-                                              appointment.status) as DoctorAppointmentStatusValue,
-                                          successMessage:
-                                            action.id === 'cancel'
-                                              ? 'Appointment cancelled.'
-                                              : 'Appointment marked as unattended.',
-                                          confirmationMessage:
-                                            action.id === 'cancel'
-                                              ? 'Cancel this appointment?'
-                                              : 'Mark this appointment as unattended?',
-                                        })
-                                      }
+                                }
+                              >
+                                <svg viewBox="0 0 20 20" focusable="false">
+                                  <circle cx="5" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                  <circle cx="10" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                  <circle cx="15" cy="10" r="1.25" fill="currentColor" stroke="none" />
+                                </svg>
+                              </button>
+
+                              {actionMenuOpen
+                                ? createPortal(
+                                  <div
+                                    ref={actionMenuPopupRef}
+                                    className={styles.actionMenu}
+                                    role="menu"
+                                    aria-label="Appointment actions"
+                                    style={{
+                                      top: actionMenuPosition?.top ?? 0,
+                                      left: actionMenuPosition?.left ?? 0,
+                                      visibility: actionMenuPosition ? 'visible' : 'hidden',
+                                    }}
+                                  >
+                                    <p className={styles.actionMenuTitle}>Actions</p>
+
+                                    <Link
+                                      href={appointment.href}
+                                      className={styles.actionMenuItem}
+                                      onClick={() => setOpenActionMenuId(null)}
                                     >
-                                      {action.label}
-                                    </button>
-                                  ))}
-                              </div>
-                            ) : null}
+                                      View details
+                                    </Link>
+
+                                    {appointmentQuickActions.some(
+                                      (action) => action.id === 'open_notes'
+                                    ) ? (
+                                      <Link
+                                        href={`${appointment.href}?mode=edit`}
+                                        className={styles.actionMenuItem}
+                                        onClick={() => setOpenActionMenuId(null)}
+                                      >
+                                        Open consultation notes
+                                      </Link>
+                                    ) : null}
+
+                                    {appointmentQuickActions.some(
+                                      (action) => action.id === 'reschedule'
+                                    ) ? (
+                                      <Link
+                                        href={`/doctor/appointments/${appointment.id}/reschedule`}
+                                        className={styles.actionMenuItem}
+                                        onClick={() => setOpenActionMenuId(null)}
+                                      >
+                                        Reschedule
+                                      </Link>
+                                    ) : null}
+
+                                    {appointmentQuickActions
+                                      .filter(
+                                        (action) =>
+                                          action.id === 'cancel' ||
+                                          action.id === 'mark_unattended'
+                                      )
+                                      .map((action) => (
+                                        <button
+                                          key={action.id}
+                                          type="button"
+                                          className={`${styles.actionMenuItem} ${styles.actionMenuDestructive}`.trim()}
+                                          disabled={appointmentActionBusy}
+                                          onClick={() =>
+                                            void updateAppointmentStatus({
+                                              appointmentId: appointment.id,
+                                              actionId: action.id,
+                                              nextStatus:
+                                                (action.nextStatus ??
+                                                  appointment.status) as DoctorAppointmentStatusValue,
+                                              successMessage:
+                                                action.id === 'cancel'
+                                                  ? 'Appointment cancelled.'
+                                                  : 'Appointment marked as unattended.',
+                                              confirmationMessage:
+                                                action.id === 'cancel'
+                                                  ? 'Cancel this appointment?'
+                                                  : 'Mark this appointment as unattended?',
+                                            })
+                                          }
+                                        >
+                                          {action.label}
+                                        </button>
+                                      ))}
+                                  </div>,
+                                  document.body
+                                )
+                                : null}
                           </div>
                           </div>
                         </td>

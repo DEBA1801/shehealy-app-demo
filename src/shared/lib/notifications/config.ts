@@ -32,6 +32,10 @@ export function getEmailDispatchSecret(): string | null {
   return process.env.EMAIL_DISPATCH_SECRET?.trim() || null;
 }
 
+export function getCronSecret(): string | null {
+  return process.env.CRON_SECRET?.trim() || null;
+}
+
 export function getResendWebhookSecret(): string | null {
   return process.env.RESEND_WEBHOOK_SECRET?.trim() || null;
 }

@@ -280,6 +280,9 @@ export type DoctorPrescriptionSendResult = {
   patient_email: string;
 };
 
+export const DOCTOR_UNATTENDED_PRESCRIPTION_ERROR =
+  "Prescription generation is disabled for unattended appointments.";
+
 export type DoctorDashboardActionItem = {
   id: string;
   title: string;
@@ -3151,6 +3154,13 @@ export async function saveDoctorConsultationDetail(params: {
     params.appointmentOutcome,
   );
 
+  if (
+    shouldUpdateNotes &&
+    (appointment.appointment.status === "no_show" || params.status === "no_show")
+  ) {
+    throw new Error(DOCTOR_UNATTENDED_PRESCRIPTION_ERROR);
+  }
+
   const { error: appointmentError } = await withTimeout(
     (async () =>
       supabaseServer
@@ -3460,6 +3470,10 @@ export async function sendDoctorPrescriptionToPatient(params: {
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
   });
+
+  if (detail.appointment.status === "no_show") {
+    throw new Error(DOCTOR_UNATTENDED_PRESCRIPTION_ERROR);
+  }
 
   const patientEmail = detail.appointment.patient_email?.trim() || null;
 

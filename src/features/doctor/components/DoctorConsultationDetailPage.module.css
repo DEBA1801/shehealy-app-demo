@@ -843,6 +843,18 @@
   line-height: 1.55;
 }
 
+.prescriptionPadLocked {
+  opacity: 0.58;
+  filter: grayscale(0.16);
+}
+
+.prescriptionPadLocked input,
+.prescriptionPadLocked textarea,
+.prescriptionPadLocked select,
+.prescriptionPadLocked button {
+  cursor: not-allowed;
+}
+
 @media (max-width: 1120px) {
   .overviewLayout {
     grid-template-columns: 1fr;
