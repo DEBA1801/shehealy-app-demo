@@ -23,6 +23,7 @@ type PatientProfileRequestBody = {
   gender?: unknown;
   gender_self_describe?: unknown;
   phone_number?: unknown;
+  photo_path?: unknown;
 };
 
 type PatientProfileResponse =
@@ -69,6 +70,12 @@ export async function PATCH(
   const phoneNumber = normalizePatientPhoneNumber(
     typeof body.phone_number === 'string' ? body.phone_number : null
   );
+  const photoPath =
+    typeof body.photo_path === 'string' && body.photo_path.trim()
+      ? body.photo_path.trim()
+      : body.photo_path === null
+        ? null
+        : undefined;
 
   if (!fullName) {
     return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
@@ -121,6 +128,7 @@ export async function PATCH(
       gender,
       genderSelfDescribe: gender === 'self_describe' ? genderSelfDescribe : null,
       phoneNumber,
+      photoPath,
     });
 
     return NextResponse.json({ success: true }, { status: 200 });

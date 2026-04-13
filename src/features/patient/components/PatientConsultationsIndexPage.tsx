@@ -49,6 +49,10 @@ function formatModeLabel(mode: string): string {
 }
 
 function formatAppointmentStatus(status: string): string {
+  if (status === "no_show") {
+    return "Missed";
+  }
+
   return status.replace(/_/g, " ");
 }
 

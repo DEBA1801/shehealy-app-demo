@@ -26,6 +26,7 @@ export type PatientProfileRecord = {
   gender: PatientConsultationGender | null;
   gender_self_describe: string | null;
   phone_number: string | null;
+  photo_path: string | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -38,6 +39,7 @@ type LegacyPatientProfileRecord = {
 };
 
 let patientProfilesSupportConsultationFields = true;
+let patientProfilesSupportPhotoPath = true;
 
 function isMissingPatientConsultationProfileColumnError(error: {
   message?: string | null;
@@ -59,6 +61,18 @@ function isMissingPatientConsultationProfileColumnError(error: {
   );
 }
 
+function isMissingPatientProfilePhotoColumnError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    combinedMessage.includes('patient_profiles.photo_path') ||
+    combinedMessage.includes('column photo_path does not exist')
+  );
+}
+
 function normalizeLegacyPatientProfileRecord(
   entry: LegacyPatientProfileRecord
 ): PatientProfileRecord {
@@ -70,6 +84,7 @@ function normalizeLegacyPatientProfileRecord(
     gender: null,
     gender_self_describe: null,
     phone_number: null,
+    photo_path: null,
     created_at: entry.created_at,
     updated_at: undefined,
   };
@@ -126,20 +141,26 @@ export async function getPatientProfileByUserId(
   userId: string
 ): Promise<PatientProfileRecord | null> {
   if (patientProfilesSupportConsultationFields) {
+    const selectColumns = patientProfilesSupportPhotoPath
+      ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
+      : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
           .from('patient_profiles')
-          .select(
-            'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
-          )
+          .select(selectColumns)
           .eq('user_id', userId)
           .maybeSingle<PatientProfileRecord>())(),
       8000
     );
 
     if (!error) {
-      return data ?? null;
+      return data ? { ...data, photo_path: data.photo_path ?? null } : null;
+    }
+
+    if (isMissingPatientProfilePhotoColumnError(error)) {
+      patientProfilesSupportPhotoPath = false;
+      return getPatientProfileByUserId(userId);
     }
 
     if (!isMissingPatientConsultationProfileColumnError(error)) {
@@ -170,32 +191,42 @@ export async function upsertPatientProfile(params: {
   userId: string;
   consentToAi: boolean;
   consentToDataProcessing: boolean;
+  photoPath?: string | null;
 }): Promise<PatientProfileRecord> {
   if (patientProfilesSupportConsultationFields) {
+    const updatePayload: Record<string, unknown> = {
+      user_id: params.userId,
+      consent_to_ai: params.consentToAi,
+      consent_to_data_processing: params.consentToDataProcessing,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (patientProfilesSupportPhotoPath && params.photoPath !== undefined) {
+      updatePayload.photo_path = params.photoPath;
+    }
+
+    const selectColumns = patientProfilesSupportPhotoPath
+      ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
+      : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
           .from('patient_profiles')
-          .upsert(
-            {
-              user_id: params.userId,
-              consent_to_ai: params.consentToAi,
-              consent_to_data_processing: params.consentToDataProcessing,
-              updated_at: new Date().toISOString(),
-            },
-            {
-              onConflict: 'user_id',
-            }
-          )
-          .select(
-            'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
-          )
+          .upsert(updatePayload, {
+            onConflict: 'user_id',
+          })
+          .select(selectColumns)
           .single<PatientProfileRecord>())(),
       8000
     );
 
     if (!error) {
-      return data;
+      return { ...data, photo_path: data.photo_path ?? null };
+    }
+
+    if (isMissingPatientProfilePhotoColumnError(error)) {
+      patientProfilesSupportPhotoPath = false;
+      return upsertPatientProfile(params);
     }
 
     if (!isMissingPatientConsultationProfileColumnError(error)) {
@@ -237,6 +268,7 @@ export async function upsertPatientConsultationProfile(params: {
   gender: PatientConsultationGender;
   genderSelfDescribe?: string | null;
   phoneNumber: string;
+  photoPath?: string | null;
 }): Promise<PatientProfileRecord> {
   if (!patientProfilesSupportConsultationFields) {
     throw new Error(
@@ -244,31 +276,40 @@ export async function upsertPatientConsultationProfile(params: {
     );
   }
 
+  const updatePayload: Record<string, unknown> = {
+    user_id: params.userId,
+    date_of_birth: params.dateOfBirth,
+    gender: params.gender,
+    gender_self_describe: params.genderSelfDescribe?.trim() || null,
+    phone_number: params.phoneNumber.trim(),
+    updated_at: new Date().toISOString(),
+  };
+
+  if (patientProfilesSupportPhotoPath && params.photoPath !== undefined) {
+    updatePayload.photo_path = params.photoPath;
+  }
+
+  const selectColumns = patientProfilesSupportPhotoPath
+    ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
+    : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('patient_profiles')
-        .upsert(
-          {
-            user_id: params.userId,
-            date_of_birth: params.dateOfBirth,
-            gender: params.gender,
-            gender_self_describe: params.genderSelfDescribe?.trim() || null,
-            phone_number: params.phoneNumber.trim(),
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: 'user_id',
-          }
-        )
-        .select(
-          'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at'
-        )
+        .upsert(updatePayload, {
+          onConflict: 'user_id',
+        })
+        .select(selectColumns)
         .single<PatientProfileRecord>())(),
     8000
   );
 
   if (error) {
+    if (isMissingPatientProfilePhotoColumnError(error)) {
+      patientProfilesSupportPhotoPath = false;
+      return upsertPatientConsultationProfile(params);
+    }
+
     if (isMissingPatientConsultationProfileColumnError(error)) {
       patientProfilesSupportConsultationFields = false;
       throw new Error(
@@ -279,7 +320,7 @@ export async function upsertPatientConsultationProfile(params: {
     throw new Error(error.message || 'Failed to save the consultation profile.');
   }
 
-  return data;
+  return { ...data, photo_path: data.photo_path ?? null };
 }
 
 export function getPatientFullNameFromUser(

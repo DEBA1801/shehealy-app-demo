@@ -53,6 +53,10 @@ function formatModeLabel(mode: string): string {
 }
 
 function formatStatusLabel(status: string): string {
+  if (status === 'no_show') {
+    return 'Missed';
+  }
+
   return status.replace(/_/g, ' ');
 }
 

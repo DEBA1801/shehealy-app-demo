@@ -8,6 +8,7 @@ import {
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import type { PatientConsultationGender } from '@/src/features/patient/lib/patientProfile';
+import { createPatientProfilePhotoSignedUrl } from '@/src/features/patient/lib/patientPhotos';
 
 type PatientMeResponse =
   | {
@@ -22,6 +23,8 @@ type PatientMeResponse =
       profile?: {
         consent_to_ai: boolean;
         consent_to_data_processing: boolean;
+        photo_path: string | null;
+        photo_url: string | null;
       } | null;
       consultation_profile?: {
         date_of_birth: string | null;
@@ -58,6 +61,7 @@ export async function GET(
       fullName,
       profile,
     });
+    const photoUrl = await createPatientProfilePhotoSignedUrl(profile?.photo_path ?? null);
 
     return NextResponse.json(
       {
@@ -73,6 +77,8 @@ export async function GET(
           ? {
               consent_to_ai: profile.consent_to_ai,
               consent_to_data_processing: profile.consent_to_data_processing,
+              photo_path: profile.photo_path,
+              photo_url: photoUrl,
             }
           : null,
         consultation_profile: profile

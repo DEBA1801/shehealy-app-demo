@@ -1,71 +1,144 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import Link from "next/link";
+import { useMemo, useState } from "react";
 
-import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
+import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
 import {
   PortalEmptyState,
   PortalLoadingState,
-} from '@/src/features/patient/components/PatientPortalStates';
+} from "@/src/features/patient/components/PatientPortalStates";
 import type {
   PatientDashboardAssessment,
   PatientDashboardAppointment,
   PatientDashboardChat,
-} from '@/src/features/patient/lib/patientPortal';
+} from "@/src/features/patient/lib/patientPortal";
 import {
   usePatientDashboardData,
   usePatientPaginatedCollection,
-} from '@/src/features/patient/hooks';
+} from "@/src/features/patient/hooks";
 
-type ConsultationView = 'next' | 'upcoming' | 'past';
+type ConsultationView = "next" | "upcoming" | "past";
+
+const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
+  { id: "next", label: "Next" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "past", label: "Past" },
+];
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
-function getAssessmentStatusCopy(assessment: PatientDashboardAssessment): string {
+function formatDateLabel(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+  }).format(date);
+}
+
+function formatTimeLabel(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    timeStyle: "short",
+  }).format(date);
+}
+
+function getAssessmentStatusCopy(
+  assessment: PatientDashboardAssessment,
+): string {
   if (assessment.can_resume) {
-    return 'Ready to resume';
+    return "Ready to resume";
   }
 
   if (assessment.completed_at) {
-    return 'Completed';
+    return "Completed";
   }
 
-  return assessment.status.replace(/_/g, ' ');
+  return assessment.status.replace(/_/g, " ");
 }
 
 function formatModeLabel(mode: string): string {
   switch (mode) {
-    case 'voice':
-      return 'Voice';
-    case 'video':
-      return 'Video';
-    case 'chat':
-      return 'Chat';
-    case 'in_person':
-      return 'In person';
+    case "voice":
+      return "Voice";
+    case "video":
+      return "Video";
+    case "chat":
+      return "Chat";
+    case "in_person":
+      return "In person";
     default:
       return mode;
   }
 }
 
 function formatAppointmentStatus(status: string): string {
-  return status.replace(/_/g, ' ');
+  if (status === "no_show") {
+    return "Missed";
+  }
+
+  return status.replace(/_/g, " ");
+}
+
+function getDoctorInitials(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .filter((part) => !/^(dr|doctor)\.?$/i.test(part))
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return initials || "DR";
+}
+
+function getAppointmentStatusClassName(status: string): string {
+  switch (status) {
+    case "requested":
+      return styles.statusPending;
+    case "confirmed":
+      return styles.statusConfirmed;
+    case "completed":
+      return styles.statusCompleted;
+    case "cancelled":
+    case "no_show":
+      return styles.statusCancelled;
+    default:
+      return styles.statusDefault;
+  }
 }
 
 function getChatTone(chat: PatientDashboardChat): string {
@@ -73,11 +146,11 @@ function getChatTone(chat: PatientDashboardChat): string {
     return styles.chatCardElevated;
   }
 
-  if (chat.severity === 'low') {
+  if (chat.severity === "low") {
     return styles.chatCardGentle;
   }
 
-  return '';
+  return "";
 }
 
 function getConsultationEmptyState(view: ConsultationView): {
@@ -89,33 +162,33 @@ function getConsultationEmptyState(view: ConsultationView): {
   secondaryLabel?: string;
 } {
   switch (view) {
-    case 'next':
+    case "next":
       return {
-        title: 'No next consultation yet',
-        body: 'When you book support with a doctor, your nearest consultation will appear here first.',
-        primaryHref: '/patient/doctors',
-        primaryLabel: 'Browse doctors',
+        title: "No next consultation yet",
+        body: "When you book support with a doctor, your nearest consultation will appear here first.",
+        primaryHref: "/patient/doctors",
+        primaryLabel: "Browse doctors",
       };
-    case 'upcoming':
+    case "upcoming":
       return {
-        title: 'No upcoming consultations',
-        body: 'Future requested and confirmed sessions will collect here once they are booked.',
-        primaryHref: '/patient/doctors',
-        primaryLabel: 'Browse doctors',
+        title: "No upcoming consultations",
+        body: "Future requested and confirmed sessions will collect here once they are booked.",
+        primaryHref: "/patient/doctors",
+        primaryLabel: "Browse doctors",
       };
-    case 'past':
+    case "past":
       return {
-        title: 'No past consultations yet',
-        body: 'Completed, cancelled, and older consultations will collect here as your care history grows.',
-        primaryHref: '/patient/doctors',
-        primaryLabel: 'Book first consultation',
+        title: "No past consultations yet",
+        body: "Completed, cancelled, and older consultations will collect here as your care history grows.",
+        primaryHref: "/patient/doctors",
+        primaryLabel: "Book first consultation",
       };
     default:
       return {
-        title: 'No consultations yet',
-        body: 'Book your first consultation to start building your care timeline.',
-        primaryHref: '/patient/doctors',
-        primaryLabel: 'Browse doctors',
+        title: "No consultations yet",
+        body: "Book your first consultation to start building your care timeline.",
+        primaryHref: "/patient/doctors",
+        primaryLabel: "Browse doctors",
       };
   }
 }
@@ -127,20 +200,20 @@ function getConsultationIntro(params: {
   nextAppointment: PatientDashboardAppointment | null;
 }): string {
   switch (params.view) {
-    case 'next':
+    case "next":
       return params.nextAppointment
-        ? 'Your nearest consultation is surfaced first so you can quickly open the details that matter right now.'
-        : 'Your next consultation will appear here as soon as it is booked.';
-    case 'upcoming':
+        ? "Your nearest consultation is surfaced first so you can quickly open the details that matter right now."
+        : "Your next consultation will appear here as soon as it is booked.";
+    case "upcoming":
       return `${params.upcomingCount} future consultation${
-        params.upcomingCount === 1 ? '' : 's'
+        params.upcomingCount === 1 ? "" : "s"
       } are currently scheduled or waiting for confirmation.`;
-    case 'past':
+    case "past":
       return `${params.pastCount} completed or older consultation${
-        params.pastCount === 1 ? '' : 's'
+        params.pastCount === 1 ? "" : "s"
       } are available as part of your support history.`;
     default:
-      return 'Track your next, upcoming, and past consultations in one place.';
+      return "Track your next, upcoming, and past consultations in one place.";
   }
 }
 
@@ -151,11 +224,11 @@ function getConsultationCount(params: {
   pastCount: number;
 }): number {
   switch (params.view) {
-    case 'next':
+    case "next":
       return params.nextAppointment ? 1 : 0;
-    case 'upcoming':
+    case "upcoming":
       return params.upcomingCount;
-    case 'past':
+    case "past":
       return params.pastCount;
     default:
       return 0;
@@ -163,68 +236,79 @@ function getConsultationCount(params: {
 }
 
 export default function PatientPortalPage() {
-  const { loading, error, dashboard } = usePatientDashboardData('/patient');
-  const [consultationView, setConsultationView] = useState<ConsultationView>('next');
+  const { loading, error, dashboard } = usePatientDashboardData("/patient");
+  const [consultationView, setConsultationView] =
+    useState<ConsultationView>("next");
 
   const greeting = !dashboard?.user.full_name?.trim()
-    ? 'Welcome back'
-    : `Welcome back, ${dashboard.user.full_name.trim().split(' ')[0]}`;
-  const recentAssessmentPreview = dashboard?.recent_assessments.slice(0, 1) ?? [];
+    ? "Welcome back"
+    : `Welcome back, ${dashboard.user.full_name.trim().split(" ")[0]}`;
+  const recentAssessmentPreview =
+    dashboard?.recent_assessments.slice(0, 1) ?? [];
   const recentChatPreview = dashboard?.recent_chats.slice(0, 2) ?? [];
 
-  const upcomingAppointments = usePatientPaginatedCollection<PatientDashboardAppointment>({
-    endpoint: '/api/patient/appointments',
-    nextPath: '/patient',
-    limit: 20,
-    query: { bucket: 'upcoming' },
-    initialData: dashboard
-      ? dashboard.counts.upcoming_appointments <= dashboard.upcoming_appointments.length
-        ? {
-            items: dashboard.upcoming_appointments,
-            total: dashboard.counts.upcoming_appointments,
-            has_more: dashboard.upcoming_appointments_has_more,
-            next_offset: dashboard.upcoming_appointments_has_more
-              ? dashboard.upcoming_appointments.length
-              : null,
-          }
-        : undefined
-      : undefined,
-    enabled: !loading && !error && Boolean(dashboard),
-  });
+  const upcomingAppointments =
+    usePatientPaginatedCollection<PatientDashboardAppointment>({
+      endpoint: "/api/patient/appointments",
+      nextPath: "/patient",
+      limit: 20,
+      query: { bucket: "upcoming" },
+      initialData: dashboard
+        ? dashboard.counts.upcoming_appointments <=
+          dashboard.upcoming_appointments.length
+          ? {
+              items: dashboard.upcoming_appointments,
+              total: dashboard.counts.upcoming_appointments,
+              has_more: dashboard.upcoming_appointments_has_more,
+              next_offset: dashboard.upcoming_appointments_has_more
+                ? dashboard.upcoming_appointments.length
+                : null,
+            }
+          : undefined
+        : undefined,
+      enabled: !loading && !error && Boolean(dashboard),
+    });
 
-  const pastAppointments = usePatientPaginatedCollection<PatientDashboardAppointment>({
-    endpoint: '/api/patient/appointments',
-    nextPath: '/patient',
-    limit: 20,
-    query: { bucket: 'past' },
-    initialData: dashboard
-      ? dashboard.counts.past_appointments <= dashboard.past_appointments_preview.length
-        ? {
-            items: dashboard.past_appointments_preview,
-            total: dashboard.counts.past_appointments,
-            has_more: dashboard.past_appointments_has_more,
-            next_offset: dashboard.past_appointments_has_more
-              ? dashboard.past_appointments_preview.length
-              : null,
-          }
-        : undefined
-      : undefined,
-    enabled: !loading && !error && Boolean(dashboard),
-  });
+  const pastAppointments =
+    usePatientPaginatedCollection<PatientDashboardAppointment>({
+      endpoint: "/api/patient/appointments",
+      nextPath: "/patient",
+      limit: 20,
+      query: { bucket: "past" },
+      initialData: dashboard
+        ? dashboard.counts.past_appointments <=
+          dashboard.past_appointments_preview.length
+          ? {
+              items: dashboard.past_appointments_preview,
+              total: dashboard.counts.past_appointments,
+              has_more: dashboard.past_appointments_has_more,
+              next_offset: dashboard.past_appointments_has_more
+                ? dashboard.past_appointments_preview.length
+                : null,
+            }
+          : undefined
+        : undefined,
+      enabled: !loading && !error && Boolean(dashboard),
+    });
 
   const nextAppointment = upcomingAppointments.items[0] ?? null;
 
   const visibleConsultations = useMemo(() => {
-    if (consultationView === 'next') {
+    if (consultationView === "next") {
       return nextAppointment ? [nextAppointment] : [];
     }
 
-    if (consultationView === 'past') {
+    if (consultationView === "past") {
       return pastAppointments.items;
     }
 
     return upcomingAppointments.items;
-  }, [consultationView, nextAppointment, pastAppointments.items, upcomingAppointments.items]);
+  }, [
+    consultationView,
+    nextAppointment,
+    pastAppointments.items,
+    upcomingAppointments.items,
+  ]);
 
   const consultationIntro = getConsultationIntro({
     view: consultationView,
@@ -250,8 +334,9 @@ export default function PatientPortalPage() {
             <p className={styles.eyebrow}>Patient Portal</p>
             <h1 className={styles.title}>{greeting}</h1>
             <p className={styles.body}>
-              This is your SheHealy home for guided check-ins, Saheli conversations,
-              summaries, and a clearer view of how your support journey is unfolding.
+              This is your SheHealy home for guided check-ins, Saheli
+              conversations, summaries, and a clearer view of how your support
+              journey is unfolding.
             </p>
           </div>
 
@@ -285,94 +370,136 @@ export default function PatientPortalPage() {
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>Consultations</p>
-                  <h2 className={styles.sectionTitle}>My consultations</h2>
+                  <h2 className={styles.sectionTitle}>Your consultations</h2>
                   <p className={styles.sectionBody}>{consultationIntro}</p>
                 </div>
                 <div className={styles.sectionActions}>
                   <span className={styles.countPill}>{consultationCount}</span>
-                  <Link className={styles.inlineLinkMuted} href="/patient/consultations">
+                  <Link
+                    className={styles.inlineLinkMuted}
+                    href="/patient/consultations"
+                  >
                     View all consultations
                   </Link>
                 </div>
               </div>
 
-              <div className={styles.filterRow}>
-                {(
-                  [
-                    ['next', 'Next'],
-                    ['upcoming', 'Upcoming'],
-                    ['past', 'Past'],
-                  ] as Array<[ConsultationView, string]>
-                ).map(([value, label]) => (
+              <div
+                className={styles.consultationTabRail}
+                aria-label="Consultation views"
+              >
+                {CONSULTATION_TABS.map((tab) => (
                   <button
-                    key={value}
+                    key={tab.id}
                     type="button"
-                    className={`${styles.filterChip} ${
-                      consultationView === value ? styles.filterChipActive : ''
+                    className={`${styles.consultationTabButton} ${
+                      consultationView === tab.id
+                        ? styles.consultationTabButtonActive
+                        : ""
                     }`.trim()}
-                    onClick={() => setConsultationView(value)}
-                    aria-pressed={consultationView === value}
+                    onClick={() => setConsultationView(tab.id)}
+                    aria-pressed={consultationView === tab.id}
                   >
-                    {label}
+                    <span>{tab.label}</span>
+                    <span className={styles.consultationTabCount}>
+                      {getConsultationCount({
+                        view: tab.id,
+                        nextAppointment,
+                        upcomingCount: dashboard.counts.upcoming_appointments,
+                        pastCount: dashboard.counts.past_appointments,
+                      })}
+                    </span>
                   </button>
                 ))}
               </div>
 
-              <div className={styles.stack}>
-                {visibleConsultations.length > 0 ? (
-                  visibleConsultations.map((appointment, index) => (
-                    <article key={appointment.id} className={styles.itemCard}>
-                      <div className={styles.itemTop}>
-                        <div>
-                          <h3 className={styles.itemTitle}>{appointment.doctor_name}</h3>
-                          <p className={styles.itemMeta}>
-                            {appointment.doctor_title} •{' '}
-                            {formatModeLabel(appointment.consultation_mode)} •{' '}
-                            {formatAppointmentStatus(appointment.status)}
-                          </p>
-                        </div>
-                        <span className={styles.itemStamp}>
-                          {consultationView === 'next' && index === 0
-                            ? 'Next'
-                            : formatDateTime(appointment.starts_at)}
-                        </span>
-                      </div>
+              {visibleConsultations.length > 0 ? (
+                <div className={styles.consultationTableWrap}>
+                  <table className={styles.consultationTable}>
+                    <thead>
+                      <tr>
+                        <th>Doctor</th>
+                        <th>Date &amp; Time</th>
+                        <th>Status</th>
+                        <th>Mode</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleConsultations.map((appointment) => {
+                        const doctorProfileHref = appointment.doctor_slug
+                          ? `/patient/doctors/${appointment.doctor_slug}`
+                          : "/patient/doctors";
+                        const statusClassName = getAppointmentStatusClassName(
+                          appointment.status,
+                        );
 
-                      <p className={styles.itemBody}>
-                        {consultationView === 'next'
-                          ? `Your nearest consultation is scheduled for ${formatDateTime(
-                              appointment.starts_at
-                            )}. Open it for booking details, doctor guidance, and updates.`
-                          : appointment.booking_notes?.trim()
-                            ? appointment.booking_notes
-                            : consultationView === 'past'
-                              ? 'This consultation is part of your support history and stays here for quick reference.'
-                              : 'Your consultation has been reserved. Booking details are now stored in your patient portal.'}
-                      </p>
-
-                      <div className={styles.inlineActions}>
-                        <Link
-                          className={styles.inlineLink}
-                          scroll
-                          href={`/patient/consultations/${appointment.id}`}
-                        >
-                          Open consultation
-                        </Link>
-                        <Link
-                          className={styles.inlineLinkMuted}
-                          scroll
-                          href={
-                            appointment.doctor_slug
-                              ? `/patient/doctors/${appointment.doctor_slug}`
-                              : '/patient/doctors'
-                          }
-                        >
-                          View doctor
-                        </Link>
-                      </div>
-                    </article>
-                  ))
-                ) : (
+                        return (
+                          <tr key={appointment.id}>
+                            <td>
+                              <div className={styles.consultationIdentityCell}>
+                                <span
+                                  className={styles.consultationAvatar}
+                                  aria-hidden="true"
+                                >
+                                  {getDoctorInitials(appointment.doctor_name)}
+                                </span>
+                                <div>
+                                  <p className={styles.consultationCellTitle}>
+                                    {appointment.doctor_name}
+                                  </p>
+                                  <p className={styles.consultationCellMeta}>
+                                    {appointment.doctor_title}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <p className={styles.consultationCellTitle}>
+                                {formatDateLabel(appointment.starts_at)}
+                              </p>
+                              <p className={styles.consultationCellMeta}>
+                                {formatTimeLabel(appointment.starts_at)}
+                              </p>
+                            </td>
+                            <td>
+                              <span
+                                className={`${styles.statusBadge} ${statusClassName}`.trim()}
+                              >
+                                {formatAppointmentStatus(appointment.status)}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={styles.modeBadge}>
+                                {formatModeLabel(appointment.consultation_mode)}
+                              </span>
+                            </td>
+                            <td>
+                              <div className={styles.consultationRowActions}>
+                                <Link
+                                  className={styles.consultationAction}
+                                  scroll
+                                  href={`/patient/consultations/${appointment.id}`}
+                                >
+                                  Appointment details
+                                </Link>
+                                <Link
+                                  className={styles.consultationActionMuted}
+                                  scroll
+                                  href={doctorProfileHref}
+                                >
+                                  View Doctor Profile
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className={styles.stack}>
                   <PortalEmptyState
                     title={emptyConsultationState.title}
                     body={emptyConsultationState.body}
@@ -381,18 +508,23 @@ export default function PatientPortalPage() {
                     secondaryHref={emptyConsultationState.secondaryHref}
                     secondaryLabel={emptyConsultationState.secondaryLabel}
                   />
-                )}
-              </div>
+                </div>
+              )}
 
-              {consultationView === 'next' && (dashboard.counts.upcoming_appointments ?? 0) > 1 ? (
+              {consultationView === "next" &&
+              (dashboard.counts.upcoming_appointments ?? 0) > 1 ? (
                 <div className={styles.sectionFooter}>
-                  <Link className={styles.inlineLinkMuted} href="/patient/consultations">
+                  <Link
+                    className={styles.inlineLinkMuted}
+                    href="/patient/consultations"
+                  >
                     Open consultation hub
                   </Link>
                 </div>
               ) : null}
 
-              {consultationView === 'upcoming' && upcomingAppointments.hasMore ? (
+              {consultationView === "upcoming" &&
+              upcomingAppointments.hasMore ? (
                 <div className={styles.sectionFooter}>
                   <button
                     className={styles.inlineButton}
@@ -403,13 +535,13 @@ export default function PatientPortalPage() {
                     disabled={upcomingAppointments.loadingMore}
                   >
                     {upcomingAppointments.loadingMore
-                      ? 'Loading more...'
-                      : 'Show more upcoming consultations'}
+                      ? "Loading more..."
+                      : "Show more upcoming consultations"}
                   </button>
                 </div>
               ) : null}
 
-              {consultationView === 'past' && pastAppointments.hasMore ? (
+              {consultationView === "past" && pastAppointments.hasMore ? (
                 <div className={styles.sectionFooter}>
                   <button
                     className={styles.inlineButton}
@@ -420,8 +552,8 @@ export default function PatientPortalPage() {
                     disabled={pastAppointments.loadingMore}
                   >
                     {pastAppointments.loadingMore
-                      ? 'Loading more...'
-                      : 'Show more past consultations'}
+                      ? "Loading more..."
+                      : "Show more past consultations"}
                   </button>
                 </div>
               ) : null}
@@ -435,8 +567,13 @@ export default function PatientPortalPage() {
                     <h2 className={styles.sectionTitle}>Recent check-ins</h2>
                   </div>
                   <div className={styles.sectionActions}>
-                    <span className={styles.countPill}>{dashboard.counts.assessments}</span>
-                    <Link className={styles.inlineLinkMuted} href="/patient/reports">
+                    <span className={styles.countPill}>
+                      {dashboard.counts.assessments}
+                    </span>
+                    <Link
+                      className={styles.inlineLinkMuted}
+                      href="/patient/reports"
+                    >
                       View all reports
                     </Link>
                   </div>
@@ -450,24 +587,25 @@ export default function PatientPortalPage() {
                           <div>
                             <h3 className={styles.itemTitle}>
                               {assessment.completed_at
-                                ? 'Assessment summary'
-                                : 'Assessment in progress'}
+                                ? "Assessment summary"
+                                : "Assessment in progress"}
                             </h3>
                             <p className={styles.itemMeta}>
-                              {getAssessmentStatusCopy(assessment)} • {assessment.answer_count}{' '}
-                              responses
+                              {getAssessmentStatusCopy(assessment)} •{" "}
+                              {assessment.answer_count} responses
                             </p>
                           </div>
                           <span className={styles.itemStamp}>
                             {formatDateTime(
-                              assessment.last_activity_at ?? assessment.started_at
+                              assessment.last_activity_at ??
+                                assessment.started_at,
                             )}
                           </span>
                         </div>
 
                         <p className={styles.itemBody}>
                           {assessment.summary ??
-                            'This session is still underway. Resume it to continue building your summary and next steps.'}
+                            "This session is still underway. Resume it to continue building your summary and next steps."}
                         </p>
 
                         <div className={styles.inlineActions}>
@@ -520,8 +658,13 @@ export default function PatientPortalPage() {
                     <h2 className={styles.sectionTitle}>Recent chats</h2>
                   </div>
                   <div className={styles.sectionActions}>
-                    <span className={styles.countPill}>{dashboard.counts.chats}</span>
-                    <Link className={styles.inlineLinkMuted} href="/patient/chats">
+                    <span className={styles.countPill}>
+                      {dashboard.counts.chats}
+                    </span>
+                    <Link
+                      className={styles.inlineLinkMuted}
+                      href="/patient/chats"
+                    >
                       View all chats
                     </Link>
                   </div>
@@ -540,18 +683,22 @@ export default function PatientPortalPage() {
                             <p className={styles.itemMeta}>
                               {chat.severity
                                 ? `Risk signal: ${chat.severity}`
-                                : 'Supportive conversation'}{' '}
-                              {chat.escalation_recommended ? '• Follow-up advised' : ''}
+                                : "Supportive conversation"}{" "}
+                              {chat.escalation_recommended
+                                ? "• Follow-up advised"
+                                : ""}
                             </p>
                           </div>
                           <span className={styles.itemStamp}>
-                            {formatDateTime(chat.last_message_at ?? chat.created_at)}
+                            {formatDateTime(
+                              chat.last_message_at ?? chat.created_at,
+                            )}
                           </span>
                         </div>
 
                         <p className={styles.itemBody}>
                           {chat.preview ??
-                            'This chat is ready for you to continue whenever you need support.'}
+                            "This chat is ready for you to continue whenever you need support."}
                         </p>
 
                         <div className={styles.inlineActions}>
