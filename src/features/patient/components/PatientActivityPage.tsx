@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
 import {
@@ -12,12 +12,16 @@ import type {
   PatientActivityFilter,
   PatientDashboardTimelineEvent,
 } from '@/src/features/patient/lib/patientPortal';
-import {
-  usePatientDashboardData,
-  usePatientPaginatedCollection,
-} from '@/src/features/patient/hooks';
+import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
 
-function formatDateTime(dateString: string | null): string {
+const ACTIVITY_FILTERS: PatientActivityFilter[] = [
+  'all',
+  'reports',
+  'chats',
+  'consultations',
+];
+
+function formatDateLabel(dateString: string | null): string {
   if (!dateString) {
     return 'Not available';
   }
@@ -30,6 +34,21 @@ function formatDateTime(dateString: string | null): string {
 
   return new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
+  }).format(date);
+}
+
+function formatTimeLabel(dateString: string | null): string {
+  if (!dateString) {
+    return 'Not available';
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
     timeStyle: 'short',
   }).format(date);
 }
@@ -53,6 +72,80 @@ function getTimelineLabel(event: PatientDashboardTimelineEvent): string {
   }
 }
 
+function getActivityInitials(event: PatientDashboardTimelineEvent): string {
+  switch (event.kind) {
+    case 'assessment_started':
+      return 'AS';
+    case 'assessment_completed':
+      return 'RP';
+    case 'chat_started':
+      return 'CH';
+    case 'chat_active':
+      return 'FU';
+    case 'appointment_booked':
+      return 'CN';
+    case 'appointment_cancelled':
+      return 'CX';
+    default:
+      return 'JR';
+  }
+}
+
+function getActivityMetaLabel(event: PatientDashboardTimelineEvent): string {
+  switch (event.kind) {
+    case 'assessment_started':
+      return 'Guided check-in';
+    case 'assessment_completed':
+      return 'Assessment report';
+    case 'chat_started':
+      return 'Saheli support chat';
+    case 'chat_active':
+      return 'Saheli follow-up';
+    case 'appointment_booked':
+      return 'Doctor consultation';
+    case 'appointment_cancelled':
+      return 'Consultation update';
+    default:
+      return 'Patient journey';
+  }
+}
+
+function getActivityStatusClassName(
+  event: PatientDashboardTimelineEvent,
+): string {
+  switch (event.kind) {
+    case 'assessment_completed':
+    case 'chat_active':
+      return styles.statusCompleted;
+    case 'chat_started':
+      return styles.statusConfirmed;
+    case 'appointment_booked':
+      return styles.statusPending;
+    case 'appointment_cancelled':
+      return styles.statusCancelled;
+    case 'assessment_started':
+    default:
+      return styles.statusDefault;
+  }
+}
+
+function getActivityActionLabel(event: PatientDashboardTimelineEvent): string {
+  switch (event.kind) {
+    case 'assessment_started':
+      return 'Open check-in';
+    case 'assessment_completed':
+      return 'View report';
+    case 'chat_started':
+    case 'chat_active':
+      return 'Open chat';
+    case 'appointment_booked':
+    case 'appointment_cancelled':
+      return 'Consultation details';
+    default:
+      return 'Open activity';
+  }
+}
+
 function getFilterLabel(filter: PatientActivityFilter): string {
   switch (filter) {
     case 'all':
@@ -65,6 +158,19 @@ function getFilterLabel(filter: PatientActivityFilter): string {
       return 'Consultations';
     default:
       return filter;
+  }
+}
+
+function getFilterNoun(filter: PatientActivityFilter): string {
+  switch (filter) {
+    case 'reports':
+      return 'report';
+    case 'chats':
+      return 'chat';
+    case 'consultations':
+      return 'consultation';
+    default:
+      return 'saved';
   }
 }
 
@@ -106,56 +212,16 @@ function getRelativeDateGroupLabel(dateString: string, now = new Date()): string
   }).format(date);
 }
 
-function groupActivityEvents(events: PatientDashboardTimelineEvent[]) {
-  const groups = new Map<string, PatientDashboardTimelineEvent[]>();
-
-  for (const event of events) {
-    const label = getRelativeDateGroupLabel(event.timestamp);
-    const current = groups.get(label) ?? [];
-    current.push(event);
-    groups.set(label, current);
-  }
-
-  return [...groups.entries()].map(([label, items]) => ({ label, items }));
-}
-
 export default function PatientActivityPage() {
   const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>('all');
-  const dashboardState = usePatientDashboardData('/patient/activity');
   const activity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>({
     endpoint: '/api/patient/activity',
     nextPath: '/patient/activity',
     limit: 12,
     query: { type: activityFilter },
   });
-  const loading = dashboardState.loading || activity.loading;
-  const error = dashboardState.error ?? activity.error;
-  const groupedActivity = useMemo(() => groupActivityEvents(activity.items), [activity.items]);
-  const latestActivityTimestamp = activity.items[0]?.timestamp ?? null;
-  const summaryCards = dashboardState.dashboard
-    ? [
-        {
-          label: 'Assessments',
-          value: dashboardState.dashboard.counts.assessments,
-          note: 'Reports and guided check-ins recorded in your journey.',
-        },
-        {
-          label: 'Saheli chats',
-          value: dashboardState.dashboard.counts.chats,
-          note: 'Conversations you can revisit whenever you need support.',
-        },
-        {
-          label: 'Consultations',
-          value: dashboardState.dashboard.counts.appointments,
-          note: `${dashboardState.dashboard.counts.upcoming_appointments} upcoming support sessions scheduled.`,
-        },
-        {
-          label: 'Latest activity',
-          value: latestActivityTimestamp ? formatDateTime(latestActivityTimestamp) : 'No activity yet',
-          note: 'Your most recent report, chat, or consultation milestone.',
-        },
-      ]
-    : [];
+  const loading = activity.loading;
+  const error = activity.error;
 
   return (
     <main className={styles.shell}>
@@ -196,81 +262,113 @@ export default function PatientActivityPage() {
 
         {!loading && !error ? (
           <>
-            {summaryCards.length > 0 ? (
-              <section className={styles.summaryCardGrid}>
-                {summaryCards.map((card) => (
-                  <article key={card.label} className={styles.summaryMetricCard}>
-                    <p className={styles.kicker}>{card.label}</p>
-                    <h2 className={styles.summaryMetricValue}>{card.value}</h2>
-                    <p className={styles.sectionBody}>{card.note}</p>
-                  </article>
-                ))}
-              </section>
-            ) : null}
-
             <section className={styles.panel}>
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>History</p>
-                  <h2 className={styles.sectionTitle}>Grouped activity history</h2>
+                  <h2 className={styles.sectionTitle}>Activity history</h2>
+                  <p className={styles.sectionBody}>
+                    Showing {activity.total}{' '}
+                    {activityFilter === 'all'
+                      ? 'saved milestones across your care journey.'
+                      : `${getFilterNoun(activityFilter)} milestone${
+                          activity.total === 1 ? '' : 's'
+                        } from your care journey.`}
+                  </p>
                 </div>
                 <span className={styles.countPill}>{activity.total}</span>
               </div>
 
-              <div className={styles.filterRow}>
-                {(['all', 'reports', 'chats', 'consultations'] as PatientActivityFilter[]).map(
-                  (filter) => (
-                    <button
-                      key={filter}
-                      className={`${styles.filterChip} ${
-                        activityFilter === filter ? styles.filterChipActive : ''
-                      }`.trim()}
-                      type="button"
-                      onClick={() => {
-                        setActivityFilter(filter);
-                      }}
-                    >
-                      {getFilterLabel(filter)}
-                    </button>
-                  )
-                )}
+              <div
+                className={styles.consultationTabRail}
+                aria-label="Activity views"
+              >
+                {ACTIVITY_FILTERS.map((filter) => (
+                  <button
+                    key={filter}
+                    className={`${styles.consultationTabButton} ${
+                      activityFilter === filter
+                        ? styles.consultationTabButtonActive
+                        : ''
+                    }`.trim()}
+                    type="button"
+                    onClick={() => {
+                      setActivityFilter(filter);
+                    }}
+                    aria-pressed={activityFilter === filter}
+                  >
+                    <span>{getFilterLabel(filter)}</span>
+                  </button>
+                ))}
               </div>
 
-              {groupedActivity.length > 0 ? (
-                <div className={styles.groupedHistory}>
-                  {groupedActivity.map((group, index) => (
-                    <details
-                      key={group.label}
-                      className={styles.historyGroup}
-                      open={index < 2}
-                    >
-                      <summary className={styles.historyGroupSummary}>
-                        <div>
-                          <p className={styles.timelineTitle}>{group.label}</p>
-                          <p className={styles.timelineMeta}>
-                            {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
-                          </p>
-                        </div>
-                        <span className={styles.countPill}>{group.items.length}</span>
-                      </summary>
-
-                      <div className={styles.timeline}>
-                        {group.items.map((event) => (
-                          <Link key={event.id} className={styles.timelineItem} href={event.href}>
-                            <span className={styles.timelineLabel}>
+              {activity.items.length > 0 ? (
+                <div className={styles.consultationTableWrap}>
+                  <table className={styles.consultationTable}>
+                    <thead>
+                      <tr>
+                        <th>Activity</th>
+                        <th>Date &amp; Time</th>
+                        <th>Type</th>
+                        <th>Period</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {activity.items.map((event) => (
+                        <tr key={event.id}>
+                          <td>
+                            <div className={styles.consultationIdentityCell}>
+                              <span
+                                className={styles.consultationAvatar}
+                                aria-hidden="true"
+                              >
+                                {getActivityInitials(event)}
+                              </span>
+                              <div>
+                                <p className={styles.consultationCellTitle}>
+                                  {event.title}
+                                </p>
+                                <p className={styles.consultationCellMeta}>
+                                  {getActivityMetaLabel(event)}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td>
+                            <p className={styles.consultationCellTitle}>
+                              {formatDateLabel(event.timestamp)}
+                            </p>
+                            <p className={styles.consultationCellMeta}>
+                              {formatTimeLabel(event.timestamp)}
+                            </p>
+                          </td>
+                          <td>
+                            <span
+                              className={`${styles.statusBadge} ${getActivityStatusClassName(event)}`.trim()}
+                            >
                               {getTimelineLabel(event)}
                             </span>
-                            <div>
-                              <p className={styles.timelineTitle}>{event.title}</p>
-                              <p className={styles.timelineMeta}>
-                                {formatDateTime(event.timestamp)}
-                              </p>
+                          </td>
+                          <td>
+                            <span className={styles.modeBadge}>
+                              {getRelativeDateGroupLabel(event.timestamp)}
+                            </span>
+                          </td>
+                          <td>
+                            <div className={styles.consultationRowActions}>
+                              <Link
+                                className={styles.consultationAction}
+                                href={event.href}
+                              >
+                                {getActivityActionLabel(event)}
+                              </Link>
                             </div>
-                          </Link>
-                        ))}
-                      </div>
-                    </details>
-                  ))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               ) : (
                 <PortalEmptyState

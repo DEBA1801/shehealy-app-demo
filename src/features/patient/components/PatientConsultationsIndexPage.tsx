@@ -105,7 +105,7 @@ function getConsultationIntro(params: {
   switch (params.view) {
     case "next":
       return params.nextAppointment
-        ? "Your nearest consultation is pinned here first so you can open the one that matters right now."
+        ? "Your next consultation is just a click away. Open it for booking details and doctor updates."
         : "Your next consultation will appear here as soon as it is booked.";
     case "upcoming":
       return `${params.upcomingCount} future consultation${
@@ -318,7 +318,7 @@ export default function PatientConsultationsIndexPage() {
                   <div>
                     <p className={styles.kicker}>Browse</p>
                     <h2 className={styles.sectionTitle}>
-                      Consultation timeline
+                      Your Consultation timeline
                     </h2>
                     <p className={styles.sectionBody}>{consultationIntro}</p>
                   </div>
@@ -450,10 +450,8 @@ export default function PatientConsultationsIndexPage() {
               <aside className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <p className={styles.kicker}>Focus</p>
-                    <h2 className={styles.sectionTitle}>
-                      Next consultation spotlight
-                    </h2>
+                    <p className={styles.kicker}>Upcoming Appointments</p>
+                    <h2 className={styles.sectionTitle}>Appointment Summary</h2>
                   </div>
                 </div>
 
@@ -492,11 +490,11 @@ export default function PatientConsultationsIndexPage() {
 
                 <div className={styles.stack}>
                   <article className={styles.itemCard}>
-                    <h3 className={styles.itemTitle}>Need a quick path?</h3>
+                    <h3 className={styles.itemTitle}>Patient Notice</h3>
                     <p className={styles.itemBody}>
-                      Use the tabs on the left to jump directly between what is
-                      next, what is still ahead, and what is already part of
-                      your care history.
+                      Your consultation will be held online via our secure
+                      telehealth platform. Make sure you have a stable internet
+                      connection and a quiet, private space for your session.
                     </p>
                     <div className={styles.inlineActions}>
                       <Link

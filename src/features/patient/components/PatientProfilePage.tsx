@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 
-import styles from '@/src/features/patient/components/PatientProfilePage.module.css';
-import { buildAuthHref } from '@/src/shared/lib/authRouting';
+import styles from "@/src/features/patient/components/PatientProfilePage.module.css";
+import { buildAuthHref } from "@/src/shared/lib/authRouting";
 import {
   clientAuthedFetchJson,
   getClientAccessToken,
-} from '@/src/shared/lib/clientSession';
-import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
+} from "@/src/shared/lib/clientSession";
+import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import {
   PATIENT_CONSULTATION_GENDER_OPTIONS,
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
   type PatientConsultationGender,
-} from '@/src/features/patient/lib/patientProfile';
+} from "@/src/features/patient/lib/patientProfile";
 
 type PatientMeResponse =
   | {
@@ -73,28 +73,28 @@ type PatientProfileFormState = {
   photoPath: string | null;
   photoUrl: string | null;
   dateOfBirth: string;
-  gender: PatientConsultationGender | '';
+  gender: PatientConsultationGender | "";
   genderSelfDescribe: string;
   phoneNumber: string;
 };
 
 function normalizeNextPath(nextPath?: string): string {
-  if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
-    return '/patient';
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return "/patient";
   }
 
   if (
-    nextPath === '/patient' ||
-    nextPath.startsWith('/patient/') ||
-    nextPath === '/chat' ||
-    nextPath.startsWith('/chat?') ||
-    nextPath === '/saheli-session' ||
-    nextPath.startsWith('/saheli-session?')
+    nextPath === "/patient" ||
+    nextPath.startsWith("/patient/") ||
+    nextPath === "/chat" ||
+    nextPath.startsWith("/chat?") ||
+    nextPath === "/saheli-session" ||
+    nextPath.startsWith("/saheli-session?")
   ) {
     return nextPath;
   }
 
-  return '/patient';
+  return "/patient";
 }
 
 function getPatientInitials(name: string): string {
@@ -102,47 +102,47 @@ function getPatientInitials(name: string): string {
     .trim()
     .split(/\s+/)
     .map((part) => part[0])
-    .join('')
+    .join("")
     .slice(0, 2)
     .toUpperCase();
 
-  return initials || 'PT';
+  return initials || "PT";
 }
 
 function formatDateOfBirth(value: string): string {
   if (!value) {
-    return 'Date of birth not set';
+    return "Date of birth not set";
   }
 
   const date = new Date(`${value}T00:00:00.000Z`);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Date of birth not set';
+    return "Date of birth not set";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "UTC",
   }).format(date);
 }
 
 function renderProfileCardTitleIcon(label: string): ReactNode {
   switch (label) {
-    case 'Full name':
+    case "Full name":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <circle cx="10" cy="6.8" r="3.2" />
           <path d="M4.2 16.2c.8-3.2 3-4.8 5.8-4.8s5 1.6 5.8 4.8" />
         </svg>
       );
-    case 'Date of birth':
+    case "Date of birth":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <rect x="3.8" y="4.8" width="12.4" height="11.2" rx="2" />
           <path d="M6.8 3.5v3M13.2 3.5v3M4.2 8.2h11.6" />
         </svg>
       );
-    case 'Age':
+    case "Age":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <path d="M10 3.6v4.1" />
@@ -150,20 +150,20 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
           <path d="M5 16.2h10M7.4 12h5.2" />
         </svg>
       );
-    case 'Gender':
+    case "Gender":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <circle cx="8.2" cy="8.2" r="3.2" />
           <path d="M10.6 5.8 15 1.8M12.3 1.8H15v2.7M8.2 11.4v5M5.7 14h5" />
         </svg>
       );
-    case 'Phone number':
+    case "Phone number":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <path d="M6.1 3.4h2.4l1.2 3-1.8 1.3a8.5 8.5 0 0 0 4.4 4.4l1.3-1.8 3 1.2v2.4c0 .9-.7 1.6-1.6 1.6A10.5 10.5 0 0 1 4.5 5c0-.9.7-1.6 1.6-1.6Z" />
         </svg>
       );
-    case 'Email':
+    case "Email":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <rect x="3" y="5" width="14" height="10" rx="2" />
@@ -175,14 +175,21 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
   }
 }
 
-export default function PatientProfilePage({ nextPath }: PatientProfilePageProps) {
+export default function PatientProfilePage({
+  nextPath,
+}: PatientProfilePageProps) {
   const router = useRouter();
-  const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
-  const isBookingRedirect = resolvedNextPath.startsWith('/patient/doctors');
+  const resolvedNextPath = useMemo(
+    () => normalizeNextPath(nextPath),
+    [nextPath],
+  );
+  const isBookingRedirect = resolvedNextPath.startsWith("/patient/doctors");
   const currentPath = useMemo(
     () =>
-      nextPath ? `/patient/profile?next=${encodeURIComponent(nextPath)}` : '/patient/profile',
-    [nextPath]
+      nextPath
+        ? `/patient/profile?next=${encodeURIComponent(nextPath)}`
+        : "/patient/profile",
+    [nextPath],
   );
 
   const [loading, setLoading] = useState(true);
@@ -190,18 +197,19 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
-  const [savedProfile, setSavedProfile] = useState<PatientProfileFormState | null>(null);
-  const [email, setEmail] = useState('');
-  const [fullName, setFullName] = useState('');
+  const [savedProfile, setSavedProfile] =
+    useState<PatientProfileFormState | null>(null);
+  const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
-  const [dateOfBirth, setDateOfBirth] = useState('');
-  const [gender, setGender] = useState<PatientConsultationGender | ''>('');
-  const [genderSelfDescribe, setGenderSelfDescribe] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState<PatientConsultationGender | "">("");
+  const [genderSelfDescribe, setGenderSelfDescribe] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -211,34 +219,37 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
       setError(null);
 
       try {
-        const data: Extract<PatientMeResponse, { authenticated: true }> = await clientAuthedFetchJson(
-          '/api/patient/me',
-          {
+        const data: Extract<PatientMeResponse, { authenticated: true }> =
+          await clientAuthedFetchJson("/api/patient/me", {
             onMissingSession: () => {
-              router.replace(buildAuthHref({ nextPath: currentPath, type: 'patient' }));
+              router.replace(
+                buildAuthHref({ nextPath: currentPath, type: "patient" }),
+              );
             },
-            defaultErrorMessage: 'Unable to load your patient profile.',
-          },
-        );
+            defaultErrorMessage: "Unable to load your patient profile.",
+          });
 
         if (!active) {
           return;
         }
 
         if (!data.profile_complete) {
-          router.replace(`/patient/onboarding?next=${encodeURIComponent(resolvedNextPath)}`);
+          router.replace(
+            `/patient/onboarding?next=${encodeURIComponent(resolvedNextPath)}`,
+          );
           return;
         }
 
         const nextProfile = {
-          email: data.user.email ?? '',
-          fullName: data.user.full_name ?? '',
+          email: data.user.email ?? "",
+          fullName: data.user.full_name ?? "",
           photoPath: data.profile?.photo_path ?? null,
           photoUrl: data.profile?.photo_url ?? null,
-          dateOfBirth: data.consultation_profile?.date_of_birth ?? '',
-          gender: data.consultation_profile?.gender ?? '',
-          genderSelfDescribe: data.consultation_profile?.gender_self_describe ?? '',
-          phoneNumber: data.consultation_profile?.phone_number ?? '',
+          dateOfBirth: data.consultation_profile?.date_of_birth ?? "",
+          gender: data.consultation_profile?.gender ?? "",
+          genderSelfDescribe:
+            data.consultation_profile?.gender_self_describe ?? "",
+          phoneNumber: data.consultation_profile?.phone_number ?? "",
         } satisfies PatientProfileFormState;
 
         setFullName(nextProfile.fullName);
@@ -250,11 +261,13 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
         setGenderSelfDescribe(nextProfile.genderSelfDescribe);
         setPhoneNumber(nextProfile.phoneNumber);
         setSavedProfile(nextProfile);
-        setEditingProfile(isBookingRedirect || !data.consultation_profile_complete);
+        setEditingProfile(
+          isBookingRedirect || !data.consultation_profile_complete,
+        );
         setInfo(
           isBookingRedirect || !data.consultation_profile_complete
-            ? 'Add these consultation details once so doctor booking can continue smoothly.'
-            : null
+            ? "Add these consultation details once so doctor booking can continue smoothly."
+            : null,
         );
       } catch (caughtError) {
         if (!active) {
@@ -264,7 +277,7 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your profile.'
+            : "Something went wrong while loading your profile.",
         );
       } finally {
         if (active) {
@@ -280,46 +293,48 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
     };
   }, [currentPath, isBookingRedirect, resolvedNextPath, router]);
 
-  const patientDisplayName = fullName.trim() || 'Your patient profile';
+  const patientDisplayName = fullName.trim() || "Your patient profile";
   const age = computeAgeFromDateOfBirth(dateOfBirth);
   const genderLabel =
-    formatPatientGenderLabel(gender || null, genderSelfDescribe) ?? 'Gender not set';
+    formatPatientGenderLabel(gender || null, genderSelfDescribe) ??
+    "Gender not set";
   const profileSummary = useMemo(
     () => [
-      age !== null ? `${age} years old` : 'Age not set',
+      age !== null ? `${age} years old` : "Age not set",
       genderLabel,
-      phoneNumber.trim() || 'Phone not set',
+      phoneNumber.trim() || "Phone not set",
     ],
-    [age, genderLabel, phoneNumber]
+    [age, genderLabel, phoneNumber],
   );
   const savedProfileDetails = useMemo(
     () => [
       {
-        label: 'Full name',
-        value: fullName.trim() || 'Full name not set',
+        label: "Full name",
+        value: fullName.trim() || "Full name not set",
       },
       {
-        label: 'Date of birth',
+        label: "Date of birth",
         value: formatDateOfBirth(dateOfBirth),
       },
       {
-        label: 'Age',
-        value: age !== null ? `${age} year${age === 1 ? '' : 's'}` : 'Age not set',
+        label: "Age",
+        value:
+          age !== null ? `${age} year${age === 1 ? "" : "s"}` : "Age not set",
       },
       {
-        label: 'Gender',
+        label: "Gender",
         value: genderLabel,
       },
       {
-        label: 'Phone number',
-        value: phoneNumber.trim() || 'Phone number not set',
+        label: "Phone number",
+        value: phoneNumber.trim() || "Phone number not set",
       },
       {
-        label: 'Email',
-        value: email || 'Email not set',
+        label: "Email",
+        value: email || "Email not set",
       },
     ],
-    [age, dateOfBirth, email, fullName, genderLabel, phoneNumber]
+    [age, dateOfBirth, email, fullName, genderLabel, phoneNumber],
   );
 
   function resetFormToSavedProfile() {
@@ -352,15 +367,17 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        router.replace(buildAuthHref({ nextPath: currentPath, type: 'patient' }));
-        throw new Error('Please sign in again to upload your photo.');
+        router.replace(
+          buildAuthHref({ nextPath: currentPath, type: "patient" }),
+        );
+        throw new Error("Please sign in again to upload your photo.");
       }
 
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append("file", file);
 
-      const response = await fetch('/api/patient/photo', {
-        method: 'POST',
+      const response = await fetch("/api/patient/photo", {
+        method: "POST",
         headers: {
           Authorization: `Bearer ${accessToken}`,
         },
@@ -368,20 +385,20 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
       });
       const data = (await response.json()) as PatientPhotoUploadResponse;
 
-      if (!response.ok || 'error' in data) {
+      if (!response.ok || "error" in data) {
         throw new Error(
-          'error' in data ? data.error : 'Failed to upload the patient photo.'
+          "error" in data ? data.error : "Failed to upload the patient photo.",
         );
       }
 
       setPhotoPath(data.photo_path);
       setPhotoUrl(data.photo_url);
-      setPhotoMessage('Photo ready. Save your profile to keep this change.');
+      setPhotoMessage("Photo ready. Save your profile to keep this change.");
     } catch (caughtError) {
       setPhotoError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Failed to upload the patient photo.'
+          : "Failed to upload the patient photo.",
       );
     } finally {
       setUploadingPhoto(false);
@@ -392,7 +409,7 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
     setPhotoPath(null);
     setPhotoUrl(null);
     setPhotoError(null);
-    setPhotoMessage('Photo removed. Save your profile to keep this change.');
+    setPhotoMessage("Photo removed. Save your profile to keep this change.");
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -402,25 +419,28 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
     setInfo(null);
 
     try {
-      const data = (await clientAuthedFetchJson('/api/patient/profile', {
-        method: 'PATCH',
+      const data = (await clientAuthedFetchJson("/api/patient/profile", {
+        method: "PATCH",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        defaultErrorMessage: 'Failed to save your consultation profile.',
+        defaultErrorMessage: "Failed to save your consultation profile.",
         body: JSON.stringify({
           full_name: fullName.trim(),
           date_of_birth: dateOfBirth,
           gender: gender || null,
-          gender_self_describe: gender === 'self_describe' ? genderSelfDescribe.trim() : null,
+          gender_self_describe:
+            gender === "self_describe" ? genderSelfDescribe.trim() : null,
           phone_number: phoneNumber.trim(),
           photo_path: photoPath,
         }),
       })) as PatientProfileResponse;
 
-      if ('error' in data) {
+      if ("error" in data) {
         throw new Error(
-          'error' in data ? data.error : 'Failed to save your consultation profile.'
+          "error" in data
+            ? data.error
+            : "Failed to save your consultation profile.",
         );
       }
 
@@ -436,21 +456,24 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
         photoUrl,
         dateOfBirth,
         gender,
-        genderSelfDescribe: gender === 'self_describe' ? genderSelfDescribe.trim() : '',
+        genderSelfDescribe:
+          gender === "self_describe" ? genderSelfDescribe.trim() : "",
         phoneNumber: phoneNumber.trim(),
       });
       setFullName(fullName.trim());
-      setGenderSelfDescribe(gender === 'self_describe' ? genderSelfDescribe.trim() : '');
+      setGenderSelfDescribe(
+        gender === "self_describe" ? genderSelfDescribe.trim() : "",
+      );
       setPhoneNumber(phoneNumber.trim());
       setEditingProfile(false);
       setPhotoMessage(null);
       setPhotoError(null);
-      setInfo('Your consultation profile was updated.');
+      setInfo("Your consultation profile was updated.");
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while saving your profile.'
+          : "Something went wrong while saving your profile.",
       );
     } finally {
       setSaving(false);
@@ -461,22 +484,34 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
     <main className={styles.shell}>
       <div className={styles.layout}>
         <section className={styles.card}>
-          {error ? <div className={`${styles.statusCard} ${styles.errorCard}`}>{error}</div> : null}
-          {info ? <div className={`${styles.statusCard} ${styles.infoCard}`}>{info}</div> : null}
+          {error ? (
+            <div className={`${styles.statusCard} ${styles.errorCard}`}>
+              {error}
+            </div>
+          ) : null}
+          {info ? (
+            <div className={`${styles.statusCard} ${styles.infoCard}`}>
+              {info}
+            </div>
+          ) : null}
 
           {loading ? (
             <div className={styles.loadingState}>
-              <p className={styles.formBody}>Checking your account and saved consultation details.</p>
+              <p className={styles.formBody}>
+                Checking your account and saved consultation details.
+              </p>
             </div>
           ) : editingProfile ? (
             <>
               <div className={styles.formHeader}>
                 <div>
                   <p className={styles.kicker}>Consultation profile</p>
-                  <h2 className={styles.formTitle}>Edit consultation-ready details</h2>
+                  <h2 className={styles.formTitle}>
+                    Edit consultation-ready details
+                  </h2>
                   <p className={styles.formBody}>
-                    Age is calculated from your date of birth and shared with doctors as part of your
-                    consultation profile.
+                    Age is calculated from your date of birth and shared with
+                    doctors as part of your consultation profile.
                   </p>
                 </div>
                 <button
@@ -494,7 +529,7 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                   }}
                   disabled={saving}
                 >
-                  {isBookingRedirect ? 'Back to booking' : 'Cancel'}
+                  {isBookingRedirect ? "Back to booking" : "Cancel"}
                 </button>
               </div>
 
@@ -516,7 +551,11 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                           disabled={saving || uploadingPhoto}
                           aria-label="Remove patient profile photo"
                         >
-                          <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                          <svg
+                            viewBox="0 0 20 20"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
                             <path d="M7.2 5.2V4a1.2 1.2 0 0 1 1.2-1.2h3.2A1.2 1.2 0 0 1 12.8 4v1.2M4.8 5.2h10.4M6.1 7.4l.5 8.1a1.4 1.4 0 0 0 1.4 1.3h4a1.4 1.4 0 0 0 1.4-1.3l.5-8.1M8.7 9.1v5.1M11.3 9.1v5.1" />
                           </svg>
                         </button>
@@ -525,8 +564,8 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                     <div className={styles.photoCopy}>
                       <span className={styles.label}>Profile photo</span>
                       <p className={styles.photoBody}>
-                        Add a clear profile photo so your doctor can recognize your consultation
-                        record quickly.
+                        Add a clear profile photo so your doctor can recognize
+                        your consultation record quickly.
                       </p>
                       <label className={styles.photoButton}>
                         <input
@@ -534,22 +573,28 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           onChange={(event) => {
-                            void handlePhotoSelection(event.target.files?.[0] ?? null);
-                            event.currentTarget.value = '';
+                            void handlePhotoSelection(
+                              event.target.files?.[0] ?? null,
+                            );
+                            event.currentTarget.value = "";
                           }}
                           disabled={saving || uploadingPhoto}
                         />
                         {uploadingPhoto
-                          ? 'Uploading photo...'
+                          ? "Uploading photo..."
                           : photoUrl
-                            ? 'Replace photo'
-                            : 'Upload photo'}
+                            ? "Replace photo"
+                            : "Upload photo"}
                       </label>
                     </div>
                   </div>
 
-                  {photoMessage ? <p className={styles.photoMessage}>{photoMessage}</p> : null}
-                  {photoError ? <p className={styles.photoError}>{photoError}</p> : null}
+                  {photoMessage ? (
+                    <p className={styles.photoMessage}>{photoMessage}</p>
+                  ) : null}
+                  {photoError ? (
+                    <p className={styles.photoError}>{photoError}</p>
+                  ) : null}
                 </div>
 
                 <label className={styles.field}>
@@ -600,7 +645,11 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                     className={styles.input}
                     value={gender}
                     onChange={(event) =>
-                      setGender((event.target.value as PatientConsultationGender | '') || '')
+                      setGender(
+                        (event.target.value as
+                          | PatientConsultationGender
+                          | "") || "",
+                      )
                     }
                     disabled={saving}
                     required
@@ -614,14 +663,18 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                   </select>
                 </label>
 
-                {gender === 'self_describe' ? (
+                {gender === "self_describe" ? (
                   <label className={styles.field}>
-                    <span className={styles.label}>How would you like to describe your gender?</span>
+                    <span className={styles.label}>
+                      How would you like to describe your gender?
+                    </span>
                     <input
                       className={styles.input}
                       type="text"
                       value={genderSelfDescribe}
-                      onChange={(event) => setGenderSelfDescribe(event.target.value)}
+                      onChange={(event) =>
+                        setGenderSelfDescribe(event.target.value)
+                      }
                       placeholder="Enter your preferred description"
                       disabled={saving}
                       required
@@ -630,8 +683,12 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                 ) : null}
 
                 <div className={styles.actions}>
-                  <button className={styles.primaryButton} type="submit" disabled={saving}>
-                    {saving ? 'Saving profile...' : 'Save consultation profile'}
+                  <button
+                    className={styles.primaryButton}
+                    type="submit"
+                    disabled={saving}
+                  >
+                    {saving ? "Saving profile..." : "Save consultation profile"}
                   </button>
                   <button
                     className={styles.secondaryButton}
@@ -658,10 +715,12 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
               <div className={styles.profileViewHeader}>
                 <div>
                   <p className={styles.kicker}>Consultation profile</p>
-                  <h2 className={styles.formTitle}>Your saved consultation details</h2>
+                  <h2 className={styles.formTitle}>
+                    Your saved consultation details
+                  </h2>
                   <p className={styles.formBody}>
-                    These details help doctors prepare before an appointment and keep your booking
-                    flow quicker.
+                    These details help doctors prepare before an appointment and
+                    keep your booking flow quicker.
                   </p>
                 </div>
                 <button
@@ -696,11 +755,16 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                   </span>
                 )}
                 <div className={styles.profileViewIdentityCopy}>
-                  <h3 className={styles.profileViewName}>{patientDisplayName}</h3>
+                  <h3 className={styles.profileViewName}>
+                    {patientDisplayName}
+                  </h3>
                   {email ? (
                     <p className={styles.profileEmail}>
-                      <span className={styles.profileEmailIcon} aria-hidden="true">
-                        {renderProfileCardTitleIcon('Email')}
+                      <span
+                        className={styles.profileEmailIcon}
+                        aria-hidden="true"
+                      >
+                        {renderProfileCardTitleIcon("Email")}
                       </span>
                       <span>{email}</span>
                     </p>
@@ -719,7 +783,10 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
                 {savedProfileDetails.map((entry) => (
                   <div key={entry.label} className={styles.profileDetailCard}>
                     <p className={styles.profileDetailTitle}>
-                      <span className={styles.profileDetailIcon} aria-hidden="true">
+                      <span
+                        className={styles.profileDetailIcon}
+                        aria-hidden="true"
+                      >
                         {renderProfileCardTitleIcon(entry.label)}
                       </span>
                       <span>{entry.label}</span>
@@ -732,13 +799,13 @@ export default function PatientProfilePage({ nextPath }: PatientProfilePageProps
               <div className={styles.profileViewNote}>
                 <p className={styles.profileDetailTitle}>
                   <span className={styles.profileDetailIcon} aria-hidden="true">
-                    {renderProfileCardTitleIcon('Date of birth')}
+                    {renderProfileCardTitleIcon("Date of birth")}
                   </span>
-                  <span>Consultation context</span>
+                  <span>Appointment Note</span>
                 </p>
                 <p className={styles.formBody}>
-                  Your age is calculated from your date of birth and shared with doctors only when
-                  you book consultation support.
+                  Your age is calculated from your date of birth and shared with
+                  doctors only when you book consultation support.
                 </p>
               </div>
             </article>

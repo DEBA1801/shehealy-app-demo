@@ -1,19 +1,19 @@
-import Link from 'next/link';
+import Link from "next/link";
 
-import styles from '@/src/features/patient/components/DoctorListingPage.module.css';
-import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
-import { listDoctors } from '@/src/shared/lib/doctors';
+import styles from "@/src/features/patient/components/DoctorListingPage.module.css";
+import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
+import { listDoctors } from "@/src/shared/lib/doctors";
 
 function formatModeLabel(mode: string): string {
   switch (mode) {
-    case 'voice':
-      return 'Voice';
-    case 'video':
-      return 'Video';
-    case 'chat':
-      return 'Chat';
-    case 'in_person':
-      return 'In person';
+    case "voice":
+      return "Voice";
+    case "video":
+      return "Video";
+    case "chat":
+      return "Chat";
+    case "in_person":
+      return "In person";
     default:
       return mode;
   }
@@ -21,17 +21,17 @@ function formatModeLabel(mode: string): string {
 
 function formatFee(amount: number | null, currency: string | null): string {
   if (amount === null) {
-    return 'Fee on request';
+    return "Fee on request";
   }
 
   try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: currency ?? 'INR',
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: currency ?? "INR",
       maximumFractionDigits: 0,
     }).format(amount);
   } catch {
-    return `${currency ?? 'INR'} ${amount}`;
+    return `${currency ?? "INR"} ${amount}`;
   }
 }
 
@@ -44,11 +44,11 @@ export default async function DoctorListingPage() {
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Doctor Listing</p>
-            <h1 className={styles.title}>Find the right SheHealy doctor for what you need next</h1>
+            <h1 className={styles.title}>Find the right SheHealy doctor</h1>
             <p className={styles.body}>
-              Browse doctors by support style, focus area, and availability. Booking
-              is the next step after this listing, so this page is designed to help
-              patients understand who may be the best fit.
+              Browse doctors by support style, focus area, and availability.
+              Booking is the next step after this listing, so this page is
+              designed to help patients understand who may be the best fit.
             </p>
           </div>
 
@@ -69,7 +69,9 @@ export default async function DoctorListingPage() {
           </div>
           <div className={styles.summaryCard}>
             <p className={styles.summaryLabel}>Supports</p>
-            <p className={styles.summaryValue}>Anxiety, burnout, postpartum, distress</p>
+            <p className={styles.summaryValue}>
+              Anxiety, burnout, postpartum, distress
+            </p>
           </div>
           <div className={styles.summaryCard}>
             <p className={styles.summaryLabel}>Consultation modes</p>
@@ -91,14 +93,20 @@ export default async function DoctorListingPage() {
                     <p className={styles.city}>{doctor.city}</p>
                     <div className={styles.nameRow}>
                       <h2 className={styles.name}>{doctor.name}</h2>
-                      <span className={styles.experience}>{doctor.experienceYears} years</span>
+                      <span className={styles.experience}>
+                        {doctor.experienceYears} years
+                      </span>
                     </div>
                     <p className={styles.role}>{doctor.title}</p>
                   </div>
                 </div>
                 <div className={styles.statusStack}>
-                  <span className={styles.availabilityPill}>{doctor.availabilityLabel}</span>
-                  <p className={styles.feeBadge}>{formatFee(doctor.feeAmount, doctor.feeCurrency)}</p>
+                  <span className={styles.availabilityPill}>
+                    {doctor.availabilityLabel}
+                  </span>
+                  <p className={styles.feeBadge}>
+                    {formatFee(doctor.feeAmount, doctor.feeCurrency)}
+                  </p>
                 </div>
               </div>
 
@@ -119,13 +127,15 @@ export default async function DoctorListingPage() {
 
                 <div className={styles.metaBlock}>
                   <p className={styles.metaLabel}>Languages</p>
-                  <p className={styles.metaValue}>{doctor.languages.join(', ')}</p>
+                  <p className={styles.metaValue}>
+                    {doctor.languages.join(", ")}
+                  </p>
                 </div>
 
                 <div className={styles.metaBlock}>
                   <p className={styles.metaLabel}>Consultation modes</p>
                   <p className={styles.metaValue}>
-                    {doctor.consultationModes.map(formatModeLabel).join(', ')}
+                    {doctor.consultationModes.map(formatModeLabel).join(", ")}
                   </p>
                 </div>
 
@@ -136,7 +146,9 @@ export default async function DoctorListingPage() {
               </div>
 
               <div className={styles.actions}>
-                <span className={styles.helperText}>Open profile to book a live slot.</span>
+                <span className={styles.helperText}>
+                  Open profile to book a live slot.
+                </span>
                 <Link
                   className={styles.primaryButton}
                   scroll

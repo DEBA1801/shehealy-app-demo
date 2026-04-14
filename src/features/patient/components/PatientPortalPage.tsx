@@ -202,7 +202,7 @@ function getConsultationIntro(params: {
   switch (params.view) {
     case "next":
       return params.nextAppointment
-        ? "Your nearest consultation is surfaced first so you can quickly open the details that matter right now."
+        ? "You can find details about your next consultation here."
         : "Your next consultation will appear here as soon as it is booked.";
     case "upcoming":
       return `${params.upcomingCount} future consultation${
