@@ -342,45 +342,24 @@ export default function DoctorBookingCard({
       {hasOpenSlots ? (
         <>
           <div className={styles.selectionStack}>
-            <div className={styles.group}>
-              <p className={styles.groupLabel}>Step 1: Choose an available date</p>
-              <div className={styles.dateGrid}>
-                {slotGroups.map((group) => {
-                  const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
+            {selectedGroup ? (
+              <div className={styles.group}>
+                <div className={styles.stepHeader}>
+                  <p className={styles.groupLabel}>
+                    Step 2: Choose a time for {selectedGroup.label}
+                  </p>
+                  <button
+                    className={styles.backButton}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDateKey('');
+                      setSelectedSlotId('');
+                    }}
+                  >
+                    Back to dates
+                  </button>
+                </div>
 
-                  return (
-                    <button
-                      key={group.key}
-                      className={`${styles.dateCard} ${
-                        selectedGroup?.key === group.key ? styles.dateCardActive : ''
-                      }`.trim()}
-                      type="button"
-                      onClick={() => {
-                        if (selectedDateKey === group.key) {
-                          setSelectedDateKey('');
-                          setSelectedSlotId('');
-                          return;
-                        }
-
-                        setSelectedDateKey(group.key);
-                        setSelectedSlotId('');
-                      }}
-                    >
-                      <span className={styles.dateTitle}>{group.label}</span>
-                      <span className={styles.dateMeta}>
-                        {availableCount} time slot{availableCount === 1 ? '' : 's'}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className={styles.group}>
-              <p className={styles.groupLabel}>
-                Step 2: Choose a time {selectedGroup ? `for ${selectedGroup.label}` : ''}
-              </p>
-              {selectedGroup ? (
                 <div className={styles.timeGrid}>
                   {selectedDateSlots.map((slot) => {
                     const isBooked = bookedSlotIds.has(slot.id);
@@ -421,23 +400,49 @@ export default function DoctorBookingCard({
                     );
                   })}
                 </div>
-              ) : (
-                <p className={styles.helperText}>Select a date in Step 1 to view available times.</p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className={styles.group}>
+                <p className={styles.groupLabel}>Step 1: Choose an available date</p>
+                <div className={styles.dateGrid}>
+                  {slotGroups.map((group) => {
+                    const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
+
+                    return (
+                      <button
+                        key={group.key}
+                        className={styles.dateCard}
+                        type="button"
+                        onClick={() => {
+                          setSelectedDateKey(group.key);
+                          setSelectedSlotId('');
+                        }}
+                      >
+                        <span className={styles.dateTitle}>{group.label}</span>
+                        <span className={styles.dateMeta}>
+                          {availableCount} time slot{availableCount === 1 ? '' : 's'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          <label className={styles.notesField}>
-            <span className={styles.notesLabel}>Booking note (optional)</span>
-            <textarea
-              className={styles.notesInput}
-              value={bookingNotes}
-              onChange={(event) => setBookingNotes(event.target.value)}
-              placeholder="Share what you'd like support with so the doctor has context."
-              rows={4}
-              disabled={submitting}
-            />
-          </label>
+          {selectedGroup ? (
+            <label className={styles.notesField}>
+              <span className={styles.notesLabel}>Booking note (optional)</span>
+              <textarea
+                className={styles.notesInput}
+                value={bookingNotes}
+                onChange={(event) => setBookingNotes(event.target.value)}
+                placeholder="Share what you'd like support with so the doctor has context."
+                rows={4}
+                disabled={submitting}
+              />
+            </label>
+          ) : null}
         </>
       ) : (
         <div className={styles.noticeCard}>
@@ -458,7 +463,7 @@ export default function DoctorBookingCard({
         </div>
       ) : null}
 
-      {hasOpenSlots ? (
+      {hasOpenSlots && selectedGroup ? (
         <div className={styles.actions}>
           <button
             className={styles.primaryButton}

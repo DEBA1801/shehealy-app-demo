@@ -1,9 +1,10 @@
-import { revalidateTag, unstable_cache } from 'next/cache';
+import { revalidateTag } from 'next/cache';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
+import { ensureRecurringAvailabilitySlots } from '@/src/shared/lib/doctorRecurringAvailability';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export type DoctorLanguage = string;
@@ -164,7 +165,6 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
 };
 
 const DOCTOR_DIRECTORY_CACHE_TAG = 'doctor-directory';
-const DOCTOR_DIRECTORY_REVALIDATE_SECONDS = 300;
 
 function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
@@ -527,6 +527,8 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     return new Map();
   }
 
+  await ensureRecurringAvailabilitySlots(uniqueDoctorUserIds);
+
   const nowIso = new Date().toISOString();
   const nowMs = Date.parse(nowIso);
 
@@ -680,18 +682,6 @@ async function hydrateDoctorRecords(
   );
 }
 
-const getCachedDoctorDirectory = unstable_cache(
-  async (): Promise<DoctorRecord[]> => {
-    const doctorProfiles = await loadDoctorProfiles();
-    return hydrateDoctorRecords(doctorProfiles);
-  },
-  ['doctor-directory'],
-  {
-    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
-    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
-  }
-);
-
 export function invalidateDoctorDirectoryCache(): void {
   revalidateTag(DOCTOR_DIRECTORY_CACHE_TAG, 'max');
 }
@@ -760,7 +750,8 @@ async function buildDoctorRecord(
 }
 
 export async function listDoctors(): Promise<DoctorRecord[]> {
-  return getCachedDoctorDirectory();
+  const doctorProfiles = await loadDoctorProfiles();
+  return hydrateDoctorRecords(doctorProfiles);
 }
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {

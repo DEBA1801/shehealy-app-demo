@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import DoctorProfileEditor, {
@@ -16,6 +16,8 @@ import {
 } from "@/src/shared/lib/clientSession";
 import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
+
+const PROFILE_SAVE_SUCCESS_VISIBLE_MS = 2000;
 
 type DoctorMeResponse =
   | {
@@ -278,8 +280,11 @@ export default function DoctorProfilePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveSucceeded, setSaveSucceeded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const saveSucceededTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [doctor, setDoctor] = useState<Extract<
     DoctorMeResponse,
     { authenticated: true }
@@ -291,6 +296,13 @@ export default function DoctorProfilePage() {
       { authenticated: true }
     >["available_specializations"]
   >([]);
+
+  function clearSaveSucceededTimeout() {
+    if (saveSucceededTimeoutRef.current) {
+      clearTimeout(saveSucceededTimeoutRef.current);
+      saveSucceededTimeoutRef.current = null;
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -477,20 +489,20 @@ export default function DoctorProfilePage() {
     return doctor.profile.specializations.map((entry) => entry.name);
   }, [doctor?.profile]);
 
-  useEffect(() => {
-    if (!info) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setInfo(null), 5000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [info]);
+  useEffect(
+    () => () => {
+      if (saveSucceededTimeoutRef.current) {
+        clearTimeout(saveSucceededTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
+    setSaveSucceeded(false);
+    clearSaveSucceededTimeout();
     setError(null);
-    setInfo(null);
 
     try {
       const accessToken = await getClientAccessToken();
@@ -577,9 +589,14 @@ export default function DoctorProfilePage() {
           : current,
       );
 
-      setEditingProfile(false);
-      setInfo("Your doctor profile and service listing were updated.");
+      setSaveSucceeded(true);
+      saveSucceededTimeoutRef.current = setTimeout(() => {
+        setSaveSucceeded(false);
+        setEditingProfile(false);
+        saveSucceededTimeoutRef.current = null;
+      }, PROFILE_SAVE_SUCCESS_VISIBLE_MS);
     } catch (caughtError) {
+      setSaveSucceeded(false);
       setError(
         caughtError instanceof Error
           ? caughtError.message
@@ -592,7 +609,6 @@ export default function DoctorProfilePage() {
 
   async function handlePhotoUpload(file: File) {
     setError(null);
-    setInfo(null);
 
     const accessToken = await getClientAccessToken();
 
@@ -646,36 +662,6 @@ export default function DoctorProfilePage() {
           </section>
         ) : null}
 
-        {!loading && info ? (
-          <div className={styles.toastViewport}>
-            <section
-              className={`${styles.toast} ${styles.successToast}`}
-              role="status"
-              aria-live="polite"
-            >
-              <span className={styles.toastIcon} aria-hidden="true">
-                <svg viewBox="0 0 20 20" focusable="false">
-                  <path d="M5 10.4 8.3 13.5 15.2 6.5" />
-                </svg>
-              </span>
-              <div className={styles.toastCopy}>
-                <h2 className={styles.toastTitle}>Profile saved</h2>
-                <p className={styles.toastBody}>{info}</p>
-              </div>
-              <button
-                type="button"
-                className={styles.toastDismiss}
-                onClick={() => setInfo(null)}
-                aria-label="Dismiss profile saved notification"
-              >
-                <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
-                  <path d="m5 5 10 10M15 5 5 15" />
-                </svg>
-              </button>
-            </section>
-          </div>
-        ) : null}
-
         {!loading && !error && doctor?.profile ? (
           <>
             <section className={`${styles.panel} ${styles.settingsPanel}`}>
@@ -695,8 +681,12 @@ export default function DoctorProfilePage() {
                     <button
                       type="button"
                       className={styles.profileEditButton}
-                      onClick={() => setEditingProfile(false)}
-                      disabled={saving}
+                      onClick={() => {
+                        setEditingProfile(false);
+                        setSaveSucceeded(false);
+                        clearSaveSucceededTimeout();
+                      }}
+                      disabled={saving || saveSucceeded}
                     >
                       Cancel
                     </button>
@@ -708,6 +698,7 @@ export default function DoctorProfilePage() {
                       specializationOptions={specializationOptions}
                       submitLabel="Save changes"
                       pending={saving}
+                      succeeded={saveSucceeded}
                       variant="compact"
                       isVerifiedDoctor={isDoctorVerified}
                       onPhotoUpload={handlePhotoUpload}
@@ -733,7 +724,11 @@ export default function DoctorProfilePage() {
                     <button
                       type="button"
                       className={styles.profileEditButton}
-                      onClick={() => setEditingProfile(true)}
+                      onClick={() => {
+                        setSaveSucceeded(false);
+                        clearSaveSucceededTimeout();
+                        setEditingProfile(true);
+                      }}
                     >
                       <svg
                         viewBox="0 0 20 20"

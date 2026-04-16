@@ -63,8 +63,13 @@ export type AppointmentDetail = {
     fee_currency: string | null;
   };
   consultation_note: {
+    note_text: string | null;
     prescription_text: string | null;
     follow_up_plan: string | null;
+    presenting_concern: string | null;
+    clinical_observations: string | null;
+    care_plan: string | null;
+    follow_up_at: string | null;
     updated_at: string | null;
   } | null;
 };
@@ -116,9 +121,23 @@ type RawAppointmentRecordWithoutPricing = Omit<
 
 type ConsultationNoteLookup = {
   appointment_id: string;
+  note_text: string | null;
   prescription_text: string | null;
   follow_up_plan: string | null;
+  presenting_concern: string | null;
+  clinical_observations: string | null;
+  care_plan: string | null;
+  follow_up_at: string | null;
   updated_at: string;
+};
+
+type PrescriptionEmailNotificationLookup = {
+  payload: Record<string, unknown> | null;
+  status: string | null;
+  queue_status: string | null;
+  sent_at: string | null;
+  created_at: string;
+  updated_at: string | null;
 };
 
 type OverdueAppointmentScope = {
@@ -258,6 +277,174 @@ function isMissingConsultationNotesTableError(error: {
   return combinedMessage.includes("could not find the table 'public.doctor_consultation_notes'");
 }
 
+function isMissingEmailNotificationsTableError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return combinedMessage.includes("could not find the table 'public.email_notifications'");
+}
+
+function getTrimmedString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function hasText(value: string | null | undefined): boolean {
+  return Boolean(value?.trim());
+}
+
+function formatPrescriptionTextFromMedicationPayload(medications: unknown): string | null {
+  if (!Array.isArray(medications)) {
+    return null;
+  }
+
+  const rows = medications
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') {
+        return null;
+      }
+
+      const candidate = entry as Record<string, unknown>;
+      const medicine = getTrimmedString(candidate.medicine) ?? '';
+      const dosage = getTrimmedString(candidate.dosage) ?? '';
+      const frequency = getTrimmedString(candidate.frequency) ?? '';
+      const duration = getTrimmedString(candidate.duration) ?? '';
+
+      if (![medicine, dosage, frequency, duration].some(Boolean)) {
+        return null;
+      }
+
+      return [medicine, dosage, frequency, duration].join(' | ');
+    })
+    .filter((row): row is string => Boolean(row));
+
+  return rows.length > 0 ? rows.join('\n') : null;
+}
+
+function getLatestTimestamp(values: Array<string | null | undefined>): string | null {
+  const latestMs = values
+    .map((value) => (value ? new Date(value).getTime() : Number.NaN))
+    .filter(Number.isFinite)
+    .sort((a, b) => b - a)[0];
+
+  return latestMs === undefined ? null : new Date(latestMs).toISOString();
+}
+
+function getTimestampMs(value: string | null | undefined): number {
+  if (!value) {
+    return Number.NaN;
+  }
+
+  return new Date(value).getTime();
+}
+
+function preferText(
+  primary: string | null | undefined,
+  fallback: string | null | undefined
+): string | null {
+  return hasText(primary) ? primary ?? null : fallback ?? null;
+}
+
+function isDisplayableConsultationNote(
+  note: AppointmentDetail['consultation_note']
+): boolean {
+  return Boolean(
+    note &&
+      [
+        note.note_text,
+        note.prescription_text,
+        note.follow_up_plan,
+        note.presenting_concern,
+        note.clinical_observations,
+        note.care_plan,
+        note.follow_up_at,
+      ].some(hasText)
+  );
+}
+
+function consultationNoteFromPrescriptionEmail(
+  entry: PrescriptionEmailNotificationLookup
+): AppointmentDetail['consultation_note'] {
+  const payload = entry.payload;
+
+  if (!payload) {
+    return null;
+  }
+
+  const consultationNote: AppointmentDetail['consultation_note'] = {
+    note_text: getTrimmedString(payload.additional_notes),
+    prescription_text: formatPrescriptionTextFromMedicationPayload(payload.medications),
+    follow_up_plan: null,
+    presenting_concern: getTrimmedString(payload.presenting_concern),
+    clinical_observations: getTrimmedString(payload.clinical_observations),
+    care_plan: getTrimmedString(payload.care_plan),
+    follow_up_at: getTrimmedString(payload.follow_up_at),
+    updated_at:
+      getLatestTimestamp([entry.sent_at, entry.updated_at, entry.created_at]) ??
+      entry.created_at,
+  };
+
+  return isDisplayableConsultationNote(consultationNote) ? consultationNote : null;
+}
+
+function mergeConsultationNotes(params: {
+  consultationNote: ConsultationNoteLookup | null;
+  prescriptionEmailNote: AppointmentDetail['consultation_note'];
+}): AppointmentDetail['consultation_note'] {
+  const current = params.consultationNote
+    ? {
+        note_text: params.consultationNote.note_text,
+        prescription_text: params.consultationNote.prescription_text,
+        follow_up_plan: params.consultationNote.follow_up_plan,
+        presenting_concern: params.consultationNote.presenting_concern,
+        clinical_observations: params.consultationNote.clinical_observations,
+        care_plan: params.consultationNote.care_plan,
+        follow_up_at: params.consultationNote.follow_up_at,
+        updated_at: params.consultationNote.updated_at,
+      }
+    : null;
+
+  if (!params.prescriptionEmailNote) {
+    return current;
+  }
+
+  if (!current) {
+    return params.prescriptionEmailNote;
+  }
+
+  const emailIsNewer =
+    getTimestampMs(params.prescriptionEmailNote.updated_at) >
+    getTimestampMs(current.updated_at);
+  const primaryNote = emailIsNewer ? params.prescriptionEmailNote : current;
+  const fallbackNote = emailIsNewer ? current : params.prescriptionEmailNote;
+
+  return {
+    note_text: preferText(primaryNote.note_text, fallbackNote.note_text),
+    prescription_text: preferText(
+      primaryNote.prescription_text,
+      fallbackNote.prescription_text
+    ),
+    follow_up_plan: preferText(
+      primaryNote.follow_up_plan,
+      fallbackNote.follow_up_plan
+    ),
+    presenting_concern: preferText(
+      primaryNote.presenting_concern,
+      fallbackNote.presenting_concern
+    ),
+    clinical_observations: preferText(
+      primaryNote.clinical_observations,
+      fallbackNote.clinical_observations
+    ),
+    care_plan: preferText(primaryNote.care_plan, fallbackNote.care_plan),
+    follow_up_at: primaryNote.follow_up_at ?? fallbackNote.follow_up_at,
+    updated_at:
+      getLatestTimestamp([current.updated_at, params.prescriptionEmailNote.updated_at]) ??
+      current.updated_at,
+  };
+}
+
 async function getConsultationNoteByAppointmentId(
   appointmentId: string
 ): Promise<ConsultationNoteLookup | null> {
@@ -265,7 +452,9 @@ async function getConsultationNoteByAppointmentId(
     (async () =>
       supabaseServer
         .from('doctor_consultation_notes')
-        .select('appointment_id, prescription_text, follow_up_plan, updated_at')
+        .select(
+          'appointment_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, updated_at'
+        )
         .eq('appointment_id', appointmentId)
         .maybeSingle<ConsultationNoteLookup>())(),
     8000
@@ -280,6 +469,44 @@ async function getConsultationNoteByAppointmentId(
   }
 
   return data ?? null;
+}
+
+async function getLatestPrescriptionEmailNote(params: {
+  appointmentId: string;
+  patientUserId: string;
+}): Promise<AppointmentDetail['consultation_note']> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('email_notifications')
+        .select('payload, status, queue_status, sent_at, created_at, updated_at')
+        .eq('template_key', 'patient_prescription_pdf')
+        .eq('recipient_user_id', params.patientUserId)
+        .contains('payload', { appointment_id: params.appointmentId })
+        .order('created_at', { ascending: false })
+        .limit(10))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingEmailNotificationsTableError(error)) {
+      return null;
+    }
+
+    throw new Error(error.message || 'Failed to load prescription history.');
+  }
+
+  const latestUsableNotification = (
+    (data ?? []) as PrescriptionEmailNotificationLookup[]
+  ).find((entry) => {
+    const status = entry.queue_status ?? entry.status;
+
+    return !status || !['cancelled', 'failed'].includes(status);
+  });
+
+  return latestUsableNotification
+    ? consultationNoteFromPrescriptionEmail(latestUsableNotification)
+    : null;
 }
 
 async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmentRecord[]> {
@@ -710,10 +937,18 @@ export async function getAppointmentById(params: {
   }
 
   const [appointment] = await enrichAppointments([data]);
-  const [doctor, consultationNote] = await Promise.all([
+  const [doctor, consultationNote, prescriptionEmailNote] = await Promise.all([
     getDoctorById(appointment.doctor_user_id),
     getConsultationNoteByAppointmentId(appointment.id),
+    getLatestPrescriptionEmailNote({
+      appointmentId: appointment.id,
+      patientUserId: appointment.patient_user_id,
+    }),
   ]);
+  const mergedConsultationNote = mergeConsultationNotes({
+    consultationNote,
+    prescriptionEmailNote,
+  });
 
   return {
     appointment,
@@ -733,13 +968,7 @@ export async function getAppointmentById(params: {
       fee_currency:
         appointment.currency ?? doctor?.feeCurrency ?? null,
     },
-    consultation_note: consultationNote
-      ? {
-          prescription_text: consultationNote.prescription_text,
-          follow_up_plan: consultationNote.follow_up_plan,
-          updated_at: consultationNote.updated_at,
-        }
-      : null,
+    consultation_note: mergedConsultationNote,
   };
 }
 

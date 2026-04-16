@@ -22,6 +22,13 @@ type CancelConsultationApiResponse =
   | { appointment: AppointmentRecord }
   | { error: string };
 
+type PrescriptionMedicationRow = {
+  medicine: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+};
+
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
     return "Not available";
@@ -96,10 +103,66 @@ function getStatusMessage(status: string): string {
 }
 
 function hasVisibleCarePlan(consultation: AppointmentDetail): boolean {
+  const note = consultation.consultation_note;
+
   return Boolean(
-    consultation.consultation_note?.prescription_text?.trim() ||
-    consultation.consultation_note?.follow_up_plan?.trim(),
+    note &&
+      [
+        note.note_text,
+        note.prescription_text,
+        note.follow_up_plan,
+        note.presenting_concern,
+        note.clinical_observations,
+        note.care_plan,
+        note.follow_up_at,
+      ].some((value) => value?.trim()),
   );
+}
+
+function parsePrescriptionMedicationRows(
+  value: string | null,
+): PrescriptionMedicationRow[] {
+  if (!value?.trim()) {
+    return [];
+  }
+
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const normalized = line.replace(/^[-*]\s*/, "");
+      let parts = normalized.split("|").map((part) => part.trim());
+
+      if (parts.length < 4) {
+        parts = normalized.split(",").map((part) => part.trim());
+      }
+
+      if (parts[0]?.toLowerCase() === "medicine") {
+        return null;
+      }
+
+      if (parts.length >= 4) {
+        return {
+          medicine: parts[0] ?? "",
+          dosage: parts[1] ?? "",
+          frequency: parts[2] ?? "",
+          duration: parts[3] ?? "",
+        };
+      }
+
+      return {
+        medicine: normalized,
+        dosage: "",
+        frequency: "",
+        duration: "",
+      };
+    })
+    .filter((row): row is PrescriptionMedicationRow => row !== null);
+}
+
+function truncateText(value: string, maxLength: number): string {
+  return value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
 }
 
 function canCancelAppointment(appointment: AppointmentRecord): boolean {
@@ -127,6 +190,7 @@ export default function PatientConsultationPage({
   );
   const [isCancelling, setIsCancelling] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isPrescriptionModalOpen, setIsPrescriptionModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -198,6 +262,28 @@ export default function PatientConsultationPage({
   const canCancel = consultation
     ? canCancelAppointment(consultation.appointment)
     : false;
+  const consultationNote = consultation?.consultation_note ?? null;
+  const prescriptionText = consultationNote?.prescription_text?.trim() || null;
+  const carePlanText = consultationNote?.care_plan?.trim() || null;
+  const followUpPlanText = consultationNote?.follow_up_plan?.trim() || null;
+  const presentingConcernText =
+    consultationNote?.presenting_concern?.trim() || null;
+  const clinicalObservationsText =
+    consultationNote?.clinical_observations?.trim() || null;
+  const additionalNotesText = consultationNote?.note_text?.trim() || null;
+  const followUpTimeline = consultationNote?.follow_up_at?.trim() || null;
+  const prescriptionMedicationRows = useMemo(
+    () => parsePrescriptionMedicationRows(prescriptionText),
+    [prescriptionText],
+  );
+  const prescriptionSummary =
+    prescriptionMedicationRows.length > 0
+      ? prescriptionMedicationRows.length > 1
+        ? `${prescriptionMedicationRows[0].medicine || "Medication"} +${
+            prescriptionMedicationRows.length - 1
+          } more`
+        : prescriptionMedicationRows[0].medicine || "Medication added"
+      : truncateText(carePlanText || followUpPlanText || "Open prescription", 96);
 
   async function handleCancelAppointment() {
     if (!consultation || !canCancel || isCancelling) {
@@ -481,30 +567,29 @@ export default function PatientConsultationPage({
                 Prescription and follow-up
               </h2>
               {hasVisibleCarePlan(consultation) ? (
-                <div className={styles.detailList}>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Prescription</span>
-                    <span className={styles.detailValue}>
-                      {consultation.consultation_note?.prescription_text?.trim() ||
-                        "Not added"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Follow-up plan</span>
-                    <span className={styles.detailValue}>
-                      {consultation.consultation_note?.follow_up_plan?.trim() ||
-                        "Not added"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Last updated</span>
-                    <span className={styles.detailValue}>
+                <article className={styles.prescriptionSummaryCard}>
+                  <div className={styles.prescriptionSummaryContent}>
+                    <p className={styles.detailLabel}>
+                      Last updated prescription
+                    </p>
+                    <h3 className={styles.prescriptionSummaryTitle}>
+                      {prescriptionSummary}
+                    </h3>
+                    <p className={styles.sectionBody}>
+                      Updated{" "}
                       {formatDateTime(
                         consultation.consultation_note?.updated_at ?? null,
                       )}
-                    </span>
+                    </p>
                   </div>
-                </div>
+                  <button
+                    className={styles.primaryAction}
+                    type="button"
+                    onClick={() => setIsPrescriptionModalOpen(true)}
+                  >
+                    View prescription
+                  </button>
+                </article>
               ) : (
                 <p className={styles.longBody}>
                   {consultation.appointment.status === "completed"
@@ -576,6 +661,148 @@ export default function PatientConsultationPage({
               >
                 {isCancelling ? "Cancelling..." : "Yes, cancel booking"}
               </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {isPrescriptionModalOpen && consultation ? (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="patient-prescription-modal-title"
+          onClick={() => setIsPrescriptionModalOpen(false)}
+        >
+          <div
+            className={`${styles.modalCard} ${styles.prescriptionModalCard}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.modalHeader}>
+              <div>
+                <p className={styles.kicker}>Prescription</p>
+                <h2
+                  id="patient-prescription-modal-title"
+                  className={styles.sectionTitle}
+                >
+                  Prescription record
+                </h2>
+                <p className={styles.sectionBody}>
+                  {formatDateTime(consultation.appointment.starts_at)} •
+                  Updated{" "}
+                  {formatDateTime(
+                    consultation.consultation_note?.updated_at ?? null,
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.modalCloseButton}
+                aria-label="Close prescription"
+                onClick={() => setIsPrescriptionModalOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className={styles.modalContent}>
+              <section className={styles.modalSection}>
+                <p className={styles.modalLabel}>
+                  Present concerns and diagnosis
+                </p>
+                <div className={styles.modalGrid}>
+                  <div className={styles.modalInfoCard}>
+                    <p className={styles.modalLabel}>Present concerns</p>
+                    <p className={styles.modalBody}>
+                      {presentingConcernText ||
+                        "No present concerns were attached to this prescription entry."}
+                    </p>
+                  </div>
+                  <div className={styles.modalInfoCard}>
+                    <p className={styles.modalLabel}>Diagnosis</p>
+                    <p className={styles.modalBody}>
+                      {clinicalObservationsText ||
+                        "No diagnosis notes were attached to this prescription entry."}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section className={styles.modalSection}>
+                <p className={styles.modalLabel}>Medication plan</p>
+                {prescriptionMedicationRows.length > 0 ? (
+                  <div className={styles.medicationTable}>
+                    <div className={styles.medicationHeaderRow}>
+                      <span>Medicine</span>
+                      <span>Dosage</span>
+                      <span>Frequency</span>
+                      <span>Duration</span>
+                    </div>
+
+                    <div className={styles.medicationRows}>
+                      {prescriptionMedicationRows.map((row, index) => (
+                        <div
+                          key={`${row.medicine}-${row.dosage}-${index}`}
+                          className={styles.medicationRow}
+                        >
+                          <span>{row.medicine || "Not specified"}</span>
+                          <span>{row.dosage || "Not specified"}</span>
+                          <span>{row.frequency || "Not specified"}</span>
+                          <span>{row.duration || "Not specified"}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <p className={styles.sectionBody}>
+                    No medication rows were attached to this prescription.
+                  </p>
+                )}
+              </section>
+
+              <section className={styles.modalSection}>
+                <p className={styles.modalLabel}>
+                  Care plan and additional notes
+                </p>
+                <div className={styles.modalGrid}>
+                  <div className={styles.modalInfoCard}>
+                    <p className={styles.modalLabel}>Care plan</p>
+                    <p className={styles.modalBody}>
+                      {carePlanText ||
+                        followUpPlanText ||
+                        "No care plan text was attached to this prescription entry."}
+                    </p>
+                  </div>
+                  <div className={styles.modalInfoCard}>
+                    <p className={styles.modalLabel}>Additional notes</p>
+                    <p className={styles.modalBody}>
+                      {additionalNotesText ||
+                        "No additional notes were attached to this prescription entry."}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <section className={styles.modalSection}>
+                <p className={styles.modalLabel}>Follow-up timeline</p>
+                <div className={styles.modalInfoCard}>
+                  <p className={styles.modalBody}>
+                    {followUpTimeline
+                      ? formatDateTime(followUpTimeline)
+                      : "No follow-up timeline was attached to this prescription entry."}
+                  </p>
+                </div>
+              </section>
+
+              <div className={styles.modalActions}>
+                <button
+                  type="button"
+                  className={styles.primaryAction}
+                  onClick={() => setIsPrescriptionModalOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>

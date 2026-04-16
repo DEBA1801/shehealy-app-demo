@@ -2230,6 +2230,43 @@
   color: var(--color-shehealy-ink);
 }
 
+.buttonContent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.loadingSpinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: white;
+  border-radius: 999px;
+  animation: doctorPortalSpin 700ms linear infinite;
+}
+
+.saveSuccessIcon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: white;
+  flex: 0 0 auto;
+}
+
+.saveSuccessIcon::after {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--color-shehealy-ink);
+  border-width: 0 2px 2px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
 .inlineLinkMuted.statusPending,
 .inlineLinkMuted.statusApproved,
 .inlineLinkMuted.statusNeedsChanges {
@@ -2876,6 +2913,12 @@
 
   100% {
     background-position: -200% 0;
+  }
+}
+
+@keyframes doctorPortalSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

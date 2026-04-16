@@ -46,6 +46,12 @@ import {
   normalizeLegacyAvailableSlots,
   type DoctorConsultationMode,
 } from "@/src/shared/lib/doctors";
+import {
+  ensureRecurringAvailabilitySlots,
+  getDoctorRecurringAvailabilityRule as loadDoctorRecurringAvailabilityRule,
+  upsertDoctorRecurringAvailabilityRule,
+  type DoctorRecurringAvailabilityRule,
+} from "@/src/shared/lib/doctorRecurringAvailability";
 import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 import {
   getUserDirectoryEntries,
@@ -61,6 +67,8 @@ export type DoctorAvailabilitySlot = {
   location_label: string | null;
   meeting_provider: string | null;
 };
+
+export type { DoctorRecurringAvailabilityRule };
 
 const DOCTOR_WORKSPACE_REVALIDATE_SECONDS = 30;
 
@@ -663,6 +671,77 @@ function formatPrescriptionTextFromMedicationPayload(
     .filter((row): row is string => Boolean(row));
 
   return rows.length > 0 ? rows.join("\n") : null;
+}
+
+function preferTrimmedValue(
+  value: string | null | undefined,
+  fallback: string | null | undefined,
+): string | null {
+  const trimmedValue = value?.trim();
+
+  if (trimmedValue) {
+    return trimmedValue;
+  }
+
+  return fallback?.trim() || null;
+}
+
+async function persistSentPrescriptionAsConsultationNote(params: {
+  detail: DoctorConsultationDetail;
+  doctorUserId: string;
+  appointmentId: string;
+  noteText?: string | null;
+  presentingConcern?: string | null;
+  clinicalObservations?: string | null;
+  carePlan?: string | null;
+  followUpAt?: string | null;
+  medications: DoctorPrescriptionMedicationInput[];
+}): Promise<void> {
+  const existingNote = params.detail.note;
+  const prescriptionText = formatPrescriptionTextFromMedicationPayload(
+    params.medications,
+  );
+
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer.from("doctor_consultation_notes").upsert(
+        {
+          appointment_id: params.appointmentId,
+          doctor_user_id: params.doctorUserId,
+          patient_user_id: params.detail.appointment.patient_user_id,
+          note_text: preferTrimmedValue(
+            params.noteText,
+            existingNote?.note_text,
+          ),
+          prescription_text: preferTrimmedValue(
+            prescriptionText,
+            existingNote?.prescription_text,
+          ),
+          follow_up_plan: existingNote?.follow_up_plan ?? null,
+          presenting_concern: preferTrimmedValue(
+            params.presentingConcern,
+            existingNote?.presenting_concern,
+          ),
+          clinical_observations: preferTrimmedValue(
+            params.clinicalObservations,
+            existingNote?.clinical_observations,
+          ),
+          care_plan: preferTrimmedValue(params.carePlan, existingNote?.care_plan),
+          follow_up_at: params.followUpAt ?? existingNote?.follow_up_at ?? null,
+          appointment_outcome: existingNote?.appointment_outcome ?? null,
+        },
+        {
+          onConflict: "appointment_id",
+        },
+      ))(),
+    8000,
+  );
+
+  if (error) {
+    throw new Error(
+      error.message || "Failed to save the prescription to consultation notes.",
+    );
+  }
 }
 
 async function listPatientPrescriptionEmailHistory(params: {
@@ -1472,6 +1551,8 @@ async function listConsultationNotesByAppointmentIds(
 export async function listDoctorAvailabilitySlots(
   doctorUserId: string,
 ): Promise<DoctorAvailabilitySlot[]> {
+  await ensureRecurringAvailabilitySlots([doctorUserId]);
+
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -1507,6 +1588,30 @@ export async function listDoctorAvailabilitySlots(
     location_label: slot.location_label,
     meeting_provider: slot.meeting_provider,
   }));
+}
+
+export async function getDoctorRecurringAvailabilityRule(
+  doctorUserId: string,
+): Promise<DoctorRecurringAvailabilityRule | null> {
+  return loadDoctorRecurringAvailabilityRule(doctorUserId);
+}
+
+export async function saveDoctorRecurringAvailabilityRule(params: {
+  doctorUserId: string;
+  weekdays: number[];
+  startTime: string;
+  endTime: string;
+  mode: DoctorConsultationMode;
+  locationLabel?: string | null;
+  meetingProvider?: string | null;
+  timeZone?: string | null;
+  isActive?: boolean;
+}): Promise<DoctorRecurringAvailabilityRule> {
+  const rule = await upsertDoctorRecurringAvailabilityRule(params);
+
+  invalidateDoctorDirectoryCache();
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
+  return rule;
 }
 
 export async function createDoctorAvailabilitySlot(params: {
@@ -3511,6 +3616,18 @@ export async function sendDoctorPrescriptionToPatient(params: {
     );
   }
 
+  await persistSentPrescriptionAsConsultationNote({
+    detail,
+    doctorUserId: params.doctorUserId,
+    appointmentId: params.appointmentId,
+    noteText: params.noteText,
+    presentingConcern: params.presentingConcern,
+    clinicalObservations: params.clinicalObservations,
+    carePlan: params.carePlan,
+    followUpAt: params.followUpAt,
+    medications,
+  });
+
   await queuePatientPrescriptionPdfNotification({
     appointmentId: params.appointmentId,
     patientUserId: detail.appointment.patient_user_id,
@@ -3530,6 +3647,8 @@ export async function sendDoctorPrescriptionToPatient(params: {
     followUpAt: params.followUpAt ?? null,
     medications,
   });
+
+  invalidateDoctorWorkspaceCache(params.doctorUserId);
 
   return {
     queued: true,

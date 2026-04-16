@@ -32,6 +32,7 @@ type DoctorProfileEditorProps = {
   specializationOptions: DoctorSpecializationOption[];
   submitLabel: string;
   pending: boolean;
+  succeeded?: boolean;
   variant?: 'default' | 'compact';
   isVerifiedDoctor?: boolean;
   onPhotoUpload: (file: File) => Promise<{
@@ -128,6 +129,7 @@ export default function DoctorProfileEditor({
   specializationOptions,
   submitLabel,
   pending,
+  succeeded = false,
   variant = 'default',
   isVerifiedDoctor = false,
   onPhotoUpload,
@@ -542,8 +544,24 @@ export default function DoctorProfileEditor({
         <p className={styles.footerNote}>
           Changes update your directory listing and operational doctor settings.
         </p>
-        <button className={styles.submitButton} type="submit" disabled={pending || uploadingPhoto}>
-          {pending ? 'Saving...' : submitLabel}
+        <button
+          className={styles.submitButton}
+          type="submit"
+          disabled={pending || uploadingPhoto || succeeded}
+        >
+          {pending ? (
+            <span className={styles.buttonContent} aria-live="polite">
+              <span className={styles.loadingSpinner} aria-hidden="true" />
+              <span>Saving...</span>
+            </span>
+          ) : succeeded ? (
+            <span className={styles.buttonContent} aria-live="polite">
+              <span className={styles.saveSuccessIcon} aria-hidden="true" />
+              <span>Saved</span>
+            </span>
+          ) : (
+            submitLabel
+          )}
         </button>
       </div>
     </form>
