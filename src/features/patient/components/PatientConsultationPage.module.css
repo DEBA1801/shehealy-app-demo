@@ -161,15 +161,22 @@
 .successMessage,
 .errorMessage {
   margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   font-size: 0.92rem;
   line-height: 1.6;
 }
 
 .successMessage {
-  color: var(--color-shehealy-muted);
+  background: var(--color-shehealy-success-soft);
+  border-color: var(--color-shehealy-success-border);
+  color: var(--color-shehealy-success-text);
 }
 
 .errorMessage {
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
   color: var(--color-shehealy-rose-text);
 }
 

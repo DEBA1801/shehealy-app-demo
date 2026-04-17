@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import styles from "@/src/features/patient/components/PatientConsultationPage.module.css";
 import type {
@@ -13,6 +13,10 @@ import {
   clientAuthedFetchJson,
   getClientAccessToken,
 } from "@/src/shared/lib/clientSession";
+import {
+  cachePatientConsultationPreview,
+  readCachedPatientConsultation,
+} from "@/src/features/patient/lib/consultationPreviewCache";
 
 type PatientConsultationPageProps = {
   appointmentId: string;
@@ -201,22 +205,44 @@ export default function PatientConsultationPage({
   appointmentId,
 }: PatientConsultationPageProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const searchParams = useSearchParams();
+  const hasPaymentSuccessNotice = searchParams.get("payment") === "success";
+  const initialConsultation = readCachedPatientConsultation(appointmentId, {
+    includeSessionStorage: false,
+  });
+  const [loading, setLoading] = useState(!initialConsultation);
   const [error, setError] = useState<string | null>(null);
   const [consultation, setConsultation] = useState<AppointmentDetail | null>(
-    null,
+    initialConsultation,
   );
+  const consultationRef = useRef<AppointmentDetail | null>(initialConsultation);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isPrescriptionModalOpen, setIsPrescriptionModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(
+    hasPaymentSuccessNotice
+      ? "Payment verified successfully. Razorpay confirmation is being synced for this consultation."
+      : null,
+  );
+
+  useEffect(() => {
+    consultationRef.current = consultation;
+  }, [consultation]);
 
   useEffect(() => {
     let active = true;
 
     async function loadConsultation() {
-      setLoading(true);
+      const cachedConsultation = readCachedPatientConsultation(appointmentId);
+
+      if (cachedConsultation) {
+        setConsultation(cachedConsultation);
+        setLoading(false);
+      } else if (!consultationRef.current) {
+        setLoading(true);
+      }
+
       setError(null);
       setActionError(null);
       setActionNotice(null);
@@ -244,6 +270,7 @@ export default function PatientConsultationPage({
           return;
         }
 
+        cachePatientConsultationPreview(data);
         setConsultation(data);
       } catch (caughtError) {
         if (!active) {

@@ -9,12 +9,19 @@ import type {
   PatientDashboardAppointment,
   PatientPaginatedCollection,
 } from '@/src/features/patient/lib/patientPortal';
-import type { AppointmentRecord } from '@/src/shared/lib/appointments';
+import type {
+  AppointmentDetail,
+  AppointmentRecord,
+} from '@/src/shared/lib/appointments';
 import styles from '@/src/features/patient/components/DoctorBookingCard.module.css';
 import {
   clientAuthedFetchJson,
   getClientAccessToken,
 } from '@/src/shared/lib/clientSession';
+import {
+  buildPatientConsultationPreview,
+  cachePatientConsultationPreview,
+} from '@/src/features/patient/lib/consultationPreviewCache';
 
 type DoctorBookingCardProps = {
   doctor: DoctorRecord;
@@ -117,6 +124,32 @@ function loadRazorpayCheckoutScript(): Promise<void> {
   return razorpayScriptPromise;
 }
 
+async function prefetchPatientConsultationDetail(params: {
+  appointmentId: string;
+  accessToken: string;
+}): Promise<void> {
+  try {
+    const response = await fetch(
+      `/api/patient/appointments/${encodeURIComponent(params.appointmentId)}`,
+      {
+        headers: {
+          Authorization: `Bearer ${params.accessToken}`,
+        },
+        cache: 'no-store',
+      }
+    );
+
+    if (!response.ok) {
+      return;
+    }
+
+    const detail = (await response.json()) as AppointmentDetail;
+    cachePatientConsultationPreview(detail);
+  } catch {
+    // Navigation still works without the warm detail cache.
+  }
+}
+
 function formatModeLabel(mode: DoctorRecord['consultationModes'][number]): string {
   switch (mode) {
     case 'voice':
@@ -186,6 +219,7 @@ export default function DoctorBookingCard({
   const [selectedSlotId, setSelectedSlotId] = useState(initialSlotId);
   const [bookingNotes, setBookingNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [paymentWindowOpen, setPaymentWindowOpen] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -332,7 +366,8 @@ export default function DoctorBookingCard({
     Boolean(selectedSlotId) &&
     !bookedSlotIds.has(selectedSlotId) &&
     !loadingAppointments &&
-    !submitting;
+    !submitting &&
+    !paymentWindowOpen;
 
   async function handleBook() {
     setError(null);
@@ -388,6 +423,18 @@ export default function DoctorBookingCard({
       }
 
       if (data.payment) {
+        const consultationHref = `/patient/consultations/${data.appointment.id}`;
+        cachePatientConsultationPreview(
+          buildPatientConsultationPreview({
+            appointment: data.appointment,
+            doctor,
+          })
+        );
+        router.prefetch(consultationHref);
+        void prefetchPatientConsultationDetail({
+          appointmentId: data.appointment.id,
+          accessToken,
+        });
         await loadRazorpayCheckoutScript();
 
         if (!window.Razorpay) {
@@ -406,12 +453,15 @@ export default function DoctorBookingCard({
             confirm_close: true,
             ondismiss: () => {
               setSubmitting(false);
+              setPaymentWindowOpen(false);
               setError(
                 'Payment was not completed. This slot is held for 15 minutes and will reopen automatically if payment is not finished.'
               );
             },
           },
           handler: (paymentResponse) => {
+            setPaymentWindowOpen(false);
+            setSubmitting(true);
             void (async () => {
               try {
                 const verifyResponse = await fetch(
@@ -454,8 +504,16 @@ export default function DoctorBookingCard({
                     booking_notes: data.appointment.booking_notes,
                   },
                 ]);
+                cachePatientConsultationPreview(
+                  buildPatientConsultationPreview({
+                    appointment: data.appointment,
+                    doctor,
+                    status: 'requested',
+                  })
+                );
                 setBookingNotes('');
-                router.push(`/patient/consultations/${data.appointment.id}`);
+                setSuccessMessage('Payment verified. Opening your consultation...');
+                router.push(`${consultationHref}?payment=success`);
               } catch (paymentError) {
                 setError(
                   paymentError instanceof Error
@@ -471,6 +529,7 @@ export default function DoctorBookingCard({
 
         razorpay.on('payment.failed', (failureResponse) => {
           setSubmitting(false);
+          setPaymentWindowOpen(false);
           setError(
             failureResponse.error?.description ||
               'Payment failed. Please choose the slot again after it reopens.'
@@ -478,6 +537,8 @@ export default function DoctorBookingCard({
         });
 
         razorpay.open();
+        setSubmitting(false);
+        setPaymentWindowOpen(true);
         return;
       }
 
@@ -498,6 +559,14 @@ export default function DoctorBookingCard({
           booking_notes: data.appointment.booking_notes,
         },
       ]);
+      const consultationHref = `/patient/consultations/${data.appointment.id}`;
+      cachePatientConsultationPreview(
+        buildPatientConsultationPreview({
+          appointment: data.appointment,
+          doctor,
+        })
+      );
+      router.prefetch(consultationHref);
       setSuccessMessage(
         `Booked ${doctor.name} for ${selectedSlot?.label ?? 'your selected slot'}.`
       );
@@ -650,18 +719,29 @@ export default function DoctorBookingCard({
       {hasOpenSlots && selectedGroup ? (
         <div className={styles.actions}>
           <button
-            className={styles.primaryButton}
+            className={`${styles.primaryButton} ${
+              isPaidConsultation && submitting ? styles.payButtonLoading : ''
+            }`.trim()}
             type="button"
             onClick={() => void handleBook()}
             disabled={!canSubmitBooking}
           >
-            {submitting
-              ? isPaidConsultation
-                ? 'Opening payment...'
-                : 'Booking...'
-              : isPaidConsultation
-                ? 'Pay and request booking'
-                : 'Book consultation'}
+            <span className={styles.primaryButtonLabel}>
+              {submitting
+                ? isPaidConsultation
+                  ? (
+                      <>
+                        <span className={styles.loadingSpinner} aria-hidden="true" />
+                        <span>Opening payment...</span>
+                      </>
+                    )
+                  : 'Booking...'
+                : paymentWindowOpen
+                  ? 'Complete payment in Razorpay'
+                : isPaidConsultation
+                  ? 'Pay & Request Booking'
+                  : 'Book consultation'}
+            </span>
           </button>
         </div>
       ) : null}
