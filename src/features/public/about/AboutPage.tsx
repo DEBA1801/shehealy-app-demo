@@ -93,7 +93,7 @@ const founderStories = [
     name: "Dr. Geetika PT",
     role: "Co-Founder and COO",
     qualification: "BPT(Delhi University), MPT",
-    imageSrc: "/about-founders/Dr-Geetika-20260406.png",
+    imageSrc: "/about-founders/Dr-Geetika.png",
     imageAlt: "Portrait of Dr. Geetika PT",
     heading: "A care model shaped by listening to women more closely",
     body: "Dr. Geetika is the co-founder and COO of SheHealy, a women-focused healthcare platform committed to delivering compassionate, accessible, and personalized care. A graduate of Delhi University, she has worked across some of India’s most respected medical institutions, including Safdarjung Hospital, BL Kapoor, and SVNIRTAR.During the pandemic, she began offering virtual consultations and connected deeply with women who felt overlooked in traditional healthcare. Their stories revealed a clear need for a more understanding, empathetic, and inclusive approach to care. Motivated by these experiences, Dr. Geetika co-founded SheHealy to create a safe space where women feel heard, supported, and empowered to take charge of their health. For her, this is not just a professional pursuit—it’s a mission to transform how women experience healthcare in India",
