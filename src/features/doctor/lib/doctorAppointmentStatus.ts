@@ -1,9 +1,12 @@
 export type DoctorAppointmentStatusValue =
+  | "payment_pending"
   | "requested"
   | "confirmed"
   | "completed"
   | "cancelled"
-  | "no_show";
+  | "no_show"
+  | "payment_failed"
+  | "payment_expired";
 
 export type DoctorAppointmentStatusVariant =
   | "pending"
@@ -105,11 +108,17 @@ export function getDoctorAppointmentStatusPresentation(
   }
 
   switch (params.status) {
+    case "payment_pending":
+      return {
+        label: "Payment pending",
+        description: "The patient has started payment. This request is not ready for doctor confirmation yet.",
+        variant: "pending",
+      };
     case "requested":
       return {
         label: "Pending confirmation",
         description:
-          "This patient is waiting for you to confirm the appointment.",
+          "Payment has been verified and the request is waiting for gateway confirmation.",
         variant: "pending",
       };
     case "confirmed":
@@ -141,12 +150,32 @@ export function getDoctorAppointmentStatusPresentation(
         description: "The patient did not attend this visit.",
         variant: "cancelled",
       };
+    case "payment_failed":
+      return {
+        label: "Payment failed",
+        description: "The payment did not complete and this slot was released.",
+        variant: "cancelled",
+      };
+    case "payment_expired":
+      return {
+        label: "Payment expired",
+        description: "The patient did not complete payment before the hold expired.",
+        variant: "cancelled",
+      };
   }
 }
 
 export function getDoctorAppointmentQuickActions(
   params: DoctorAppointmentActionsInput,
 ): DoctorAppointmentQuickAction[] {
+  if (
+    params.status === "payment_pending" ||
+    params.status === "payment_failed" ||
+    params.status === "payment_expired"
+  ) {
+    return [];
+  }
+
   if (params.status === "requested") {
     return [
       {

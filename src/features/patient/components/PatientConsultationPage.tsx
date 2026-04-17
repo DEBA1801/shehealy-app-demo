@@ -66,6 +66,18 @@ function formatStatusLabel(status: string): string {
     return "Missed";
   }
 
+  if (status === "payment_pending") {
+    return "Payment pending";
+  }
+
+  if (status === "payment_failed") {
+    return "Payment failed";
+  }
+
+  if (status === "payment_expired") {
+    return "Payment expired";
+  }
+
   return status.replace(/_/g, " ");
 }
 
@@ -87,8 +99,10 @@ function formatPrice(
 
 function getStatusMessage(status: string): string {
   switch (status) {
+    case "payment_pending":
+      return "Your slot is held while Razorpay payment is being completed. It will reopen automatically if payment is not finished in time.";
     case "requested":
-      return "Your consultation request is saved. The slot is reserved and waiting for confirmation in the care workflow.";
+      return "Your payment was verified. Razorpay confirmation is pending before the consultation is confirmed.";
     case "confirmed":
       return "Your consultation is confirmed. Keep this page handy for the timing and doctor details.";
     case "completed":
@@ -97,6 +111,10 @@ function getStatusMessage(status: string): string {
       return "This consultation was cancelled. You can browse doctors again whenever you want to book another slot.";
     case "no_show":
       return "This consultation was marked as missed. If you still want support, choose another available slot.";
+    case "payment_failed":
+      return "Payment did not go through, so this slot has been released. Choose another available slot whenever you are ready.";
+    case "payment_expired":
+      return "The payment window expired and the slot was released. You can choose the slot again if it is still available.";
     default:
       return "Your consultation details are stored here for quick reference.";
   }
@@ -166,7 +184,7 @@ function truncateText(value: string, maxLength: number): string {
 }
 
 function canCancelAppointment(appointment: AppointmentRecord): boolean {
-  if (!["requested", "confirmed"].includes(appointment.status)) {
+  if (!["payment_pending", "requested", "confirmed"].includes(appointment.status)) {
     return false;
   }
 

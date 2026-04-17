@@ -715,7 +715,7 @@ function buildDoctorNoteNotification(params: {
 }
 
 function isPastAppointmentRecord(appointment: AppointmentRecord): boolean {
-  if (['completed', 'cancelled', 'no_show'].includes(appointment.status)) {
+  if (['completed', 'cancelled', 'no_show', 'payment_failed', 'payment_expired'].includes(appointment.status)) {
     return true;
   }
 

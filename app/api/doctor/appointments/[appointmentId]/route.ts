@@ -80,7 +80,16 @@ export async function PATCH(
 
   if (
     typeof body.status !== 'string' ||
-    !['requested', 'confirmed', 'completed', 'cancelled', 'no_show'].includes(body.status)
+    ![
+      'payment_pending',
+      'requested',
+      'confirmed',
+      'completed',
+      'cancelled',
+      'no_show',
+      'payment_failed',
+      'payment_expired',
+    ].includes(body.status)
   ) {
     return NextResponse.json({ error: 'A valid appointment status is required.' }, { status: 400 });
   }
@@ -166,7 +175,15 @@ export async function PATCH(
     const detail = await saveDoctorConsultationDetail({
       doctorUserId: user.id,
       appointmentId,
-      status: body.status as 'requested' | 'confirmed' | 'completed' | 'cancelled' | 'no_show',
+      status: body.status as
+        | 'payment_pending'
+        | 'requested'
+        | 'confirmed'
+        | 'completed'
+        | 'cancelled'
+        | 'no_show'
+        | 'payment_failed'
+        | 'payment_expired',
       noteText:
         body.note_text === undefined
           ? undefined

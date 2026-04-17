@@ -42,6 +42,10 @@ import {
 } from "@/src/shared/lib/assessmentSummary";
 import { normalizeOverdueAppointmentsStatus } from "@/src/shared/lib/appointments";
 import {
+  expirePendingPaymentHolds,
+  isAppointmentPaymentCapturedOrNotRequired,
+} from "@/src/shared/lib/payments/appointmentPayments";
+import {
   invalidateDoctorDirectoryCache,
   normalizeLegacyAvailableSlots,
   type DoctorConsultationMode,
@@ -989,6 +993,9 @@ function isAllowedDoctorAppointmentStatusTransition(params: {
     case "completed":
     case "cancelled":
     case "no_show":
+    case "payment_pending":
+    case "payment_failed":
+    case "payment_expired":
     default:
       return false;
   }
@@ -1551,7 +1558,10 @@ async function listConsultationNotesByAppointmentIds(
 export async function listDoctorAvailabilitySlots(
   doctorUserId: string,
 ): Promise<DoctorAvailabilitySlot[]> {
-  await ensureRecurringAvailabilitySlots([doctorUserId]);
+  await Promise.all([
+    expirePendingPaymentHolds(),
+    ensureRecurringAvailabilitySlots([doctorUserId]),
+  ]);
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -3208,7 +3218,15 @@ export async function getDoctorAppointmentRescheduleData(params: {
 export async function saveDoctorConsultationDetail(params: {
   doctorUserId: string;
   appointmentId: string;
-  status: "requested" | "confirmed" | "completed" | "cancelled" | "no_show";
+  status:
+    | "payment_pending"
+    | "requested"
+    | "confirmed"
+    | "completed"
+    | "cancelled"
+    | "no_show"
+    | "payment_failed"
+    | "payment_expired";
   noteText?: string | null | undefined;
   prescriptionText?: string | null | undefined;
   followUpPlan?: string | null | undefined;
@@ -3233,6 +3251,17 @@ export async function saveDoctorConsultationDetail(params: {
     currentStatus: appointment.appointment.status,
     nextStatus: params.status,
   });
+
+  if (
+    params.status === "confirmed" &&
+    appointment.appointment.status !== "confirmed" &&
+    !(await isAppointmentPaymentCapturedOrNotRequired(params.appointmentId))
+  ) {
+    throw new DoctorAppointmentTransitionError(
+      "Paid appointments can only be confirmed after Razorpay captures the payment.",
+      400,
+    );
+  }
   const shouldUpdateNotes =
     params.noteText !== undefined ||
     params.prescriptionText !== undefined ||

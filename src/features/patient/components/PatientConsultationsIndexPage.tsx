@@ -53,6 +53,18 @@ function formatAppointmentStatus(status: string): string {
     return "Missed";
   }
 
+  if (status === "payment_pending") {
+    return "Payment pending";
+  }
+
+  if (status === "payment_failed") {
+    return "Payment failed";
+  }
+
+  if (status === "payment_expired") {
+    return "Payment expired";
+  }
+
   return status.replace(/_/g, " ");
 }
 

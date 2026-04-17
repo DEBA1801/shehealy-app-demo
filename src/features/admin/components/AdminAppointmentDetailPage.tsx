@@ -278,7 +278,16 @@ export default function AdminAppointmentDetailPage({ appointmentId }: { appointm
                       value={statusDraft}
                       onChange={(event) => setStatusDraft(event.target.value)}
                     >
-                      {['requested', 'confirmed', 'completed', 'cancelled', 'no_show'].map((status) => (
+                      {[
+                        'payment_pending',
+                        'requested',
+                        'confirmed',
+                        'completed',
+                        'cancelled',
+                        'no_show',
+                        'payment_failed',
+                        'payment_expired',
+                      ].map((status) => (
                         <option key={status} value={status}>
                           {status}
                         </option>

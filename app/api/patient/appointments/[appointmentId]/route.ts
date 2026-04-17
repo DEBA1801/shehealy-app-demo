@@ -30,7 +30,7 @@ function getCancellationStatusCode(error: unknown): number {
   }
 
   if (
-    error.message === 'Only requested or confirmed consultations can be cancelled.' ||
+    error.message === 'Only pending, requested, or confirmed consultations can be cancelled.' ||
     error.message ===
       'This consultation can no longer be cancelled because it has already started.'
   ) {

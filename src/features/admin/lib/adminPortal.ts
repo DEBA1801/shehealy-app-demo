@@ -17,6 +17,7 @@ import {
 } from "@/src/features/doctor/lib/doctorPortal";
 import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
 import type { AppointmentStatus } from "@/src/shared/lib/appointments";
+import { isAppointmentPaymentCapturedOrNotRequired } from "@/src/shared/lib/payments/appointmentPayments";
 import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
@@ -2538,6 +2539,16 @@ export async function mutateAdminAppointment(params: {
     throw new Error("appointment_id was not found.");
   }
 
+  if (
+    status === "confirmed" &&
+    appointment.status !== "confirmed" &&
+    !(await isAppointmentPaymentCapturedOrNotRequired(params.appointmentId))
+  ) {
+    throw new Error(
+      "Paid appointments can only be confirmed after Razorpay captures the payment.",
+    );
+  }
+
   const doctorProfiles = await getProfiles([appointment.doctor_user_id]);
   const doctorName =
     doctorProfiles.get(appointment.doctor_user_id)?.full_name?.trim() ||
@@ -2563,7 +2574,10 @@ export async function mutateAdminAppointment(params: {
     throw new Error(error.message || "Failed to update the appointment.");
   }
 
-  if (status === "cancelled" && appointment.slot_id) {
+  if (
+    ["cancelled", "payment_failed", "payment_expired"].includes(status) &&
+    appointment.slot_id
+  ) {
     await withTimeout(
       (async () =>
         supabaseServer
@@ -2576,7 +2590,7 @@ export async function mutateAdminAppointment(params: {
   }
 
   if (
-    (status === "requested" || status === "confirmed") &&
+    (status === "payment_pending" || status === "requested" || status === "confirmed") &&
     appointment.slot_id
   ) {
     await withTimeout(

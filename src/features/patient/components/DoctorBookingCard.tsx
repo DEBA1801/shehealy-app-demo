@@ -22,13 +22,100 @@ type DoctorBookingCardProps = {
 };
 
 type CreateAppointmentApiResponse =
-  | { appointment: AppointmentRecord }
+  | {
+      appointment: AppointmentRecord;
+      payment: {
+        checkout: RazorpayCheckoutConfig;
+        expires_at: string;
+      } | null;
+    }
   | {
       error: string;
       error_code?: 'consultation_profile_incomplete';
       missing_fields?: string[];
       redirect_to?: string;
     };
+
+type RazorpayCheckoutConfig = {
+  provider: 'razorpay';
+  key_id: string;
+  order_id: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+  notes: Record<string, string>;
+  timeout: number;
+};
+
+type RazorpayCheckoutSuccessResponse = {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayCheckoutFailureResponse = {
+  error?: {
+    description?: string;
+  };
+};
+
+type RazorpayCheckoutOptions = RazorpayCheckoutConfig & {
+  key: string;
+  order_id: string;
+  handler: (response: RazorpayCheckoutSuccessResponse) => void;
+  modal: {
+    ondismiss: () => void;
+    confirm_close: boolean;
+  };
+  retry: {
+    enabled: boolean;
+  };
+};
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (
+    event: 'payment.failed',
+    callback: (response: RazorpayCheckoutFailureResponse) => void
+  ) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: RazorpayCheckoutOptions) => RazorpayInstance;
+  }
+}
+
+let razorpayScriptPromise: Promise<void> | null = null;
+
+function loadRazorpayCheckoutScript(): Promise<void> {
+  if (typeof window === 'undefined') {
+    return Promise.reject(new Error('Razorpay checkout can only run in the browser.'));
+  }
+
+  if (window.Razorpay) {
+    return Promise.resolve();
+  }
+
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Failed to load Razorpay checkout.'));
+      document.body.appendChild(script);
+    });
+  }
+
+  return razorpayScriptPromise;
+}
 
 function formatModeLabel(mode: DoctorRecord['consultationModes'][number]): string {
   switch (mode) {
@@ -171,7 +258,9 @@ export default function DoctorBookingCard({
           .filter(
             (appointment) =>
               appointment.doctor_user_id === doctor.userId &&
-              (appointment.status === 'requested' || appointment.status === 'confirmed')
+              (appointment.status === 'payment_pending' ||
+                appointment.status === 'requested' ||
+                appointment.status === 'confirmed')
           )
           .map((appointment) => {
             const matchingSlot = doctor.slots.find(
@@ -184,6 +273,7 @@ export default function DoctorBookingCard({
       ),
     [appointments, doctor.id, doctor.slots]
   );
+  const isPaidConsultation = Boolean(doctor.feeAmount && doctor.feeAmount > 0);
 
   const slotGroups = useMemo(() => {
     const grouped = new Map<
@@ -295,6 +385,100 @@ export default function DoctorBookingCard({
         throw new Error(
           'error' in data ? data.error : 'Failed to create your appointment.'
         );
+      }
+
+      if (data.payment) {
+        await loadRazorpayCheckoutScript();
+
+        if (!window.Razorpay) {
+          throw new Error('Razorpay checkout is not available.');
+        }
+
+        const checkout = data.payment.checkout;
+        const razorpay = new window.Razorpay({
+          ...checkout,
+          key: checkout.key_id,
+          order_id: checkout.order_id,
+          retry: {
+            enabled: false,
+          },
+          modal: {
+            confirm_close: true,
+            ondismiss: () => {
+              setSubmitting(false);
+              setError(
+                'Payment was not completed. This slot is held for 15 minutes and will reopen automatically if payment is not finished.'
+              );
+            },
+          },
+          handler: (paymentResponse) => {
+            void (async () => {
+              try {
+                const verifyResponse = await fetch(
+                  `/api/patient/appointments/${encodeURIComponent(data.appointment.id)}/payment/verify`,
+                  {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${accessToken}`,
+                    },
+                    body: JSON.stringify(paymentResponse),
+                  }
+                );
+                const verifyData = (await verifyResponse.json()) as
+                  | { success: true }
+                  | { error: string };
+
+                if (!verifyResponse.ok || 'error' in verifyData) {
+                  throw new Error(
+                    'error' in verifyData
+                      ? verifyData.error
+                      : 'Failed to verify your payment.'
+                  );
+                }
+
+                setAppointments((current) => [
+                  ...current,
+                  {
+                    id: data.appointment.id,
+                    slot_id: data.appointment.slot_id,
+                    doctor_user_id: data.appointment.doctor_user_id,
+                    doctor_slug: data.appointment.doctor_slug,
+                    doctor_name: data.appointment.doctor_name,
+                    doctor_title: data.appointment.doctor_title,
+                    consultation_mode: data.appointment.consultation_mode,
+                    starts_at: data.appointment.starts_at,
+                    booked_at: data.appointment.booked_at,
+                    updated_at: data.appointment.updated_at,
+                    status: 'requested',
+                    booking_notes: data.appointment.booking_notes,
+                  },
+                ]);
+                setBookingNotes('');
+                router.push(`/patient/consultations/${data.appointment.id}`);
+              } catch (paymentError) {
+                setError(
+                  paymentError instanceof Error
+                    ? paymentError.message
+                    : 'Payment verification failed.'
+                );
+              } finally {
+                setSubmitting(false);
+              }
+            })();
+          },
+        });
+
+        razorpay.on('payment.failed', (failureResponse) => {
+          setSubmitting(false);
+          setError(
+            failureResponse.error?.description ||
+              'Payment failed. Please choose the slot again after it reopens.'
+          );
+        });
+
+        razorpay.open();
+        return;
       }
 
       setAppointments((current) => [
@@ -471,7 +655,13 @@ export default function DoctorBookingCard({
             onClick={() => void handleBook()}
             disabled={!canSubmitBooking}
           >
-            {submitting ? 'Booking...' : 'Book consultation'}
+            {submitting
+              ? isPaidConsultation
+                ? 'Opening payment...'
+                : 'Booking...'
+              : isPaidConsultation
+                ? 'Pay and request booking'
+                : 'Book consultation'}
           </button>
         </div>
       ) : null}

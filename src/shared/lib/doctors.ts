@@ -6,6 +6,7 @@ import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doc
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
 import { ensureRecurringAvailabilitySlots } from '@/src/shared/lib/doctorRecurringAvailability';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import { expirePendingPaymentHolds } from '@/src/shared/lib/payments/appointmentPayments';
 
 export type DoctorLanguage = string;
 export type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
@@ -527,7 +528,10 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     return new Map();
   }
 
-  await ensureRecurringAvailabilitySlots(uniqueDoctorUserIds);
+  await Promise.all([
+    expirePendingPaymentHolds(),
+    ensureRecurringAvailabilitySlots(uniqueDoctorUserIds),
+  ]);
 
   const nowIso = new Date().toISOString();
   const nowMs = Date.parse(nowIso);
