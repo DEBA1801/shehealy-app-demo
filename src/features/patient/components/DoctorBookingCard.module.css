@@ -291,8 +291,10 @@
 
 .primaryButton {
   appearance: none;
+  position: relative;
+  isolation: isolate;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   min-height: 46px;
   padding: 0 18px;
   background: var(--color-shehealy-ink);
@@ -303,6 +305,27 @@
   transition: transform 120ms ease, opacity 120ms ease;
 }
 
+.primaryButtonLabel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.payButtonLoading {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+.loadingSpinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  border-top-color: white;
+  animation: paymentButtonSpin 700ms linear infinite;
+}
+
 .primaryButton:hover:not(:disabled) {
   transform: translateY(-1px);
 }
@@ -310,6 +333,23 @@
 .primaryButton:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+.primaryButton.payButtonLoading:disabled {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+@keyframes paymentButtonSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingSpinner {
+    animation: none;
+  }
 }
 
 @media (max-width: 640px) {

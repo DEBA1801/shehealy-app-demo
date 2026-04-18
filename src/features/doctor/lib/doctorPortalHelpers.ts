@@ -137,6 +137,8 @@ export function formatModeLabel(mode: DoctorConsultationMode): string {
 
 export function formatAppointmentStatusLabel(status: string): string {
   switch (status) {
+    case "payment_pending":
+      return "Payment pending";
     case "requested":
       return "Pending";
     case "confirmed":
@@ -147,6 +149,10 @@ export function formatAppointmentStatusLabel(status: string): string {
       return "Cancelled";
     case "no_show":
       return "Unattended";
+    case "payment_failed":
+      return "Payment failed";
+    case "payment_expired":
+      return "Payment expired";
     default:
       return status.replace(/_/g, " ");
   }

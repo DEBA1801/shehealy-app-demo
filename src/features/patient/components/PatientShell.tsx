@@ -315,6 +315,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    let deferredLoadId: number | null = null;
 
     async function loadNotifications() {
       setNotificationsLoading(true);
@@ -394,10 +395,15 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       }
     }
 
-    void loadNotifications();
+    deferredLoadId = window.setTimeout(() => {
+      void loadNotifications();
+    }, 700);
 
     return () => {
       active = false;
+      if (deferredLoadId !== null) {
+        window.clearTimeout(deferredLoadId);
+      }
     };
   }, [hidden, notificationsReloadKey, pathname]);
 

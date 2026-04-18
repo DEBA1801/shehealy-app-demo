@@ -73,6 +73,24 @@ function getAppointmentStatusClassName(
   }
 }
 
+function getPaymentBadgeClassName(
+  tone: NonNullable<
+    DoctorConsultationDetail["appointment"]["payment_badge"]
+  >["tone"],
+): string {
+  switch (tone) {
+    case "success":
+      return detailStyles.paymentBadgeSuccess;
+    case "pending":
+      return detailStyles.paymentBadgePending;
+    case "danger":
+      return detailStyles.paymentBadgeDanger;
+    case "muted":
+    default:
+      return detailStyles.paymentBadgeMuted;
+  }
+}
+
 export default function DoctorConsultationDetailPage({
   appointmentId,
 }: DoctorConsultationDetailPageProps) {
@@ -120,13 +138,18 @@ export default function DoctorConsultationDetailPage({
     setPresentingConcern(data.note?.presenting_concern ?? "");
     setClinicalObservations(data.note?.clinical_observations ?? "");
     setCarePlan(data.note?.care_plan ?? "");
-    setMedicationRows(parseMedicationRows(data.note?.prescription_text ?? null));
+    setMedicationRows(
+      parseMedicationRows(data.note?.prescription_text ?? null),
+    );
     setFollowUpPreset("");
     setCareStatus(data.care_status?.status ?? "ongoing_care");
     setCareStatusNote(data.care_status?.notes ?? "");
   }
 
-  async function fetchDetail(options?: { showLoading?: boolean; syncForm?: boolean }) {
+  async function fetchDetail(options?: {
+    showLoading?: boolean;
+    syncForm?: boolean;
+  }) {
     if (options?.showLoading !== false) {
       setLoading(true);
     }
@@ -499,6 +522,13 @@ export default function DoctorConsultationDetailPage({
                     </p>
                   </div>
                 </div>
+                {detail.appointment.payment_badge ? (
+                  <span
+                    className={`${detailStyles.paymentBadge} ${getPaymentBadgeClassName(detail.appointment.payment_badge.tone)}`.trim()}
+                  >
+                    {detail.appointment.payment_badge.label}
+                  </span>
+                ) : null}
               </div>
 
               {appointmentStatusPresentation ? (
@@ -562,9 +592,9 @@ export default function DoctorConsultationDetailPage({
                             action.id === "mark_unattended"
                               ? openStatusConfirmation({
                                   actionId: action.id,
-                                  nextStatus:
-                                    (action.nextStatus ??
-                                      detail.appointment.status) as DoctorAppointmentStatusValue,
+                                  nextStatus: (action.nextStatus ??
+                                    detail.appointment
+                                      .status) as DoctorAppointmentStatusValue,
                                   successMessage:
                                     action.id === "cancel"
                                       ? "Appointment cancelled."
@@ -584,9 +614,9 @@ export default function DoctorConsultationDetailPage({
                                 })
                               : void updateAppointmentStatus({
                                   actionId: action.id,
-                                  nextStatus:
-                                    (action.nextStatus ??
-                                      detail.appointment.status) as DoctorAppointmentStatusValue,
+                                  nextStatus: (action.nextStatus ??
+                                    detail.appointment
+                                      .status) as DoctorAppointmentStatusValue,
                                   successMessage:
                                     action.id === "confirm"
                                       ? "Appointment confirmed."
@@ -1385,50 +1415,49 @@ export default function DoctorConsultationDetailPage({
 
                 <div className={styles.prescriptionList}>
                   {detail.prescription_history.length > 0 ? (
-                    detail.prescription_history
-                      .map((prescription) => {
-                        const medicationCount = parsePrescriptionMedicationRows(
-                          prescription.prescription_text,
-                        ).filter((row) => row.medicine.trim()).length;
+                    detail.prescription_history.map((prescription) => {
+                      const medicationCount = parsePrescriptionMedicationRows(
+                        prescription.prescription_text,
+                      ).filter((row) => row.medicine.trim()).length;
 
-                        return (
-                          <button
-                            key={prescription.id}
-                            type="button"
-                            className={styles.prescriptionListItem}
-                            onClick={() => openPrescriptionModal(prescription.id)}
+                      return (
+                        <button
+                          key={prescription.id}
+                          type="button"
+                          className={styles.prescriptionListItem}
+                          onClick={() => openPrescriptionModal(prescription.id)}
+                        >
+                          <div className={styles.prescriptionListItemContent}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              {prescription.starts_at
+                                ? formatDateTime(prescription.starts_at)
+                                : "Date not available"}
+                            </p>
+                            <p className={styles.sectionBody}>
+                              <span className={detailStyles.historyPreviewText}>
+                                {getPrescriptionPreviewText({
+                                  prescriptionText:
+                                    prescription.prescription_text,
+                                  carePlan: prescription.care_plan,
+                                })}
+                              </span>
+                            </p>
+                            <p className={detailStyles.historyPreviewMeta}>
+                              {medicationCount > 0
+                                ? `${medicationCount} medication${
+                                    medicationCount > 1 ? "s" : ""
+                                  }`
+                                : "Care guidance only"}
+                            </p>
+                          </div>
+                          <span
+                            style={{ color: "var(--color-shehealy-muted)" }}
                           >
-                            <div className={styles.prescriptionListItemContent}>
-                              <p className={styles.prescriptionSectionLabel}>
-                                {prescription.starts_at
-                                  ? formatDateTime(prescription.starts_at)
-                                  : "Date not available"}
-                              </p>
-                              <p className={styles.sectionBody}>
-                                <span className={detailStyles.historyPreviewText}>
-                                  {getPrescriptionPreviewText({
-                                    prescriptionText:
-                                      prescription.prescription_text,
-                                    carePlan: prescription.care_plan,
-                                  })}
-                                </span>
-                              </p>
-                              <p className={detailStyles.historyPreviewMeta}>
-                                {medicationCount > 0
-                                  ? `${medicationCount} medication${
-                                      medicationCount > 1 ? "s" : ""
-                                    }`
-                                  : "Care guidance only"}
-                              </p>
-                            </div>
-                            <span
-                              style={{ color: "var(--color-shehealy-muted)" }}
-                            >
-                              →
-                            </span>
-                          </button>
-                        );
-                      })
+                            →
+                          </span>
+                        </button>
+                      );
+                    })
                   ) : (
                     <article className={styles.itemCard}>
                       <p className={styles.itemTitle}>
@@ -1443,7 +1472,6 @@ export default function DoctorConsultationDetailPage({
                 </div>
               </article>
             </section>
-
           </div>
         </>
       ) : null}
@@ -1499,7 +1527,9 @@ export default function DoctorConsultationDetailPage({
                   </p>
                   <div className={detailStyles.modalGrid}>
                     <div className={detailStyles.modalInfoCard}>
-                      <p className={detailStyles.modalLabel}>Present concerns</p>
+                      <p className={detailStyles.modalLabel}>
+                        Present concerns
+                      </p>
                       <p className={detailStyles.modalBody}>
                         {selectedPrescription.presenting_concern?.trim() ||
                           "No present concerns were attached to this prescription entry."}

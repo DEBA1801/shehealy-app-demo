@@ -67,7 +67,16 @@ export async function PATCH(
 
     if (
       typeof body.status !== 'string' ||
-      !['requested', 'confirmed', 'completed', 'cancelled', 'no_show'].includes(body.status)
+      ![
+        'payment_pending',
+        'requested',
+        'confirmed',
+        'completed',
+        'cancelled',
+        'no_show',
+        'payment_failed',
+        'payment_expired',
+      ].includes(body.status)
     ) {
       return NextResponse.json({ error: 'A valid status is required.' }, { status: 400 });
     }

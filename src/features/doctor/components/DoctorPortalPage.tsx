@@ -360,6 +360,24 @@ function getAppointmentTypeClassName(type: string): string {
   }
 }
 
+function getPaymentBadgeClassName(
+  tone: NonNullable<
+    DoctorDashboardScheduleAppointment["payment_badge"]
+  >["tone"],
+): string {
+  switch (tone) {
+    case "success":
+      return styles.paymentBadgeSuccess;
+    case "pending":
+      return styles.paymentBadgePending;
+    case "danger":
+      return styles.paymentBadgeDanger;
+    case "muted":
+    default:
+      return styles.paymentBadgeMuted;
+  }
+}
+
 function getPatientInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
 
@@ -397,6 +415,7 @@ function getNextSevenDayPatientAppointments(
 export default function DoctorPortalPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Extract<
@@ -410,53 +429,49 @@ export default function DoctorPortalPage() {
     useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
 
-  async function loadDoctorPortal(options?: { showLoading?: boolean }) {
-    if (options?.showLoading !== false) {
-      setLoading(true);
-    }
-
+  async function loadDoctorProfile() {
     setError(null);
     const session = await getClientSession();
 
     if (!session?.access_token) {
       router.replace("/auth?type=doctor&next=%2Fdoctor");
-      return;
+      return null;
     }
-    const accessToken = session.access_token;
 
-    const [response, dashboardResponse] = await Promise.all([
-      fetch("/api/doctor/me?view=dashboard", {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }),
-      fetch("/api/doctor/dashboard", {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }),
-    ]);
+    const response = await fetch("/api/doctor/me?view=dashboard", {
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    });
 
-    const [data, dashboardData] = await Promise.all([
-      response.json() as Promise<DoctorMeResponse>,
-      dashboardResponse.json() as Promise<
-        DoctorDashboardData | { error: string }
-      >,
-    ]);
+    const data = (await response.json()) as DoctorMeResponse;
 
     if (!response.ok || !data.authenticated) {
       throw new Error(
         !response.ok && "error" in data
           ? data.error
-          : "Failed to load doctor portal.",
+          : "Failed to load doctor profile.",
       );
     }
 
     if (!data.profile_complete) {
       router.replace("/auth?type=doctor&next=%2Fdoctor");
-      return;
+      return null;
     }
-    setDoctor(data);
+
+    return { accessToken: session.access_token, doctorData: data };
+  }
+
+  async function loadDashboardMetrics(accessToken: string) {
+    const dashboardResponse = await fetch("/api/doctor/dashboard", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+
+    const dashboardData = (await dashboardResponse.json()) as
+      | DoctorDashboardData
+      | { error: string };
 
     if (!dashboardResponse.ok || "error" in dashboardData) {
       throw new Error(
@@ -466,7 +481,7 @@ export default function DoctorPortalPage() {
       );
     }
 
-    setDashboard(dashboardData);
+    return dashboardData;
   }
 
   useEffect(() => {
@@ -474,7 +489,36 @@ export default function DoctorPortalPage() {
 
     async function loadDoctorPortalPage() {
       try {
-        await loadDoctorPortal();
+        // Load profile first (fast, cached)
+        setLoading(true);
+        const profileResult = await loadDoctorProfile();
+
+        if (!active || !profileResult) {
+          return;
+        }
+
+        setDoctor(profileResult.doctorData);
+        setLoading(false);
+
+        // Load dashboard metrics in background (may be stale initially)
+        setDashboardLoading(true);
+        try {
+          const dashboardData = await loadDashboardMetrics(
+            profileResult.accessToken,
+          );
+          if (active) {
+            setDashboard(dashboardData);
+          }
+        } catch (metricsError) {
+          if (active) {
+            console.error("Failed to load dashboard metrics:", metricsError);
+            // Don't set error here - metrics loading failure is not critical
+          }
+        } finally {
+          if (active) {
+            setDashboardLoading(false);
+          }
+        }
       } catch (caughtError) {
         if (!active) {
           return;
@@ -485,10 +529,7 @@ export default function DoctorPortalPage() {
             ? caughtError.message
             : "Something went wrong while loading the doctor portal.",
         );
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     }
 
@@ -550,8 +591,8 @@ export default function DoctorPortalPage() {
           (dashboard?.pending_consultations_count ?? 0) > 0
             ? `${dashboard?.pending_consultations_count ?? 0} pending`
             : "on track",
-        value: dashboard?.today_consultations_count ?? 0,
-        description: "Today's scheduled patient appointments",
+        value: dashboard?.confirmed_appointments_count ?? 0,
+        description: "Total confirmed patient appointments",
         actionLabel: "Open schedule",
         href: "/doctor/appointments",
         toneClassName: styles.dashboardMetricConsultations,
@@ -569,7 +610,8 @@ export default function DoctorPortalPage() {
             ? `${dashboard?.notes_pending_count ?? 0} open`
             : "up to date",
         value: dashboard?.notes_pending_count ?? 0,
-        description: "Visits still waiting on structured documentation",
+        description:
+          "Recent visits (past 7 days) awaiting your structured notes",
         actionLabel: "Finish notes",
         href: "/doctor/appointments?tab=today",
         toneClassName: styles.dashboardMetricNotes,
@@ -649,10 +691,10 @@ export default function DoctorPortalPage() {
 
   const upcomingScheduleBody = useMemo(() => {
     if (upcomingScheduleAppointments.length > 0) {
-      return "Appointments lined up for the next 7 days.";
+      return "Your next booked appointments after today.";
     }
 
-    return "No appointments are scheduled for the next 7 days yet.";
+    return "No upcoming appointments are scheduled yet.";
   }, [upcomingScheduleAppointments.length]);
 
   async function updateAppointmentStatus(params: {
@@ -691,7 +733,18 @@ export default function DoctorPortalPage() {
         },
       );
 
-      await loadDoctorPortal({ showLoading: false });
+      // Refresh dashboard metrics after status update
+      const session = await getClientSession();
+      if (session?.access_token) {
+        try {
+          const dashboardData = await loadDashboardMetrics(
+            session.access_token,
+          );
+          setDashboard(dashboardData);
+        } catch (error) {
+          console.error("Failed to refresh dashboard metrics:", error);
+        }
+      }
       setActionNotice(params.successMessage);
     } catch (caughtError) {
       setError(
@@ -789,55 +842,88 @@ export default function DoctorPortalPage() {
               </div>
 
               <div className={styles.dashboardHeroMetrics}>
-                {greetingMetrics.map((metric) => (
-                  <Link
-                    key={metric.id}
-                    href={metric.href}
-                    className={`${styles.dashboardMetricCard} ${metric.toneClassName}`.trim()}
-                  >
-                    <div className={styles.dashboardMetricTopRow}>
-                      <span className={styles.dashboardMetricIcon}>
-                        {metric.icon}
-                      </span>
-                      <div className={styles.dashboardMetricHeading}>
-                        <p className={styles.dashboardMetricTitle}>
-                          {metric.title}
-                        </p>
-                        <p
-                          className={`${styles.dashboardMetricSignal} ${metric.signalClassName}`.trim()}
-                        >
-                          {metric.signal}
-                        </p>
-                      </div>
-                    </div>
-                    <p className={styles.dashboardMetricValue}>
-                      {metric.value}
-                    </p>
-                    <p className={styles.dashboardMetricDescription}>
-                      {metric.description}
-                    </p>
-                    <div className={styles.dashboardMetricActionRow}>
-                      <span className={styles.dashboardMetricActionLabel}>
-                        {metric.actionLabel}
-                      </span>
-                      <span
-                        className={styles.dashboardMetricArrow}
-                        aria-hidden="true"
+                {dashboard
+                  ? greetingMetrics.map((metric) => (
+                      <Link
+                        key={metric.id}
+                        href={metric.href}
+                        className={`${styles.dashboardMetricCard} ${metric.toneClassName}`.trim()}
                       >
-                        <svg viewBox="0 0 16 16" focusable="false">
-                          <path
-                            d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                        <div className={styles.dashboardMetricTopRow}>
+                          <span className={styles.dashboardMetricIcon}>
+                            {metric.icon}
+                          </span>
+                          <div className={styles.dashboardMetricHeading}>
+                            <p className={styles.dashboardMetricTitle}>
+                              {metric.title}
+                            </p>
+                            <p
+                              className={`${styles.dashboardMetricSignal} ${metric.signalClassName}`.trim()}
+                            >
+                              {metric.signal}
+                            </p>
+                          </div>
+                        </div>
+                        <p className={styles.dashboardMetricValue}>
+                          {metric.value}
+                        </p>
+                        <p className={styles.dashboardMetricDescription}>
+                          {metric.description}
+                        </p>
+                        <div className={styles.dashboardMetricActionRow}>
+                          <span className={styles.dashboardMetricActionLabel}>
+                            {metric.actionLabel}
+                          </span>
+                          <span
+                            className={styles.dashboardMetricArrow}
+                            aria-hidden="true"
+                          >
+                            <svg viewBox="0 0 16 16" focusable="false">
+                              <path
+                                d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
+                        </div>
+                      </Link>
+                    ))
+                  : Array.from({ length: 4 }).map((_, index) => (
+                      <div
+                        key={`skeleton-${index}`}
+                        className={`${styles.dashboardMetricCard} ${styles.dashboardMetricSkeleton}`.trim()}
+                      >
+                        <div className={styles.dashboardMetricTopRow}>
+                          <span
+                            className={`${styles.dashboardMetricIcon} ${styles.skeletonShimmer}`.trim()}
+                            aria-hidden="true"
                           />
-                        </svg>
-                      </span>
-                    </div>
-                  </Link>
-                ))}
+                          <div className={styles.dashboardMetricHeading}>
+                            <p
+                              className={`${styles.dashboardMetricTitle} ${styles.skeletonShimmer}`.trim()}
+                            />
+                            <p
+                              className={`${styles.dashboardMetricSignal} ${styles.skeletonShimmer}`.trim()}
+                            />
+                          </div>
+                        </div>
+                        <p
+                          className={`${styles.dashboardMetricValue} ${styles.skeletonShimmer}`.trim()}
+                        />
+                        <p
+                          className={`${styles.dashboardMetricDescription} ${styles.skeletonShimmer}`.trim()}
+                        />
+                        <div className={styles.dashboardMetricActionRow}>
+                          <span
+                            className={`${styles.dashboardMetricActionLabel} ${styles.skeletonShimmer}`.trim()}
+                          />
+                        </div>
+                      </div>
+                    ))}
               </div>
             </section>
 
@@ -989,6 +1075,13 @@ export default function DoctorPortalPage() {
                                 >
                                   {appointment.appointment_type}
                                 </span>
+                                {appointment.payment_badge ? (
+                                  <span
+                                    className={`${styles.paymentBadge} ${getPaymentBadgeClassName(appointment.payment_badge.tone)}`.trim()}
+                                  >
+                                    {appointment.payment_badge.label}
+                                  </span>
+                                ) : null}
                                 {confirmAction ? (
                                   <button
                                     type="button"
@@ -1045,7 +1138,9 @@ export default function DoctorPortalPage() {
                     <div className={styles.schedulePanelHeader}>
                       <div>
                         <p className={styles.kicker}>Upcoming schedule</p>
-                        <h2 className={styles.sectionTitle}>Next 7 days</h2>
+                        <h2 className={styles.sectionTitle}>
+                          Next appointments
+                        </h2>
                       </div>
                     </div>
                     <p
@@ -1059,23 +1154,11 @@ export default function DoctorPortalPage() {
                         upcomingScheduleAppointments.map((appointment) => {
                           const appointmentStatus =
                             getAppointmentStatusPresentation(appointment);
-                          const appointmentQuickActions =
-                            getDoctorAppointmentQuickActions({
-                              status:
-                                appointment.status as DoctorAppointmentStatusValue,
-                              startsAt: appointment.starts_at,
-                              endsAt: appointment.ends_at,
-                              canReschedule: appointment.can_reschedule,
-                            });
-                          const confirmAction = appointmentQuickActions.find(
-                            (action) => action.id === "confirm",
-                          );
-                          const appointmentActionBusy =
-                            pendingActionId === `${appointment.id}:confirm`;
 
                           return (
-                            <article
+                            <Link
                               key={appointment.id}
+                              href={appointment.href}
                               className={styles.upcomingScheduleRow}
                             >
                               <div className={styles.upcomingScheduleCopy}>
@@ -1099,39 +1182,25 @@ export default function DoctorPortalPage() {
                                 >
                                   {appointment.appointment_type}
                                 </span>
-                                {confirmAction ? (
-                                  <button
-                                    type="button"
-                                    className={styles.inlineLinkMuted}
-                                    disabled={appointmentActionBusy}
-                                    onClick={() =>
-                                      void updateAppointmentStatus({
-                                        appointmentId: appointment.id,
-                                        actionId: confirmAction.id,
-                                        nextStatus: (confirmAction.nextStatus ??
-                                          appointment.status) as DoctorAppointmentStatusValue,
-                                        successMessage:
-                                          "Appointment confirmed.",
-                                      })
-                                    }
+                                {appointment.payment_badge ? (
+                                  <span
+                                    className={`${styles.paymentBadge} ${getPaymentBadgeClassName(appointment.payment_badge.tone)}`.trim()}
                                   >
-                                    {appointmentActionBusy
-                                      ? "Updating..."
-                                      : "Confirm"}
-                                  </button>
+                                    {appointment.payment_badge.label}
+                                  </span>
                                 ) : null}
                               </div>
-                            </article>
+                            </Link>
                           );
                         })
                       ) : (
                         <article className={styles.scheduleEmptyState}>
                           <p className={styles.itemTitle}>
-                            No appointments in the next 7 days
+                            No upcoming appointments
                           </p>
                           <p className={styles.itemMeta}>
-                            As new consultations are booked for this week,
-                            they&apos;ll appear in this panel.
+                            As new consultations are booked, they&apos;ll appear
+                            in this panel.
                           </p>
                         </article>
                       )}
@@ -1149,12 +1218,12 @@ export default function DoctorPortalPage() {
                     <div>
                       <p className={styles.kicker}>Patients</p>
                       <h2 className={styles.sectionTitle}>
-                        Patients with appointments soon
+                        Patients with upcoming appointments
                       </h2>
                       <p className={styles.sectionBody}>
                         {nextSevenDayPatientAppointments.length > 0
-                          ? `Showing ${overviewPatientRows.length} of ${nextSevenDayPatientAppointments.length} patient${nextSevenDayPatientAppointments.length === 1 ? "" : "s"} with appointments in the next 7 days.`
-                          : "Patients with appointments in the next 7 days will appear here."}
+                          ? `Showing ${overviewPatientRows.length} of ${nextSevenDayPatientAppointments.length} patient${nextSevenDayPatientAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
+                          : "Patients with upcoming appointments will appear here."}
                       </p>
                     </div>
                     <Link
@@ -1251,11 +1320,20 @@ export default function DoctorPortalPage() {
                                   </span>
                                 </td>
                                 <td>
-                                  <span
-                                    className={`${styles.scheduleTypeBadge} ${getAppointmentTypeClassName(appointment.appointment_type)}`.trim()}
-                                  >
-                                    {appointment.appointment_type}
-                                  </span>
+                                  <div className={styles.upcomingScheduleTags}>
+                                    <span
+                                      className={`${styles.scheduleTypeBadge} ${getAppointmentTypeClassName(appointment.appointment_type)}`.trim()}
+                                    >
+                                      {appointment.appointment_type}
+                                    </span>
+                                    {appointment.payment_badge ? (
+                                      <span
+                                        className={`${styles.paymentBadge} ${getPaymentBadgeClassName(appointment.payment_badge.tone)}`.trim()}
+                                      >
+                                        {appointment.payment_badge.label}
+                                      </span>
+                                    ) : null}
+                                  </div>
                                 </td>
                                 <td>
                                   <div className={styles.upcomingScheduleTags}>
@@ -1300,7 +1378,7 @@ export default function DoctorPortalPage() {
                   {overviewPatientRows.length === 0 ? (
                     <article className={styles.emptyWorkflowItem}>
                       <p className={styles.itemTitle}>
-                        No patient appointments in the next 7 days
+                        No upcoming patient appointments
                       </p>
                       <p className={styles.itemMeta}>
                         The full roster is still available whenever you need to

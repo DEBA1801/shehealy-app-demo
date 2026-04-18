@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from "next/server";
 
 import {
   DoctorAuthError,
@@ -6,8 +6,8 @@ import {
   getDoctorSpecializationsByUserId,
   listActiveMedicalSpecializations,
   requireAuthenticatedDoctorFromRequest,
-} from '@/src/features/doctor/lib/doctorAuth';
-import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
+} from "@/src/features/doctor/lib/doctorAuth";
+import { createDoctorProfilePhotoSignedUrl } from "@/src/features/doctor/lib/doctorPhotos";
 
 type DoctorMeResponse =
   | {
@@ -50,12 +50,13 @@ type DoctorMeResponse =
     };
 
 export async function GET(
-  request: NextRequest
+  request: NextRequest,
 ): Promise<NextResponse<DoctorMeResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
-    const isRouteView = request.nextUrl.searchParams.get('view') === 'route';
-    const isDashboardView = request.nextUrl.searchParams.get('view') === 'dashboard';
+    const isRouteView = request.nextUrl.searchParams.get("view") === "route";
+    const isDashboardView =
+      request.nextUrl.searchParams.get("view") === "dashboard";
     const doctorProfile = await getDoctorProfileByUserId(user.id);
 
     if (isRouteView) {
@@ -64,13 +65,13 @@ export async function GET(
           authenticated: true,
           profile_complete: Boolean(doctorProfile),
         },
-        { status: 200 }
+        { status: 200 },
       );
     }
 
     if (isDashboardView) {
       const photoUrl = await createDoctorProfilePhotoSignedUrl(
-        doctorProfile?.photo_path ?? null
+        doctorProfile?.photo_path ?? null,
       );
 
       return NextResponse.json(
@@ -80,7 +81,7 @@ export async function GET(
             id: user.id,
             email: user.email ?? null,
             full_name:
-              typeof user.user_metadata?.full_name === 'string'
+              typeof user.user_metadata?.full_name === "string"
                 ? user.user_metadata.full_name
                 : null,
           },
@@ -90,9 +91,9 @@ export async function GET(
                 slug: doctorProfile.slug,
                 photo_path: doctorProfile.photo_path ?? null,
                 photo_url: photoUrl,
-                license_number: '',
+                license_number: "",
                 years_experience: 0,
-                bio: '',
+                bio: "",
                 languages: [],
                 consultation_modes: [],
                 verification_status: doctorProfile.verification_status,
@@ -103,18 +104,27 @@ export async function GET(
               }
             : null,
         },
-        { status: 200 }
+        {
+          status: 200,
+          headers: {
+            "Cache-Control":
+              "public, s-maxage=300, stale-while-revalidate=3600",
+          },
+        },
       );
     }
 
-    const [profile, assignedSpecializations, availableSpecializations] = await Promise.all([
-      Promise.resolve(doctorProfile),
-      getDoctorSpecializationsByUserId(user.id),
-      listActiveMedicalSpecializations(),
-    ]);
-    const photoUrl = await createDoctorProfilePhotoSignedUrl(profile?.photo_path ?? null);
+    const [profile, assignedSpecializations, availableSpecializations] =
+      await Promise.all([
+        Promise.resolve(doctorProfile),
+        getDoctorSpecializationsByUserId(user.id),
+        listActiveMedicalSpecializations(),
+      ]);
+    const photoUrl = await createDoctorProfilePhotoSignedUrl(
+      profile?.photo_path ?? null,
+    );
     const allowedSpecializationIds = new Set(
-      availableSpecializations.map((entry) => entry.id)
+      availableSpecializations.map((entry) => entry.id),
     );
 
     return NextResponse.json(
@@ -124,7 +134,7 @@ export async function GET(
           id: user.id,
           email: user.email ?? null,
           full_name:
-            typeof user.user_metadata?.full_name === 'string'
+            typeof user.user_metadata?.full_name === "string"
               ? user.user_metadata.full_name
               : null,
         },
@@ -147,12 +157,12 @@ export async function GET(
                 .filter(
                   (entry) =>
                     entry.specialization &&
-                    allowedSpecializationIds.has(entry.specialization_id)
+                    allowedSpecializationIds.has(entry.specialization_id),
                 )
                 .map((entry) => ({
                   id: entry.specialization_id,
-                  name: entry.specialization?.name ?? 'Specialization',
-                  code: entry.specialization?.code ?? '',
+                  name: entry.specialization?.name ?? "Specialization",
+                  code: entry.specialization?.code ?? "",
                   is_primary: entry.is_primary,
                 })),
             }
@@ -163,31 +173,38 @@ export async function GET(
           code: entry.code,
         })),
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
-    console.error('Unexpected error while loading doctor session:', error);
+    console.error("Unexpected error while loading doctor session:", error);
 
     if (error instanceof DoctorAuthError) {
       return NextResponse.json(
         { authenticated: false, error: error.message },
-        { status: error.statusCode }
+        { status: error.statusCode },
       );
     }
 
-    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+    if (
+      error instanceof Error &&
+      error.message === "Supabase request timed out."
+    ) {
       return NextResponse.json(
-        { authenticated: false, error: 'Timed out while loading your doctor profile.' },
-        { status: 504 }
+        {
+          authenticated: false,
+          error: "Timed out while loading your doctor profile.",
+        },
+        { status: 504 },
       );
     }
 
     return NextResponse.json(
       {
         authenticated: false,
-        error: error instanceof Error ? error.message : 'Internal server error.',
+        error:
+          error instanceof Error ? error.message : "Internal server error.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

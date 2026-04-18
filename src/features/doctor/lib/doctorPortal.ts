@@ -1,4 +1,4 @@
-import { revalidateTag, unstable_cache } from "next/cache";
+import { unstable_cache } from "next/cache";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
@@ -19,6 +19,11 @@ import {
   buildDoctorFollowUpNotification,
   buildDoctorPatientAttentionNotification,
 } from "@/src/features/doctor/lib/doctorPortalNotifications";
+import {
+  DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+  getDoctorWorkspaceTag,
+  invalidateDoctorWorkspaceCache,
+} from "@/src/features/doctor/lib/doctorWorkspaceCache";
 import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
@@ -41,6 +46,13 @@ import {
   type AssessmentSignalSnapshot,
 } from "@/src/shared/lib/assessmentSummary";
 import { normalizeOverdueAppointmentsStatus } from "@/src/shared/lib/appointments";
+import {
+  expirePendingPaymentHolds,
+  getLatestAppointmentPaymentSummary,
+  getLatestAppointmentPaymentSummaryMap,
+  isAppointmentPaymentCapturedOrNotRequired,
+  type AppointmentPaymentStatus,
+} from "@/src/shared/lib/payments/appointmentPayments";
 import {
   invalidateDoctorDirectoryCache,
   normalizeLegacyAvailableSlots,
@@ -69,16 +81,7 @@ export type DoctorAvailabilitySlot = {
 };
 
 export type { DoctorRecurringAvailabilityRule };
-
-const DOCTOR_WORKSPACE_REVALIDATE_SECONDS = 30;
-
-function getDoctorWorkspaceTag(doctorUserId: string): string {
-  return `doctor-workspace:${doctorUserId}`;
-}
-
-export function invalidateDoctorWorkspaceCache(doctorUserId: string): void {
-  revalidateTag(getDoctorWorkspaceTag(doctorUserId), { expire: 0 });
-}
+export { invalidateDoctorWorkspaceCache };
 
 export type DoctorAssignedPatient = {
   patient_user_id: string;
@@ -211,6 +214,7 @@ export type DoctorConsultationDetail = {
     status: string;
     can_reschedule: boolean;
     appointment_type: string;
+    payment_badge: DoctorAppointmentPaymentBadge | null;
     location_label: string | null;
     meeting_provider: string | null;
     booking_notes: string | null;
@@ -299,6 +303,11 @@ export type DoctorDashboardActionItem = {
   tone: "default" | "attention" | "positive";
 };
 
+export type DoctorAppointmentPaymentBadge = {
+  label: string;
+  tone: "success" | "pending" | "danger" | "muted";
+};
+
 export type DoctorDashboardScheduleAppointment = {
   id: string;
   patient_user_id: string;
@@ -311,6 +320,7 @@ export type DoctorDashboardScheduleAppointment = {
   can_reschedule: boolean;
   consultation_mode: DoctorConsultationMode;
   appointment_type: string;
+  payment_badge: DoctorAppointmentPaymentBadge | null;
   href: string;
 };
 
@@ -334,6 +344,7 @@ export type DoctorDashboardData = {
   assigned_patients_count: number;
   upcoming_consultations_count: number;
   pending_consultations_count: number;
+  confirmed_appointments_count: number;
   follow_ups_due_count: number;
   follow_up_patients_due_count: number;
   notes_pending_count: number;
@@ -658,9 +669,7 @@ function formatPrescriptionTextFromMedicationPayload(
           ? candidate.frequency.trim()
           : "";
       const duration =
-        typeof candidate.duration === "string"
-          ? candidate.duration.trim()
-          : "";
+        typeof candidate.duration === "string" ? candidate.duration.trim() : "";
 
       if (![medicine, dosage, frequency, duration].some(Boolean)) {
         return null;
@@ -726,7 +735,10 @@ async function persistSentPrescriptionAsConsultationNote(params: {
             params.clinicalObservations,
             existingNote?.clinical_observations,
           ),
-          care_plan: preferTrimmedValue(params.carePlan, existingNote?.care_plan),
+          care_plan: preferTrimmedValue(
+            params.carePlan,
+            existingNote?.care_plan,
+          ),
           follow_up_at: params.followUpAt ?? existingNote?.follow_up_at ?? null,
           appointment_outcome: existingNote?.appointment_outcome ?? null,
         },
@@ -784,7 +796,9 @@ async function listPatientPrescriptionEmailHistory(params: {
       return [];
     }
 
-    throw new Error(error.message || "Failed to load prescription email history.");
+    throw new Error(
+      error.message || "Failed to load prescription email history.",
+    );
   }
 
   const appointmentIds = new Set(params.appointmentIds);
@@ -803,7 +817,9 @@ async function listPatientPrescriptionEmailHistory(params: {
           ? entry.payload.appointment_id
           : null;
 
-      return Boolean(payloadAppointmentId && appointmentIds.has(payloadAppointmentId));
+      return Boolean(
+        payloadAppointmentId && appointmentIds.has(payloadAppointmentId),
+      );
     })
     .map((entry) => {
       const payloadAppointmentId =
@@ -873,6 +889,7 @@ function buildScheduleAppointment(params: {
   appointment: RawDoctorAppointmentRecord;
   patientName: string;
   appointmentType: string;
+  paymentStatus?: AppointmentPaymentStatus | null;
 }): DoctorDashboardScheduleAppointment {
   return {
     id: params.appointment.id,
@@ -889,8 +906,39 @@ function buildScheduleAppointment(params: {
     can_reschedule: canDoctorRescheduleAppointment(params.appointment),
     consultation_mode: params.appointment.mode,
     appointment_type: params.appointmentType,
+    payment_badge: getDoctorPaymentBadge(params.paymentStatus ?? null),
     href: `/doctor/consultations/${params.appointment.id}`,
   };
+}
+
+function getDoctorPaymentBadge(
+  paymentStatus: AppointmentPaymentStatus | null,
+): DoctorAppointmentPaymentBadge | null {
+  switch (paymentStatus) {
+    case "captured":
+      return {
+        label: "Paid",
+        tone: "success",
+      };
+    case "checkout_verified":
+    case "order_created":
+      return {
+        label: "Payment pending",
+        tone: "pending",
+      };
+    case "failed":
+      return {
+        label: "Payment failed",
+        tone: "danger",
+      };
+    case "expired":
+      return {
+        label: "Payment expired",
+        tone: "danger",
+      };
+    default:
+      return null;
+  }
 }
 
 function deriveDashboardAppointmentType(params: {
@@ -989,6 +1037,9 @@ function isAllowedDoctorAppointmentStatusTransition(params: {
     case "completed":
     case "cancelled":
     case "no_show":
+    case "payment_pending":
+    case "payment_failed":
+    case "payment_expired":
     default:
       return false;
   }
@@ -1124,7 +1175,6 @@ function getAssessmentTimelineTimestamp(
 ): string | null {
   return session.completed_at ?? session.last_activity_at ?? null;
 }
-
 
 async function listAssessmentSessionsByPatientIds(
   patientUserIds: string[],
@@ -1551,7 +1601,14 @@ async function listConsultationNotesByAppointmentIds(
 export async function listDoctorAvailabilitySlots(
   doctorUserId: string,
 ): Promise<DoctorAvailabilitySlot[]> {
-  await ensureRecurringAvailabilitySlots([doctorUserId]);
+  const [expiredPaymentHolds] = await Promise.all([
+    expirePendingPaymentHolds(),
+    ensureRecurringAvailabilitySlots([doctorUserId]),
+  ]);
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -2088,10 +2145,12 @@ async function buildDoctorDashboardData(
 
   const now = Date.now();
   const upcomingWindowEnd = now + 7 * 24 * 60 * 60 * 1000;
+  const recentWindowStart = now - 7 * 24 * 60 * 60 * 1000;
   const assignedPatients = new Set<string>();
   const appointmentsByPatient = new Map<string, RawDoctorAppointmentRecord[]>();
   let upcomingConsultationsCount = 0;
   let pendingConsultationsCount = 0;
+  let confirmedAppointmentsCount = 0;
   let todayConsultationsCount = 0;
 
   for (const appointment of appointments) {
@@ -2105,6 +2164,10 @@ async function buildDoctorDashboardData(
 
     if (appointment.status === "requested" && appointmentTime >= now) {
       pendingConsultationsCount += 1;
+    }
+
+    if (appointment.status === "confirmed") {
+      confirmedAppointmentsCount += 1;
     }
 
     if (
@@ -2183,6 +2246,7 @@ async function buildDoctorDashboardData(
     if (
       mostRecentAppointment &&
       getTimestampMs(mostRecentAppointment.starts_at) < now &&
+      getTimestampMs(mostRecentAppointment.starts_at) >= recentWindowStart &&
       noteHistory.length === 0
     ) {
       notesPendingCount += 1;
@@ -2241,6 +2305,11 @@ async function buildDoctorDashboardData(
     (left, right) =>
       getTimestampMs(left.starts_at) - getTimestampMs(right.starts_at),
   );
+  const paymentSummariesByAppointmentId =
+    await getLatestAppointmentPaymentSummaryMap({
+      appointmentIds: appointments.map((appointment) => appointment.id),
+      doctorUserId,
+    });
 
   const pendingNotesAppointmentIds = new Set<string>();
 
@@ -2288,14 +2357,16 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
   const upcomingSchedule = sortedAppointmentsAsc
     .filter(
       (appointment) =>
+        appointment.status === "confirmed" &&
         getTimestampMs(appointment.starts_at) > now &&
-        getTimestampMs(appointment.starts_at) <= upcomingWindowEnd &&
         !isSameLocalDay(appointment.starts_at),
     )
     .slice(0, 8)
@@ -2308,6 +2379,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2327,6 +2400,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2342,6 +2417,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2363,6 +2440,7 @@ async function buildDoctorDashboardData(
     assigned_patients_count: assignedPatients.size,
     upcoming_consultations_count: upcomingConsultationsCount,
     pending_consultations_count: pendingConsultationsCount,
+    confirmed_appointments_count: confirmedAppointmentsCount,
     follow_ups_due_count: followUpsDueCount,
     follow_up_patients_due_count: followUpPatientsDueCount,
     notes_pending_count: notesPendingCount,
@@ -2424,16 +2502,7 @@ async function buildAssignedPatients(
 export async function getDoctorDashboardData(
   doctorUserId: string,
 ): Promise<DoctorDashboardData> {
-  const cached = unstable_cache(
-    async () => buildDoctorDashboardData(doctorUserId),
-    ["doctor-dashboard", doctorUserId],
-    {
-      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
-      tags: [getDoctorWorkspaceTag(doctorUserId)],
-    },
-  );
-
-  return cached();
+  return buildDoctorDashboardData(doctorUserId);
 }
 
 export async function listAssignedPatients(
@@ -2488,7 +2557,8 @@ export async function getDoctorPatientProfileDetail(params: {
     (task) => task.status === "open",
   ).length;
   const dueFollowUpCount = followUpTasks.filter(
-    (task) => task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
+    (task) =>
+      task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
   ).length;
   const doctorBrief = buildDoctorBrief({
     assessment,
@@ -2541,7 +2611,9 @@ export async function getDoctorPatientProfileDetail(params: {
         profile?.full_name?.trim() ||
         "SheHealy patient",
       email: authUser?.email ?? null,
-      age: computeAgeFromDateOfBirth(consultationProfile?.date_of_birth ?? null),
+      age: computeAgeFromDateOfBirth(
+        consultationProfile?.date_of_birth ?? null,
+      ),
       gender: formatPatientGenderLabel(
         consultationProfile?.gender,
         consultationProfile?.gender_self_describe,
@@ -2632,6 +2704,12 @@ async function buildDoctorAppointmentsIndex(
     }
   }
 
+  const paymentSummariesByAppointmentId =
+    await getLatestAppointmentPaymentSummaryMap({
+      appointmentIds: appointments.map((appointment) => appointment.id),
+      doctorUserId,
+    });
+
   const appointmentRows = appointments.map((appointment) =>
     buildScheduleAppointment({
       appointment,
@@ -2640,6 +2718,8 @@ async function buildDoctorAppointmentsIndex(
       appointmentType:
         appointmentTypeById.get(appointment.id) ??
         formatModeLabel(appointment.mode),
+      paymentStatus:
+        paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
     }),
   );
 
@@ -2714,7 +2794,10 @@ export async function getDoctorNotifications(params: {
 
       for (const appointment of appointments) {
         if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
-          latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
+          latestAppointmentByPatient.set(
+            appointment.patient_user_id,
+            appointment,
+          );
         }
       }
 
@@ -2779,7 +2862,8 @@ export async function getDoctorNotifications(params: {
         }
 
         if (latestAppointment) {
-          const note = workflow.notesByAppointment.get(latestAppointment.id) ?? null;
+          const note =
+            workflow.notesByAppointment.get(latestAppointment.id) ?? null;
           const documentationNotification =
             buildDoctorDocumentationPendingNotification({
               appointment: latestAppointment,
@@ -2889,6 +2973,7 @@ export async function getDoctorConsultationDetail(params: {
     noteResult,
     currentSlot,
     doctorListingProfile,
+    paymentSummary,
   ] = await Promise.all([
     getProfiles([data.patient_user_id, params.doctorUserId]),
     getAuthUsers([data.patient_user_id, params.doctorUserId]),
@@ -2938,9 +3023,13 @@ export async function getDoctorConsultationDetail(params: {
           }
 
           return slotData ?? null;
-      })
+        })
       : Promise.resolve(null),
     getDoctorProfileByUserId(params.doctorUserId),
+    getLatestAppointmentPaymentSummary({
+      appointmentId: data.id,
+      patientUserId: data.patient_user_id,
+    }),
   ]);
 
   const profile = profiles.get(data.patient_user_id);
@@ -3053,6 +3142,7 @@ export async function getDoctorConsultationDetail(params: {
       status: data.status,
       can_reschedule: canDoctorRescheduleAppointment(data),
       appointment_type: appointmentType,
+      payment_badge: getDoctorPaymentBadge(paymentSummary?.status ?? null),
       location_label: currentSlot?.location_label?.trim() || null,
       meeting_provider: currentSlot?.meeting_provider?.trim() || null,
       booking_notes: data.booking_notes,
@@ -3208,7 +3298,15 @@ export async function getDoctorAppointmentRescheduleData(params: {
 export async function saveDoctorConsultationDetail(params: {
   doctorUserId: string;
   appointmentId: string;
-  status: "requested" | "confirmed" | "completed" | "cancelled" | "no_show";
+  status:
+    | "payment_pending"
+    | "requested"
+    | "confirmed"
+    | "completed"
+    | "cancelled"
+    | "no_show"
+    | "payment_failed"
+    | "payment_expired";
   noteText?: string | null | undefined;
   prescriptionText?: string | null | undefined;
   followUpPlan?: string | null | undefined;
@@ -3233,6 +3331,17 @@ export async function saveDoctorConsultationDetail(params: {
     currentStatus: appointment.appointment.status,
     nextStatus: params.status,
   });
+
+  if (
+    params.status === "confirmed" &&
+    appointment.appointment.status !== "confirmed" &&
+    !(await isAppointmentPaymentCapturedOrNotRequired(params.appointmentId))
+  ) {
+    throw new DoctorAppointmentTransitionError(
+      "Paid appointments can only be confirmed after Razorpay captures the payment.",
+      400,
+    );
+  }
   const shouldUpdateNotes =
     params.noteText !== undefined ||
     params.prescriptionText !== undefined ||
@@ -3261,7 +3370,8 @@ export async function saveDoctorConsultationDetail(params: {
 
   if (
     shouldUpdateNotes &&
-    (appointment.appointment.status === "no_show" || params.status === "no_show")
+    (appointment.appointment.status === "no_show" ||
+      params.status === "no_show")
   ) {
     throw new Error(DOCTOR_UNATTENDED_PRESCRIPTION_ERROR);
   }
@@ -3898,24 +4008,31 @@ export async function rescheduleDoctorAppointment(params: {
     );
 
     if (notificationIds.length > 0) {
-      const dispatchResult = await dispatchEmailNotificationsByIds(notificationIds);
+      const dispatchResult =
+        await dispatchEmailNotificationsByIds(notificationIds);
 
       if (dispatchResult.failed > 0 || dispatchResult.suppressed > 0) {
-        console.warn("Rescheduled appointment notifications were not all sent.", {
-          appointmentId: params.appointmentId,
-          dispatchResult,
-        });
+        console.warn(
+          "Rescheduled appointment notifications were not all sent.",
+          {
+            appointmentId: params.appointmentId,
+            dispatchResult,
+          },
+        );
       }
     }
   } catch (notificationError) {
-    console.error("Failed to queue or dispatch appointment rescheduled notifications.", {
-      appointmentId: params.appointmentId,
-      error:
-        notificationError instanceof Error
-          ? notificationError.message
-          : "Unknown notification error.",
-      reason: params.reason ?? null,
-    });
+    console.error(
+      "Failed to queue or dispatch appointment rescheduled notifications.",
+      {
+        appointmentId: params.appointmentId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : "Unknown notification error.",
+        reason: params.reason ?? null,
+      },
+    );
   }
 
   return getDoctorAppointmentRescheduleData({

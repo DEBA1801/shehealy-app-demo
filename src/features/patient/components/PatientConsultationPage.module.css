@@ -80,6 +80,7 @@
 
 .detailValue {
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .body {
@@ -161,21 +162,145 @@
 .successMessage,
 .errorMessage {
   margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
   font-size: 0.92rem;
   line-height: 1.6;
 }
 
 .successMessage {
-  color: var(--color-shehealy-muted);
+  background: var(--color-shehealy-success-soft);
+  border-color: var(--color-shehealy-success-border);
+  color: var(--color-shehealy-success-text);
 }
 
 .errorMessage {
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
   color: var(--color-shehealy-rose-text);
 }
 
 .errorCard {
   background: var(--color-shehealy-rose-soft);
   border-color: var(--color-shehealy-rose-border);
+}
+
+.loadingConsultationCard {
+  overflow: hidden;
+  position: relative;
+}
+
+.loadingConsultationCard::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-shehealy-lilac-100) 58%, transparent) 42%,
+    transparent 78%
+  );
+  transform: translateX(-100%);
+  animation: loadingSheen 1800ms ease-in-out infinite;
+}
+
+.loadingHeader {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.loadingPulse {
+  display: grid;
+  grid-template-columns: repeat(3, 12px);
+  gap: 8px;
+  min-width: max-content;
+  padding-top: 12px;
+}
+
+.loadingPulse span,
+.loadingStepDot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-lilac-500);
+  box-shadow: 0 0 0 6px var(--color-shehealy-accent-soft);
+}
+
+.loadingPulse span {
+  animation: loadingPulseDot 900ms ease-in-out infinite;
+}
+
+.loadingPulse span:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.loadingPulse span:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+.loadingProgress {
+  position: relative;
+  height: 8px;
+  margin-top: 22px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+}
+
+.loadingProgress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--color-shehealy-lilac-500),
+    var(--color-shehealy-rose-300)
+  );
+  animation: loadingProgress 1500ms ease-in-out infinite;
+}
+
+.loadingSteps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.loadingStep {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.loadingStepDot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  animation: loadingStepDot 1200ms ease-in-out infinite;
+}
+
+.loadingStep:nth-child(2) .loadingStepDot {
+  animation-delay: 180ms;
+}
+
+.loadingStep:nth-child(3) .loadingStepDot {
+  animation-delay: 360ms;
 }
 
 .summaryMeta {
@@ -196,6 +321,47 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.paymentStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.paymentStatusSuccess {
+  background: var(--color-shehealy-success-soft);
+  border-color: var(--color-shehealy-success-border);
+  color: var(--color-shehealy-success-text);
+}
+
+.paymentStatusPending {
+  background: color-mix(
+    in srgb,
+    var(--color-shehealy-rose-100) 64%,
+    var(--color-shehealy-lilac-100)
+  );
+  border-color: var(--color-shehealy-rose-border);
+  color: var(--color-shehealy-rose-text);
+}
+
+.paymentStatusDanger {
+  background: var(--color-shehealy-rose-soft);
+  border-color: var(--color-shehealy-rose-border);
+  color: var(--color-shehealy-rose-text);
+}
+
+.paymentStatusMuted {
+  background: var(--color-shehealy-surface-card);
+  border-color: var(--color-shehealy-line-soft);
+  color: var(--color-shehealy-muted);
 }
 
 .summaryBody {
@@ -223,6 +389,13 @@
 
 .calloutLabel {
   margin-bottom: 8px;
+}
+
+.cardHeaderRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .grid {
@@ -470,6 +643,18 @@
     display: grid;
   }
 
+  .loadingHeader {
+    flex-direction: column;
+  }
+
+  .loadingSteps {
+    grid-template-columns: 1fr;
+  }
+
+  .cardHeaderRow {
+    flex-direction: column;
+  }
+
   .prescriptionSummaryCard {
     align-items: stretch;
     flex-direction: column;
@@ -502,5 +687,52 @@
 
   .modalActions {
     display: grid;
+  }
+}
+
+@keyframes loadingSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  55%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes loadingPulseDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes loadingProgress {
+  0% {
+    left: -42%;
+  }
+
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes loadingStepDot {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
   }
 }

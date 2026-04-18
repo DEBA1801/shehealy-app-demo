@@ -12,7 +12,10 @@ import {
   getPatientAppointmentHistory,
   type PatientAppointmentBucket,
 } from '@/src/features/patient/lib/patientPortal';
-import { createAppointment, type AppointmentRecord } from '@/src/shared/lib/appointments';
+import {
+  createAppointment,
+  type CreateAppointmentResult,
+} from '@/src/shared/lib/appointments';
 import type { PatientConsultationMissingField } from '@/src/features/patient/lib/patientProfile';
 
 type PatientAppointmentsResponse =
@@ -28,9 +31,7 @@ type CreateAppointmentRequestBody = {
 };
 
 type CreateAppointmentResponse =
-  | {
-      appointment: AppointmentRecord;
-    }
+  | CreateAppointmentResult
   | {
       error: string;
       error_code?: 'consultation_profile_incomplete';
@@ -166,14 +167,17 @@ export async function POST(
       );
     }
 
-    const appointment = await createAppointment({
+    const booking = await createAppointment({
       userId: user.id,
       doctorUserId: body.doctor_user_id.trim(),
       slotId: body.slot_id.trim(),
       bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
+      patientName: getPatientFullNameFromUser(user) ?? 'SheHealy patient',
+      patientEmail: user.email ?? null,
+      patientPhone: user.phone ?? null,
     });
 
-    return NextResponse.json({ appointment }, { status: 201 });
+    return NextResponse.json(booking, { status: 201 });
   } catch (error) {
     console.error('Unexpected error while creating patient appointment:', error);
 

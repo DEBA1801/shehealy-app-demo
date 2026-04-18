@@ -1,37 +1,54 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from "next/server";
 
-import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
-import { getDoctorDashboardData } from '@/src/features/doctor/lib/doctorPortal';
+import {
+  DoctorAuthError,
+  requireAuthenticatedDoctorFromRequest,
+} from "@/src/features/doctor/lib/doctorAuth";
+import { getDoctorDashboardData } from "@/src/features/doctor/lib/doctorPortal";
 
 type DoctorDashboardResponse =
   | Awaited<ReturnType<typeof getDoctorDashboardData>>
   | { error: string };
 
 export async function GET(
-  request: NextRequest
+  request: NextRequest,
 ): Promise<NextResponse<DoctorDashboardResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
     const dashboard = await getDoctorDashboardData(user.id);
 
-    return NextResponse.json(dashboard, { status: 200 });
+    return NextResponse.json(dashboard, {
+      status: 200,
+      headers: {
+        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300",
+      },
+    });
   } catch (error) {
-    console.error('Unexpected error while loading doctor dashboard:', error);
+    console.error("Unexpected error while loading doctor dashboard:", error);
 
     if (error instanceof DoctorAuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode },
+      );
     }
 
-    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+    if (
+      error instanceof Error &&
+      error.message === "Supabase request timed out."
+    ) {
       return NextResponse.json(
-        { error: 'Timed out while loading the doctor dashboard.' },
-        { status: 504 }
+        { error: "Timed out while loading the doctor dashboard." },
+        { status: 504 },
       );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error.' },
-      { status: 500 }
+      {
+        error:
+          error instanceof Error ? error.message : "Internal server error.",
+      },
+      { status: 500 },
     );
   }
 }

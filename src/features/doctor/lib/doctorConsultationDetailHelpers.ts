@@ -207,11 +207,14 @@ export function formatAppointmentStatusLabel(
 ): string {
   return getDoctorAppointmentStatusPresentation({
     status: detail.appointment.status as
+      | "payment_pending"
       | "requested"
       | "confirmed"
       | "completed"
       | "cancelled"
-      | "no_show",
+      | "no_show"
+      | "payment_failed"
+      | "payment_expired",
     startsAt: detail.appointment.starts_at,
     endsAt: detail.appointment.ends_at,
   }).label;

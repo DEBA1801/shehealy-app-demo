@@ -7,23 +7,37 @@ import {
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import {
-  getDoctorById,
+  getDoctorAppointmentDetailByUserId,
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
 } from '@/src/shared/lib/doctors';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
 import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
+import {
+  createAppointmentPayment,
+  expirePendingPaymentHolds,
+  getLatestAppointmentPaymentSummary,
+  type AppointmentPaymentSummary,
+  type AppointmentPaymentCheckout,
+} from '@/src/shared/lib/payments/appointmentPayments';
 
 export type AppointmentStatus =
+  | 'payment_pending'
   | 'requested'
   | 'confirmed'
   | 'completed'
   | 'cancelled'
-  | 'no_show';
+  | 'no_show'
+  | 'payment_failed'
+  | 'payment_expired';
 
 export type ConsultationChargeType = 'free' | 'paid';
 export type AppointmentHistoryBucket = 'all' | 'upcoming' | 'past';
+
+type AppointmentQueryOptions = {
+  normalizeStatuses?: boolean;
+};
 
 export type AppointmentRecord = {
   id: string;
@@ -46,8 +60,14 @@ export type AppointmentRecord = {
   updated_at: string;
 };
 
+export type CreateAppointmentResult = {
+  appointment: AppointmentRecord;
+  payment: AppointmentPaymentCheckout | null;
+};
+
 export type AppointmentDetail = {
   appointment: AppointmentRecord;
+  payment: AppointmentPaymentSummary | null;
   doctor: {
     user_id: string;
     slug: string | null;
@@ -265,6 +285,14 @@ async function markOverdueAppointmentsAsNoShowForScope(
 export async function normalizeOverdueAppointmentsStatus(
   scope: OverdueAppointmentScope
 ): Promise<void> {
+  const expiredPaymentHolds = await expirePendingPaymentHolds({
+    appointmentId: scope.appointmentId,
+  });
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
+
   await markOverdueAppointmentsAsNoShowForScope(scope);
 }
 
@@ -563,11 +591,13 @@ function applyAppointmentHistoryBucket(
   if (bucket === 'upcoming') {
     return query
       .gte('starts_at', nowIso)
-      .not('status', 'in', '(completed,cancelled,no_show)');
+      .not('status', 'in', '(completed,cancelled,no_show,payment_failed,payment_expired)');
   }
 
   if (bucket === 'past') {
-    return query.or(`status.in.(completed,cancelled,no_show),starts_at.lt.${nowIso}`);
+    return query.or(
+      `status.in.(completed,cancelled,no_show,payment_failed,payment_expired),starts_at.lt.${nowIso}`
+    );
   }
 
   return query;
@@ -578,8 +608,11 @@ async function selectAppointmentsPageByUserId(params: {
   limit: number;
   offset?: number;
   bucket?: AppointmentHistoryBucket;
+  normalizeStatuses?: boolean;
 }): Promise<RawAppointmentRecord[]> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  if (params.normalizeStatuses !== false) {
+    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  }
 
   const offset = params.offset ?? 0;
   const bucket = params.bucket ?? 'all';
@@ -634,8 +667,11 @@ async function selectAppointmentsPageByUserId(params: {
 export async function countAppointmentsByUserId(params: {
   userId: string;
   bucket?: AppointmentHistoryBucket;
+  normalizeStatuses?: boolean;
 }): Promise<number> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  if (params.normalizeStatuses !== false) {
+    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  }
 
   const bucket = params.bucket ?? 'all';
   const nowIso = new Date().toISOString();
@@ -717,7 +753,7 @@ async function insertAppointment(
     price_amount: number | null;
     currency: string | null;
     consultation_charge_type: ConsultationChargeType;
-    status: 'requested';
+    status: AppointmentStatus;
     booking_notes: string | null;
     booked_at: string;
     created_by_user_id: string;
@@ -921,8 +957,12 @@ export async function listAppointmentsPageByUserId(params: {
   limit: number;
   offset?: number;
   bucket?: AppointmentHistoryBucket;
+  options?: AppointmentQueryOptions;
 }): Promise<AppointmentRecord[]> {
-  const data = await selectAppointmentsPageByUserId(params);
+  const data = await selectAppointmentsPageByUserId({
+    ...params,
+    normalizeStatuses: params.options?.normalizeStatuses,
+  });
   return enrichAppointments(data);
 }
 
@@ -937,10 +977,14 @@ export async function getAppointmentById(params: {
   }
 
   const [appointment] = await enrichAppointments([data]);
-  const [doctor, consultationNote, prescriptionEmailNote] = await Promise.all([
-    getDoctorById(appointment.doctor_user_id),
+  const [doctor, consultationNote, prescriptionEmailNote, payment] = await Promise.all([
+    getDoctorAppointmentDetailByUserId(appointment.doctor_user_id),
     getConsultationNoteByAppointmentId(appointment.id),
     getLatestPrescriptionEmailNote({
+      appointmentId: appointment.id,
+      patientUserId: appointment.patient_user_id,
+    }),
+    getLatestAppointmentPaymentSummary({
       appointmentId: appointment.id,
       patientUserId: appointment.patient_user_id,
     }),
@@ -952,6 +996,7 @@ export async function getAppointmentById(params: {
 
   return {
     appointment,
+    payment,
     doctor: {
       user_id: appointment.doctor_user_id,
       slug: doctor?.slug ?? appointment.doctor_slug,
@@ -977,7 +1022,16 @@ export async function createAppointment(params: {
   doctorUserId: string;
   slotId: string;
   bookingNotes?: string | null;
-}): Promise<AppointmentRecord> {
+  patientName: string;
+  patientEmail?: string | null;
+  patientPhone?: string | null;
+}): Promise<CreateAppointmentResult> {
+  const expiredPaymentHolds = await expirePendingPaymentHolds();
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
+
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>
       supabaseServer
@@ -1009,7 +1063,7 @@ export async function createAppointment(params: {
           .select('id')
           .eq('patient_user_id', params.userId)
           .eq('starts_at', slot.starts_at)
-          .in('status', ['requested', 'confirmed'])
+          .in('status', ['payment_pending', 'requested', 'confirmed'])
           .limit(1)
           .maybeSingle<{ id: string }>())(),
       8000
@@ -1054,7 +1108,7 @@ export async function createAppointment(params: {
     price_amount: normalizedPriceAmount,
     currency: normalizedCurrency,
     consultation_charge_type: consultationChargeType,
-    status: 'requested' as const,
+    status: consultationChargeType === 'paid' ? 'payment_pending' as const : 'requested' as const,
     booking_notes: params.bookingNotes?.trim() || null,
     booked_at: new Date().toISOString(),
     created_by_user_id: params.userId,
@@ -1085,6 +1139,70 @@ export async function createAppointment(params: {
   invalidateDoctorWorkspaceCache(createdAppointment.doctor_user_id);
   invalidateAdminWorkspaceCache();
 
+  if (consultationChargeType === 'paid') {
+    try {
+      const payment = await createAppointmentPayment({
+        appointmentId: createdAppointment.id,
+        patientUserId: createdAppointment.patient_user_id,
+        doctorUserId: createdAppointment.doctor_user_id,
+        patientName: params.patientName,
+        patientEmail: params.patientEmail ?? null,
+        patientPhone: params.patientPhone ?? null,
+        doctorName: createdAppointment.doctor_name,
+        amount: normalizedPriceAmount ?? 0,
+        currency: normalizedCurrency,
+      });
+
+      return {
+        appointment: createdAppointment,
+        payment,
+      };
+    } catch (paymentError) {
+      const { error: appointmentCleanupError } = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('appointments')
+            .update({
+              status: 'payment_failed',
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', createdAppointment.id)
+            .eq('status', 'payment_pending'))(),
+        8000
+      );
+      const { error: slotCleanupError } = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_availability_slots')
+            .update({ status: 'available' })
+            .eq('id', slot.id)
+            .eq('doctor_user_id', slot.doctor_user_id))(),
+        8000
+      );
+
+      if (appointmentCleanupError) {
+        console.error('Failed to mark appointment payment setup as failed.', {
+          appointmentId: createdAppointment.id,
+          error: appointmentCleanupError.message,
+        });
+      }
+
+      if (slotCleanupError) {
+        console.error('Failed to release slot after payment setup failed.', {
+          appointmentId: createdAppointment.id,
+          slotId: slot.id,
+          error: slotCleanupError.message,
+        });
+      }
+
+      invalidateDoctorDirectoryCache();
+      invalidateDoctorWorkspaceCache(createdAppointment.doctor_user_id);
+      invalidateAdminWorkspaceCache();
+
+      throw paymentError;
+    }
+  }
+
   try {
     await queueAppointmentRequestedNotification({
       appointmentId: createdAppointment.id,
@@ -1112,7 +1230,10 @@ export async function createAppointment(params: {
     });
   }
 
-  return createdAppointment;
+  return {
+    appointment: createdAppointment,
+    payment: null,
+  };
 }
 
 export async function cancelAppointment(params: {
@@ -1128,8 +1249,8 @@ export async function cancelAppointment(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  if (!['requested', 'confirmed'].includes(appointment.status)) {
-    throw new Error('Only requested or confirmed consultations can be cancelled.');
+  if (!['payment_pending', 'requested', 'confirmed'].includes(appointment.status)) {
+    throw new Error('Only pending, requested, or confirmed consultations can be cancelled.');
   }
 
   if (new Date(appointment.starts_at).getTime() <= Date.now()) {

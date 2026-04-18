@@ -109,6 +109,18 @@ function formatAppointmentStatus(status: string): string {
     return "Missed";
   }
 
+  if (status === "payment_pending") {
+    return "Payment pending";
+  }
+
+  if (status === "payment_failed") {
+    return "Payment failed";
+  }
+
+  if (status === "payment_expired") {
+    return "Payment expired";
+  }
+
   return status.replace(/_/g, " ");
 }
 
@@ -128,6 +140,7 @@ function getDoctorInitials(name: string): string {
 function getAppointmentStatusClassName(status: string): string {
   switch (status) {
     case "requested":
+    case "payment_pending":
       return styles.statusPending;
     case "confirmed":
       return styles.statusConfirmed;
@@ -135,6 +148,8 @@ function getAppointmentStatusClassName(status: string): string {
       return styles.statusCompleted;
     case "cancelled":
     case "no_show":
+    case "payment_failed":
+    case "payment_expired":
       return styles.statusCancelled;
     default:
       return styles.statusDefault;
@@ -477,18 +492,18 @@ export default function PatientPortalPage() {
                             <td>
                               <div className={styles.consultationRowActions}>
                                 <Link
-                                  className={styles.consultationAction}
-                                  scroll
-                                  href={`/patient/consultations/${appointment.id}`}
-                                >
-                                  Appointment details
-                                </Link>
-                                <Link
                                   className={styles.consultationActionMuted}
                                   scroll
                                   href={doctorProfileHref}
                                 >
                                   View Doctor Profile
+                                </Link>
+                                <Link
+                                  className={styles.consultationAction}
+                                  scroll
+                                  href={`/patient/consultations/${appointment.id}`}
+                                >
+                                  Appointment details
                                 </Link>
                               </div>
                             </td>

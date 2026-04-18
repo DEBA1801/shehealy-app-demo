@@ -53,6 +53,18 @@ function formatAppointmentStatus(status: string): string {
     return "Missed";
   }
 
+  if (status === "payment_pending") {
+    return "Payment pending";
+  }
+
+  if (status === "payment_failed") {
+    return "Payment failed";
+  }
+
+  if (status === "payment_expired") {
+    return "Payment expired";
+  }
+
   return status.replace(/_/g, " ");
 }
 
@@ -175,6 +187,7 @@ export default function PatientConsultationsIndexPage() {
       limit: 12,
       query: { bucket: "upcoming" },
       initialData: consultations?.upcoming_appointments,
+      skipInitialFetchWhenSeeded: true,
       enabled:
         !consultationsLoading && !consultationsError && Boolean(consultations),
     });
@@ -185,6 +198,7 @@ export default function PatientConsultationsIndexPage() {
       limit: 12,
       query: { bucket: "past" },
       initialData: consultations?.past_appointments,
+      skipInitialFetchWhenSeeded: true,
       enabled:
         !consultationsLoading && !consultationsError && Boolean(consultations),
     });
