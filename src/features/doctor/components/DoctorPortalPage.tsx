@@ -610,7 +610,8 @@ export default function DoctorPortalPage() {
             ? `${dashboard?.notes_pending_count ?? 0} open`
             : "up to date",
         value: dashboard?.notes_pending_count ?? 0,
-        description: "Recent visits (past 7 days) awaiting your structured notes",
+        description:
+          "Recent visits (past 7 days) awaiting your structured notes",
         actionLabel: "Finish notes",
         href: "/doctor/appointments?tab=today",
         toneClassName: styles.dashboardMetricNotes,

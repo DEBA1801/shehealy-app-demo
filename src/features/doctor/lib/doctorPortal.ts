@@ -669,9 +669,7 @@ function formatPrescriptionTextFromMedicationPayload(
           ? candidate.frequency.trim()
           : "";
       const duration =
-        typeof candidate.duration === "string"
-          ? candidate.duration.trim()
-          : "";
+        typeof candidate.duration === "string" ? candidate.duration.trim() : "";
 
       if (![medicine, dosage, frequency, duration].some(Boolean)) {
         return null;
@@ -737,7 +735,10 @@ async function persistSentPrescriptionAsConsultationNote(params: {
             params.clinicalObservations,
             existingNote?.clinical_observations,
           ),
-          care_plan: preferTrimmedValue(params.carePlan, existingNote?.care_plan),
+          care_plan: preferTrimmedValue(
+            params.carePlan,
+            existingNote?.care_plan,
+          ),
           follow_up_at: params.followUpAt ?? existingNote?.follow_up_at ?? null,
           appointment_outcome: existingNote?.appointment_outcome ?? null,
         },
@@ -795,7 +796,9 @@ async function listPatientPrescriptionEmailHistory(params: {
       return [];
     }
 
-    throw new Error(error.message || "Failed to load prescription email history.");
+    throw new Error(
+      error.message || "Failed to load prescription email history.",
+    );
   }
 
   const appointmentIds = new Set(params.appointmentIds);
@@ -814,7 +817,9 @@ async function listPatientPrescriptionEmailHistory(params: {
           ? entry.payload.appointment_id
           : null;
 
-      return Boolean(payloadAppointmentId && appointmentIds.has(payloadAppointmentId));
+      return Boolean(
+        payloadAppointmentId && appointmentIds.has(payloadAppointmentId),
+      );
     })
     .map((entry) => {
       const payloadAppointmentId =
@@ -1170,7 +1175,6 @@ function getAssessmentTimelineTimestamp(
 ): string | null {
   return session.completed_at ?? session.last_activity_at ?? null;
 }
-
 
 async function listAssessmentSessionsByPatientIds(
   patientUserIds: string[],
@@ -2553,7 +2557,8 @@ export async function getDoctorPatientProfileDetail(params: {
     (task) => task.status === "open",
   ).length;
   const dueFollowUpCount = followUpTasks.filter(
-    (task) => task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
+    (task) =>
+      task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
   ).length;
   const doctorBrief = buildDoctorBrief({
     assessment,
@@ -2606,7 +2611,9 @@ export async function getDoctorPatientProfileDetail(params: {
         profile?.full_name?.trim() ||
         "SheHealy patient",
       email: authUser?.email ?? null,
-      age: computeAgeFromDateOfBirth(consultationProfile?.date_of_birth ?? null),
+      age: computeAgeFromDateOfBirth(
+        consultationProfile?.date_of_birth ?? null,
+      ),
       gender: formatPatientGenderLabel(
         consultationProfile?.gender,
         consultationProfile?.gender_self_describe,
@@ -2787,7 +2794,10 @@ export async function getDoctorNotifications(params: {
 
       for (const appointment of appointments) {
         if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
-          latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
+          latestAppointmentByPatient.set(
+            appointment.patient_user_id,
+            appointment,
+          );
         }
       }
 
@@ -2852,7 +2862,8 @@ export async function getDoctorNotifications(params: {
         }
 
         if (latestAppointment) {
-          const note = workflow.notesByAppointment.get(latestAppointment.id) ?? null;
+          const note =
+            workflow.notesByAppointment.get(latestAppointment.id) ?? null;
           const documentationNotification =
             buildDoctorDocumentationPendingNotification({
               appointment: latestAppointment,
@@ -3012,7 +3023,7 @@ export async function getDoctorConsultationDetail(params: {
           }
 
           return slotData ?? null;
-      })
+        })
       : Promise.resolve(null),
     getDoctorProfileByUserId(params.doctorUserId),
     getLatestAppointmentPaymentSummary({
@@ -3359,7 +3370,8 @@ export async function saveDoctorConsultationDetail(params: {
 
   if (
     shouldUpdateNotes &&
-    (appointment.appointment.status === "no_show" || params.status === "no_show")
+    (appointment.appointment.status === "no_show" ||
+      params.status === "no_show")
   ) {
     throw new Error(DOCTOR_UNATTENDED_PRESCRIPTION_ERROR);
   }
@@ -3996,24 +4008,31 @@ export async function rescheduleDoctorAppointment(params: {
     );
 
     if (notificationIds.length > 0) {
-      const dispatchResult = await dispatchEmailNotificationsByIds(notificationIds);
+      const dispatchResult =
+        await dispatchEmailNotificationsByIds(notificationIds);
 
       if (dispatchResult.failed > 0 || dispatchResult.suppressed > 0) {
-        console.warn("Rescheduled appointment notifications were not all sent.", {
-          appointmentId: params.appointmentId,
-          dispatchResult,
-        });
+        console.warn(
+          "Rescheduled appointment notifications were not all sent.",
+          {
+            appointmentId: params.appointmentId,
+            dispatchResult,
+          },
+        );
       }
     }
   } catch (notificationError) {
-    console.error("Failed to queue or dispatch appointment rescheduled notifications.", {
-      appointmentId: params.appointmentId,
-      error:
-        notificationError instanceof Error
-          ? notificationError.message
-          : "Unknown notification error.",
-      reason: params.reason ?? null,
-    });
+    console.error(
+      "Failed to queue or dispatch appointment rescheduled notifications.",
+      {
+        appointmentId: params.appointmentId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : "Unknown notification error.",
+        reason: params.reason ?? null,
+      },
+    );
   }
 
   return getDoctorAppointmentRescheduleData({
