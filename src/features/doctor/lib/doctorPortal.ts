@@ -48,7 +48,10 @@ import {
 import { normalizeOverdueAppointmentsStatus } from "@/src/shared/lib/appointments";
 import {
   expirePendingPaymentHolds,
+  getLatestAppointmentPaymentSummary,
+  getLatestAppointmentPaymentSummaryMap,
   isAppointmentPaymentCapturedOrNotRequired,
+  type AppointmentPaymentStatus,
 } from "@/src/shared/lib/payments/appointmentPayments";
 import {
   invalidateDoctorDirectoryCache,
@@ -211,6 +214,7 @@ export type DoctorConsultationDetail = {
     status: string;
     can_reschedule: boolean;
     appointment_type: string;
+    payment_badge: DoctorAppointmentPaymentBadge | null;
     location_label: string | null;
     meeting_provider: string | null;
     booking_notes: string | null;
@@ -299,6 +303,11 @@ export type DoctorDashboardActionItem = {
   tone: "default" | "attention" | "positive";
 };
 
+export type DoctorAppointmentPaymentBadge = {
+  label: string;
+  tone: "success" | "pending" | "danger" | "muted";
+};
+
 export type DoctorDashboardScheduleAppointment = {
   id: string;
   patient_user_id: string;
@@ -311,6 +320,7 @@ export type DoctorDashboardScheduleAppointment = {
   can_reschedule: boolean;
   consultation_mode: DoctorConsultationMode;
   appointment_type: string;
+  payment_badge: DoctorAppointmentPaymentBadge | null;
   href: string;
 };
 
@@ -334,6 +344,7 @@ export type DoctorDashboardData = {
   assigned_patients_count: number;
   upcoming_consultations_count: number;
   pending_consultations_count: number;
+  confirmed_appointments_count: number;
   follow_ups_due_count: number;
   follow_up_patients_due_count: number;
   notes_pending_count: number;
@@ -873,6 +884,7 @@ function buildScheduleAppointment(params: {
   appointment: RawDoctorAppointmentRecord;
   patientName: string;
   appointmentType: string;
+  paymentStatus?: AppointmentPaymentStatus | null;
 }): DoctorDashboardScheduleAppointment {
   return {
     id: params.appointment.id,
@@ -889,8 +901,39 @@ function buildScheduleAppointment(params: {
     can_reschedule: canDoctorRescheduleAppointment(params.appointment),
     consultation_mode: params.appointment.mode,
     appointment_type: params.appointmentType,
+    payment_badge: getDoctorPaymentBadge(params.paymentStatus ?? null),
     href: `/doctor/consultations/${params.appointment.id}`,
   };
+}
+
+function getDoctorPaymentBadge(
+  paymentStatus: AppointmentPaymentStatus | null,
+): DoctorAppointmentPaymentBadge | null {
+  switch (paymentStatus) {
+    case "captured":
+      return {
+        label: "Paid",
+        tone: "success",
+      };
+    case "checkout_verified":
+    case "order_created":
+      return {
+        label: "Payment pending",
+        tone: "pending",
+      };
+    case "failed":
+      return {
+        label: "Payment failed",
+        tone: "danger",
+      };
+    case "expired":
+      return {
+        label: "Payment expired",
+        tone: "danger",
+      };
+    default:
+      return null;
+  }
 }
 
 function deriveDashboardAppointmentType(params: {
@@ -2102,6 +2145,7 @@ async function buildDoctorDashboardData(
   const appointmentsByPatient = new Map<string, RawDoctorAppointmentRecord[]>();
   let upcomingConsultationsCount = 0;
   let pendingConsultationsCount = 0;
+  let confirmedAppointmentsCount = 0;
   let todayConsultationsCount = 0;
 
   for (const appointment of appointments) {
@@ -2115,6 +2159,10 @@ async function buildDoctorDashboardData(
 
     if (appointment.status === "requested" && appointmentTime >= now) {
       pendingConsultationsCount += 1;
+    }
+
+    if (appointment.status === "confirmed") {
+      confirmedAppointmentsCount += 1;
     }
 
     if (
@@ -2251,6 +2299,11 @@ async function buildDoctorDashboardData(
     (left, right) =>
       getTimestampMs(left.starts_at) - getTimestampMs(right.starts_at),
   );
+  const paymentSummariesByAppointmentId =
+    await getLatestAppointmentPaymentSummaryMap({
+      appointmentIds: appointments.map((appointment) => appointment.id),
+      doctorUserId,
+    });
 
   const pendingNotesAppointmentIds = new Set<string>();
 
@@ -2298,6 +2351,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2318,6 +2373,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2337,6 +2394,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2352,6 +2411,8 @@ async function buildDoctorDashboardData(
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
+        paymentStatus:
+          paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
       });
     });
 
@@ -2373,6 +2434,7 @@ async function buildDoctorDashboardData(
     assigned_patients_count: assignedPatients.size,
     upcoming_consultations_count: upcomingConsultationsCount,
     pending_consultations_count: pendingConsultationsCount,
+    confirmed_appointments_count: confirmedAppointmentsCount,
     follow_ups_due_count: followUpsDueCount,
     follow_up_patients_due_count: followUpPatientsDueCount,
     notes_pending_count: notesPendingCount,
@@ -2434,16 +2496,7 @@ async function buildAssignedPatients(
 export async function getDoctorDashboardData(
   doctorUserId: string,
 ): Promise<DoctorDashboardData> {
-  const cached = unstable_cache(
-    async () => buildDoctorDashboardData(doctorUserId),
-    ["doctor-dashboard", doctorUserId],
-    {
-      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
-      tags: [getDoctorWorkspaceTag(doctorUserId)],
-    },
-  );
-
-  return cached();
+  return buildDoctorDashboardData(doctorUserId);
 }
 
 export async function listAssignedPatients(
@@ -2642,6 +2695,12 @@ async function buildDoctorAppointmentsIndex(
     }
   }
 
+  const paymentSummariesByAppointmentId =
+    await getLatestAppointmentPaymentSummaryMap({
+      appointmentIds: appointments.map((appointment) => appointment.id),
+      doctorUserId,
+    });
+
   const appointmentRows = appointments.map((appointment) =>
     buildScheduleAppointment({
       appointment,
@@ -2650,6 +2709,8 @@ async function buildDoctorAppointmentsIndex(
       appointmentType:
         appointmentTypeById.get(appointment.id) ??
         formatModeLabel(appointment.mode),
+      paymentStatus:
+        paymentSummariesByAppointmentId.get(appointment.id)?.status ?? null,
     }),
   );
 
@@ -2899,6 +2960,7 @@ export async function getDoctorConsultationDetail(params: {
     noteResult,
     currentSlot,
     doctorListingProfile,
+    paymentSummary,
   ] = await Promise.all([
     getProfiles([data.patient_user_id, params.doctorUserId]),
     getAuthUsers([data.patient_user_id, params.doctorUserId]),
@@ -2951,6 +3013,10 @@ export async function getDoctorConsultationDetail(params: {
       })
       : Promise.resolve(null),
     getDoctorProfileByUserId(params.doctorUserId),
+    getLatestAppointmentPaymentSummary({
+      appointmentId: data.id,
+      patientUserId: data.patient_user_id,
+    }),
   ]);
 
   const profile = profiles.get(data.patient_user_id);
@@ -3063,6 +3129,7 @@ export async function getDoctorConsultationDetail(params: {
       status: data.status,
       can_reschedule: canDoctorRescheduleAppointment(data),
       appointment_type: appointmentType,
+      payment_badge: getDoctorPaymentBadge(paymentSummary?.status ?? null),
       location_label: currentSlot?.location_label?.trim() || null,
       meeting_provider: currentSlot?.meeting_provider?.trim() || null,
       booking_notes: data.booking_notes,

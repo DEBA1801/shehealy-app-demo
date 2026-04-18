@@ -375,6 +375,41 @@
   color: #b43f52;
 }
 
+.paymentBadge,
+.paymentBadgeMuted {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-color: var(--color-shehealy-line-soft);
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
+}
+
+.paymentBadgeSuccess {
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+}
+
+.paymentBadgePending {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-lilac-700);
+}
+
+.paymentBadgeDanger {
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
 .statusActionPanel {
   display: flex;
   flex-wrap: wrap;
@@ -741,7 +776,10 @@
 .medicationHeaderRow,
 .medicationRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(120px, 0.8fr) minmax(120px, 0.9fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(120px, 0.8fr) minmax(
+      120px,
+      0.9fr
+    ) minmax(0, 0.9fr);
   gap: 10px;
   align-items: center;
 }

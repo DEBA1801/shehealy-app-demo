@@ -97,6 +97,10 @@ type AppointmentPaymentSummaryRow = Omit<
   payment_payload: RazorpayPayment | Record<string, unknown> | null;
 };
 
+type AppointmentPaymentSummaryByAppointmentRow = AppointmentPaymentSummaryRow & {
+  appointment_id: string;
+};
+
 type RazorpayWebhookPayload = {
   event?: string;
   payload?: {
@@ -396,6 +400,60 @@ export async function getLatestAppointmentPaymentSummary(params: {
     ...summary,
     payment_source_label: formatRazorpayPaymentSource(paymentPayload),
   };
+}
+
+export async function getLatestAppointmentPaymentSummaryMap(params: {
+  appointmentIds: string[];
+  doctorUserId?: string;
+  patientUserId?: string;
+}): Promise<Map<string, AppointmentPaymentSummary>> {
+  const appointmentIds = [...new Set(params.appointmentIds)].filter(Boolean);
+
+  if (appointmentIds.length === 0) {
+    return new Map();
+  }
+
+  let query = supabaseServer
+    .from('appointment_payments')
+    .select(
+      'appointment_id, provider, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
+    )
+    .in('appointment_id', appointmentIds)
+    .order('created_at', { ascending: false });
+
+  if (params.doctorUserId) {
+    query = query.eq('doctor_user_id', params.doctorUserId);
+  }
+
+  if (params.patientUserId) {
+    query = query.eq('patient_user_id', params.patientUserId);
+  }
+
+  const { data, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    if (isMissingAppointmentPaymentsTableError(error)) {
+      return new Map();
+    }
+
+    throw new Error(error.message || 'Failed to load appointment payments.');
+  }
+
+  const result = new Map<string, AppointmentPaymentSummary>();
+
+  for (const row of (data ?? []) as AppointmentPaymentSummaryByAppointmentRow[]) {
+    if (result.has(row.appointment_id)) {
+      continue;
+    }
+
+    const { appointment_id: _appointmentId, payment_payload: paymentPayload, ...summary } = row;
+    result.set(row.appointment_id, {
+      ...summary,
+      payment_source_label: formatRazorpayPaymentSource(paymentPayload),
+    });
+  }
+
+  return result;
 }
 
 export async function verifyAppointmentCheckoutPayment(params: {
