@@ -1,5 +1,3 @@
-import { randomUUID } from 'crypto';
-
 import { render } from '@react-email/render';
 import { type Attachment, Resend } from 'resend';
 
@@ -36,6 +34,7 @@ import type {
   EmailRecipientSuppressionRecord,
   EmailTemplateKey,
   IngestEmailProviderEventResult,
+  PrescriptionEmailEvent,
   PrescriptionMedicationEmailValue,
   QueueEmailNotificationInput,
   QueueEmailNotificationResult,
@@ -1673,27 +1672,26 @@ export async function queueConsultationNoteAvailableNotification(params: {
   startsAt: string;
   followUpPlan?: string | null;
   noteUpdatedAt: string;
-}): Promise<void> {
-  const patient =
-    params.patientEmail || params.patientName
-      ? {
-          id: params.patientUserId,
-          email: params.patientEmail ?? null,
-          full_name: params.patientName ?? null,
-        }
-      : await getAuthUserContact(params.patientUserId);
+}): Promise<QueueEmailNotificationResult | null> {
+  const patient = params.patientEmail
+    ? {
+        id: params.patientUserId,
+        email: params.patientEmail,
+        full_name: params.patientName ?? null,
+      }
+    : await getAuthUserContact(params.patientUserId);
 
   if (!patient?.email) {
-    return;
+    return null;
   }
 
-  await queueEmailNotification({
+  return queueEmailNotification({
     templateKey: 'consultation_note_available',
     recipientRole: 'patient',
     recipientUserId: params.patientUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: patient.full_name ?? 'SheHealy patient',
+      patient_name: params.patientName ?? patient.full_name ?? 'SheHealy patient',
       doctor_name: params.doctorName,
       starts_at: params.startsAt,
       consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
@@ -1709,6 +1707,8 @@ export async function queuePatientPrescriptionPdfNotification(params: {
   patientEmail: string;
   patientName: string;
   doctorName: string;
+  prescriptionEvent: PrescriptionEmailEvent;
+  prescriptionUpdatedAt: string;
   appointmentType: string;
   startsAt: string;
   endsAt: string | null;
@@ -1721,8 +1721,8 @@ export async function queuePatientPrescriptionPdfNotification(params: {
   additionalNotes: string | null;
   followUpAt: string | null;
   medications: PrescriptionMedicationEmailValue[];
-}): Promise<void> {
-  await queueEmailNotification({
+}): Promise<QueueEmailNotificationResult> {
+  return queueEmailNotification({
     templateKey: 'patient_prescription_pdf',
     recipientRole: 'patient',
     recipientUserId: params.patientUserId,
@@ -1730,6 +1730,7 @@ export async function queuePatientPrescriptionPdfNotification(params: {
     payload: {
       patient_name: params.patientName,
       doctor_name: params.doctorName,
+      prescription_event: params.prescriptionEvent,
       appointment_id: params.appointmentId,
       appointment_type: params.appointmentType,
       starts_at: params.startsAt,
@@ -1745,7 +1746,7 @@ export async function queuePatientPrescriptionPdfNotification(params: {
       medications: params.medications,
       consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
     },
-    idempotencyKey: `patient_prescription_pdf:${params.appointmentId}:${randomUUID()}`,
+    idempotencyKey: `patient_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
   });
 }
 

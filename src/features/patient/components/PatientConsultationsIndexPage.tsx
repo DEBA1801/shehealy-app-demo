@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import PatientConsultationActionMenu from "@/src/features/patient/components/PatientConsultationActionMenu";
 import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import {
   PortalEmptyState,
   PortalLoadingState,
@@ -15,6 +18,12 @@ import {
 } from "@/src/features/patient/hooks";
 
 type ConsultationView = "next" | "upcoming" | "past";
+
+const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
+  { id: "next", label: "Next" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "past", label: "Past" },
+];
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -29,6 +38,38 @@ function formatDateTime(dateString: string | null): string {
 
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function formatDateLabel(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+  }).format(date);
+}
+
+function formatTimeLabel(dateString: string | null): string {
+  if (!dateString) {
+    return "Not available";
+  }
+
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not available";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
     timeStyle: "short",
   }).format(date);
 }
@@ -66,6 +107,38 @@ function formatAppointmentStatus(status: string): string {
   }
 
   return status.replace(/_/g, " ");
+}
+
+function getDoctorInitials(name: string): string {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .filter((part) => !/^(dr|doctor)\.?$/i.test(part))
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return initials || "DR";
+}
+
+function getAppointmentStatusClassName(status: string): string {
+  switch (status) {
+    case "requested":
+    case "payment_pending":
+      return styles.statusPending;
+    case "confirmed":
+      return styles.statusConfirmed;
+    case "completed":
+      return styles.statusCompleted;
+    case "cancelled":
+    case "no_show":
+    case "payment_failed":
+    case "payment_expired":
+      return styles.statusCancelled;
+    default:
+      return styles.statusDefault;
+  }
 }
 
 function getConsultationEmptyState(view: ConsultationView): {
@@ -150,29 +223,8 @@ function getConsultationCount(params: {
   }
 }
 
-function getAppointmentBody(
-  appointment: PatientDashboardAppointment,
-  view: ConsultationView,
-  isNext: boolean,
-): string {
-  if (isNext) {
-    return `Your nearest consultation is scheduled for ${formatDateTime(
-      appointment.starts_at,
-    )}. Open it for booking details, doctor updates, and prescription guidance.`;
-  }
-
-  if (appointment.booking_notes?.trim()) {
-    return appointment.booking_notes;
-  }
-
-  if (view === "past") {
-    return "This consultation is part of your support history and stays here for easy reference whenever you need it.";
-  }
-
-  return "Your consultation has been reserved. Booking details and doctor updates will continue to appear in your patient portal.";
-}
-
 export default function PatientConsultationsIndexPage() {
+  const router = useRouter();
   const [consultationView, setConsultationView] =
     useState<ConsultationView>("next");
   const {
@@ -339,81 +391,144 @@ export default function PatientConsultationsIndexPage() {
                   <span className={styles.countPill}>{consultationCount}</span>
                 </div>
 
-                <div className={styles.filterRow}>
-                  {(
-                    [
-                      ["next", "Next"],
-                      ["upcoming", "Upcoming"],
-                      ["past", "Past"],
-                    ] as Array<[ConsultationView, string]>
-                  ).map(([value, label]) => (
+                <div
+                  className={styles.consultationTabRail}
+                  aria-label="Consultation views"
+                >
+                  {CONSULTATION_TABS.map((tab) => (
                     <button
-                      key={value}
+                      key={tab.id}
                       type="button"
-                      className={`${styles.filterChip} ${
-                        consultationView === value
-                          ? styles.filterChipActive
+                      className={`${styles.consultationTabButton} ${
+                        consultationView === tab.id
+                          ? styles.consultationTabButtonActive
                           : ""
                       }`.trim()}
-                      onClick={() => setConsultationView(value)}
-                      aria-pressed={consultationView === value}
+                      onClick={() => setConsultationView(tab.id)}
+                      aria-pressed={consultationView === tab.id}
                     >
-                      {label}
+                      <span>{tab.label}</span>
+                      <span className={styles.consultationTabCount}>
+                        {getConsultationCount({
+                          view: tab.id,
+                          nextAppointment,
+                          upcomingCount: upcomingAppointments.total,
+                          pastCount: pastAppointments.total,
+                        })}
+                      </span>
                     </button>
                   ))}
                 </div>
 
-                <div className={styles.stack}>
-                  {visibleConsultations.length > 0 ? (
-                    visibleConsultations.map((appointment, index) => (
-                      <article key={appointment.id} className={styles.itemCard}>
-                        <div className={styles.itemTop}>
-                          <div>
-                            <h3 className={styles.itemTitle}>
-                              {appointment.doctor_name}
-                            </h3>
-                            <p className={styles.itemMeta}>
-                              {appointment.doctor_title} •{" "}
-                              {formatModeLabel(appointment.consultation_mode)} •{" "}
-                              {formatAppointmentStatus(appointment.status)}
-                            </p>
-                          </div>
-                          <span className={styles.itemStamp}>
-                            {consultationView === "next" && index === 0
-                              ? "Next"
-                              : formatDateTime(appointment.starts_at)}
-                          </span>
-                        </div>
+                {visibleConsultations.length > 0 ? (
+                  <div className={styles.consultationTableWrap}>
+                    <table className={styles.consultationTable}>
+                      <thead>
+                        <tr>
+                          <th>Doctor</th>
+                          <th>Date &amp; Time</th>
+                          <th>Status</th>
+                          <th>Mode</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleConsultations.map((appointment) => {
+                          const doctorProfileHref = appointment.doctor_slug
+                            ? `/patient/doctors/${appointment.doctor_slug}`
+                            : "/patient/doctors";
+                          const statusClassName =
+                            getAppointmentStatusClassName(appointment.status);
+                          const appointmentHref = `/patient/consultations/${appointment.id}`;
 
-                        <p className={styles.itemBody}>
-                          {getAppointmentBody(
-                            appointment,
-                            consultationView,
-                            consultationView === "next" && index === 0,
-                          )}
-                        </p>
+                          return (
+                            <tr
+                              key={appointment.id}
+                              className={styles.consultationTableInteractiveRow}
+                              role="link"
+                              tabIndex={0}
+                              aria-label={`Open appointment details for ${appointment.doctor_name}`}
+                              onClick={() => {
+                                router.push(appointmentHref);
+                              }}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key !== "Enter" &&
+                                  event.key !== " "
+                                ) {
+                                  return;
+                                }
 
-                        <div className={styles.inlineActions}>
-                          <Link
-                            className={styles.inlineLink}
-                            href={`/patient/consultations/${appointment.id}`}
-                          >
-                            Open consultation
-                          </Link>
-                          <Link
-                            className={styles.inlineLinkMuted}
-                            href={
-                              appointment.doctor_slug
-                                ? `/patient/doctors/${appointment.doctor_slug}`
-                                : "/patient/doctors"
-                            }
-                          >
-                            View doctor
-                          </Link>
-                        </div>
-                      </article>
-                    ))
-                  ) : (
+                                event.preventDefault();
+                                router.push(appointmentHref);
+                              }}
+                              onMouseEnter={() => {
+                                router.prefetch(appointmentHref);
+                              }}
+                            >
+                              <td data-label="Doctor">
+                                <div className={styles.consultationIdentityCell}>
+                                  <PhotoInitialsAvatar
+                                    src={appointment.doctor_photo_url}
+                                    initials={getDoctorInitials(
+                                      appointment.doctor_name,
+                                    )}
+                                    className={styles.consultationAvatar}
+                                    imageClassName={
+                                      styles.consultationAvatarImage
+                                    }
+                                  />
+                                  <div>
+                                    <p className={styles.consultationCellTitle}>
+                                      {appointment.doctor_name}
+                                    </p>
+                                    <p className={styles.consultationCellMeta}>
+                                      {appointment.doctor_title}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td data-label="Date &amp; time">
+                                <div className={styles.consultationDateTimeCell}>
+                                  <p className={styles.consultationCellTitle}>
+                                    {formatDateLabel(appointment.starts_at)}
+                                  </p>
+                                  <p className={styles.consultationCellMeta}>
+                                    {formatTimeLabel(appointment.starts_at)}
+                                  </p>
+                                </div>
+                              </td>
+                              <td data-label="Status">
+                                <span
+                                  className={`${styles.statusBadge} ${statusClassName}`.trim()}
+                                >
+                                  {formatAppointmentStatus(appointment.status)}
+                                </span>
+                              </td>
+                              <td data-label="Mode">
+                                <span className={styles.modeBadge}>
+                                  {formatModeLabel(
+                                    appointment.consultation_mode,
+                                  )}
+                                </span>
+                              </td>
+                              <td data-label="Actions">
+                                <div className={styles.consultationRowActions}>
+                                  <PatientConsultationActionMenu
+                                    appointmentHref={appointmentHref}
+                                    doctorName={appointment.doctor_name}
+                                    doctorProfileHref={doctorProfileHref}
+                                  />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className={styles.stack}>
                     <PortalEmptyState
                       title={emptyConsultationState.title}
                       body={emptyConsultationState.body}
@@ -422,8 +537,8 @@ export default function PatientConsultationsIndexPage() {
                       secondaryHref={emptyConsultationState.secondaryHref}
                       secondaryLabel={emptyConsultationState.secondaryLabel}
                     />
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {consultationView === "upcoming" &&
                 upcomingAppointments.hasMore ? (

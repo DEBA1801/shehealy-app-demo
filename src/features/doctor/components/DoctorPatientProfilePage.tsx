@@ -406,8 +406,8 @@ export default function DoctorPatientProfilePage({
                     No prescription history yet
                   </p>
                   <p className={styles.itemMeta}>
-                    Prescriptions and care plans from previous consultations
-                    will appear here.
+                    The latest prescription record from each consultation will
+                    appear here.
                   </p>
                 </article>
               )}

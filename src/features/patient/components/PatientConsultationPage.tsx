@@ -221,6 +221,15 @@ function getPaymentStatusToneClass(tone: PaymentStatusTone): string {
   }
 }
 
+function getAppointmentStatusPillClass(status: string): string {
+  switch (status) {
+    case "completed":
+      return styles.metaPillCompleted;
+    default:
+      return "";
+  }
+}
+
 function formatPaymentReference(
   consultation: AppointmentDetail,
 ): string {
@@ -714,7 +723,11 @@ export default function PatientConsultationPage({
           <>
             <section className={styles.summaryCard}>
               <div className={styles.summaryMeta}>
-                <span className={styles.metaPill}>
+                <span
+                  className={`${styles.metaPill} ${getAppointmentStatusPillClass(
+                    consultation.appointment.status,
+                  )}`.trim()}
+                >
                   Status: {formatStatusLabel(consultation.appointment.status)}
                 </span>
                 {paymentStatusMeta ? (

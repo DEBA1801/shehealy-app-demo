@@ -105,6 +105,7 @@ export type PatientDashboardAppointment = {
   doctor_user_id: string;
   doctor_slug: string | null;
   doctor_name: string;
+  doctor_photo_url: string | null;
   doctor_title: string;
   consultation_mode: string;
   starts_at: string;
@@ -504,6 +505,7 @@ function formatAppointmentListItem(entry: AppointmentRecord): PatientDashboardAp
     doctor_user_id: entry.doctor_user_id,
     doctor_slug: entry.doctor_slug,
     doctor_name: entry.doctor_name,
+    doctor_photo_url: entry.doctor_photo_url,
     doctor_title: entry.doctor_title,
     consultation_mode: entry.consultation_mode,
     starts_at: entry.starts_at,
@@ -1228,6 +1230,7 @@ export async function getPatientNotifications(params: {
     doctor_user_id: entry.doctor_user_id,
     doctor_slug: null,
     doctor_name: 'Your doctor',
+    doctor_photo_url: null,
     doctor_title: '',
     consultation_mode: entry.mode,
     starts_at: entry.starts_at,

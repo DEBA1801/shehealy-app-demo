@@ -7,6 +7,7 @@ import {
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import {
+  createDoctorProfilePhotoProxyUrl,
   getDoctorAppointmentDetailByUserId,
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
@@ -45,6 +46,7 @@ export type AppointmentRecord = {
   doctor_user_id: string;
   doctor_slug: string | null;
   doctor_name: string;
+  doctor_photo_url: string | null;
   doctor_title: string;
   slot_id: string | null;
   consultation_mode: DoctorConsultationMode;
@@ -115,6 +117,7 @@ type RawAppointmentRecord = {
 type DoctorProfileLookup = {
   user_id: string;
   slug: string;
+  photo_path: string | null;
   years_experience: number | null;
   fee_amount: number | null;
   fee_currency: string | null;
@@ -883,7 +886,7 @@ async function enrichAppointments(
           (async () =>
             supabaseServer
               .from('doctor_profiles')
-              .select('user_id, slug, years_experience, fee_amount, fee_currency')
+              .select('user_id, slug, photo_path, years_experience, fee_amount, fee_currency')
               .in('user_id', doctorIds))(),
           8000
         )
@@ -926,6 +929,9 @@ async function enrichAppointments(
       doctor_user_id: entry.doctor_user_id,
       doctor_slug: doctorProfile?.slug ?? null,
       doctor_name: formatDoctorDisplayName(profile?.full_name),
+      doctor_photo_url: doctorProfile
+        ? createDoctorProfilePhotoProxyUrl(doctorProfile.slug, doctorProfile.photo_path)
+        : null,
       doctor_title: doctorProfile?.years_experience
         ? `Verified doctor • ${doctorProfile.years_experience} years`
         : 'Verified doctor',

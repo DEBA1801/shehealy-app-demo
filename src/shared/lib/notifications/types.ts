@@ -60,6 +60,8 @@ export type PrescriptionMedicationEmailValue = {
   duration: string;
 };
 
+export type PrescriptionEmailEvent = 'created' | 'updated';
+
 export type EmailNotificationPayloadMap = {
   doctor_review_submitted: {
     doctor_name: string;
@@ -150,6 +152,7 @@ export type EmailNotificationPayloadMap = {
   patient_prescription_pdf: {
     patient_name: string;
     doctor_name: string;
+    prescription_event: PrescriptionEmailEvent;
     appointment_id: string;
     appointment_type: string;
     starts_at: string;

@@ -710,17 +710,33 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
       const medicationLines = typedPayload.medications
         .map(formatMedicationSummaryItem)
         .filter(Boolean);
+      const isPrescriptionUpdate = typedPayload.prescription_event === 'updated';
+      const subject = isPrescriptionUpdate
+        ? `Your SheHealy prescription was updated by ${typedPayload.doctor_name}`
+        : `Your SheHealy prescription from ${typedPayload.doctor_name}`;
+      const textFallback = isPrescriptionUpdate
+        ? `Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} has updated your prescription. The latest PDF is attached. Appointment: ${formatNotificationDateTime(typedPayload.starts_at)}. Open your consultation at ${typedPayload.consultation_url}.`
+        : `Hi ${typedPayload.patient_name}, your prescription from ${typedPayload.doctor_name} is attached as a PDF. Appointment: ${formatNotificationDateTime(typedPayload.starts_at)}. Open your consultation at ${typedPayload.consultation_url}.`;
+      const preview = isPrescriptionUpdate
+        ? 'Your updated prescription PDF is attached.'
+        : 'Your prescription PDF is attached.';
+      const heading = isPrescriptionUpdate
+        ? 'Your prescription was updated'
+        : 'Your prescription is ready';
+      const intro = isPrescriptionUpdate
+        ? `Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} has updated your prescription from the recent appointment. The latest PDF is attached for your records.`
+        : `Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} has shared your latest prescription from the recent appointment. A PDF copy is attached to this email for your records.`;
 
       return {
         templateKey,
-        subject: `Your SheHealy prescription from ${typedPayload.doctor_name}`,
-        textFallback: `Hi ${typedPayload.patient_name}, your prescription from ${typedPayload.doctor_name} is attached as a PDF. Appointment: ${formatNotificationDateTime(typedPayload.starts_at)}. Open your consultation at ${typedPayload.consultation_url}.`,
+        subject,
+        textFallback,
         reactNode: (
           <EmailLayout
-            preview="Your prescription PDF is attached."
+            preview={preview}
             eyebrow="Consultation follow-up"
-            heading="Your prescription is ready"
-            intro={`Hi ${typedPayload.patient_name}, ${typedPayload.doctor_name} has shared your latest prescription from the recent appointment. A PDF copy is attached to this email for your records.`}
+            heading={heading}
+            intro={intro}
             ctaLabel="Open consultation"
             ctaHref={typedPayload.consultation_url}
           >

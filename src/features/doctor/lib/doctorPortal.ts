@@ -31,6 +31,7 @@ import {
 } from "@/src/features/patient/lib/patientProfile";
 import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
 import { createDoctorProfilePhotoSignedUrl } from "@/src/features/doctor/lib/doctorPhotos";
+import { createPatientProfilePhotoSignedUrl } from "@/src/features/patient/lib/patientPhotos";
 import {
   dispatchEmailNotificationsByIds,
   queueAppointmentRescheduledNotifications,
@@ -69,6 +70,7 @@ import {
   getUserDirectoryEntries,
   type UserDirectoryEntry,
 } from "@/src/shared/lib/userDirectory";
+import { parsePrescriptionMedicationRows } from "@/src/features/doctor/lib/prescriptions";
 
 export type DoctorAvailabilitySlot = {
   id: string;
@@ -86,6 +88,7 @@ export { invalidateDoctorWorkspaceCache };
 export type DoctorAssignedPatient = {
   patient_user_id: string;
   patient_name: string;
+  patient_photo_url: string | null;
   patient_email: string | null;
   patient_age: number | null;
   patient_gender: string | null;
@@ -199,6 +202,7 @@ export type DoctorConsultationDetail = {
     id: string;
     patient_user_id: string;
     patient_name: string;
+    patient_photo_url: string | null;
     patient_email: string | null;
     patient_age: number | null;
     patient_gender: string | null;
@@ -440,6 +444,7 @@ type AuthUserLookup = UserDirectoryEntry;
 
 type PatientConsultationProfileRecord = {
   user_id: string;
+  photo_path: string | null;
   date_of_birth: string | null;
   gender: PatientConsultationGender | null;
   gender_self_describe: string | null;
@@ -447,6 +452,7 @@ type PatientConsultationProfileRecord = {
 };
 
 let patientProfilesSupportConsultationFields = true;
+let patientProfilesSupportPhotoPath = true;
 
 type AssessmentSessionLookup = {
   id: string;
@@ -485,6 +491,19 @@ type PrescriptionEmailNotificationRecord = {
   created_at: string;
   queue_status: string | null;
   delivery_status: string | null;
+};
+
+type PrescriptionHistoryEntry = {
+  id: string;
+  appointment_id: string;
+  starts_at: string | null;
+  prescription_text: string | null;
+  presenting_concern: string | null;
+  clinical_observations: string | null;
+  care_plan: string | null;
+  additional_notes: string | null;
+  follow_up_at: string | null;
+  updated_at: string;
 };
 
 type CareStatusRecord = {
@@ -571,6 +590,21 @@ function isMissingPatientConsultationProfileColumnError(
   );
 }
 
+function isMissingPatientProfilePhotoColumnError(
+  error: {
+    message?: string | null;
+    details?: string | null;
+  } | null,
+): boolean {
+  const combinedMessage =
+    `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
+
+  return (
+    combinedMessage.includes("patient_profiles.photo_path") ||
+    combinedMessage.includes("column photo_path does not exist")
+  );
+}
+
 async function getProfiles(
   userIds: string[],
 ): Promise<Map<string, ProfileRecord>> {
@@ -614,24 +648,41 @@ async function getPatientConsultationProfiles(
   }
 
   if (patientProfilesSupportConsultationFields) {
+    const selectColumns = patientProfilesSupportPhotoPath
+      ? "user_id, photo_path, date_of_birth, gender, gender_self_describe, phone_number"
+      : "user_id, date_of_birth, gender, gender_self_describe, phone_number";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
           .from("patient_profiles")
-          .select(
-            "user_id, date_of_birth, gender, gender_self_describe, phone_number",
-          )
+          .select(selectColumns)
           .in("user_id", uniqueUserIds))(),
       8000,
     );
 
     if (!error) {
       return new Map(
-        ((data ?? []) as PatientConsultationProfileRecord[]).map((entry) => [
+        (
+          (data ?? []) as unknown as Array<
+            Omit<PatientConsultationProfileRecord, "photo_path"> &
+              Partial<Pick<PatientConsultationProfileRecord, "photo_path">>
+          >
+        ).map((entry) => [
           entry.user_id,
-          entry,
+          {
+            ...entry,
+            photo_path: entry.photo_path ?? null,
+          },
         ]),
       );
+    }
+
+    if (
+      patientProfilesSupportPhotoPath &&
+      isMissingPatientProfilePhotoColumnError(error)
+    ) {
+      patientProfilesSupportPhotoPath = false;
+      return getPatientConsultationProfiles(uniqueUserIds);
     }
 
     if (!isMissingPatientConsultationProfileColumnError(error)) {
@@ -644,6 +695,26 @@ async function getPatientConsultationProfiles(
   }
 
   return new Map();
+}
+
+async function createPatientPhotoUrlById(
+  consultationProfiles: Map<string, PatientConsultationProfileRecord>,
+): Promise<Map<string, string>> {
+  const entries = await Promise.all(
+    [...consultationProfiles.entries()].map(async ([patientUserId, profile]) => {
+      const photoUrl = await createPatientProfilePhotoSignedUrl(
+        profile.photo_path,
+      );
+
+      return [patientUserId, photoUrl] as const;
+    }),
+  );
+
+  return new Map(
+    entries.filter((entry): entry is readonly [string, string] =>
+      Boolean(entry[1]),
+    ),
+  );
 }
 
 function formatPrescriptionTextFromMedicationPayload(
@@ -705,55 +776,263 @@ async function persistSentPrescriptionAsConsultationNote(params: {
   carePlan?: string | null;
   followUpAt?: string | null;
   medications: DoctorPrescriptionMedicationInput[];
-}): Promise<void> {
+}): Promise<ConsultationNoteRecord> {
   const existingNote = params.detail.note;
   const prescriptionText = formatPrescriptionTextFromMedicationPayload(
     params.medications,
   );
 
-  const { error } = await withTimeout(
+  const { data, error } = await withTimeout(
     (async () =>
-      supabaseServer.from("doctor_consultation_notes").upsert(
-        {
-          appointment_id: params.appointmentId,
-          doctor_user_id: params.doctorUserId,
-          patient_user_id: params.detail.appointment.patient_user_id,
-          note_text: preferTrimmedValue(
-            params.noteText,
-            existingNote?.note_text,
-          ),
-          prescription_text: preferTrimmedValue(
-            prescriptionText,
-            existingNote?.prescription_text,
-          ),
-          follow_up_plan: existingNote?.follow_up_plan ?? null,
-          presenting_concern: preferTrimmedValue(
-            params.presentingConcern,
-            existingNote?.presenting_concern,
-          ),
-          clinical_observations: preferTrimmedValue(
-            params.clinicalObservations,
-            existingNote?.clinical_observations,
-          ),
-          care_plan: preferTrimmedValue(
-            params.carePlan,
-            existingNote?.care_plan,
-          ),
-          follow_up_at: params.followUpAt ?? existingNote?.follow_up_at ?? null,
-          appointment_outcome: existingNote?.appointment_outcome ?? null,
-        },
-        {
-          onConflict: "appointment_id",
-        },
-      ))(),
+      supabaseServer
+        .from("doctor_consultation_notes")
+        .upsert(
+          {
+            appointment_id: params.appointmentId,
+            doctor_user_id: params.doctorUserId,
+            patient_user_id: params.detail.appointment.patient_user_id,
+            note_text: preferTrimmedValue(
+              params.noteText,
+              existingNote?.note_text,
+            ),
+            prescription_text: preferTrimmedValue(
+              prescriptionText,
+              existingNote?.prescription_text,
+            ),
+            follow_up_plan: existingNote?.follow_up_plan ?? null,
+            presenting_concern: preferTrimmedValue(
+              params.presentingConcern,
+              existingNote?.presenting_concern,
+            ),
+            clinical_observations: preferTrimmedValue(
+              params.clinicalObservations,
+              existingNote?.clinical_observations,
+            ),
+            care_plan: preferTrimmedValue(
+              params.carePlan,
+              existingNote?.care_plan,
+            ),
+            follow_up_at:
+              params.followUpAt ?? existingNote?.follow_up_at ?? null,
+            appointment_outcome: existingNote?.appointment_outcome ?? null,
+          },
+          {
+            onConflict: "appointment_id",
+          },
+        )
+        .select(
+          "id, appointment_id, doctor_user_id, patient_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+        )
+        .single<ConsultationNoteRecord>())(),
     8000,
   );
 
-  if (error) {
+  if (error || !data) {
     throw new Error(
       error.message || "Failed to save the prescription to consultation notes.",
     );
   }
+
+  return data;
+}
+
+function getQueuedEmailNotificationIds(
+  results: Array<{ recordId: string | null } | null | undefined>,
+): string[] {
+  return results.flatMap((result) =>
+    result?.recordId ? [result.recordId] : [],
+  );
+}
+
+async function dispatchQueuedEmailNotifications(params: {
+  notificationIds: string[];
+  warningMessage: string;
+  metadata: Record<string, unknown>;
+}): Promise<void> {
+  if (params.notificationIds.length === 0) {
+    return;
+  }
+
+  const dispatchResult = await dispatchEmailNotificationsByIds(
+    params.notificationIds,
+  );
+
+  if (dispatchResult.failed > 0 || dispatchResult.suppressed > 0) {
+    console.warn(params.warningMessage, {
+      ...params.metadata,
+      dispatchResult,
+    });
+  }
+}
+
+function getPrescriptionMedicationRowsFromNote(
+  note: DoctorConsultationNote,
+): DoctorPrescriptionMedicationInput[] {
+  return parsePrescriptionMedicationRows(note.prescription_text).map((row) => ({
+    medicine: row.medicine.trim(),
+    dosage: row.dosage.trim(),
+    frequency: row.frequency.trim(),
+    duration: row.duration.trim(),
+  }));
+}
+
+function hasPrescriptionPdfContent(note: DoctorConsultationNote): boolean {
+  return Boolean(
+    note.note_text?.trim() ||
+      note.prescription_text?.trim() ||
+      note.presenting_concern?.trim() ||
+      note.clinical_observations?.trim() ||
+      note.care_plan?.trim() ||
+      note.follow_up_at,
+  );
+}
+
+function toPrescriptionHistoryEntryFromNote(
+  note: ConsultationNoteRecord,
+  appointmentById: Map<string, { starts_at: string }>,
+): PrescriptionHistoryEntry {
+  return {
+    id: note.id,
+    appointment_id: note.appointment_id,
+    starts_at: appointmentById.get(note.appointment_id)?.starts_at ?? null,
+    prescription_text: note.prescription_text,
+    presenting_concern: note.presenting_concern,
+    clinical_observations: note.clinical_observations,
+    care_plan: note.care_plan,
+    additional_notes: note.note_text,
+    follow_up_at: note.follow_up_at,
+    updated_at: note.updated_at,
+  };
+}
+
+async function getPrescriptionNotificationEvent(params: {
+  patientUserId: string;
+  appointmentId: string;
+}): Promise<"created" | "updated"> {
+  const priorPrescriptionEmails = await listPatientPrescriptionEmailHistory({
+    patientUserId: params.patientUserId,
+    appointmentIds: [params.appointmentId],
+  });
+
+  return priorPrescriptionEmails.some(
+    (entry) => entry.appointment_id === params.appointmentId,
+  )
+    ? "updated"
+    : "created";
+}
+
+function buildPrescriptionHistory(params: {
+  appointmentById: Map<string, { starts_at: string }>;
+  noteHistory: ConsultationNoteRecord[];
+  prescriptionEmailHistory: PrescriptionHistoryEntry[];
+  limit: number;
+}): PrescriptionHistoryEntry[] {
+  const historyByAppointmentId = new Map<string, PrescriptionHistoryEntry>();
+
+  for (const note of params.noteHistory) {
+    if (!note.prescription_text?.trim() && !note.care_plan?.trim()) {
+      continue;
+    }
+
+    historyByAppointmentId.set(
+      note.appointment_id,
+      toPrescriptionHistoryEntryFromNote(note, params.appointmentById),
+    );
+  }
+
+  for (const emailEntry of params.prescriptionEmailHistory) {
+    if (historyByAppointmentId.has(emailEntry.appointment_id)) {
+      continue;
+    }
+
+    historyByAppointmentId.set(emailEntry.appointment_id, emailEntry);
+  }
+
+  return [...historyByAppointmentId.values()]
+    .sort(
+      (left, right) =>
+        getTimestampMs(right.updated_at) - getTimestampMs(left.updated_at),
+    )
+    .slice(0, params.limit);
+}
+
+async function queueCompletedConsultationPatientEmail(params: {
+  detail: DoctorConsultationDetail;
+  doctorName: string;
+}): Promise<void> {
+  const note = params.detail.note;
+
+  if (!note) {
+    return;
+  }
+
+  const patientEmail = params.detail.appointment.patient_email?.trim() || null;
+  const medications = getPrescriptionMedicationRowsFromNote(note);
+  const prescriptionEvent = await getPrescriptionNotificationEvent({
+    patientUserId: params.detail.appointment.patient_user_id,
+    appointmentId: params.detail.appointment.id,
+  });
+  const shouldSendPrescriptionPdf =
+    Boolean(patientEmail) &&
+    (hasPrescriptionPdfContent(note) || medications.length > 0);
+
+  if (shouldSendPrescriptionPdf && patientEmail) {
+    const result = await queuePatientPrescriptionPdfNotification({
+      appointmentId: params.detail.appointment.id,
+      patientUserId: params.detail.appointment.patient_user_id,
+      patientEmail,
+      patientName: params.detail.appointment.patient_name,
+      doctorName: params.doctorName,
+      prescriptionEvent,
+      prescriptionUpdatedAt: note.updated_at,
+      appointmentType: params.detail.appointment.appointment_type,
+      startsAt: params.detail.appointment.starts_at,
+      endsAt: params.detail.appointment.ends_at,
+      consultationMode: params.detail.appointment.mode,
+      locationLabel: params.detail.appointment.location_label,
+      bookingNote: params.detail.appointment.booking_notes,
+      presentingConcern: note.presenting_concern,
+      clinicalObservations: note.clinical_observations,
+      carePlan: note.care_plan,
+      additionalNotes: note.note_text,
+      followUpAt: note.follow_up_at,
+      medications,
+    });
+
+    await dispatchQueuedEmailNotifications({
+      notificationIds: getQueuedEmailNotificationIds([result]),
+      warningMessage: "Completed consultation prescription email was not sent.",
+      metadata: {
+        appointmentId: params.detail.appointment.id,
+        patientUserId: params.detail.appointment.patient_user_id,
+      },
+    });
+    return;
+  }
+
+  if (!hasStructuredConsultationNoteContent(note)) {
+    return;
+  }
+
+  const result = await queueConsultationNoteAvailableNotification({
+    appointmentId: params.detail.appointment.id,
+    patientUserId: params.detail.appointment.patient_user_id,
+    patientName: params.detail.appointment.patient_name,
+    patientEmail,
+    doctorName: params.doctorName,
+    startsAt: params.detail.appointment.starts_at,
+    followUpPlan: note.follow_up_plan ?? null,
+    noteUpdatedAt: note.updated_at,
+  });
+
+  await dispatchQueuedEmailNotifications({
+    notificationIds: getQueuedEmailNotificationIds([result]),
+    warningMessage: "Completed consultation note email was not sent.",
+    metadata: {
+      appointmentId: params.detail.appointment.id,
+      patientUserId: params.detail.appointment.patient_user_id,
+    },
+  });
 }
 
 async function listPatientPrescriptionEmailHistory(params: {
@@ -888,6 +1167,7 @@ function getAppointmentDurationMinutes(
 function buildScheduleAppointment(params: {
   appointment: RawDoctorAppointmentRecord;
   patientName: string;
+  patientPhotoUrl: string | null;
   appointmentType: string;
   paymentStatus?: AppointmentPaymentStatus | null;
 }): DoctorDashboardScheduleAppointment {
@@ -895,7 +1175,7 @@ function buildScheduleAppointment(params: {
     id: params.appointment.id,
     patient_user_id: params.appointment.patient_user_id,
     patient_name: params.patientName,
-    patient_photo_url: null,
+    patient_photo_url: params.patientPhotoUrl,
     starts_at: params.appointment.starts_at,
     ends_at: params.appointment.ends_at,
     duration_minutes: getAppointmentDurationMinutes(
@@ -1059,7 +1339,7 @@ function assertValidDoctorAppointmentStatusTransition(params: {
 }
 
 function hasStructuredConsultationNoteContent(
-  note: ConsultationNoteRecord | null | undefined,
+  note: DoctorConsultationNote | ConsultationNoteRecord | null | undefined,
 ): boolean {
   return Boolean(
     note &&
@@ -1087,6 +1367,7 @@ function buildAssignedPatientRecords(params: {
   profiles: Map<string, ProfileRecord>;
   authUsers: Map<string, AuthUserLookup>;
   consultationProfiles: Map<string, PatientConsultationProfileRecord>;
+  patientPhotoUrlById: Map<string, string>;
   workflow: {
     assessmentsByPatient: Map<string, PatientAssessmentContext>;
     chatsByPatient: Map<string, PatientChatContext>;
@@ -1139,6 +1420,7 @@ function buildAssignedPatientRecords(params: {
         authUser?.full_name?.trim() ||
         profile?.full_name?.trim() ||
         "SheHealy patient",
+      patient_photo_url: params.patientPhotoUrlById.get(patientUserId) ?? null,
       patient_email: authUser?.email ?? null,
       patient_age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
@@ -2195,14 +2477,17 @@ async function buildDoctorDashboardData(
   }
 
   const patientIds = [...assignedPatients];
-  const [profiles, authUsers, workflow] = await Promise.all([
+  const [profiles, authUsers, consultationProfiles, workflow] = await Promise.all([
     getProfiles(patientIds),
     getAuthUsers(patientIds),
+    getPatientConsultationProfiles(patientIds),
     getDoctorPatientWorkflowBundle({
       doctorUserId,
       patientUserIds: patientIds,
     }),
   ]);
+  const patientPhotoUrlById =
+    await createPatientPhotoUrlById(consultationProfiles);
 
   let followUpsDueCount = 0;
   let followUpPatientsDueCount = 0;
@@ -2354,6 +2639,8 @@ async function buildDoctorDashboardData(
         patientName:
           patientNameById.get(appointment.patient_user_id) ??
           "SheHealy patient",
+        patientPhotoUrl:
+          patientPhotoUrlById.get(appointment.patient_user_id) ?? null,
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
@@ -2376,6 +2663,8 @@ async function buildDoctorDashboardData(
         patientName:
           patientNameById.get(appointment.patient_user_id) ??
           "SheHealy patient",
+        patientPhotoUrl:
+          patientPhotoUrlById.get(appointment.patient_user_id) ?? null,
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
@@ -2397,6 +2686,8 @@ async function buildDoctorDashboardData(
         patientName:
           patientNameById.get(appointment.patient_user_id) ??
           "SheHealy patient",
+        patientPhotoUrl:
+          patientPhotoUrlById.get(appointment.patient_user_id) ?? null,
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
@@ -2414,6 +2705,8 @@ async function buildDoctorDashboardData(
         patientName:
           patientNameById.get(appointment.patient_user_id) ??
           "SheHealy patient",
+        patientPhotoUrl:
+          patientPhotoUrlById.get(appointment.patient_user_id) ?? null,
         appointmentType:
           appointmentTypeById.get(appointment.id) ??
           formatModeLabel(appointment.mode),
@@ -2488,6 +2781,8 @@ async function buildAssignedPatients(
         patientUserIds: patientIds,
       }),
     ]);
+  const patientPhotoUrlById =
+    await createPatientPhotoUrlById(consultationProfiles);
 
   return buildAssignedPatientRecords({
     patientIds,
@@ -2495,6 +2790,7 @@ async function buildAssignedPatients(
     profiles,
     authUsers,
     consultationProfiles,
+    patientPhotoUrlById,
     workflow,
   });
 }
@@ -2573,35 +2869,12 @@ export async function getDoctorPatientProfileDetail(params: {
     patientUserId: params.patientUserId,
     appointmentIds: patientAppointments.map((entry) => entry.id),
   });
-  const appointmentIdsWithSentPrescriptions = new Set(
-    prescriptionEmailHistory.map((entry) => entry.appointment_id),
-  );
-  const prescriptionHistory = [
-    ...prescriptionEmailHistory,
-    ...noteHistory
-      .filter(
-        (entry) =>
-          !appointmentIdsWithSentPrescriptions.has(entry.appointment_id) &&
-          (entry.prescription_text?.trim() || entry.care_plan?.trim()),
-      )
-      .map((entry) => ({
-        id: entry.id,
-        appointment_id: entry.appointment_id,
-        starts_at: appointmentById.get(entry.appointment_id)?.starts_at ?? null,
-        prescription_text: entry.prescription_text,
-        presenting_concern: entry.presenting_concern,
-        clinical_observations: entry.clinical_observations,
-        care_plan: entry.care_plan,
-        additional_notes: entry.note_text,
-        follow_up_at: entry.follow_up_at,
-        updated_at: entry.updated_at,
-      })),
-  ]
-    .sort(
-      (left, right) =>
-        getTimestampMs(right.updated_at) - getTimestampMs(left.updated_at),
-    )
-    .slice(0, 8);
+  const prescriptionHistory = buildPrescriptionHistory({
+    appointmentById,
+    noteHistory,
+    prescriptionEmailHistory,
+    limit: 8,
+  });
 
   return {
     patient: {
@@ -2660,15 +2933,19 @@ async function buildDoctorAppointmentsIndex(
   }
 
   const patientIds = [...appointmentsByPatient.keys()];
-  const [profiles, authUsers, workflow, doctorDirectory] = await Promise.all([
-    getProfiles(patientIds),
-    getAuthUsers(patientIds),
-    getDoctorPatientWorkflowBundle({
-      doctorUserId,
-      patientUserIds: patientIds,
-    }),
-    getAuthUsers([doctorUserId]),
-  ]);
+  const [profiles, authUsers, consultationProfiles, workflow, doctorDirectory] =
+    await Promise.all([
+      getProfiles(patientIds),
+      getAuthUsers(patientIds),
+      getPatientConsultationProfiles(patientIds),
+      getDoctorPatientWorkflowBundle({
+        doctorUserId,
+        patientUserIds: patientIds,
+      }),
+      getAuthUsers([doctorUserId]),
+    ]);
+  const patientPhotoUrlById =
+    await createPatientPhotoUrlById(consultationProfiles);
 
   const doctorName = formatDoctorDisplayName(
     doctorDirectory.get(doctorUserId)?.full_name ?? null,
@@ -2715,6 +2992,8 @@ async function buildDoctorAppointmentsIndex(
       appointment,
       patientName:
         patientNameById.get(appointment.patient_user_id) ?? "SheHealy patient",
+      patientPhotoUrl:
+        patientPhotoUrlById.get(appointment.patient_user_id) ?? null,
       appointmentType:
         appointmentTypeById.get(appointment.id) ??
         formatModeLabel(appointment.mode),
@@ -2725,21 +3004,20 @@ async function buildDoctorAppointmentsIndex(
 
   const summary = {
     all_count: appointmentRows.filter(
-      (appointment) => getTimestampMs(appointment.starts_at) >= now,
+      (appointment) => isCurrentOrUpcomingAppointment(appointment),
     ).length,
     upcoming_count: appointmentRows.filter(
       (appointment) =>
         appointment.status !== "completed" &&
         appointment.status !== "cancelled" &&
         appointment.status !== "no_show" &&
-        getTimestampMs(appointment.starts_at) > now &&
-        !isSameLocalDay(appointment.starts_at),
+        isCurrentOrUpcomingAppointment(appointment),
     ).length,
     today_count: appointmentRows.filter((appointment) =>
       isSameLocalDay(appointment.starts_at),
     ).length,
     past_count: appointmentRows.filter(
-      (appointment) => getTimestampMs(appointment.starts_at) < now,
+      (appointment) => !isCurrentOrUpcomingAppointment(appointment),
     ).length,
     completed_count: appointmentRows.filter(
       (appointment) => appointment.status === "completed",
@@ -3055,6 +3333,9 @@ export async function getDoctorConsultationDetail(params: {
   const doctorPhotoUrl = await createDoctorProfilePhotoSignedUrl(
     doctorListingProfile?.photo_path ?? null,
   );
+  const patientPhotoUrl = await createPatientProfilePhotoSignedUrl(
+    consultationProfile?.photo_path ?? null,
+  );
   const noteHistory = workflow.notesByPatient.get(data.patient_user_id) ?? [];
   const doctorBrief = buildDoctorBrief({
     assessment,
@@ -3077,35 +3358,12 @@ export async function getDoctorConsultationDetail(params: {
     patientUserId: data.patient_user_id,
     appointmentIds: patientAppointments.map((entry) => entry.id),
   });
-  const appointmentIdsWithSentPrescriptions = new Set(
-    prescriptionEmailHistory.map((entry) => entry.appointment_id),
-  );
-  const prescriptionHistory = [
-    ...prescriptionEmailHistory,
-    ...noteHistory
-      .filter(
-        (entry) =>
-          !appointmentIdsWithSentPrescriptions.has(entry.appointment_id) &&
-          (entry.prescription_text?.trim() || entry.care_plan?.trim()),
-      )
-      .map((entry) => ({
-        id: entry.id,
-        appointment_id: entry.appointment_id,
-        starts_at: appointmentById.get(entry.appointment_id)?.starts_at ?? null,
-        prescription_text: entry.prescription_text,
-        presenting_concern: entry.presenting_concern,
-        clinical_observations: entry.clinical_observations,
-        care_plan: entry.care_plan,
-        additional_notes: entry.note_text,
-        follow_up_at: entry.follow_up_at,
-        updated_at: entry.updated_at,
-      })),
-  ]
-    .sort(
-      (left, right) =>
-        getTimestampMs(right.updated_at) - getTimestampMs(left.updated_at),
-    )
-    .slice(0, 6);
+  const prescriptionHistory = buildPrescriptionHistory({
+    appointmentById,
+    noteHistory,
+    prescriptionEmailHistory,
+    limit: 6,
+  });
 
   return {
     appointment: {
@@ -3115,6 +3373,7 @@ export async function getDoctorConsultationDetail(params: {
         authUser?.full_name?.trim() ||
         profile?.full_name?.trim() ||
         "SheHealy patient",
+      patient_photo_url: patientPhotoUrl,
       patient_email: authUser?.email ?? null,
       patient_age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
@@ -3211,46 +3470,56 @@ export async function getDoctorAppointmentRescheduleData(params: {
     );
   }
 
-  const [profiles, authUsers, patientAppointments, workflow, currentSlot] =
-    await Promise.all([
-      getProfiles([data.patient_user_id, params.doctorUserId]),
-      getAuthUsers([data.patient_user_id, params.doctorUserId]),
-      listDoctorAppointmentsByPatient({
-        doctorUserId: params.doctorUserId,
-        patientUserId: data.patient_user_id,
-      }),
-      getDoctorPatientWorkflowBundle({
-        doctorUserId: params.doctorUserId,
-        patientUserIds: [data.patient_user_id],
-      }),
-      data.slot_id
-        ? withTimeout(
-            (async () =>
-              supabaseServer
-                .from("doctor_availability_slots")
-                .select(
-                  "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
-                )
-                .eq("id", data.slot_id)
-                .eq("doctor_user_id", params.doctorUserId)
-                .maybeSingle<RawSlotRecord>())(),
-            8000,
-          ).then(({ data: slotData, error: slotError }) => {
-            if (slotError) {
-              throw new Error(
-                slotError.message || "Failed to load the current slot.",
-              );
-            }
+  const [
+    profiles,
+    authUsers,
+    consultationProfiles,
+    patientAppointments,
+    workflow,
+    currentSlot,
+  ] = await Promise.all([
+    getProfiles([data.patient_user_id, params.doctorUserId]),
+    getAuthUsers([data.patient_user_id, params.doctorUserId]),
+    getPatientConsultationProfiles([data.patient_user_id]),
+    listDoctorAppointmentsByPatient({
+      doctorUserId: params.doctorUserId,
+      patientUserId: data.patient_user_id,
+    }),
+    getDoctorPatientWorkflowBundle({
+      doctorUserId: params.doctorUserId,
+      patientUserIds: [data.patient_user_id],
+    }),
+    data.slot_id
+      ? withTimeout(
+          (async () =>
+            supabaseServer
+              .from("doctor_availability_slots")
+              .select(
+                "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+              )
+              .eq("id", data.slot_id)
+              .eq("doctor_user_id", params.doctorUserId)
+              .maybeSingle<RawSlotRecord>())(),
+          8000,
+        ).then(({ data: slotData, error: slotError }) => {
+          if (slotError) {
+            throw new Error(
+              slotError.message || "Failed to load the current slot.",
+            );
+          }
 
-            return slotData ?? null;
-          })
-        : Promise.resolve(null),
-    ]);
+          return slotData ?? null;
+        })
+      : Promise.resolve(null),
+  ]);
 
   const patientName =
     authUsers.get(data.patient_user_id)?.full_name?.trim() ||
     profiles.get(data.patient_user_id)?.full_name?.trim() ||
     "SheHealy patient";
+  const patientPhotoUrl = await createPatientProfilePhotoSignedUrl(
+    consultationProfiles.get(data.patient_user_id)?.photo_path ?? null,
+  );
   const doctorName = formatDoctorDisplayName(
     authUsers.get(params.doctorUserId)?.full_name?.trim() ||
       profiles.get(params.doctorUserId)?.full_name?.trim() ||
@@ -3276,7 +3545,7 @@ export async function getDoctorAppointmentRescheduleData(params: {
       id: data.id,
       patient_user_id: data.patient_user_id,
       patient_name: patientName,
-      patient_photo_url: null,
+      patient_photo_url: patientPhotoUrl,
       doctor_name: doctorName,
       starts_at: data.starts_at,
       ends_at: data.ends_at,
@@ -3634,23 +3903,17 @@ export async function saveDoctorConsultationDetail(params: {
 
   if (
     updatedDetail.notes_available &&
-    hasNoteContent &&
     updatedDetail.appointment.status === "completed" &&
+    (appointment.appointment.status !== "completed" || hasNoteContent) &&
     updatedDetail.note?.updated_at
   ) {
     try {
-      await queueConsultationNoteAvailableNotification({
-        appointmentId: params.appointmentId,
-        patientUserId: updatedDetail.appointment.patient_user_id,
-        patientName: updatedDetail.appointment.patient_name,
-        patientEmail: updatedDetail.appointment.patient_email,
+      await queueCompletedConsultationPatientEmail({
+        detail: updatedDetail,
         doctorName,
-        startsAt: updatedDetail.appointment.starts_at,
-        followUpPlan: updatedDetail.note.follow_up_plan ?? null,
-        noteUpdatedAt: updatedDetail.note.updated_at,
       });
     } catch (notificationError) {
-      console.error("Failed to queue consultation note notification.", {
+      console.error("Failed to queue completed consultation patient email.", {
         appointmentId: params.appointmentId,
         error:
           notificationError instanceof Error
@@ -3726,7 +3989,7 @@ export async function sendDoctorPrescriptionToPatient(params: {
     );
   }
 
-  await persistSentPrescriptionAsConsultationNote({
+  const savedPrescriptionNote = await persistSentPrescriptionAsConsultationNote({
     detail,
     doctorUserId: params.doctorUserId,
     appointmentId: params.appointmentId,
@@ -3737,26 +4000,57 @@ export async function sendDoctorPrescriptionToPatient(params: {
     followUpAt: params.followUpAt,
     medications,
   });
-
-  await queuePatientPrescriptionPdfNotification({
-    appointmentId: params.appointmentId,
+  const prescriptionEvent = await getPrescriptionNotificationEvent({
     patientUserId: detail.appointment.patient_user_id,
-    patientEmail,
-    patientName: detail.appointment.patient_name,
-    doctorName: detail.appointment.doctor_name,
-    appointmentType: detail.appointment.appointment_type,
-    startsAt: detail.appointment.starts_at,
-    endsAt: detail.appointment.ends_at,
-    consultationMode: detail.appointment.mode,
-    locationLabel: detail.appointment.location_label,
-    bookingNote: detail.appointment.booking_notes,
-    presentingConcern: params.presentingConcern ?? null,
-    clinicalObservations: params.clinicalObservations ?? null,
-    carePlan: params.carePlan ?? null,
-    additionalNotes: params.noteText ?? null,
-    followUpAt: params.followUpAt ?? null,
-    medications,
+    appointmentId: params.appointmentId,
   });
+  const savedMedications = getPrescriptionMedicationRowsFromNote(
+    savedPrescriptionNote,
+  );
+
+  const prescriptionNotificationResult =
+    await queuePatientPrescriptionPdfNotification({
+      appointmentId: params.appointmentId,
+      patientUserId: detail.appointment.patient_user_id,
+      patientEmail,
+      patientName: detail.appointment.patient_name,
+      doctorName: detail.appointment.doctor_name,
+      prescriptionEvent,
+      prescriptionUpdatedAt: savedPrescriptionNote.updated_at,
+      appointmentType: detail.appointment.appointment_type,
+      startsAt: detail.appointment.starts_at,
+      endsAt: detail.appointment.ends_at,
+      consultationMode: detail.appointment.mode,
+      locationLabel: detail.appointment.location_label,
+      bookingNote: detail.appointment.booking_notes,
+      presentingConcern: savedPrescriptionNote.presenting_concern,
+      clinicalObservations: savedPrescriptionNote.clinical_observations,
+      carePlan: savedPrescriptionNote.care_plan,
+      additionalNotes: savedPrescriptionNote.note_text,
+      followUpAt: savedPrescriptionNote.follow_up_at,
+      medications: savedMedications,
+    });
+
+  try {
+    await dispatchQueuedEmailNotifications({
+      notificationIds: getQueuedEmailNotificationIds([
+        prescriptionNotificationResult,
+      ]),
+      warningMessage: "Prescription email was not sent immediately.",
+      metadata: {
+        appointmentId: params.appointmentId,
+        patientUserId: detail.appointment.patient_user_id,
+      },
+    });
+  } catch (dispatchError) {
+    console.error("Failed to dispatch prescription email immediately.", {
+      appointmentId: params.appointmentId,
+      error:
+        dispatchError instanceof Error
+          ? dispatchError.message
+          : "Unknown email dispatch error.",
+    });
+  }
 
   invalidateDoctorWorkspaceCache(params.doctorUserId);
 

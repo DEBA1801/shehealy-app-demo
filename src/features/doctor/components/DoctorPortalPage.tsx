@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import {
   getDoctorAppointmentQuickActions,
@@ -1035,20 +1036,14 @@ export default function DoctorPortalPage() {
                                   )
                                 }
                               >
-                                <span
-                                  className={styles.scheduleAvatar}
-                                  aria-hidden="true"
-                                >
-                                  {appointment.patient_photo_url ? (
-                                    <img
-                                      className={styles.scheduleAvatarImage}
-                                      src={appointment.patient_photo_url}
-                                      alt=""
-                                    />
-                                  ) : (
-                                    getPatientInitials(appointment.patient_name)
+                                <PhotoInitialsAvatar
+                                  src={appointment.patient_photo_url}
+                                  initials={getPatientInitials(
+                                    appointment.patient_name,
                                   )}
-                                </span>
+                                  className={styles.scheduleAvatar}
+                                  imageClassName={styles.scheduleAvatarImage}
+                                />
                                 <span className={styles.scheduleIdentity}>
                                   <span className={styles.schedulePatientName}>
                                     {appointment.patient_name}
@@ -1272,22 +1267,16 @@ export default function DoctorPortalPage() {
                               <tr key={appointment.patient_user_id}>
                                 <td>
                                   <div className={styles.patientIdentityCell}>
-                                    <span
-                                      className={styles.patientAvatar}
-                                      aria-hidden="true"
-                                    >
-                                      {appointment.patient_photo_url ? (
-                                        <img
-                                          className={styles.scheduleAvatarImage}
-                                          src={appointment.patient_photo_url}
-                                          alt=""
-                                        />
-                                      ) : (
-                                        getPatientInitials(
-                                          appointment.patient_name,
-                                        )
+                                    <PhotoInitialsAvatar
+                                      src={appointment.patient_photo_url}
+                                      initials={getPatientInitials(
+                                        appointment.patient_name,
                                       )}
-                                    </span>
+                                      className={styles.patientAvatar}
+                                      imageClassName={
+                                        styles.scheduleAvatarImage
+                                      }
+                                    />
                                     <div className={styles.patientIdentityCopy}>
                                       <p className={styles.patientTableName}>
                                         {appointment.patient_name}

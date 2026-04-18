@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
+import PatientConsultationActionMenu from "@/src/features/patient/components/PatientConsultationActionMenu";
 import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import {
   PortalEmptyState,
   PortalLoadingState,
@@ -251,6 +254,7 @@ function getConsultationCount(params: {
 }
 
 export default function PatientPortalPage() {
+  const router = useRouter();
   const { loading, error, dashboard } = usePatientDashboardData("/patient");
   const [consultationView, setConsultationView] =
     useState<ConsultationView>("next");
@@ -449,16 +453,42 @@ export default function PatientPortalPage() {
                           appointment.status,
                         );
 
+                        const appointmentHref = `/patient/consultations/${appointment.id}`;
+
                         return (
-                          <tr key={appointment.id}>
-                            <td>
+                          <tr
+                            key={appointment.id}
+                            className={styles.consultationTableInteractiveRow}
+                            role="link"
+                            tabIndex={0}
+                            aria-label={`Open appointment details for ${appointment.doctor_name}`}
+                            onClick={() => {
+                              router.push(appointmentHref);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key !== "Enter" && event.key !== " ") {
+                                return;
+                              }
+
+                              event.preventDefault();
+                              router.push(appointmentHref);
+                            }}
+                            onMouseEnter={() => {
+                              router.prefetch(appointmentHref);
+                            }}
+                          >
+                            <td data-label="Doctor">
                               <div className={styles.consultationIdentityCell}>
-                                <span
+                                <PhotoInitialsAvatar
+                                  src={appointment.doctor_photo_url}
+                                  initials={getDoctorInitials(
+                                    appointment.doctor_name,
+                                  )}
                                   className={styles.consultationAvatar}
-                                  aria-hidden="true"
-                                >
-                                  {getDoctorInitials(appointment.doctor_name)}
-                                </span>
+                                  imageClassName={
+                                    styles.consultationAvatarImage
+                                  }
+                                />
                                 <div>
                                   <p className={styles.consultationCellTitle}>
                                     {appointment.doctor_name}
@@ -469,42 +499,35 @@ export default function PatientPortalPage() {
                                 </div>
                               </div>
                             </td>
-                            <td>
-                              <p className={styles.consultationCellTitle}>
-                                {formatDateLabel(appointment.starts_at)}
-                              </p>
-                              <p className={styles.consultationCellMeta}>
-                                {formatTimeLabel(appointment.starts_at)}
-                              </p>
+                            <td data-label="Date &amp; time">
+                              <div className={styles.consultationDateTimeCell}>
+                                <p className={styles.consultationCellTitle}>
+                                  {formatDateLabel(appointment.starts_at)}
+                                </p>
+                                <p className={styles.consultationCellMeta}>
+                                  {formatTimeLabel(appointment.starts_at)}
+                                </p>
+                              </div>
                             </td>
-                            <td>
+                            <td data-label="Status">
                               <span
                                 className={`${styles.statusBadge} ${statusClassName}`.trim()}
                               >
                                 {formatAppointmentStatus(appointment.status)}
                               </span>
                             </td>
-                            <td>
+                            <td data-label="Mode">
                               <span className={styles.modeBadge}>
                                 {formatModeLabel(appointment.consultation_mode)}
                               </span>
                             </td>
-                            <td>
+                            <td data-label="Actions">
                               <div className={styles.consultationRowActions}>
-                                <Link
-                                  className={styles.consultationActionMuted}
-                                  scroll
-                                  href={doctorProfileHref}
-                                >
-                                  View Doctor Profile
-                                </Link>
-                                <Link
-                                  className={styles.consultationAction}
-                                  scroll
-                                  href={`/patient/consultations/${appointment.id}`}
-                                >
-                                  Appointment details
-                                </Link>
+                                <PatientConsultationActionMenu
+                                  appointmentHref={appointmentHref}
+                                  doctorName={appointment.doctor_name}
+                                  doctorProfileHref={doctorProfileHref}
+                                />
                               </div>
                             </td>
                           </tr>

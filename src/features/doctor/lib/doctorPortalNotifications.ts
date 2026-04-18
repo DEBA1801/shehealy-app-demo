@@ -108,6 +108,16 @@ export function buildDoctorConsultationNotification(params: {
         href: `/doctor/consultations/${params.appointment.id}`,
         tone: "attention",
       };
+    case "confirmed":
+      return {
+        id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
+        kind: "consultation_status",
+        title: "New appointment scheduled",
+        message: `${params.patientName}'s ${consultationLabel.toLowerCase()} is confirmed.`,
+        timestamp: params.appointment.updated_at,
+        href: `/doctor/consultations/${params.appointment.id}`,
+        tone: "attention",
+      };
     case "cancelled":
       return {
         id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,

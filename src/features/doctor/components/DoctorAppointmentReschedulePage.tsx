@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import type { DoctorAppointmentRescheduleData } from '@/src/features/doctor/lib/doctorPortal';
+import PhotoInitialsAvatar from '@/src/shared/components/PhotoInitialsAvatar';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 import styles from '@/src/features/doctor/components/DoctorAppointmentReschedulePage.module.css';
 
@@ -365,9 +366,12 @@ export default function DoctorAppointmentReschedulePage({
               <h2 className={styles.cardTitle}>Appointment Details</h2>
 
               <div className={styles.identityRow}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {getPatientInitials(data.appointment.patient_name)}
-                </span>
+                <PhotoInitialsAvatar
+                  src={data.appointment.patient_photo_url}
+                  initials={getPatientInitials(data.appointment.patient_name)}
+                  className={styles.avatar}
+                  imageClassName={styles.avatarImage}
+                />
                 <div>
                   <p className={styles.detailLabel}>Patient</p>
                   <p className={styles.detailValue}>{data.appointment.patient_name}</p>

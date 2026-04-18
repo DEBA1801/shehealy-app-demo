@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import type { DoctorAssignedPatient } from "@/src/features/doctor/lib/doctorPortal";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type SortBy = "last_contact" | "follow_up_due" | "assessment" | "urgency";
@@ -662,12 +663,14 @@ export default function DoctorPatientsPage() {
                           >
                             <td>
                               <div className={styles.patientIdentityCell}>
-                                <span
+                                <PhotoInitialsAvatar
+                                  src={patient.patient_photo_url}
+                                  initials={getPatientInitials(
+                                    patient.patient_name,
+                                  )}
                                   className={styles.patientAvatar}
-                                  aria-hidden="true"
-                                >
-                                  {getPatientInitials(patient.patient_name)}
-                                </span>
+                                  imageClassName={styles.scheduleAvatarImage}
+                                />
                                 <div className={styles.patientIdentityCopy}>
                                   <p className={styles.patientTableName}>
                                     {patient.patient_name}

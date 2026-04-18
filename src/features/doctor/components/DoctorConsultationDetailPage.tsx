@@ -40,6 +40,7 @@ import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorConsultationDetailPageProps = {
@@ -122,6 +123,30 @@ export default function DoctorConsultationDetailPage({
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [pendingStatusConfirmation, setPendingStatusConfirmation] =
     useState<PendingStatusConfirmation | null>(null);
+
+  function resetPrescriptionFormState() {
+    setNoteText("");
+    setFollowUpPlan("");
+    setPresentingConcern("");
+    setClinicalObservations("");
+    setCarePlan("");
+    setMedicationRows([createMedicationRow()]);
+    setFollowUpPreset("");
+  }
+
+  function hasSavedPrescriptionContent(
+    note: DoctorConsultationDetail["note"] | null | undefined,
+  ) {
+    return Boolean(
+      note?.note_text?.trim() ||
+        note?.prescription_text?.trim() ||
+        note?.follow_up_plan?.trim() ||
+        note?.presenting_concern?.trim() ||
+        note?.clinical_observations?.trim() ||
+        note?.care_plan?.trim() ||
+        note?.follow_up_at,
+    );
+  }
 
   function applyDetailState(
     data: DoctorConsultationDetail,
@@ -352,6 +377,8 @@ export default function DoctorConsultationDetailPage({
     setShowSuccessState(false);
 
     try {
+      const shouldClearPrescriptionFormAfterSave =
+        !hasSavedPrescriptionContent(detail.note);
       const followUpAtIso = buildFollowUpPresetDateIso(
         followUpPreset,
         detail?.appointment.starts_at ?? null,
@@ -386,7 +413,14 @@ export default function DoctorConsultationDetailPage({
         },
       )) as DoctorConsultationDetail;
 
-      applyDetailState(data, { syncForm: true });
+      applyDetailState(data, {
+        syncForm: !shouldClearPrescriptionFormAfterSave,
+      });
+
+      if (shouldClearPrescriptionFormAfterSave) {
+        resetPrescriptionFormState();
+      }
+
       setSaveState("saved");
 
       if (options?.markComplete && data.appointment.status === "confirmed") {
@@ -829,9 +863,14 @@ export default function DoctorConsultationDetailPage({
                 </div>
 
                 <div className={detailStyles.identityBlock}>
-                  <span className={detailStyles.avatar} aria-hidden="true">
-                    {getPatientInitials(detail.appointment.patient_name)}
-                  </span>
+                  <PhotoInitialsAvatar
+                    src={detail.appointment.patient_photo_url}
+                    initials={getPatientInitials(
+                      detail.appointment.patient_name,
+                    )}
+                    className={detailStyles.avatar}
+                    imageClassName={detailStyles.avatarImage}
+                  />
                   <div>
                     <p className={detailStyles.identityName}>
                       {detail.appointment.patient_name}
@@ -892,17 +931,12 @@ export default function DoctorConsultationDetailPage({
                 </div>
 
                 <div className={detailStyles.identityBlock}>
-                  <span className={detailStyles.avatar} aria-hidden="true">
-                    {detail.appointment.doctor_photo_url ? (
-                      <img
-                        className={detailStyles.avatarImage}
-                        src={detail.appointment.doctor_photo_url}
-                        alt=""
-                      />
-                    ) : (
-                      getPatientInitials(detail.appointment.doctor_name)
-                    )}
-                  </span>
+                  <PhotoInitialsAvatar
+                    src={detail.appointment.doctor_photo_url}
+                    initials={getPatientInitials(detail.appointment.doctor_name)}
+                    className={detailStyles.avatar}
+                    imageClassName={detailStyles.avatarImage}
+                  />
                   <div>
                     <p className={detailStyles.identityName}>
                       {detail.appointment.doctor_name}
@@ -1464,8 +1498,8 @@ export default function DoctorConsultationDetailPage({
                         No prescription history yet
                       </p>
                       <p className={styles.itemMeta}>
-                        Structured prescriptions and plans will accumulate here
-                        across visits.
+                        The latest prescription record from each consultation
+                        will appear here.
                       </p>
                     </article>
                   )}

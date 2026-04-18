@@ -25,6 +25,7 @@ import type {
   DoctorAppointmentsIndexResponse,
   DoctorDashboardScheduleAppointment,
 } from "@/src/features/doctor/lib/doctorPortal";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type AppointmentTabId =
@@ -76,6 +77,18 @@ function isSameLocalDay(value: string, reference = new Date()): boolean {
     date.getMonth() === reference.getMonth() &&
     date.getDate() === reference.getDate()
   );
+}
+
+function getAppointmentScheduleCutoffMs(
+  appointment: Pick<DoctorDashboardScheduleAppointment, "starts_at" | "ends_at">,
+): number {
+  const endsAt = getTimestampMs(appointment.ends_at);
+
+  if (Number.isFinite(endsAt)) {
+    return endsAt;
+  }
+
+  return getTimestampMs(appointment.starts_at);
 }
 
 function formatDateLabel(value: string): string {
@@ -198,21 +211,18 @@ function matchesAppointmentTab(
   appointment: DoctorDashboardScheduleAppointment,
   tabId: AppointmentTabId,
 ): boolean {
-  const startsAt = getTimestampMs(appointment.starts_at);
-
   switch (tabId) {
     case "upcoming":
       return (
         appointment.status !== "completed" &&
         appointment.status !== "cancelled" &&
         appointment.status !== "no_show" &&
-        startsAt > Date.now() &&
-        !isSameLocalDay(appointment.starts_at)
+        getAppointmentScheduleCutoffMs(appointment) >= Date.now()
       );
     case "today":
       return isSameLocalDay(appointment.starts_at);
     case "past":
-      return startsAt < Date.now();
+      return getAppointmentScheduleCutoffMs(appointment) < Date.now();
     case "completed":
       return appointment.status === "completed";
     case "cancelled":
@@ -264,7 +274,7 @@ function getPanelCopy(tabId: AppointmentTabId): {
     case "upcoming":
       return {
         title: "Upcoming appointments",
-        body: "Track the next wave of consultations lined up beyond today.",
+        body: "Track consultations that are still ahead or currently in progress today.",
       };
     case "today":
       return {
@@ -303,7 +313,7 @@ function getEmptyStateCopy(tabId: AppointmentTabId): {
     case "upcoming":
       return {
         title: "No upcoming appointments",
-        body: "Future consultations beyond today will show up here once they are booked.",
+        body: "Consultations that have not passed their scheduled end time will show up here once they are booked.",
       };
     case "today":
       return {
@@ -991,17 +1001,14 @@ export default function DoctorAppointmentsPage() {
                       >
                         <td>
                           <div className={styles.identityCell}>
-                            <span className={styles.avatar} aria-hidden="true">
-                              {appointment.patient_photo_url ? (
-                                <img
-                                  className={styles.avatarImage}
-                                  src={appointment.patient_photo_url}
-                                  alt=""
-                                />
-                              ) : (
-                                getPatientInitials(appointment.patient_name)
+                            <PhotoInitialsAvatar
+                              src={appointment.patient_photo_url}
+                              initials={getPatientInitials(
+                                appointment.patient_name,
                               )}
-                            </span>
+                              className={styles.avatar}
+                              imageClassName={styles.avatarImage}
+                            />
                             <div>
                               <p className={styles.cellTitle}>
                                 {appointment.patient_name}

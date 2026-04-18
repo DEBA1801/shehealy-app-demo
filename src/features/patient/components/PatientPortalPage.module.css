@@ -447,6 +447,20 @@
   text-transform: uppercase;
 }
 
+.consultationTableInteractiveRow {
+  cursor: pointer;
+  outline: none;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.consultationTableInteractiveRow:hover,
+.consultationTableInteractiveRow:focus-visible {
+  background: rgba(174, 135, 239, 0.08);
+  box-shadow: inset 3px 0 0 var(--color-shehealy-lilac-500);
+}
+
 .consultationIdentityCell {
   display: flex;
   align-items: center;
@@ -457,6 +471,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
@@ -465,6 +480,13 @@
   color: var(--color-shehealy-ink);
   font-size: 0.84rem;
   font-weight: 800;
+}
+
+.consultationAvatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .consultationCellTitle {
@@ -479,6 +501,10 @@
   color: var(--color-shehealy-muted);
   font-size: 0.88rem;
   line-height: 1.45;
+}
+
+.consultationDateTimeCell {
+  min-width: 0;
 }
 
 .statusBadge,
@@ -533,6 +559,92 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.patientActionMenuWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.patientActionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-muted);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.patientActionButton:hover,
+.patientActionButton:focus-visible,
+.patientActionButton[aria-expanded="true"] {
+  border-color: rgba(174, 135, 239, 0.36);
+  background: rgba(174, 135, 239, 0.1);
+  color: var(--color-shehealy-ink);
+  outline: none;
+}
+
+.patientActionButton svg {
+  width: 20px;
+  height: 20px;
+}
+
+.patientActionMenu {
+  position: fixed;
+  z-index: 100;
+  width: 236px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 0 8px;
+  border: 1px solid rgba(82, 67, 112, 0.16);
+  border-radius: 8px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(248, 240, 252, 0.98) 100%
+  );
+  box-shadow: 0 22px 44px rgba(109, 87, 146, 0.18);
+}
+
+.patientActionMenuTitle,
+.patientActionMenuItem {
+  margin: 0;
+}
+
+.patientActionMenuTitle {
+  padding: 0 16px 10px;
+  color: var(--color-shehealy-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.patientActionMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--color-shehealy-ink);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.patientActionMenuItem:hover,
+.patientActionMenuItem:focus-visible {
+  background: rgba(174, 135, 239, 0.08);
+  outline: none;
 }
 
 .consultationAction,
@@ -740,22 +852,40 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .shell {
-    padding: 28px 16px 56px;
+    padding: 20px 12px 48px;
+  }
+
+  .layout {
+    gap: 12px;
   }
 
   .hero,
   .panel,
   .infoCard,
   .summaryMetricCard {
-    padding: 22px;
-    border-radius: 10px;
+    padding: 18px;
+    border-radius: 8px;
+  }
+
+  .hero {
+    gap: 18px;
+    align-items: flex-start;
   }
 
   .title {
     max-width: none;
-    font-size: clamp(2rem, 11vw, 3.2rem);
+    font-size: clamp(1.85rem, 10vw, 2.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .body,
+  .sectionBody,
+  .emptyBody {
+    font-size: 0.95rem;
+    line-height: 1.6;
   }
 
   .heroActions,
@@ -772,8 +902,127 @@
   .inlineLink,
   .inlineLinkMuted,
   .inlineButton,
-  .filterChip {
+  .filterChip,
+  .consultationAction,
+  .consultationActionMuted {
     width: 100%;
+  }
+
+  .consultationTabRail {
+    display: flex;
+    width: 100%;
+    padding: 6px;
+  }
+
+  .consultationTabButton {
+    flex: 1 0 auto;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 0.9rem;
+  }
+
+  .consultationTableWrap {
+    overflow: visible;
+  }
+
+  .consultationTable {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0 10px;
+  }
+
+  .consultationTable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .consultationTable tbody,
+  .consultationTable tr,
+  .consultationTable td {
+    display: block;
+    width: 100%;
+  }
+
+  .consultationTableInteractiveRow {
+    padding: 14px;
+    border: 1px solid var(--color-shehealy-line-soft);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 14px 28px rgba(109, 87, 146, 0.1);
+  }
+
+  .consultationTableInteractiveRow:not(:last-child) {
+    margin-bottom: 10px;
+  }
+
+  .consultationTableInteractiveRow:hover,
+  .consultationTableInteractiveRow:focus-visible {
+    box-shadow:
+      0 14px 28px rgba(109, 87, 146, 0.12),
+      inset 3px 0 0 var(--color-shehealy-lilac-500);
+  }
+
+  .consultationTable td {
+    display: grid;
+    grid-template-columns: minmax(92px, 34%) minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-shehealy-line-soft);
+  }
+
+  .consultationTable td:first-child {
+    padding-top: 0;
+  }
+
+  .consultationTable td:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .consultationTable td::before {
+    content: attr(data-label);
+    color: var(--color-shehealy-muted);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .consultationIdentityCell {
+    min-width: 0;
+  }
+
+  .consultationAvatar {
+    display: none;
+  }
+
+  .consultationTable td[data-label="Date & time"] .consultationDateTimeCell {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .consultationTable
+    td[data-label="Date & time"]
+    .consultationCellMeta {
+    margin-top: 0;
+  }
+
+  .consultationCellTitle,
+  .consultationCellMeta {
+    overflow-wrap: anywhere;
+  }
+
+  .consultationRowActions {
+    justify-content: flex-end;
   }
 
   .timelineItem {

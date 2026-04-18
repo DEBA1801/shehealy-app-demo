@@ -2,7 +2,6 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
-import { createDoctorProfilePhotoSignedUrl } from '@/src/features/doctor/lib/doctorPhotos';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
 import { ensureRecurringAvailabilitySlots } from '@/src/shared/lib/doctorRecurringAvailability';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
@@ -232,6 +231,20 @@ function formatSlotLabel(startsAt: string, endsAt: string): string {
   }).format(end);
 
   return `${startLabel} - ${endLabel}`;
+}
+
+export function createDoctorProfilePhotoProxyUrl(
+  doctorId: string,
+  photoPath: string | null
+): string | null {
+  if (!photoPath) {
+    return null;
+  }
+
+  const encodedDoctorId = encodeURIComponent(doctorId);
+  const encodedPhotoVersion = encodeURIComponent(photoPath);
+
+  return `/api/patient/doctors/${encodedDoctorId}/photo?v=${encodedPhotoVersion}`;
 }
 
 function getSlotDurationMinutes(slot: Pick<SlotRecord, 'starts_at' | 'ends_at'>): number | null {
@@ -844,7 +857,7 @@ async function buildDoctorRecord(
   }));
 
   const firstSlot = mappedSlots[0];
-  const photoUrl = await createDoctorProfilePhotoSignedUrl(profile.photo_path);
+  const photoUrl = createDoctorProfilePhotoProxyUrl(profile.slug, profile.photo_path);
 
   return {
     id: profile.slug,
@@ -881,6 +894,14 @@ export async function listDoctors(): Promise<DoctorRecord[]> {
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {
   return getCachedDoctorById(doctorId);
+}
+
+export async function getVerifiedDoctorProfilePhotoPath(
+  doctorId: string
+): Promise<string | null> {
+  const doctorProfile = await loadDoctorProfileById(doctorId);
+
+  return doctorProfile?.photo_path ?? null;
 }
 
 export async function getDoctorAppointmentDetailByUserId(

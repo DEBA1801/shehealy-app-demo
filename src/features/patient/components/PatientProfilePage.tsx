@@ -10,6 +10,7 @@ import {
   getClientAccessToken,
 } from "@/src/shared/lib/clientSession";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import {
   PATIENT_CONSULTATION_GENDER_OPTIONS,
   computeAgeFromDateOfBirth,
@@ -740,20 +741,12 @@ export default function PatientProfilePage({
               </div>
 
               <div className={styles.profileViewIdentity}>
-                {photoUrl ? (
-                  <div className={styles.profilePhotoFrame}>
-                    <ProfilePhoto
-                      src={photoUrl}
-                      alt={`${patientDisplayName} profile photo`}
-                      size="lg"
-                      className={styles.profilePhoto}
-                    />
-                  </div>
-                ) : (
-                  <span className={styles.profileAvatar} aria-hidden="true">
-                    {getPatientInitials(patientDisplayName)}
-                  </span>
-                )}
+                <PhotoInitialsAvatar
+                  src={photoUrl}
+                  initials={getPatientInitials(patientDisplayName)}
+                  className={styles.profileAvatar}
+                  imageClassName={styles.profileAvatarImage}
+                />
                 <div className={styles.profileViewIdentityCopy}>
                   <h3 className={styles.profileViewName}>
                     {patientDisplayName}
