@@ -2141,6 +2141,7 @@ async function buildDoctorDashboardData(
 
   const now = Date.now();
   const upcomingWindowEnd = now + 7 * 24 * 60 * 60 * 1000;
+  const recentWindowStart = now - 7 * 24 * 60 * 60 * 1000;
   const assignedPatients = new Set<string>();
   const appointmentsByPatient = new Map<string, RawDoctorAppointmentRecord[]>();
   let upcomingConsultationsCount = 0;
@@ -2241,6 +2242,7 @@ async function buildDoctorDashboardData(
     if (
       mostRecentAppointment &&
       getTimestampMs(mostRecentAppointment.starts_at) < now &&
+      getTimestampMs(mostRecentAppointment.starts_at) >= recentWindowStart &&
       noteHistory.length === 0
     ) {
       notesPendingCount += 1;

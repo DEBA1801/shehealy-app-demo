@@ -51,6 +51,50 @@ function isFutureConsultation(startsAt: string): boolean {
   return Number.isFinite(timestamp) && timestamp > Date.now();
 }
 
+function isCancelledConsultation(status: string): boolean {
+  return [
+    'cancelled',
+    'no_show',
+    'payment_failed',
+    'payment_expired',
+  ].includes(status);
+}
+
+function getConsultationStatusClassName(status: string): string {
+  switch (status) {
+    case 'cancelled':
+    case 'no_show':
+    case 'payment_failed':
+    case 'payment_expired':
+      return styles.scheduleStatusCancelled;
+    case 'completed':
+      return styles.scheduleStatusConfirmed;
+    case 'confirmed':
+      return styles.scheduleStatusConfirmed;
+    default:
+      return styles.scheduleStatusNeutral;
+  }
+}
+
+function formatConsultationStatusLabel(status: string): string {
+  switch (status) {
+    case 'cancelled':
+      return 'Cancelled';
+    case 'no_show':
+      return 'No show';
+    case 'payment_failed':
+      return 'Payment failed';
+    case 'payment_expired':
+      return 'Payment expired';
+    case 'completed':
+      return 'Completed';
+    case 'confirmed':
+      return 'Confirmed';
+    default:
+      return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+}
+
 export default function DoctorPatientProfilePage({
   patientUserId,
 }: DoctorPatientProfilePageProps) {
@@ -355,28 +399,33 @@ export default function DoctorPatientProfilePage({
               {detail.consultations.length > 0 ? (
                 detail.consultations.slice(0, 6).map((consultation) => {
                   const isFuture = isFutureConsultation(consultation.starts_at);
+                  const isCancelled = isCancelledConsultation(consultation.status);
 
                   return (
                     <Link
                       key={consultation.id}
                       href={`/doctor/consultations/${consultation.id}`}
                       className={`${styles.compactListItem} ${
-                        isFuture ? styles.futureConsultationCard : styles.pastConsultationCard
+                        isCancelled
+                          ? styles.cancelledConsultationCard
+                          : isFuture
+                            ? styles.futureConsultationCard
+                            : styles.pastConsultationCard
                       }`.trim()}
                     >
                       <div>
                         <p className={styles.itemTitle}>{formatDateTime(consultation.starts_at)}</p>
                         <p className={styles.itemMeta}>
-                          {formatModeLabel(consultation.mode)} • {consultation.status}
+                          {formatModeLabel(consultation.mode)}
                         </p>
                       </div>
                       <div className={styles.futureConsultationMeta}>
                         <span
                           className={`${styles.scheduleStatusBadge} ${
-                            isFuture ? styles.scheduleStatusConfirmed : styles.scheduleStatusNeutral
+                            getConsultationStatusClassName(consultation.status)
                           }`.trim()}
                         >
-                          {isFuture ? 'Upcoming' : 'Past'}
+                          {formatConsultationStatusLabel(consultation.status)}
                         </span>
                         <span className={styles.listArrow}>Open</span>
                       </div>

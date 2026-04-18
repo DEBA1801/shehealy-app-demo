@@ -1349,6 +1349,16 @@
   background: var(--color-shehealy-surface-card);
 }
 
+.cancelledConsultationCard {
+  border-color: var(--color-shehealy-rose-border);
+  background: linear-gradient(
+    180deg,
+    rgba(251, 235, 239, 0.98) 0%,
+    rgba(255, 255, 255, 0.98) 100%
+  );
+  box-shadow: 0 14px 28px rgba(179, 96, 113, 0.08);
+}
+
 .futureConsultationMeta {
   display: flex;
   align-items: center;
@@ -3081,4 +3091,13 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+}
+
+.clickableRow {
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.clickableRow:hover {
+  background-color: rgba(174, 135, 239, 0.08);
 }

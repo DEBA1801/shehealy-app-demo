@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 
 import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
@@ -262,6 +262,7 @@ function getWorkflowMeta(patient: DoctorAssignedPatient): string {
 }
 
 export default function DoctorPatientsPage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
@@ -569,7 +570,19 @@ export default function DoctorPatientsPage() {
                         const patientSummary = truncateCopy(getPatientSummary(patient), 108);
 
                         return (
-                          <tr key={patient.patient_user_id}>
+                          <tr
+                            key={patient.patient_user_id}
+                            className={styles.clickableRow}
+                            onClick={(event) => {
+                              const target = event.target as HTMLElement;
+                              if (
+                                !target.closest(`.${styles.actionMenuWrap}`) &&
+                                !target.closest('button')
+                              ) {
+                                router.push(`/doctor/patients/${patient.patient_user_id}`);
+                              }
+                            }}
+                          >
                             <td>
                               <div className={styles.patientIdentityCell}>
                                 <span className={styles.patientAvatar} aria-hidden="true">
