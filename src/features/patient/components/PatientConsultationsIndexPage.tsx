@@ -187,6 +187,7 @@ export default function PatientConsultationsIndexPage() {
       limit: 12,
       query: { bucket: "upcoming" },
       initialData: consultations?.upcoming_appointments,
+      skipInitialFetchWhenSeeded: true,
       enabled:
         !consultationsLoading && !consultationsError && Boolean(consultations),
     });
@@ -197,6 +198,7 @@ export default function PatientConsultationsIndexPage() {
       limit: 12,
       query: { bucket: "past" },
       initialData: consultations?.past_appointments,
+      skipInitialFetchWhenSeeded: true,
       enabled:
         !consultationsLoading && !consultationsError && Boolean(consultations),
     });

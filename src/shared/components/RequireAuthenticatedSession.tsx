@@ -47,6 +47,7 @@ export default function RequireAuthenticatedSession({
         userRole: session.user.user_metadata?.role,
         nextPath,
         typeHint: authType,
+        trustTypeHint: Boolean(authType),
       });
 
       if (!active) {

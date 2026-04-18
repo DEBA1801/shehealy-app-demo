@@ -313,7 +313,7 @@ export default function DoctorAppointmentsPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [appointmentsData, setAppointmentsData] = useState<DoctorAppointmentsIndexResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<AppointmentTabId>('today');
+  const [activeTab, setActiveTab] = useState<AppointmentTabId>('upcoming');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterOpen, setFilterOpen] = useState(false);
   const [modeFilter, setModeFilter] = useState<ConsultationModeFilter>('all');

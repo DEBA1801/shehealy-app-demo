@@ -1,4 +1,4 @@
-import { revalidateTag, unstable_cache } from "next/cache";
+import { unstable_cache } from "next/cache";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
@@ -19,6 +19,11 @@ import {
   buildDoctorFollowUpNotification,
   buildDoctorPatientAttentionNotification,
 } from "@/src/features/doctor/lib/doctorPortalNotifications";
+import {
+  DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+  getDoctorWorkspaceTag,
+  invalidateDoctorWorkspaceCache,
+} from "@/src/features/doctor/lib/doctorWorkspaceCache";
 import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
@@ -73,16 +78,7 @@ export type DoctorAvailabilitySlot = {
 };
 
 export type { DoctorRecurringAvailabilityRule };
-
-const DOCTOR_WORKSPACE_REVALIDATE_SECONDS = 30;
-
-function getDoctorWorkspaceTag(doctorUserId: string): string {
-  return `doctor-workspace:${doctorUserId}`;
-}
-
-export function invalidateDoctorWorkspaceCache(doctorUserId: string): void {
-  revalidateTag(getDoctorWorkspaceTag(doctorUserId), { expire: 0 });
-}
+export { invalidateDoctorWorkspaceCache };
 
 export type DoctorAssignedPatient = {
   patient_user_id: string;
@@ -1558,10 +1554,14 @@ async function listConsultationNotesByAppointmentIds(
 export async function listDoctorAvailabilitySlots(
   doctorUserId: string,
 ): Promise<DoctorAvailabilitySlot[]> {
-  await Promise.all([
+  const [expiredPaymentHolds] = await Promise.all([
     expirePendingPaymentHolds(),
     ensureRecurringAvailabilitySlots([doctorUserId]),
   ]);
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -2304,8 +2304,8 @@ async function buildDoctorDashboardData(
   const upcomingSchedule = sortedAppointmentsAsc
     .filter(
       (appointment) =>
+        appointment.status === "confirmed" &&
         getTimestampMs(appointment.starts_at) > now &&
-        getTimestampMs(appointment.starts_at) <= upcomingWindowEnd &&
         !isSameLocalDay(appointment.starts_at),
     )
     .slice(0, 8)

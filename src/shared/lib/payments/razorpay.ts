@@ -14,6 +14,28 @@ export type RazorpayOrder = {
   created_at: number;
 };
 
+export type RazorpayPayment = {
+  id?: string;
+  entity?: 'payment';
+  amount?: number;
+  currency?: string;
+  status?: string;
+  order_id?: string;
+  method?: string | null;
+  bank?: string | null;
+  wallet?: string | null;
+  vpa?: string | null;
+  card_id?: string | null;
+  card?: {
+    last4?: string | null;
+    network?: string | null;
+    type?: string | null;
+    issuer?: string | null;
+  } | null;
+  error_code?: string | null;
+  error_description?: string | null;
+};
+
 type RazorpayOrderRequest = {
   amount: number;
   currency: string;
@@ -81,6 +103,31 @@ export async function createRazorpayOrder(
   if (!response.ok || !payload) {
     throw new Error(
       payload?.error?.description || 'Failed to create Razorpay order.'
+    );
+  }
+
+  return payload;
+}
+
+export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayPayment> {
+  const config = getRazorpayConfig();
+  const response = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+    {
+      method: 'GET',
+      headers: {
+        Authorization: buildBasicAuthHeader(config),
+      },
+    }
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | (RazorpayPayment & { error?: { description?: string } })
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new Error(
+      payload?.error?.description || 'Failed to fetch Razorpay payment.'
     );
   }
 

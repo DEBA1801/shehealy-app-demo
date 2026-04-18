@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+import { revalidateTag, unstable_cache } from 'next/cache';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
@@ -42,6 +42,21 @@ export type DoctorRecord = {
   idealFor: string[];
   sessionOverview: string;
   slots: DoctorSlotRecord[];
+  feeAmount: number | null;
+  feeCurrency: string | null;
+};
+
+export type DoctorAppointmentDetailRecord = {
+  userId: string;
+  slug: string;
+  name: string;
+  title: string;
+  specialization: string;
+  experienceYears: number;
+  languages: DoctorLanguage[];
+  consultationModes: DoctorConsultationMode[];
+  city: string;
+  bio: string;
   feeAmount: number | null;
   feeCurrency: string | null;
 };
@@ -166,6 +181,12 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
 };
 
 const DOCTOR_DIRECTORY_CACHE_TAG = 'doctor-directory';
+const DOCTOR_DIRECTORY_REVALIDATE_SECONDS = 60;
+
+type LoadDoctorSlotsOptions = {
+  refreshAvailability?: boolean;
+  normalizeLegacySlots?: boolean;
+};
 
 function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
@@ -498,6 +519,57 @@ async function loadDoctorProfileById(doctorId: string): Promise<DoctorProfileRec
   return profileByUserId ?? null;
 }
 
+async function loadDoctorProfileByUserId(doctorUserId: string): Promise<DoctorProfileRecord | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select(
+          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+        )
+        .eq('verification_status', 'verified')
+        .eq('is_accepting_patients', true)
+        .eq('user_id', doctorUserId)
+        .maybeSingle<DoctorProfileRecord>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingDoctorPhotoColumnError(error)) {
+      const fallbackByUserId = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from('doctor_profiles')
+            .select(
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency'
+            )
+            .eq('verification_status', 'verified')
+            .eq('is_accepting_patients', true)
+            .eq('user_id', doctorUserId)
+            .maybeSingle<Omit<DoctorProfileRecord, 'photo_path'>>())(),
+        8000
+      );
+
+      if (fallbackByUserId.error) {
+        throw new Error(
+          fallbackByUserId.error.message || 'Failed to load the doctor profile.'
+        );
+      }
+
+      return fallbackByUserId.data
+        ? {
+            ...fallbackByUserId.data,
+            photo_path: null,
+          }
+        : null;
+    }
+
+    throw new Error(error.message || 'Failed to load the doctor profile.');
+  }
+
+  return data ?? null;
+}
+
 async function loadProfiles(profileIds: string[]): Promise<Map<string, ProfileRecord>> {
   const uniqueProfileIds = [...new Set(profileIds)];
 
@@ -521,17 +593,26 @@ async function loadProfiles(profileIds: string[]): Promise<Map<string, ProfileRe
   return new Map(((data ?? []) as ProfileRecord[]).map((entry) => [entry.id, entry]));
 }
 
-async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, SlotRecord[]>> {
+async function loadDoctorSlots(
+  doctorUserIds: string[],
+  options: LoadDoctorSlotsOptions = {}
+): Promise<Map<string, SlotRecord[]>> {
   const uniqueDoctorUserIds = [...new Set(doctorUserIds)];
 
   if (uniqueDoctorUserIds.length === 0) {
     return new Map();
   }
 
-  await Promise.all([
-    expirePendingPaymentHolds(),
-    ensureRecurringAvailabilitySlots(uniqueDoctorUserIds),
-  ]);
+  if (options.refreshAvailability) {
+    const [expiredPaymentHolds] = await Promise.all([
+      expirePendingPaymentHolds(),
+      ensureRecurringAvailabilitySlots(uniqueDoctorUserIds),
+    ]);
+
+    if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+      invalidateDoctorDirectoryCache();
+    }
+  }
 
   const nowIso = new Date().toISOString();
   const nowMs = Date.parse(nowIso);
@@ -554,7 +635,10 @@ async function loadDoctorSlots(doctorUserIds: string[]): Promise<Map<string, Slo
     throw new Error(error.message || 'Failed to load doctor availability slots.');
   }
 
-  const { slots: normalizedSlots } = await normalizeLegacyAvailableSlots((data ?? []) as SlotRecord[]);
+  const slots = (data ?? []) as SlotRecord[];
+  const normalizedSlots = options.normalizeLegacySlots
+    ? (await normalizeLegacyAvailableSlots(slots)).slots
+    : slots;
   const grouped = new Map<string, SlotRecord[]>();
 
   for (const slot of normalizedSlots) {
@@ -665,12 +749,16 @@ async function loadDoctorSpecializations(
 }
 
 async function hydrateDoctorRecords(
-  doctorProfiles: DoctorProfileRecord[]
+  doctorProfiles: DoctorProfileRecord[],
+  options?: {
+    refreshAvailability?: boolean;
+    normalizeLegacySlots?: boolean;
+  }
 ): Promise<DoctorRecord[]> {
   const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
   const [profilesById, slotsByDoctorId, specializationsByDoctorId] = await Promise.all([
     loadProfiles(doctorUserIds),
-    loadDoctorSlots(doctorUserIds),
+    loadDoctorSlots(doctorUserIds, options),
     loadDoctorSpecializations(doctorUserIds),
   ]);
 
@@ -689,6 +777,40 @@ async function hydrateDoctorRecords(
 export function invalidateDoctorDirectoryCache(): void {
   revalidateTag(DOCTOR_DIRECTORY_CACHE_TAG, 'max');
 }
+
+async function buildDoctorDirectory(): Promise<DoctorRecord[]> {
+  const doctorProfiles = await loadDoctorProfiles();
+  return hydrateDoctorRecords(doctorProfiles);
+}
+
+async function buildDoctorById(doctorId: string): Promise<DoctorRecord | null> {
+  const doctorProfile = await loadDoctorProfileById(doctorId);
+
+  if (!doctorProfile) {
+    return null;
+  }
+
+  const [doctor] = await hydrateDoctorRecords([doctorProfile]);
+  return doctor ?? null;
+}
+
+const getCachedDoctorDirectory = unstable_cache(
+  async () => buildDoctorDirectory(),
+  ['doctor-directory'],
+  {
+    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
+    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
+  }
+);
+
+const getCachedDoctorById = unstable_cache(
+  async (doctorId: string) => buildDoctorById(doctorId),
+  ['doctor-by-id'],
+  {
+    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
+    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
+  }
+);
 
 async function buildDoctorRecord(
   profile: DoctorProfileRecord,
@@ -754,27 +876,57 @@ async function buildDoctorRecord(
 }
 
 export async function listDoctors(): Promise<DoctorRecord[]> {
-  const doctorProfiles = await loadDoctorProfiles();
-  return hydrateDoctorRecords(doctorProfiles);
+  return getCachedDoctorDirectory();
 }
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {
-  const cachedDoctor = (await listDoctors()).find(
-    (entry) => entry.id === doctorId || entry.userId === doctorId
-  );
+  return getCachedDoctorById(doctorId);
+}
 
-  if (cachedDoctor) {
-    return cachedDoctor;
-  }
-
-  const doctorProfile = await loadDoctorProfileById(doctorId);
+export async function getDoctorAppointmentDetailByUserId(
+  doctorUserId: string
+): Promise<DoctorAppointmentDetailRecord | null> {
+  const doctorProfile = await loadDoctorProfileByUserId(doctorUserId);
 
   if (!doctorProfile) {
     return null;
   }
 
-  const [doctor] = await hydrateDoctorRecords([doctorProfile]);
-  return doctor ?? null;
+  const [profilesById, specializationsByDoctorId] = await Promise.all([
+    loadProfiles([doctorProfile.user_id]),
+    loadDoctorSpecializations([doctorProfile.user_id]),
+  ]);
+  const content = FALLBACK_DOCTOR_CONTENT[doctorProfile.slug] ?? {
+    specialization: 'Verified SheHealy doctor',
+    focusAreas: ['Emotional support'],
+    city: 'Online',
+    credentials: ['Verified doctor on SheHealy'],
+    careStyle: ['Supportive'],
+    idealFor: ['Patients looking for guided follow-up care'],
+    sessionOverview:
+      'This doctor profile is available for consultation and follow-up care through SheHealy.',
+  };
+  const specializationNames = (specializationsByDoctorId.get(doctorProfile.user_id) ?? [])
+    .map((entry) => entry.name.trim())
+    .filter(Boolean);
+
+  return {
+    userId: doctorProfile.user_id,
+    slug: doctorProfile.slug,
+    name: formatDoctorDisplayName(
+      profilesById.get(doctorProfile.user_id)?.full_name,
+      doctorProfile.slug
+    ),
+    title: content.title ?? 'SheHealy doctor',
+    specialization: specializationNames[0] ?? content.specialization,
+    experienceYears: doctorProfile.years_experience ?? 0,
+    languages: doctorProfile.languages ?? [],
+    consultationModes: doctorProfile.consultation_modes ?? [],
+    city: content.city,
+    bio: doctorProfile.bio?.trim() || 'No bio available yet.',
+    feeAmount: doctorProfile.fee_amount,
+    feeCurrency: doctorProfile.fee_currency,
+  };
 }
 
 export function getDoctorSlotById(

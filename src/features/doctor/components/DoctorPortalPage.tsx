@@ -649,10 +649,10 @@ export default function DoctorPortalPage() {
 
   const upcomingScheduleBody = useMemo(() => {
     if (upcomingScheduleAppointments.length > 0) {
-      return "Appointments lined up for the next 7 days.";
+      return "Your next booked appointments after today.";
     }
 
-    return "No appointments are scheduled for the next 7 days yet.";
+    return "No upcoming appointments are scheduled yet.";
   }, [upcomingScheduleAppointments.length]);
 
   async function updateAppointmentStatus(params: {
@@ -1045,7 +1045,7 @@ export default function DoctorPortalPage() {
                     <div className={styles.schedulePanelHeader}>
                       <div>
                         <p className={styles.kicker}>Upcoming schedule</p>
-                        <h2 className={styles.sectionTitle}>Next 7 days</h2>
+                        <h2 className={styles.sectionTitle}>Next appointments</h2>
                       </div>
                     </div>
                     <p
@@ -1127,10 +1127,10 @@ export default function DoctorPortalPage() {
                       ) : (
                         <article className={styles.scheduleEmptyState}>
                           <p className={styles.itemTitle}>
-                            No appointments in the next 7 days
+                            No upcoming appointments
                           </p>
                           <p className={styles.itemMeta}>
-                            As new consultations are booked for this week,
+                            As new consultations are booked,
                             they&apos;ll appear in this panel.
                           </p>
                         </article>
@@ -1149,12 +1149,12 @@ export default function DoctorPortalPage() {
                     <div>
                       <p className={styles.kicker}>Patients</p>
                       <h2 className={styles.sectionTitle}>
-                        Patients with appointments soon
+                        Patients with upcoming appointments
                       </h2>
                       <p className={styles.sectionBody}>
                         {nextSevenDayPatientAppointments.length > 0
-                          ? `Showing ${overviewPatientRows.length} of ${nextSevenDayPatientAppointments.length} patient${nextSevenDayPatientAppointments.length === 1 ? "" : "s"} with appointments in the next 7 days.`
-                          : "Patients with appointments in the next 7 days will appear here."}
+                          ? `Showing ${overviewPatientRows.length} of ${nextSevenDayPatientAppointments.length} patient${nextSevenDayPatientAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
+                          : "Patients with upcoming appointments will appear here."}
                       </p>
                     </div>
                     <Link
@@ -1300,7 +1300,7 @@ export default function DoctorPortalPage() {
                   {overviewPatientRows.length === 0 ? (
                     <article className={styles.emptyWorkflowItem}>
                       <p className={styles.itemTitle}>
-                        No patient appointments in the next 7 days
+                        No upcoming patient appointments
                       </p>
                       <p className={styles.itemMeta}>
                         The full roster is still available whenever you need to

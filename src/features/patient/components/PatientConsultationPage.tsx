@@ -33,6 +33,18 @@ type PrescriptionMedicationRow = {
   duration: string;
 };
 
+type PaymentStatusTone = "success" | "pending" | "danger" | "muted";
+
+type PaymentStatusMeta = {
+  label: string;
+  tone: PaymentStatusTone;
+};
+
+type PaymentDetailRow = {
+  label: string;
+  value: string;
+};
+
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
     return "Not available";
@@ -99,6 +111,200 @@ function formatPrice(
   }
 
   return "Shown on doctor profile";
+}
+
+function formatSubunitPrice(amountSubunits: number, currency: string): string {
+  const amount = amountSubunits / 100;
+
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+}
+
+function getPaymentStatusMeta(
+  consultation: AppointmentDetail,
+): PaymentStatusMeta {
+  const { appointment } = consultation;
+  const payment = consultation.payment ?? null;
+
+  if (appointment.consultation_charge_type === "free") {
+    return {
+      label: "No payment required",
+      tone: "success",
+    };
+  }
+
+  switch (payment?.status) {
+    case "captured":
+      return {
+        label: "Paid",
+        tone: "success",
+      };
+    case "checkout_verified":
+      return {
+        label: "Payment verifying",
+        tone: "pending",
+      };
+    case "order_created":
+      return {
+        label: "Payment pending",
+        tone: "pending",
+      };
+    case "failed":
+      return {
+        label: "Payment failed",
+        tone: "danger",
+      };
+    case "expired":
+      return {
+        label: "Payment expired",
+        tone: "danger",
+      };
+  }
+
+  switch (appointment.status) {
+    case "confirmed":
+    case "completed":
+    case "no_show":
+      return {
+        label: "Paid",
+        tone: "success",
+      };
+    case "requested":
+      return {
+        label: "Payment verifying",
+        tone: "pending",
+      };
+    case "payment_pending":
+      return {
+        label: "Payment pending",
+        tone: "pending",
+      };
+    case "payment_failed":
+      return {
+        label: "Payment failed",
+        tone: "danger",
+      };
+    case "payment_expired":
+      return {
+        label: "Payment expired",
+        tone: "danger",
+      };
+    case "cancelled":
+      return {
+        label: "Payment not completed",
+        tone: "muted",
+      };
+    default:
+      return {
+        label: "Payment details pending",
+        tone: "pending",
+      };
+  }
+}
+
+function getPaymentStatusToneClass(tone: PaymentStatusTone): string {
+  switch (tone) {
+    case "success":
+      return styles.paymentStatusSuccess;
+    case "pending":
+      return styles.paymentStatusPending;
+    case "danger":
+      return styles.paymentStatusDanger;
+    case "muted":
+      return styles.paymentStatusMuted;
+  }
+}
+
+function formatPaymentReference(
+  consultation: AppointmentDetail,
+): string {
+  const payment = consultation.payment ?? null;
+
+  if (!payment) {
+    return consultation.appointment.consultation_charge_type === "paid"
+      ? "Created when checkout starts"
+      : "Not needed";
+  }
+
+  if (payment.razorpay_payment_id) {
+    return `Payment ${payment.razorpay_payment_id}`;
+  }
+
+  return `Order ${payment.razorpay_order_id}`;
+}
+
+function formatPaymentTiming(consultation: AppointmentDetail): string {
+  const payment = consultation.payment ?? null;
+
+  if (consultation.appointment.consultation_charge_type === "free") {
+    return "Not applicable";
+  }
+
+  if (!payment) {
+    return "Awaiting checkout details";
+  }
+
+  switch (payment.status) {
+    case "captured":
+      return `Paid ${formatDateTime(payment.captured_at ?? payment.updated_at)}`;
+    case "checkout_verified":
+      return `Verified ${formatDateTime(payment.updated_at)}; Razorpay capture is syncing.`;
+    case "order_created":
+      return `Payment hold expires ${formatDateTime(payment.expires_at)}`;
+    case "failed":
+      return `Failed ${formatDateTime(payment.failed_at ?? payment.updated_at)}`;
+    case "expired":
+      return `Expired ${formatDateTime(payment.expires_at)}`;
+  }
+}
+
+function getPaymentDetailRows(
+  consultation: AppointmentDetail,
+  paymentStatus: PaymentStatusMeta,
+): PaymentDetailRow[] {
+  const payment = consultation.payment ?? null;
+  const { appointment } = consultation;
+
+  return [
+    {
+      label: "Payment amount",
+      value: payment
+        ? formatSubunitPrice(payment.amount_subunits, payment.currency)
+        : formatPrice(
+            appointment.price_amount,
+            appointment.currency,
+            appointment.consultation_charge_type,
+          ),
+    },
+    {
+      label: "Payment status",
+      value: paymentStatus.label,
+    },
+    {
+      label: "Payment source",
+      value:
+        payment?.payment_source_label ??
+        (payment
+          ? "Razorpay source details are syncing"
+          : appointment.consultation_charge_type === "paid"
+            ? "Available after payment capture"
+            : "No gateway payment"),
+    },
+    {
+      label: "Payment reference",
+      value: formatPaymentReference(consultation),
+    },
+    {
+      label: "Payment timing",
+      value: formatPaymentTiming(consultation),
+    },
+  ];
 }
 
 function getStatusMessage(status: string): string {
@@ -329,6 +535,16 @@ export default function PatientConsultationPage({
           } more`
         : prescriptionMedicationRows[0].medicine || "Medication added"
       : truncateText(carePlanText || followUpPlanText || "Open prescription", 96);
+  const paymentStatusMeta = consultation
+    ? getPaymentStatusMeta(consultation)
+    : null;
+  const paymentStatusBadgeClass = paymentStatusMeta
+    ? getPaymentStatusToneClass(paymentStatusMeta.tone)
+    : "";
+  const paymentDetailRows =
+    consultation && paymentStatusMeta
+      ? getPaymentDetailRows(consultation, paymentStatusMeta)
+      : [];
 
   async function handleCancelAppointment() {
     if (!consultation || !canCancel || isCancelling) {
@@ -443,12 +659,47 @@ export default function PatientConsultationPage({
         </section>
 
         {loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading consultation</h2>
-            <p className={styles.sectionBody}>
-              Pulling together the timing, doctor profile, and booking
-              information.
-            </p>
+          <section
+            className={`${styles.infoCard} ${styles.loadingConsultationCard}`}
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <div className={styles.loadingHeader}>
+              <div>
+                <p className={styles.kicker}>Consultation</p>
+                <h2 className={styles.sectionTitle}>
+                  Loading Consultation Details
+                </h2>
+                <p className={styles.sectionBody}>
+                  Pulling together the timing, payment, doctor profile, and care
+                  context for this appointment.
+                </p>
+              </div>
+              <div className={styles.loadingPulse} aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            </div>
+
+            <div className={styles.loadingProgress} aria-hidden="true">
+              <span />
+            </div>
+
+            <div className={styles.loadingSteps} aria-hidden="true">
+              <div className={styles.loadingStep}>
+                <span className={styles.loadingStepDot} />
+                <span>Checking booking status</span>
+              </div>
+              <div className={styles.loadingStep}>
+                <span className={styles.loadingStepDot} />
+                <span>Syncing payment details</span>
+              </div>
+              <div className={styles.loadingStep}>
+                <span className={styles.loadingStepDot} />
+                <span>Preparing doctor context</span>
+              </div>
+            </div>
           </section>
         ) : null}
 
@@ -466,6 +717,13 @@ export default function PatientConsultationPage({
                 <span className={styles.metaPill}>
                   Status: {formatStatusLabel(consultation.appointment.status)}
                 </span>
+                {paymentStatusMeta ? (
+                  <span
+                    className={`${styles.paymentStatusBadge} ${paymentStatusBadgeClass}`}
+                  >
+                    Payment: {paymentStatusMeta.label}
+                  </span>
+                ) : null}
                 <span className={styles.metaPill}>
                   Mode:{" "}
                   {formatModeLabel(consultation.appointment.consultation_mode)}
@@ -581,29 +839,55 @@ export default function PatientConsultationPage({
               </article>
             </section>
 
-            <section className={styles.card}>
-              <p className={styles.kicker}>Context</p>
-              <h2 className={styles.sectionTitle}>About this consultation</h2>
-              <p className={styles.longBody}>
-                {consultation.doctor.bio?.trim() ||
-                  "This verified doctor is available for follow-up support through the SheHealy patient portal."}
-              </p>
+            <section className={styles.grid}>
+              <article className={styles.card}>
+                <div className={styles.cardHeaderRow}>
+                  <div>
+                    <p className={styles.kicker}>Payment</p>
+                    <h2 className={styles.sectionTitle}>Payment details</h2>
+                  </div>
+                  {paymentStatusMeta ? (
+                    <span
+                      className={`${styles.paymentStatusBadge} ${paymentStatusBadgeClass}`}
+                    >
+                      {paymentStatusMeta.label}
+                    </span>
+                  ) : null}
+                </div>
+                <div className={styles.detailList}>
+                  {paymentDetailRows.map((row) => (
+                    <div className={styles.detailRow} key={row.label}>
+                      <span className={styles.detailLabel}>{row.label}</span>
+                      <span className={styles.detailValue}>{row.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </article>
 
-              <div className={styles.heroActions}>
-                <Link
-                  className={styles.inlineLink}
-                  scroll
-                  href={doctorProfileHref}
-                >
-                  Open doctor profile
-                </Link>
-                <Link
-                  className={styles.inlineLinkMuted}
-                  href="/patient/doctors"
-                >
-                  Browse other doctors
-                </Link>
-              </div>
+              <article className={styles.card}>
+                <p className={styles.kicker}>Context</p>
+                <h2 className={styles.sectionTitle}>About this consultation</h2>
+                <p className={styles.longBody}>
+                  {consultation.doctor.bio?.trim() ||
+                    "This verified doctor is available for follow-up support through the SheHealy patient portal."}
+                </p>
+
+                <div className={styles.heroActions}>
+                  <Link
+                    className={styles.inlineLink}
+                    scroll
+                    href={doctorProfileHref}
+                  >
+                    Open doctor profile
+                  </Link>
+                  <Link
+                    className={styles.inlineLinkMuted}
+                    href="/patient/doctors"
+                  >
+                    Browse other doctors
+                  </Link>
+                </div>
+              </article>
             </section>
 
             <section className={styles.card}>

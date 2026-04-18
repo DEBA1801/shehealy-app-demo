@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorWorkspaceCache';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import {
   queueAppointmentStatusChangedNotification,
@@ -7,10 +8,12 @@ import {
 } from '@/src/shared/lib/notifications';
 import {
   createRazorpayOrder,
+  fetchRazorpayPayment,
   getRazorpayKeyId,
   verifyRazorpayCheckoutSignature,
   verifyRazorpayWebhookSignature,
   type RazorpayOrder,
+  type RazorpayPayment,
 } from '@/src/shared/lib/payments/razorpay';
 
 export const PAYMENT_HOLD_MINUTES = 15;
@@ -44,6 +47,21 @@ export type AppointmentPaymentCheckout = {
   expires_at: string;
 };
 
+export type AppointmentPaymentSummary = {
+  provider: 'razorpay';
+  status: AppointmentPaymentStatus;
+  amount_subunits: number;
+  currency: string;
+  payment_source_label: string | null;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  expires_at: string;
+  captured_at: string | null;
+  failed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type PaymentRecord = {
   id: string;
   appointment_id: string;
@@ -67,21 +85,23 @@ type PaymentAppointmentRecord = {
   status: string;
 };
 
-type RazorpayPaymentEntity = {
-  id?: string;
-  order_id?: string;
-  status?: string;
-  amount?: number;
-  currency?: string;
-  error_code?: string | null;
-  error_description?: string | null;
+export type ExpirePendingPaymentHoldsResult = {
+  expiredCount: number;
+  releasedDoctorUserIds: string[];
+};
+
+type AppointmentPaymentSummaryRow = Omit<
+  AppointmentPaymentSummary,
+  'payment_source_label'
+> & {
+  payment_payload: RazorpayPayment | Record<string, unknown> | null;
 };
 
 type RazorpayWebhookPayload = {
   event?: string;
   payload?: {
     payment?: {
-      entity?: RazorpayPaymentEntity;
+      entity?: RazorpayPayment;
     };
     order?: {
       entity?: {
@@ -102,6 +122,107 @@ function buildReceipt(appointmentId: string): string {
 
 function normalizeCurrency(currency: string | null | undefined): string {
   return currency?.trim().toUpperCase() || 'INR';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+
+function getStringField(source: Record<string, unknown>, key: string): string | null {
+  const value = source[key];
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function toDisplayText(value: string): string {
+  return value
+    .replace(/_/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1).toLowerCase()}`)
+    .join(' ');
+}
+
+function formatCardPaymentSource(payload: Record<string, unknown>): string {
+  const card = isRecord(payload.card) ? payload.card : null;
+  const network = card ? getStringField(card, 'network') : null;
+  const type = card ? getStringField(card, 'type') : null;
+  const rawLast4 = card ? getStringField(card, 'last4') : null;
+  const last4 = rawLast4?.replace(/\D/g, '').slice(-4) ?? null;
+  const descriptor = [network, type ? `${toDisplayText(type)} card` : 'card']
+    .filter(Boolean)
+    .join(' ');
+
+  return last4 && last4.length === 4
+    ? `${descriptor} ending ${last4}`
+    : toDisplayText(descriptor || 'card');
+}
+
+function maskVpa(value: string): string {
+  const [name, handle] = value.split('@');
+
+  if (!name || !handle) {
+    return 'masked VPA';
+  }
+
+  const visiblePrefix = name.slice(0, Math.min(2, name.length));
+  return `${visiblePrefix}${'*'.repeat(Math.max(3, Math.min(6, name.length - visiblePrefix.length)))}@${handle}`;
+}
+
+function formatRazorpayPaymentSource(payload: unknown): string | null {
+  if (!isRecord(payload)) {
+    return null;
+  }
+
+  const method = getStringField(payload, 'method');
+
+  if (!method) {
+    return null;
+  }
+
+  switch (method) {
+    case 'card':
+      return formatCardPaymentSource(payload);
+    case 'upi': {
+      const vpa = getStringField(payload, 'vpa');
+      return vpa ? `UPI - ${maskVpa(vpa)}` : 'UPI';
+    }
+    case 'netbanking': {
+      const bank = getStringField(payload, 'bank');
+      return bank ? `Netbanking - ${bank}` : 'Netbanking';
+    }
+    case 'wallet': {
+      const wallet = getStringField(payload, 'wallet');
+      return wallet ? `Wallet - ${toDisplayText(wallet)}` : 'Wallet';
+    }
+    case 'emi':
+      return `EMI - ${formatCardPaymentSource(payload)}`;
+    case 'cardless_emi':
+      return 'Cardless EMI';
+    case 'paylater':
+      return 'Pay later';
+    case 'bank_transfer':
+      return 'Bank transfer';
+    case 'nach':
+      return 'NACH';
+    default:
+      return toDisplayText(method);
+  }
+}
+
+function isMissingAppointmentPaymentsTableError(error: {
+  code?: string | null;
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    error?.code === '42P01' ||
+    (combinedMessage.includes('appointment_payments') &&
+      (combinedMessage.includes('does not exist') ||
+        combinedMessage.includes('schema cache') ||
+        combinedMessage.includes('could not find')))
+  );
 }
 
 export function amountToSubunits(amount: number): number {
@@ -238,6 +359,45 @@ export async function isAppointmentPaymentCapturedOrNotRequired(
   return !payment || payment.status === 'captured';
 }
 
+export async function getLatestAppointmentPaymentSummary(params: {
+  appointmentId: string;
+  patientUserId: string;
+}): Promise<AppointmentPaymentSummary | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointment_payments')
+        .select(
+          'provider, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
+        )
+        .eq('appointment_id', params.appointmentId)
+        .eq('patient_user_id', params.patientUserId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle<AppointmentPaymentSummaryRow>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingAppointmentPaymentsTableError(error)) {
+      return null;
+    }
+
+    throw new Error(error.message || 'Failed to load appointment payment.');
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const { payment_payload: paymentPayload, ...summary } = data;
+
+  return {
+    ...summary,
+    payment_source_label: formatRazorpayPaymentSource(paymentPayload),
+  };
+}
+
 export async function verifyAppointmentCheckoutPayment(params: {
   appointmentId: string;
   patientUserId: string;
@@ -269,6 +429,17 @@ export async function verifyAppointmentCheckoutPayment(params: {
     throw new Error('Razorpay payment signature verification failed.');
   }
 
+  let paymentPayload: RazorpayPayment | Record<string, unknown> = {
+    id: params.razorpayPaymentId,
+    order_id: params.razorpayOrderId,
+  };
+
+  try {
+    paymentPayload = await fetchRazorpayPayment(params.razorpayPaymentId);
+  } catch (error) {
+    console.warn('Unable to fetch Razorpay payment source details.', error);
+  }
+
   const nowIso = new Date().toISOString();
   const { error: paymentError } = await withTimeout(
     (async () =>
@@ -278,6 +449,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
           status: 'checkout_verified',
           razorpay_payment_id: params.razorpayPaymentId,
           razorpay_signature: params.razorpaySignature,
+          payment_payload: paymentPayload,
           signature_verified_at: nowIso,
           updated_at: nowIso,
         })
@@ -307,6 +479,8 @@ export async function verifyAppointmentCheckoutPayment(params: {
   if (appointmentError) {
     throw new Error(appointmentError.message || 'Failed to update appointment after payment.');
   }
+
+  invalidateDoctorWorkspaceCache(payment.doctor_user_id);
 }
 
 async function loadPaymentAppointment(
@@ -389,7 +563,7 @@ async function queueConfirmedNotifications(params: {
 
 async function markPaymentCaptured(params: {
   payment: PaymentRecord;
-  paymentEntity: RazorpayPaymentEntity | null;
+  paymentEntity: RazorpayPayment | null;
   orderEntity: RazorpayOrder | Record<string, unknown> | null;
 }): Promise<void> {
   const appointment = await loadPaymentAppointment(params.payment.appointment_id);
@@ -421,6 +595,7 @@ async function markPaymentCaptured(params: {
   }
 
   if (['confirmed', 'completed', 'cancelled', 'no_show'].includes(appointment.status)) {
+    invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
     return;
   }
 
@@ -441,6 +616,8 @@ async function markPaymentCaptured(params: {
     throw new Error(appointmentError.message || 'Failed to confirm paid appointment.');
   }
 
+  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+
   await queueConfirmedNotifications({
     appointment,
     previousStatus: appointment.status,
@@ -449,7 +626,7 @@ async function markPaymentCaptured(params: {
 
 async function markPaymentFailed(params: {
   payment: PaymentRecord;
-  paymentEntity: RazorpayPaymentEntity | null;
+  paymentEntity: RazorpayPayment | null;
 }): Promise<void> {
   const appointment = await loadPaymentAppointment(params.payment.appointment_id);
 
@@ -512,20 +689,32 @@ async function markPaymentFailed(params: {
       throw new Error(slotUpdateError.message || 'Failed to release failed payment slot.');
     }
   }
+
+  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
 }
 
-export async function expirePendingPaymentHolds(): Promise<void> {
+export async function expirePendingPaymentHolds(params?: {
+  appointmentId?: string;
+}): Promise<ExpirePendingPaymentHoldsResult> {
   const nowIso = new Date().toISOString();
+  const releasedDoctorUserIds = new Set<string>();
+  let expiredCount = 0;
+  let query = supabaseServer
+    .from('appointment_payments')
+    .select(
+      'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+    )
+    .eq('status', 'order_created')
+    .lte('expires_at', nowIso);
+
+  if (params?.appointmentId) {
+    query = query.eq('appointment_id', params.appointmentId);
+  } else {
+    query = query.limit(50);
+  }
+
   const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('appointment_payments')
-        .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
-        )
-        .eq('status', 'order_created')
-        .lte('expires_at', nowIso)
-        .limit(50))(),
+    (async () => query)(),
     8000
   );
 
@@ -574,6 +763,8 @@ export async function expirePendingPaymentHolds(): Promise<void> {
       throw new Error(appointmentUpdateError.message || 'Failed to expire appointment hold.');
     }
 
+    expiredCount += 1;
+
     if (appointment.slot_id) {
       const { error: slotUpdateError } = await withTimeout(
         (async () =>
@@ -588,8 +779,15 @@ export async function expirePendingPaymentHolds(): Promise<void> {
       if (slotUpdateError) {
         throw new Error(slotUpdateError.message || 'Failed to release expired payment slot.');
       }
+
+      releasedDoctorUserIds.add(appointment.doctor_user_id);
     }
   }
+
+  return {
+    expiredCount,
+    releasedDoctorUserIds: [...releasedDoctorUserIds],
+  };
 }
 
 function getRazorpayOrderId(payload: RazorpayWebhookPayload): string | null {

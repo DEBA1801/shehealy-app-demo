@@ -492,18 +492,18 @@ export default function PatientPortalPage() {
                             <td>
                               <div className={styles.consultationRowActions}>
                                 <Link
-                                  className={styles.consultationAction}
-                                  scroll
-                                  href={`/patient/consultations/${appointment.id}`}
-                                >
-                                  Appointment details
-                                </Link>
-                                <Link
                                   className={styles.consultationActionMuted}
                                   scroll
                                   href={doctorProfileHref}
                                 >
                                   View Doctor Profile
+                                </Link>
+                                <Link
+                                  className={styles.consultationAction}
+                                  scroll
+                                  href={`/patient/consultations/${appointment.id}`}
+                                >
+                                  Appointment details
                                 </Link>
                               </div>
                             </td>

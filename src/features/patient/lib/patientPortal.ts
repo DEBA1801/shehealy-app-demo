@@ -4,6 +4,7 @@ import {
   countAppointmentsByUserId,
   listAppointmentsByUserId,
   listAppointmentsPageByUserId,
+  normalizeOverdueAppointmentsStatus,
   type AppointmentRecord,
 } from '@/src/shared/lib/appointments';
 import {
@@ -893,24 +894,30 @@ export async function getPatientConsultationsIndexData(params: {
   userId: string;
   limit: number;
 }): Promise<PatientConsultationsIndexData> {
+  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+
   const [upcomingAppointments, upcomingTotal, pastAppointments, pastTotal] = await Promise.all([
     listAppointmentsPageByUserId({
       userId: params.userId,
       limit: params.limit,
       bucket: 'upcoming',
+      options: { normalizeStatuses: false },
     }),
     countAppointmentsByUserId({
       userId: params.userId,
       bucket: 'upcoming',
+      normalizeStatuses: false,
     }),
     listAppointmentsPageByUserId({
       userId: params.userId,
       limit: params.limit,
       bucket: 'past',
+      options: { normalizeStatuses: false },
     }),
     countAppointmentsByUserId({
       userId: params.userId,
       bucket: 'past',
+      normalizeStatuses: false,
     }),
   ]);
 
@@ -1033,24 +1040,30 @@ export async function getPatientDashboardData(params: {
   fullName: string | null;
   profileComplete: boolean;
 }): Promise<PatientDashboardData> {
+  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+
   const appointmentsPromise = Promise.all([
     listAppointmentsPageByUserId({
       userId: params.userId,
       limit: DASHBOARD_UPCOMING_APPOINTMENT_LIMIT,
       bucket: 'upcoming',
+      options: { normalizeStatuses: false },
     }),
     countAppointmentsByUserId({
       userId: params.userId,
       bucket: 'upcoming',
+      normalizeStatuses: false,
     }),
     listAppointmentsPageByUserId({
       userId: params.userId,
       limit: DASHBOARD_PAST_APPOINTMENT_LIMIT,
       bucket: 'past',
+      options: { normalizeStatuses: false },
     }),
     countAppointmentsByUserId({
       userId: params.userId,
       bucket: 'past',
+      normalizeStatuses: false,
     }),
   ]);
 

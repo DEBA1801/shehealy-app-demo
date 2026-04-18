@@ -19,6 +19,7 @@ type UsePatientPaginatedCollectionParams<T> = {
   query?: Record<string, string | number | undefined>;
   initialData?: PatientPaginatedCollection<T>;
   enabled?: boolean;
+  skipInitialFetchWhenSeeded?: boolean;
 };
 
 type CollectionState<T> = {
@@ -56,6 +57,7 @@ export function usePatientPaginatedCollection<T>({
   query,
   initialData,
   enabled = true,
+  skipInitialFetchWhenSeeded = false,
 }: UsePatientPaginatedCollectionParams<T>) {
   const router = useRouter();
   const [loading, setLoading] = useState(enabled);
@@ -95,7 +97,10 @@ export function usePatientPaginatedCollection<T>({
         });
         setLoading(false);
         setError(null);
-        return;
+
+        if (skipInitialFetchWhenSeeded) {
+          return;
+        }
       }
 
       setLoading(true);

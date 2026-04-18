@@ -7,7 +7,7 @@ import {
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import {
-  getDoctorById,
+  getDoctorAppointmentDetailByUserId,
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
 } from '@/src/shared/lib/doctors';
@@ -17,6 +17,8 @@ import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctor
 import {
   createAppointmentPayment,
   expirePendingPaymentHolds,
+  getLatestAppointmentPaymentSummary,
+  type AppointmentPaymentSummary,
   type AppointmentPaymentCheckout,
 } from '@/src/shared/lib/payments/appointmentPayments';
 
@@ -32,6 +34,10 @@ export type AppointmentStatus =
 
 export type ConsultationChargeType = 'free' | 'paid';
 export type AppointmentHistoryBucket = 'all' | 'upcoming' | 'past';
+
+type AppointmentQueryOptions = {
+  normalizeStatuses?: boolean;
+};
 
 export type AppointmentRecord = {
   id: string;
@@ -61,6 +67,7 @@ export type CreateAppointmentResult = {
 
 export type AppointmentDetail = {
   appointment: AppointmentRecord;
+  payment: AppointmentPaymentSummary | null;
   doctor: {
     user_id: string;
     slug: string | null;
@@ -278,7 +285,14 @@ async function markOverdueAppointmentsAsNoShowForScope(
 export async function normalizeOverdueAppointmentsStatus(
   scope: OverdueAppointmentScope
 ): Promise<void> {
-  await expirePendingPaymentHolds();
+  const expiredPaymentHolds = await expirePendingPaymentHolds({
+    appointmentId: scope.appointmentId,
+  });
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
+
   await markOverdueAppointmentsAsNoShowForScope(scope);
 }
 
@@ -594,8 +608,11 @@ async function selectAppointmentsPageByUserId(params: {
   limit: number;
   offset?: number;
   bucket?: AppointmentHistoryBucket;
+  normalizeStatuses?: boolean;
 }): Promise<RawAppointmentRecord[]> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  if (params.normalizeStatuses !== false) {
+    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  }
 
   const offset = params.offset ?? 0;
   const bucket = params.bucket ?? 'all';
@@ -650,8 +667,11 @@ async function selectAppointmentsPageByUserId(params: {
 export async function countAppointmentsByUserId(params: {
   userId: string;
   bucket?: AppointmentHistoryBucket;
+  normalizeStatuses?: boolean;
 }): Promise<number> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  if (params.normalizeStatuses !== false) {
+    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  }
 
   const bucket = params.bucket ?? 'all';
   const nowIso = new Date().toISOString();
@@ -937,8 +957,12 @@ export async function listAppointmentsPageByUserId(params: {
   limit: number;
   offset?: number;
   bucket?: AppointmentHistoryBucket;
+  options?: AppointmentQueryOptions;
 }): Promise<AppointmentRecord[]> {
-  const data = await selectAppointmentsPageByUserId(params);
+  const data = await selectAppointmentsPageByUserId({
+    ...params,
+    normalizeStatuses: params.options?.normalizeStatuses,
+  });
   return enrichAppointments(data);
 }
 
@@ -953,10 +977,14 @@ export async function getAppointmentById(params: {
   }
 
   const [appointment] = await enrichAppointments([data]);
-  const [doctor, consultationNote, prescriptionEmailNote] = await Promise.all([
-    getDoctorById(appointment.doctor_user_id),
+  const [doctor, consultationNote, prescriptionEmailNote, payment] = await Promise.all([
+    getDoctorAppointmentDetailByUserId(appointment.doctor_user_id),
     getConsultationNoteByAppointmentId(appointment.id),
     getLatestPrescriptionEmailNote({
+      appointmentId: appointment.id,
+      patientUserId: appointment.patient_user_id,
+    }),
+    getLatestAppointmentPaymentSummary({
       appointmentId: appointment.id,
       patientUserId: appointment.patient_user_id,
     }),
@@ -968,6 +996,7 @@ export async function getAppointmentById(params: {
 
   return {
     appointment,
+    payment,
     doctor: {
       user_id: appointment.doctor_user_id,
       slug: doctor?.slug ?? appointment.doctor_slug,
@@ -997,7 +1026,11 @@ export async function createAppointment(params: {
   patientEmail?: string | null;
   patientPhone?: string | null;
 }): Promise<CreateAppointmentResult> {
-  await expirePendingPaymentHolds();
+  const expiredPaymentHolds = await expirePendingPaymentHolds();
+
+  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+    invalidateDoctorDirectoryCache();
+  }
 
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>

@@ -1,10 +1,11 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import DoctorBookingCard from '@/src/features/patient/components/DoctorBookingCard';
 import styles from '@/src/features/patient/components/DoctorProfilePage.module.css';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
-import { listDoctors } from '@/src/shared/lib/doctors';
+import { getDoctorById, listDoctors } from '@/src/shared/lib/doctors';
 
 type DoctorProfilePageProps = {
   doctorId: string;
@@ -26,18 +27,60 @@ function formatModeLabel(mode: string): string {
   }
 }
 
+function RelatedDoctorsFallback() {
+  return (
+    <article className={styles.sectionCard}>
+      <p className={styles.sectionKicker}>Explore More</p>
+      <h2 className={styles.sectionTitle}>Other doctors to consider</h2>
+      <p className={styles.longBody}>Loading more doctors...</p>
+    </article>
+  );
+}
+
+async function RelatedDoctorsCard({
+  currentDoctorId,
+  currentDoctorUserId,
+}: {
+  currentDoctorId: string;
+  currentDoctorUserId: string;
+}) {
+  const doctors = await listDoctors();
+  const relatedDoctors = doctors
+    .filter(
+      (entry) => entry.id !== currentDoctorId && entry.userId !== currentDoctorUserId
+    )
+    .slice(0, 3);
+
+  return (
+    <article className={styles.sectionCard}>
+      <p className={styles.sectionKicker}>Explore More</p>
+      <h2 className={styles.sectionTitle}>Other doctors to consider</h2>
+      <div className={styles.relatedStack}>
+        {relatedDoctors.map((entry) => (
+          <Link
+            key={entry.id}
+            scroll
+            href={`/patient/doctors/${entry.id}`}
+            className={styles.relatedCard}
+          >
+            <p className={styles.relatedName}>{entry.name}</p>
+            <p className={styles.relatedMeta}>{entry.specialization}</p>
+          </Link>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 export default async function DoctorProfilePage({
   doctorId,
   initialSelectedSlotId,
 }: DoctorProfilePageProps) {
-  const doctors = await listDoctors();
-  const doctor = doctors.find((entry) => entry.id === doctorId || entry.userId === doctorId);
+  const doctor = await getDoctorById(doctorId);
 
   if (!doctor) {
     notFound();
   }
-
-  const relatedDoctors = doctors.filter((entry) => entry.id !== doctor.id).slice(0, 3);
 
   return (
     <main className={styles.shell}>
@@ -152,23 +195,12 @@ export default async function DoctorProfilePage({
               <p className={styles.longBody}>{doctor.languages.join(', ')}</p>
             </article>
 
-            <article className={styles.sectionCard}>
-              <p className={styles.sectionKicker}>Explore More</p>
-              <h2 className={styles.sectionTitle}>Other doctors to consider</h2>
-              <div className={styles.relatedStack}>
-                {relatedDoctors.map((entry) => (
-                  <Link
-                    key={entry.id}
-                    scroll
-                    href={`/patient/doctors/${entry.id}`}
-                    className={styles.relatedCard}
-                  >
-                    <p className={styles.relatedName}>{entry.name}</p>
-                    <p className={styles.relatedMeta}>{entry.specialization}</p>
-                  </Link>
-                ))}
-              </div>
-            </article>
+            <Suspense fallback={<RelatedDoctorsFallback />}>
+              <RelatedDoctorsCard
+                currentDoctorId={doctor.id}
+                currentDoctorUserId={doctor.userId}
+              />
+            </Suspense>
           </aside>
         </section>
       </div>

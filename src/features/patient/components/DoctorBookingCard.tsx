@@ -22,6 +22,7 @@ import {
   buildPatientConsultationPreview,
   cachePatientConsultationPreview,
 } from '@/src/features/patient/lib/consultationPreviewCache';
+import { buildAuthHref } from '@/src/shared/lib/authRouting';
 
 type DoctorBookingCardProps = {
   doctor: DoctorRecord;
@@ -384,9 +385,11 @@ export default function DoctorBookingCard({
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        router.push(
-          `/auth?next=${encodeURIComponent(`/patient/doctors/${doctor.id}`)}`
-        );
+        const nextPath = selectedSlotId
+          ? `/patient/doctors/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`
+          : `/patient/doctors/${doctor.id}`;
+
+        router.push(buildAuthHref({ nextPath, type: 'patient' }));
         return;
       }
 

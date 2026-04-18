@@ -6,20 +6,97 @@ import { useRouter } from 'next/navigation';
 import type { PatientConsultationsIndexData } from '@/src/features/patient/lib/patientPortal';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
+const CONSULTATIONS_INDEX_CACHE_KEY = 'shehealy:patient-consultations-index';
+const CONSULTATIONS_INDEX_CACHE_TTL_MS = 60_000;
+
+type CachedConsultationsIndexData = {
+  data: PatientConsultationsIndexData;
+  expiresAt: number;
+};
+
+let memoryCache: CachedConsultationsIndexData | null = null;
+
+function isFresh(entry: CachedConsultationsIndexData): boolean {
+  return entry.expiresAt > Date.now();
+}
+
+function readCachedConsultationsIndex(): PatientConsultationsIndexData | null {
+  if (memoryCache) {
+    if (isFresh(memoryCache)) {
+      return memoryCache.data;
+    }
+
+    memoryCache = null;
+  }
+
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const rawEntry = window.sessionStorage.getItem(CONSULTATIONS_INDEX_CACHE_KEY);
+
+    if (!rawEntry) {
+      return null;
+    }
+
+    const entry = JSON.parse(rawEntry) as CachedConsultationsIndexData;
+
+    if (!entry?.data || !isFresh(entry)) {
+      window.sessionStorage.removeItem(CONSULTATIONS_INDEX_CACHE_KEY);
+      return null;
+    }
+
+    memoryCache = entry;
+    return entry.data;
+  } catch {
+    return null;
+  }
+}
+
+function cacheConsultationsIndex(data: PatientConsultationsIndexData): void {
+  const entry: CachedConsultationsIndexData = {
+    data,
+    expiresAt: Date.now() + CONSULTATIONS_INDEX_CACHE_TTL_MS,
+  };
+
+  memoryCache = entry;
+
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.sessionStorage.setItem(CONSULTATIONS_INDEX_CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // Session storage is only a perceived-speed cache.
+  }
+}
+
 export function usePatientConsultationsIndexData(
   nextPath = '/patient/consultations',
   limit = 12
 ) {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !readCachedConsultationsIndex());
   const [error, setError] = useState<string | null>(null);
-  const [consultations, setConsultations] = useState<PatientConsultationsIndexData | null>(null);
+  const [consultations, setConsultations] = useState<PatientConsultationsIndexData | null>(() =>
+    readCachedConsultationsIndex()
+  );
 
   useEffect(() => {
     let active = true;
 
     async function loadConsultations() {
-      setLoading(true);
+      const cachedConsultations = readCachedConsultationsIndex();
+
+      if (cachedConsultations) {
+        setConsultations(cachedConsultations);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+
       setError(null);
 
       try {
@@ -37,6 +114,7 @@ export function usePatientConsultationsIndexData(
           return;
         }
 
+        cacheConsultationsIndex(data);
         setConsultations(data);
       } catch (caughtError) {
         if (!active) {

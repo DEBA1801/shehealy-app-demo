@@ -61,6 +61,7 @@ export function buildPatientConsultationPreview(params: {
       ...params.appointment,
       status: params.status ?? params.appointment.status,
     },
+    payment: null,
     doctor: {
       user_id: params.doctor.userId,
       slug: params.doctor.slug ?? params.appointment.doctor_slug,
