@@ -6,16 +6,13 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 
 import type { DoctorNotification } from "@/src/features/doctor/lib/doctorPortal";
 import styles from "@/src/shared/components/NotificationsIndexPage.module.css";
-import {
-  clientAuthedFetchJson,
-  getClientSession,
-} from "@/src/shared/lib/clientSession";
+import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
+import { markNotificationsReadInBackground } from "@/src/shared/lib/clientNotifications";
 
 const NOTIFICATIONS_PAGE_SIZE = 5;
 const NOTIFICATIONS_REQUEST_LIMIT = NOTIFICATIONS_PAGE_SIZE + 1;
@@ -89,58 +86,14 @@ function mergeNotifications(
   return next;
 }
 
-function readStoredNotificationIds(storageKey: string): string[] {
-  try {
-    const storedValue = window.localStorage.getItem(storageKey);
-    const parsedValue = storedValue ? JSON.parse(storedValue) : [];
-
-    return Array.isArray(parsedValue)
-      ? parsedValue.filter(
-          (entry): entry is string =>
-            typeof entry === "string" && entry.length > 0,
-        )
-      : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function DoctorNotificationsPage() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<DoctorNotification[]>([]);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
-  const [readNotificationStorageKey, setReadNotificationStorageKey] = useState<
-    string | null
-  >(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMoreNotifications, setHasMoreNotifications] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-
-  const readNotificationIdSet = useMemo(
-    () => new Set(readNotificationIds),
-    [readNotificationIds],
-  );
-
-  function persistNotificationRead(notificationId: string) {
-    if (!readNotificationStorageKey) {
-      return;
-    }
-
-    const storedReadIds = readStoredNotificationIds(readNotificationStorageKey);
-
-    if (storedReadIds.includes(notificationId)) {
-      return;
-    }
-
-    const next = [notificationId, ...storedReadIds].slice(0, 250);
-    window.localStorage.setItem(
-      readNotificationStorageKey,
-      JSON.stringify(next),
-    );
-    window.dispatchEvent(new CustomEvent("shehealy:notifications-read"));
-  }
 
   function queueNotificationRead(notificationId: string) {
     const backgroundWindow = window as Window & {
@@ -152,7 +105,10 @@ export default function DoctorNotificationsPage() {
 
     if (typeof backgroundWindow.requestIdleCallback === "function") {
       backgroundWindow.requestIdleCallback(
-        () => persistNotificationRead(notificationId),
+        () =>
+          markNotificationsReadInBackground("/api/doctor/notifications/read", [
+            notificationId,
+          ]),
         {
           timeout: 3000,
         },
@@ -160,7 +116,13 @@ export default function DoctorNotificationsPage() {
       return;
     }
 
-    window.setTimeout(() => persistNotificationRead(notificationId), 500);
+    window.setTimeout(
+      () =>
+        markNotificationsReadInBackground("/api/doctor/notifications/read", [
+          notificationId,
+        ]),
+      500,
+    );
   }
 
   function openNotification(notification: DoctorNotification) {
@@ -168,12 +130,8 @@ export default function DoctorNotificationsPage() {
     queueNotificationRead(notification.id);
   }
 
-  function isNotificationUnread(notificationId: string): boolean {
-    return !readNotificationIdSet.has(notificationId);
-  }
-
-  function renderUnreadIndicator(notificationId: string) {
-    if (!isNotificationUnread(notificationId)) {
+  function renderUnreadIndicator(notification: DoctorNotification) {
+    if (notification.is_read) {
       return <span className={styles.readDotSpacer} aria-hidden="true" />;
     }
 
@@ -184,35 +142,6 @@ export default function DoctorNotificationsPage() {
       </span>
     );
   }
-
-  useEffect(() => {
-    let active = true;
-
-    async function hydrateReadState() {
-      const session = await getClientSession();
-
-      if (!active || !session?.user.id) {
-        return;
-      }
-
-      const storageKey = `doctor-portal-notifications-read:${session.user.id}`;
-      const dismissedStorageKey = `doctor-portal-notifications-dismissed:${session.user.id}`;
-      const storedReadIds = readStoredNotificationIds(storageKey);
-      const storedDismissedIds = readStoredNotificationIds(dismissedStorageKey);
-      const mergedReadIds = [
-        ...new Set([...storedReadIds, ...storedDismissedIds]),
-      ];
-
-      setReadNotificationStorageKey(storageKey);
-      setReadNotificationIds(mergedReadIds);
-    }
-
-    void hydrateReadState();
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   function handleNotificationRowKeyDown(
     event: KeyboardEvent<HTMLTableRowElement>,
@@ -359,7 +288,7 @@ export default function DoctorNotificationsPage() {
                       >
                         <td className={styles.updateCell}>
                           <div className={styles.notificationContent}>
-                            {renderUnreadIndicator(notification.id)}
+                            {renderUnreadIndicator(notification)}
                             <div className={styles.notificationCopy}>
                               <p className={styles.notificationTitle}>
                                 {notification.title}

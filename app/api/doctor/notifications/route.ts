@@ -30,6 +30,10 @@ function getNotificationsOffset(request: NextRequest): number {
   return Math.min(Math.max(offsetParam, 0), MAX_NOTIFICATIONS_OFFSET);
 }
 
+function getUnreadOnly(request: NextRequest): boolean {
+  return request.nextUrl.searchParams.get('unread') === '1';
+}
+
 type DoctorNotificationsResponse =
   | Awaited<ReturnType<typeof getDoctorNotifications>>
   | { error: string };
@@ -43,6 +47,7 @@ export async function GET(
       doctorUserId: user.id,
       limit: getNotificationsLimit(request),
       offset: getNotificationsOffset(request),
+      unreadOnly: getUnreadOnly(request),
     });
 
     return NextResponse.json(notifications, { status: 200 });

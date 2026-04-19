@@ -14,25 +14,13 @@ import {
 import type { DoctorNotification } from '@/src/features/doctor/lib/doctorPortal';
 import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
 import { getClientSession } from '@/src/shared/lib/clientSession';
+import { markNotificationsReadInBackground } from '@/src/shared/lib/clientNotifications';
 import styles from '@/src/features/doctor/components/DoctorShell.module.css';
 
 type NotificationsApiResponse = DoctorNotification[] | { error: string };
 
 const NOTIFICATIONS_BELL_FETCH_LIMIT = 25;
 const NOTIFICATIONS_BELL_DISPLAY_LIMIT = 5;
-
-function readStoredNotificationIds(storageKey: string): string[] {
-  try {
-    const storedValue = window.localStorage.getItem(storageKey);
-    const parsedValue = storedValue ? JSON.parse(storedValue) : [];
-
-    return Array.isArray(parsedValue)
-      ? parsedValue.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 function isActive(pathname: string, href: string): boolean {
   if (href === '/doctor') {
@@ -279,10 +267,6 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<DoctorNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
-  const [notificationReadStorageKey, setNotificationReadStorageKey] = useState<string | null>(null);
-  const [notificationDismissedStorageKey, setNotificationDismissedStorageKey] = useState<string | null>(null);
-  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
-  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
   const hasLoadedNotificationsRef = useRef(false);
   const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
@@ -401,19 +385,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           return;
         }
 
-        const readStorageKey = `doctor-portal-notifications-read:${session.user.id}`;
-        const dismissedStorageKey = `doctor-portal-notifications-dismissed:${session.user.id}`;
-        const storedReadIds = readStoredNotificationIds(readStorageKey);
-        const storedDismissedIds = readStoredNotificationIds(dismissedStorageKey);
-
         if (!active) {
           return;
         }
-
-        setNotificationReadStorageKey(readStorageKey);
-        setNotificationDismissedStorageKey(dismissedStorageKey);
-        setReadNotificationIds([...new Set([...storedReadIds, ...storedDismissedIds])]);
-        setDismissedNotificationIds(storedDismissedIds);
 
         const controller = new AbortController();
         requestTimeoutId = window.setTimeout(() => {
@@ -421,7 +395,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         }, 10000);
 
         const response = await fetch(
-          `/api/doctor/notifications?limit=${NOTIFICATIONS_BELL_FETCH_LIMIT}`,
+          `/api/doctor/notifications?limit=${NOTIFICATIONS_BELL_FETCH_LIMIT}&unread=1`,
           {
             headers: {
               Authorization: `Bearer ${session.access_token}`,
@@ -472,39 +446,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     };
   }, [hidden, notificationsAccessAllowed, notificationsOpen, notificationsReloadKey]);
 
-  useEffect(() => {
-    if (!notificationReadStorageKey) {
-      return;
-    }
-
-    const readStorageKey = notificationReadStorageKey;
-
-    function syncReadNotifications() {
-      const storedReadIds = readStoredNotificationIds(readStorageKey);
-      const storedDismissedIds = notificationDismissedStorageKey
-        ? readStoredNotificationIds(notificationDismissedStorageKey)
-        : [];
-
-      setReadNotificationIds([...new Set([...storedReadIds, ...storedDismissedIds])]);
-    }
-
-    window.addEventListener('focus', syncReadNotifications);
-    window.addEventListener('shehealy:notifications-read', syncReadNotifications);
-
-    return () => {
-      window.removeEventListener('focus', syncReadNotifications);
-      window.removeEventListener('shehealy:notifications-read', syncReadNotifications);
-    };
-  }, [notificationDismissedStorageKey, notificationReadStorageKey]);
-
   const unreadNotifications = useMemo(
-    () =>
-      notifications.filter(
-        (notification) =>
-          !readNotificationIds.includes(notification.id) &&
-          !dismissedNotificationIds.includes(notification.id)
-      ),
-    [dismissedNotificationIds, notifications, readNotificationIds]
+    () => notifications.filter((notification) => !notification.is_read),
+    [notifications]
   );
 
   const displayedUnreadNotifications = useMemo(
@@ -520,43 +464,25 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     }
 
     const unreadNotificationIds = unreadNotifications.map((notification) => notification.id);
-    const nextReadIds = [...new Set([...unreadNotificationIds, ...readNotificationIds])].slice(0, 250);
-
-    if (notificationReadStorageKey) {
-      window.localStorage.setItem(notificationReadStorageKey, JSON.stringify(nextReadIds));
-    }
-
-    setReadNotificationIds(nextReadIds);
+    markNotificationsReadInBackground('/api/doctor/notifications/read', unreadNotificationIds);
+    setNotifications((current) =>
+      current.map((notification) =>
+        unreadNotificationIds.includes(notification.id)
+          ? { ...notification, is_read: true, read_at: new Date().toISOString() }
+          : notification
+      )
+    );
   }
 
   function dismissNotification(notificationId: string) {
-    setReadNotificationIds((current) => {
-      if (current.includes(notificationId)) {
-        return current;
-      }
-
-      const next = [notificationId, ...current].slice(0, 250);
-
-      if (notificationReadStorageKey) {
-        window.localStorage.setItem(notificationReadStorageKey, JSON.stringify(next));
-      }
-
-      return next;
-    });
-
-    setDismissedNotificationIds((current) => {
-      if (current.includes(notificationId)) {
-        return current;
-      }
-
-      const next = [...current, notificationId];
-
-      if (notificationDismissedStorageKey) {
-        window.localStorage.setItem(notificationDismissedStorageKey, JSON.stringify(next));
-      }
-
-      return next;
-    });
+    markNotificationsReadInBackground('/api/doctor/notifications/read', [notificationId]);
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === notificationId
+          ? { ...notification, is_read: true, read_at: new Date().toISOString() }
+          : notification
+      )
+    );
   }
 
   function toggleNotifications() {

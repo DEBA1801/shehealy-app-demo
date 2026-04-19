@@ -12,6 +12,11 @@ import {
   fetchAssessmentAnswers,
   fetchAssessmentAnswersBatch,
 } from '@/src/shared/lib/assessmentSummary';
+import {
+  listPersistedUserNotifications,
+  type PersistedUserNotification,
+  type UserNotificationDraft,
+} from '@/src/shared/lib/userNotifications';
 import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
 import { mentalFlow } from '@/src/features/patient/lib/mentalFlow';
 
@@ -90,13 +95,11 @@ export type PatientDashboardTimelineEvent = {
   href: string;
 };
 
-export type PatientNotification = {
-  id: string;
+export type PatientNotification = PersistedUserNotification & {
   kind: 'doctor_note' | 'consultation_status';
-  title: string;
-  message: string;
-  timestamp: string;
-  href: string;
+};
+type PatientNotificationDraft = UserNotificationDraft & {
+  kind: PatientNotification['kind'];
 };
 
 export type PatientDashboardAppointment = {
@@ -603,7 +606,7 @@ function buildAppointmentTimelineEvent(
 
 function buildConsultationStatusNotification(
   appointment: PatientDashboardAppointment
-): PatientNotification | null {
+): PatientNotificationDraft | null {
   if (!['confirmed', 'completed', 'cancelled', 'no_show'].includes(appointment.status)) {
     return null;
   }
@@ -687,7 +690,7 @@ async function listPatientConsultationNotificationNotes(
 function buildDoctorNoteNotification(params: {
   appointment: PatientDashboardAppointment;
   note: PatientConsultationNotificationNote;
-}): PatientNotification | null {
+}): PatientNotificationDraft | null {
   const hasPrescription = Boolean(params.note.prescription_text?.trim());
   const hasFollowUpPlan = Boolean(params.note.follow_up_plan?.trim());
 
@@ -1184,6 +1187,7 @@ export async function getPatientNotifications(params: {
   userId: string;
   limit?: number;
   offset?: number;
+  unreadOnly?: boolean;
 }): Promise<PatientNotification[]> {
   const requestedLimit = Math.max(params.limit ?? 5, 1);
   const offset = Math.max(params.offset ?? 0, 0);
@@ -1250,7 +1254,7 @@ export async function getPatientNotifications(params: {
   const appointmentMap = new Map(
     appointments.map((appointment) => [appointment.id, appointment])
   );
-  const notifications: PatientNotification[] = [];
+  const notifications: PatientNotificationDraft[] = [];
 
   for (const appointment of appointments) {
     const notification = buildConsultationStatusNotification(appointment);
@@ -1290,7 +1294,16 @@ export async function getPatientNotifications(params: {
     (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
   );
 
-  return notifications.slice(offset, offset + requestedLimit);
+  const persistedNotifications = await listPersistedUserNotifications({
+    recipientUserId: params.userId,
+    recipientRole: 'patient',
+    notificationsToSync: notifications,
+    limit: requestedLimit,
+    offset,
+    unreadOnly: params.unreadOnly,
+  });
+
+  return persistedNotifications as PatientNotification[];
 }
 
 export async function getPatientAssessmentReport(params: {

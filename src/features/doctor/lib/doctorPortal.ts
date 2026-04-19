@@ -71,6 +71,11 @@ import {
   type UserDirectoryEntry,
 } from "@/src/shared/lib/userDirectory";
 import { parsePrescriptionMedicationRows } from "@/src/features/doctor/lib/prescriptions";
+import {
+  listPersistedUserNotifications,
+  type PersistedUserNotification,
+  type UserNotificationDraft,
+} from "@/src/shared/lib/userNotifications";
 
 export type DoctorAvailabilitySlot = {
   id: string;
@@ -304,7 +309,7 @@ export type DoctorDashboardActionItem = {
   title: string;
   meta: string;
   href: string;
-  tone: "default" | "attention" | "positive";
+  tone?: "default" | "attention" | "positive";
 };
 
 export type DoctorAppointmentPaymentBadge = {
@@ -328,18 +333,13 @@ export type DoctorDashboardScheduleAppointment = {
   href: string;
 };
 
-export type DoctorNotification = {
-  id: string;
+export type DoctorNotification = PersistedUserNotification & {
   kind:
     | "consultation_request"
     | "consultation_status"
     | "follow_up_due"
     | "documentation_pending"
     | "patient_attention";
-  title: string;
-  message: string;
-  timestamp: string;
-  href: string;
   tone: "default" | "attention" | "positive";
 };
 
@@ -3056,149 +3056,157 @@ export async function getDoctorNotifications(params: {
   doctorUserId: string;
   limit?: number;
   offset?: number;
+  unreadOnly?: boolean;
 }): Promise<DoctorNotification[]> {
   const requestedLimit = Math.max(params.limit ?? 5, 1);
   const offset = Math.max(params.offset ?? 0, 0);
   const candidateLimit = offset + requestedLimit;
 
-  const cached = unstable_cache(
-    async () => {
-      const appointments = (
-        await listDoctorNotificationAppointments(params.doctorUserId, candidateLimit)
-      ).map(toNotificationAppointmentRecord);
+  const appointments = (
+    await listDoctorNotificationAppointments(params.doctorUserId, candidateLimit)
+  ).map(toNotificationAppointmentRecord);
 
-      if (appointments.length === 0) {
-        return [];
-      }
+  if (appointments.length === 0) {
+    const persistedNotifications = await listPersistedUserNotifications({
+      recipientUserId: params.doctorUserId,
+      recipientRole: "doctor",
+      notificationsToSync: [],
+      limit: requestedLimit,
+      offset,
+      unreadOnly: params.unreadOnly,
+    });
 
-      const latestAppointmentByPatient = new Map<
-        string,
-        RawDoctorNotificationAppointmentRecord
-      >();
+    return persistedNotifications as DoctorNotification[];
+  }
 
-      for (const appointment of appointments) {
-        if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
-          latestAppointmentByPatient.set(
-            appointment.patient_user_id,
-            appointment,
-          );
-        }
-      }
+  const latestAppointmentByPatient = new Map<
+    string,
+    RawDoctorNotificationAppointmentRecord
+  >();
 
-      const patientIds = [...latestAppointmentByPatient.keys()];
-      const latestAppointmentIds = [...latestAppointmentByPatient.values()].map(
-        (appointment) => appointment.id,
+  for (const appointment of appointments) {
+    if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
+      latestAppointmentByPatient.set(
+        appointment.patient_user_id,
+        appointment,
       );
-      const [profiles, workflow] = await Promise.all([
-        getProfiles(patientIds),
-        getDoctorNotificationWorkflowBundle({
-          doctorUserId: params.doctorUserId,
-          patientUserIds: patientIds,
-          latestAppointmentIds,
-        }),
-      ]);
-      const missingNamePatientIds = patientIds.filter((patientUserId) => {
-        return !profiles.get(patientUserId)?.full_name?.trim();
+    }
+  }
+
+  const patientIds = [...latestAppointmentByPatient.keys()];
+  const latestAppointmentIds = [...latestAppointmentByPatient.values()].map(
+    (appointment) => appointment.id,
+  );
+  const [profiles, workflow] = await Promise.all([
+    getProfiles(patientIds),
+    getDoctorNotificationWorkflowBundle({
+      doctorUserId: params.doctorUserId,
+      patientUserIds: patientIds,
+      latestAppointmentIds,
+    }),
+  ]);
+  const missingNamePatientIds = patientIds.filter((patientUserId) => {
+    return !profiles.get(patientUserId)?.full_name?.trim();
+  });
+  const authUsers =
+    missingNamePatientIds.length > 0
+      ? await getAuthUsers(missingNamePatientIds)
+      : new Map<string, AuthUserLookup>();
+
+  const notifications: Array<
+    UserNotificationDraft & {
+      kind: DoctorNotification["kind"];
+      tone?: DoctorNotification["tone"];
+    }
+  > = [];
+
+  for (const appointment of appointments) {
+    const patientName =
+      authUsers.get(appointment.patient_user_id)?.full_name?.trim() ||
+      profiles.get(appointment.patient_user_id)?.full_name?.trim() ||
+      "SheHealy patient";
+    const notification = buildDoctorConsultationNotification({
+      appointment,
+      patientName,
+    });
+
+    if (notification) {
+      notifications.push(notification);
+    }
+  }
+
+  for (const patientUserId of patientIds) {
+    const patientName =
+      authUsers.get(patientUserId)?.full_name?.trim() ||
+      profiles.get(patientUserId)?.full_name?.trim() ||
+      "SheHealy patient";
+    const latestAppointment =
+      latestAppointmentByPatient.get(patientUserId) ?? null;
+    const careStatus = workflow.careStatusesByPatient.get(patientUserId);
+    const chat = workflow.chatsByPatient.get(patientUserId);
+    const followUpTasks =
+      workflow.followUpTasksByPatient.get(patientUserId) ?? [];
+
+    for (const task of followUpTasks) {
+      const notification = buildDoctorFollowUpNotification({
+        patientName,
+        task,
       });
-      const authUsers =
-        missingNamePatientIds.length > 0
-          ? await getAuthUsers(missingNamePatientIds)
-          : new Map<string, AuthUserLookup>();
 
-      const notifications: DoctorNotification[] = [];
-
-      for (const appointment of appointments) {
-        const patientName =
-          authUsers.get(appointment.patient_user_id)?.full_name?.trim() ||
-          profiles.get(appointment.patient_user_id)?.full_name?.trim() ||
-          "SheHealy patient";
-        const notification = buildDoctorConsultationNotification({
-          appointment,
-          patientName,
-        });
-
-        if (notification) {
-          notifications.push(notification);
-        }
+      if (notification) {
+        notifications.push(notification);
       }
+    }
 
-      for (const patientUserId of patientIds) {
-        const patientName =
-          authUsers.get(patientUserId)?.full_name?.trim() ||
-          profiles.get(patientUserId)?.full_name?.trim() ||
-          "SheHealy patient";
-        const latestAppointment =
-          latestAppointmentByPatient.get(patientUserId) ?? null;
-        const careStatus = workflow.careStatusesByPatient.get(patientUserId);
-        const chat = workflow.chatsByPatient.get(patientUserId);
-        const followUpTasks =
-          workflow.followUpTasksByPatient.get(patientUserId) ?? [];
-
-        for (const task of followUpTasks) {
-          const notification = buildDoctorFollowUpNotification({
-            patientName,
-            task,
-          });
-
-          if (notification) {
-            notifications.push(notification);
-          }
-        }
-
-        if (latestAppointment) {
-          const note =
-            workflow.notesByAppointment.get(latestAppointment.id) ?? null;
-          const documentationNotification =
-            buildDoctorDocumentationPendingNotification({
-              appointment: latestAppointment,
-              patientName,
-              note,
-              careStatus,
-            });
-
-          if (documentationNotification) {
-            notifications.push(documentationNotification);
-          }
-        }
-
-        const dueFollowUpCount = followUpTasks.filter(
-          (task) =>
-            task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
-        ).length;
-        const attentionNotification = buildDoctorPatientAttentionNotification({
-          patientUserId,
+    if (latestAppointment) {
+      const note =
+        workflow.notesByAppointment.get(latestAppointment.id) ?? null;
+      const documentationNotification =
+        buildDoctorDocumentationPendingNotification({
+          appointment: latestAppointment,
           patientName,
-          latestAppointment,
+          note,
           careStatus,
-          chat,
-          dueFollowUpCount,
         });
 
-        if (attentionNotification) {
-          notifications.push(attentionNotification);
-        }
+      if (documentationNotification) {
+        notifications.push(documentationNotification);
       }
+    }
 
-      notifications.sort(
-        (left, right) =>
-          getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp),
-      );
+    const dueFollowUpCount = followUpTasks.filter(
+      (task) =>
+        task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
+    ).length;
+    const attentionNotification = buildDoctorPatientAttentionNotification({
+      patientUserId,
+      patientName,
+      latestAppointment,
+      careStatus,
+      chat,
+      dueFollowUpCount,
+    });
 
-      return notifications.slice(offset, offset + requestedLimit);
-    },
-    [
-      "doctor-notifications",
-      params.doctorUserId,
-      String(requestedLimit),
-      String(offset),
-    ],
-    {
-      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
-      tags: [getDoctorWorkspaceTag(params.doctorUserId)],
-    },
+    if (attentionNotification) {
+      notifications.push(attentionNotification);
+    }
+  }
+
+  notifications.sort(
+    (left, right) =>
+      getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp),
   );
 
-  return cached();
+  const persistedNotifications = await listPersistedUserNotifications({
+    recipientUserId: params.doctorUserId,
+    recipientRole: "doctor",
+    notificationsToSync: notifications,
+    limit: requestedLimit,
+    offset,
+    unreadOnly: params.unreadOnly,
+  });
+
+  return persistedNotifications as DoctorNotification[];
 }
 
 async function getConsultationNoteByAppointmentId(
