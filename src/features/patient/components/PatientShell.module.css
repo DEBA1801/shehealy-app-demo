@@ -357,6 +357,27 @@
   font-size: 0.92rem;
 }
 
+.notificationFooter {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-shehealy-line);
+}
+
+.notificationFooterLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .content {
   min-width: 0;
   padding: 24px;
@@ -437,7 +458,8 @@
 .signOutButton:hover,
 .floatingSignOutButton:hover,
 .notificationButton:hover,
-.notificationItem:hover {
+.notificationItem:hover,
+.notificationFooterLink:hover {
   transform: translateY(-1px);
 }
 

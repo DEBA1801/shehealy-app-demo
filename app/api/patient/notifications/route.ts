@@ -6,6 +6,30 @@ import {
 } from '@/src/features/patient/lib/patientAuth';
 import { getPatientNotifications } from '@/src/features/patient/lib/patientPortal';
 
+const DEFAULT_NOTIFICATIONS_LIMIT = 5;
+const MAX_NOTIFICATIONS_LIMIT = 25;
+const MAX_NOTIFICATIONS_OFFSET = 200;
+
+function getNotificationsLimit(request: NextRequest): number {
+  const limitParam = Number.parseInt(request.nextUrl.searchParams.get('limit') ?? '', 10);
+
+  if (!Number.isFinite(limitParam)) {
+    return DEFAULT_NOTIFICATIONS_LIMIT;
+  }
+
+  return Math.min(Math.max(limitParam, 1), MAX_NOTIFICATIONS_LIMIT);
+}
+
+function getNotificationsOffset(request: NextRequest): number {
+  const offsetParam = Number.parseInt(request.nextUrl.searchParams.get('offset') ?? '', 10);
+
+  if (!Number.isFinite(offsetParam)) {
+    return 0;
+  }
+
+  return Math.min(Math.max(offsetParam, 0), MAX_NOTIFICATIONS_OFFSET);
+}
+
 type PatientNotificationsResponse =
   | Awaited<ReturnType<typeof getPatientNotifications>>
   | { error: string };
@@ -17,7 +41,8 @@ export async function GET(
     const user = await requireAuthenticatedUserFromRequest(request);
     const notifications = await getPatientNotifications({
       userId: user.id,
-      limit: 8,
+      limit: getNotificationsLimit(request),
+      offset: getNotificationsOffset(request),
     });
 
     return NextResponse.json(notifications, { status: 200 });

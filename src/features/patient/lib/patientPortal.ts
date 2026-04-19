@@ -659,7 +659,8 @@ function buildConsultationStatusNotification(
 }
 
 async function listPatientConsultationNotificationNotes(
-  userId: string
+  userId: string,
+  limit: number
 ): Promise<PatientConsultationNotificationNote[]> {
   const { data, error } = await withTimeout(
     (async () =>
@@ -667,7 +668,8 @@ async function listPatientConsultationNotificationNotes(
         .from('doctor_consultation_notes')
         .select('appointment_id, prescription_text, follow_up_plan, updated_at')
         .eq('patient_user_id', userId)
-        .order('updated_at', { ascending: false }))(),
+        .order('updated_at', { ascending: false })
+        .limit(limit))(),
     8000
   );
 
@@ -1181,7 +1183,12 @@ export async function getPatientDashboardData(params: {
 export async function getPatientNotifications(params: {
   userId: string;
   limit?: number;
+  offset?: number;
 }): Promise<PatientNotification[]> {
+  const requestedLimit = Math.max(params.limit ?? 5, 1);
+  const offset = Math.max(params.offset ?? 0, 0);
+  const candidateLimit = offset + requestedLimit;
+
   // Lightweight notification-specific appointment fetch:
   // Only fetch appointments with statuses that generate notifications,
   // and only fetch the fields needed for notification building.
@@ -1198,10 +1205,10 @@ export async function getPatientNotifications(params: {
           .eq('patient_user_id', params.userId)
           .in('status', ['confirmed', 'completed', 'cancelled', 'no_show'])
           .order('updated_at', { ascending: false })
-          .limit(50))(),
+          .limit(candidateLimit))(),
       8000
     ),
-    listPatientConsultationNotificationNotes(params.userId),
+    listPatientConsultationNotificationNotes(params.userId, candidateLimit),
   ]);
 
   if (appointmentResult.error) {
@@ -1254,11 +1261,23 @@ export async function getPatientNotifications(params: {
   }
 
   for (const note of notes) {
-    const appointment = appointmentMap.get(note.appointment_id);
-
-    if (!appointment) {
-      continue;
-    }
+    const appointment =
+      appointmentMap.get(note.appointment_id) ??
+      ({
+        id: note.appointment_id,
+        slot_id: null,
+        doctor_user_id: '',
+        doctor_slug: null,
+        doctor_name: 'Your doctor',
+        doctor_photo_url: null,
+        doctor_title: '',
+        consultation_mode: '',
+        starts_at: note.updated_at,
+        booked_at: null,
+        updated_at: note.updated_at,
+        status: 'completed',
+        booking_notes: null,
+      } satisfies PatientDashboardAppointment);
 
     const notification = buildDoctorNoteNotification({ appointment, note });
 
@@ -1271,7 +1290,7 @@ export async function getPatientNotifications(params: {
     (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
   );
 
-  return notifications.slice(0, params.limit ?? 8);
+  return notifications.slice(offset, offset + requestedLimit);
 }
 
 export async function getPatientAssessmentReport(params: {

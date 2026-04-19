@@ -2138,6 +2138,7 @@ async function listDoctorAppointmentsByPatient(params: {
 
 async function listDoctorNotificationAppointments(
   doctorUserId: string,
+  limit: number,
 ): Promise<RawDoctorNotificationAppointmentRecord[]> {
   const { data, error } = await withTimeout(
     (async () =>
@@ -2148,7 +2149,7 @@ async function listDoctorNotificationAppointments(
         )
         .eq("doctor_user_id", doctorUserId)
         .order("updated_at", { ascending: false })
-        .limit(50))(),
+        .limit(limit))(),
     8000,
   );
 
@@ -3054,11 +3055,16 @@ export async function getDoctorAppointmentsIndex(
 export async function getDoctorNotifications(params: {
   doctorUserId: string;
   limit?: number;
+  offset?: number;
 }): Promise<DoctorNotification[]> {
+  const requestedLimit = Math.max(params.limit ?? 5, 1);
+  const offset = Math.max(params.offset ?? 0, 0);
+  const candidateLimit = offset + requestedLimit;
+
   const cached = unstable_cache(
     async () => {
       const appointments = (
-        await listDoctorNotificationAppointments(params.doctorUserId)
+        await listDoctorNotificationAppointments(params.doctorUserId, candidateLimit)
       ).map(toNotificationAppointmentRecord);
 
       if (appointments.length === 0) {
@@ -3178,9 +3184,14 @@ export async function getDoctorNotifications(params: {
           getTimestampMs(right.timestamp) - getTimestampMs(left.timestamp),
       );
 
-      return notifications.slice(0, params.limit ?? 8);
+      return notifications.slice(offset, offset + requestedLimit);
     },
-    ["doctor-notifications", params.doctorUserId, String(params.limit ?? 8)],
+    [
+      "doctor-notifications",
+      params.doctorUserId,
+      String(requestedLimit),
+      String(offset),
+    ],
     {
       revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
       tags: [getDoctorWorkspaceTag(params.doctorUserId)],

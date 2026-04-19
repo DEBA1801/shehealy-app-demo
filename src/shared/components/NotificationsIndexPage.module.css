@@ -1,0 +1,560 @@
+.shell {
+  min-height: 100%;
+  padding: 0;
+}
+
+.layout {
+  width: min(100%, 1280px);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hero,
+.summaryCard,
+.panel,
+.notificationItem,
+.emptyCard,
+.loadingCard {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.hero,
+.panel,
+.emptyCard {
+  padding: 24px;
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  border-left: 4px solid var(--color-shehealy-lilac-500);
+}
+
+.heroCopy {
+  max-width: 64ch;
+}
+
+.eyebrow,
+.summaryLabel,
+.kindBadge {
+  margin: 0 0 8px;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.title,
+.summaryValue,
+.sectionTitle,
+.notificationTitle,
+.emptyTitle,
+.errorTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+}
+
+.title {
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+}
+
+.body,
+.summaryHint,
+.sectionBody,
+.notificationMessage,
+.notificationTimestamp,
+.emptyBody,
+.errorBody {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.7;
+}
+
+.body {
+  margin-top: 12px;
+  font-size: 1.01rem;
+}
+
+.heroActions,
+.panelActions,
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.secondaryAction,
+.inlineButton,
+.notificationAction,
+.loadMoreButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  font: inherit;
+  font-weight: 700;
+  transition:
+    transform 120ms ease,
+    background 120ms ease,
+    opacity 120ms ease;
+}
+
+.secondaryAction {
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
+.inlineButton {
+  border: 0;
+  background: var(--color-shehealy-ink);
+  color: white;
+  cursor: pointer;
+}
+
+.inlineButton:disabled,
+.loadMoreButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  transform: none;
+}
+
+.notificationAction {
+  min-height: 36px;
+  padding: 0 14px;
+  background: rgba(174, 135, 239, 0.12);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.notificationTable .notificationAction {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 0.88rem;
+}
+
+.secondaryAction:hover,
+.inlineButton:hover,
+.notificationItem:hover,
+.loadMoreButton:hover {
+  transform: translateY(-1px);
+}
+
+.secondaryAction:focus-visible,
+.inlineButton:focus-visible,
+.notificationItem:focus-visible,
+.notificationAction:focus-visible,
+.loadMoreButton:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.24);
+  outline-offset: 2px;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.summaryCard {
+  padding: 20px;
+}
+
+.summaryValue {
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.summaryHint {
+  margin-top: 8px;
+  font-size: 0.92rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.sectionTitle {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.sectionBody {
+  margin-top: 8px;
+  max-width: 62ch;
+}
+
+.notificationList,
+.loadingStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tableWrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.notificationTable {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  color: var(--color-shehealy-ink);
+}
+
+.notificationTable th,
+.notificationTable td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.notificationTable th {
+  background: rgba(174, 135, 239, 0.08);
+  color: var(--color-shehealy-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.notificationTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.notificationTable tbody tr {
+  transition: background 120ms ease;
+}
+
+.notificationTable tbody tr[role='link'] {
+  cursor: pointer;
+}
+
+.notificationTable tbody tr:hover {
+  background: var(--color-shehealy-surface-card-strong);
+}
+
+.notificationTable tbody tr[role='link']:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.24);
+  outline-offset: -3px;
+  background: var(--color-shehealy-surface-card-strong);
+}
+
+.updateCell {
+  min-width: 360px;
+}
+
+.timeCell {
+  width: 180px;
+  text-align: right;
+}
+
+.notificationItem {
+  display: block;
+  padding: 18px 20px;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+
+.notificationItemAttention {
+  border-color: var(--color-shehealy-rose-border);
+  border-left-color: var(--color-shehealy-rose-text);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 247, 0.96) 0%, rgba(255, 252, 250, 0.98) 100%),
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+}
+
+.notificationItemPositive {
+  border-color: var(--color-shehealy-success-border);
+  border-left-color: var(--color-shehealy-success-text);
+  background:
+    linear-gradient(180deg, rgba(245, 255, 250, 0.96) 0%, rgba(251, 255, 252, 0.98) 100%),
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+}
+
+.notificationMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.kindBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  margin-bottom: 0;
+  border-radius: 8px;
+  background: rgba(174, 135, 239, 0.12);
+  letter-spacing: 0.12em;
+}
+
+.kindBadgeAttention {
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
+.kindBadgePositive {
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+}
+
+.notificationTimestamp {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.notificationContent {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.notificationCopy {
+  min-width: 0;
+}
+
+.unreadDotWrap,
+.readDotSpacer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+}
+
+.unreadDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-shehealy-lilac-500);
+  box-shadow: 0 0 0 3px rgba(174, 135, 239, 0.14);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip: rect(0 0 0 0);
+}
+
+.notificationTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.notificationMessage {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.notificationActionRow {
+  margin-top: 16px;
+}
+
+.loadMoreRow {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.loadMoreButton {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-line);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+}
+
+.endOfList,
+.inlineError {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.inlineError {
+  padding: 10px 12px;
+  border: 1px solid var(--color-shehealy-rose-border);
+  border-radius: 8px;
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
+.emptyCard {
+  border-style: dashed;
+  text-align: center;
+}
+
+.emptyTitle,
+.errorTitle {
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.emptyBody,
+.errorBody {
+  margin-top: 10px;
+}
+
+.emptyActions {
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.errorCard {
+  border-color: var(--color-shehealy-rose-border);
+  background:
+    linear-gradient(180deg, rgba(255, 248, 247, 0.96) 0%, rgba(255, 252, 250, 0.98) 100%),
+    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
+}
+
+.loadingCard {
+  padding: 18px;
+}
+
+.loadingRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.loadingLine {
+  height: 12px;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--color-shehealy-line-soft) 0%,
+    var(--color-shehealy-surface-card-strong) 50%,
+    var(--color-shehealy-line-soft) 100%
+  );
+  background-size: 200% 100%;
+  animation: notificationsShimmer 1.5s linear infinite;
+}
+
+.notificationTable .loadingLine + .loadingLine {
+  margin-top: 8px;
+}
+
+.loadingLineShort {
+  width: 24%;
+}
+
+.loadingLineMedium {
+  width: 56%;
+}
+
+.loadingLineWide {
+  width: 82%;
+}
+
+.loadingPill {
+  width: 88px;
+  height: 28px;
+}
+
+@keyframes notificationsShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .summaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .hero,
+  .panel,
+  .emptyCard {
+    padding: 22px;
+  }
+
+  .summaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panelHeader {
+    align-items: stretch;
+  }
+
+  .heroActions,
+  .panelActions,
+  .emptyActions {
+    width: 100%;
+  }
+
+  .secondaryAction,
+  .inlineButton {
+    width: 100%;
+  }
+
+  .notificationMetaRow {
+    align-items: flex-start;
+  }
+
+  .tableWrap {
+    margin-right: -22px;
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+  }
+
+  .notificationTable {
+    min-width: 560px;
+  }
+
+  .notificationTable th,
+  .notificationTable td {
+    padding: 10px 12px;
+  }
+}

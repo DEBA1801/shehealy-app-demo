@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getCronSecret, getEmailDispatchSecret } from '@/src/shared/lib/notifications/config';
-import { dispatchPendingEmailNotifications } from '@/src/shared/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 
 type DispatchEmailResponse =
   | {
       success: true;
-      result: Awaited<ReturnType<typeof dispatchPendingEmailNotifications>>;
+      result: Awaited<
+        ReturnType<
+          typeof import('@/src/shared/lib/notifications').dispatchPendingEmailNotifications
+        >
+      >;
     }
   | {
       success: false;
@@ -56,6 +59,9 @@ async function dispatchEmailQueue(
   }
 
   try {
+    const { dispatchPendingEmailNotifications } = await import(
+      '@/src/shared/lib/notifications'
+    );
     const result = await dispatchPendingEmailNotifications({
       batchSize: parseBatchSize(request),
     });

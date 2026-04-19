@@ -6,6 +6,30 @@ import {
 } from '@/src/features/doctor/lib/doctorAuth';
 import { getDoctorNotifications } from '@/src/features/doctor/lib/doctorPortal';
 
+const DEFAULT_NOTIFICATIONS_LIMIT = 5;
+const MAX_NOTIFICATIONS_LIMIT = 25;
+const MAX_NOTIFICATIONS_OFFSET = 200;
+
+function getNotificationsLimit(request: NextRequest): number {
+  const limitParam = Number.parseInt(request.nextUrl.searchParams.get('limit') ?? '', 10);
+
+  if (!Number.isFinite(limitParam)) {
+    return DEFAULT_NOTIFICATIONS_LIMIT;
+  }
+
+  return Math.min(Math.max(limitParam, 1), MAX_NOTIFICATIONS_LIMIT);
+}
+
+function getNotificationsOffset(request: NextRequest): number {
+  const offsetParam = Number.parseInt(request.nextUrl.searchParams.get('offset') ?? '', 10);
+
+  if (!Number.isFinite(offsetParam)) {
+    return 0;
+  }
+
+  return Math.min(Math.max(offsetParam, 0), MAX_NOTIFICATIONS_OFFSET);
+}
+
 type DoctorNotificationsResponse =
   | Awaited<ReturnType<typeof getDoctorNotifications>>
   | { error: string };
@@ -17,7 +41,8 @@ export async function GET(
     const user = await requireAuthenticatedDoctorFromRequest(request);
     const notifications = await getDoctorNotifications({
       doctorUserId: user.id,
-      limit: 8,
+      limit: getNotificationsLimit(request),
+      offset: getNotificationsOffset(request),
     });
 
     return NextResponse.json(notifications, { status: 200 });

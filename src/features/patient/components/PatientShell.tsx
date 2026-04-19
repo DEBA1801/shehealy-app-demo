@@ -12,10 +12,27 @@ import {
   patientPrimaryNavItems,
   type PatientNavItem,
 } from '@/src/features/patient/lib/patientNav';
+import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
 import { getClientSession } from '@/src/shared/lib/clientSession';
 import styles from '@/src/features/patient/components/PatientShell.module.css';
 
 type NotificationsApiResponse = PatientNotification[] | { error: string };
+
+const NOTIFICATIONS_BELL_FETCH_LIMIT = 25;
+const NOTIFICATIONS_BELL_DISPLAY_LIMIT = 5;
+
+function readStoredNotificationIds(storageKey: string): string[] {
+  try {
+    const storedValue = window.localStorage.getItem(storageKey);
+    const parsedValue = storedValue ? JSON.parse(storedValue) : [];
+
+    return Array.isArray(parsedValue)
+      ? parsedValue.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 function isActive(pathname: string, href: string): boolean {
   if (href === '/patient') {
@@ -238,10 +255,19 @@ function NotificationBell(params: {
               ))
             ) : (
               <p className={styles.notificationEmpty}>
-                No doctor updates yet. When your doctor confirms, completes, or adds care guidance,
-                it will show up here.
+                No unread doctor updates right now.
               </p>
             )}
+          </div>
+
+          <div className={styles.notificationFooter}>
+            <Link
+              href="/patient/notifications"
+              className={styles.notificationFooterLink}
+              onClick={params.closeNotifications}
+            >
+              See all notifications
+            </Link>
           </div>
         </div>
       ) : null}
@@ -253,17 +279,17 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsAccessAllowed, setNotificationsAccessAllowed] = useState(false);
   const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
-  const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(null);
-  const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<string | null>(null);
-  const [notificationClearedStorageKey, setNotificationClearedStorageKey] = useState<string | null>(null);
+  const [notificationReadStorageKey, setNotificationReadStorageKey] = useState<string | null>(null);
   const [notificationDismissedStorageKey, setNotificationDismissedStorageKey] =
     useState<string | null>(null);
-  const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
+  const hasLoadedNotificationsRef = useRef(false);
   const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -277,6 +303,55 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     pathname.startsWith('/patient/auth') ||
     pathname.startsWith('/patient/onboarding') ||
     pathname.startsWith('/admin');
+
+  useEffect(() => {
+    if (hidden || !pathname) {
+      setNotificationsAccessAllowed(false);
+      setNotificationsOpen(false);
+      return;
+    }
+
+    let active = true;
+
+    async function checkNotificationAccess() {
+      const session = await getClientSession();
+
+      if (!active) {
+        return;
+      }
+
+      if (!session?.access_token) {
+        setNotificationsAccessAllowed(false);
+        setNotificationsOpen(false);
+        return;
+      }
+
+      const destination = await resolveAuthenticatedDestination({
+        accessToken: session.access_token,
+        userRole: session.user.user_metadata?.role,
+        nextPath: pathname,
+        typeHint: 'patient',
+        trustTypeHint: true,
+      });
+
+      if (!active) {
+        return;
+      }
+
+      const allowed = destination === pathname;
+      setNotificationsAccessAllowed(allowed);
+
+      if (!allowed) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    void checkNotificationAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [hidden, pathname]);
 
   useEffect(() => {
     if (!notificationsOpen) {
@@ -310,12 +385,15 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   }, [notificationsOpen]);
 
   useEffect(() => {
-    if (hidden) {
+    if (hidden || !notificationsAccessAllowed) {
+      return;
+    }
+
+    if (!notificationsOpen && hasLoadedNotificationsRef.current) {
       return;
     }
 
     let active = true;
-    let deferredLoadId: number | null = null;
 
     async function loadNotifications() {
       setNotificationsLoading(true);
@@ -329,37 +407,34 @@ export default function PatientShell({ children }: { children: ReactNode }) {
           return;
         }
 
-        const seenStorageKey = `patient-portal-notifications-seen-at:${session.user.id}`;
-        const clearedStorageKey = `patient-portal-notifications-cleared-at:${session.user.id}`;
+        const readStorageKey = `patient-portal-notifications-read:${session.user.id}`;
         const dismissedStorageKey = `patient-portal-notifications-dismissed:${session.user.id}`;
-        const storedSeenAt = window.localStorage.getItem(seenStorageKey);
-        const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
-        const storedDismissedIds = window.localStorage.getItem(dismissedStorageKey);
+        const storedReadIds = readStoredNotificationIds(readStorageKey);
+        const storedDismissedIds = readStoredNotificationIds(dismissedStorageKey);
 
         if (!active) {
           return;
         }
 
-        setNotificationSeenStorageKey(seenStorageKey);
-        setNotificationClearedStorageKey(clearedStorageKey);
+        setNotificationReadStorageKey(readStorageKey);
         setNotificationDismissedStorageKey(dismissedStorageKey);
-        setNotificationsSeenAt(storedSeenAt);
-        setNotificationsClearedAt(storedClearedAt);
-        setDismissedNotificationIds(
-          storedDismissedIds ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean) : []
-        );
+        setReadNotificationIds([...new Set([...storedReadIds, ...storedDismissedIds])]);
+        setDismissedNotificationIds(storedDismissedIds);
 
         const controller = new AbortController();
         requestTimeoutId = window.setTimeout(() => {
           controller.abort();
         }, 10000);
 
-        const response = await fetch('/api/patient/notifications', {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          signal: controller.signal,
-        });
+        const response = await fetch(
+          `/api/patient/notifications?limit=${NOTIFICATIONS_BELL_FETCH_LIMIT}`,
+          {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            signal: controller.signal,
+          }
+        );
 
         const data = (await response.json()) as NotificationsApiResponse;
 
@@ -372,6 +447,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         }
 
         setNotifications(data);
+        hasLoadedNotificationsRef.current = true;
       } catch (caughtError) {
         if (!active) {
           return;
@@ -395,95 +471,85 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       }
     }
 
-    deferredLoadId = window.setTimeout(() => {
-      void loadNotifications();
-    }, 700);
+    void loadNotifications();
 
     return () => {
       active = false;
-      if (deferredLoadId !== null) {
-        window.clearTimeout(deferredLoadId);
-      }
     };
-  }, [hidden, notificationsReloadKey, pathname]);
-
-  const visibleNotifications = useMemo(() => {
-    const baseNotifications = notifications.filter(
-      (notification) => !dismissedNotificationIds.includes(notification.id)
-    );
-
-    if (!notificationsClearedAt) {
-      return baseNotifications;
-    }
-
-    const clearedAt = new Date(notificationsClearedAt).getTime();
-
-    if (Number.isNaN(clearedAt)) {
-      return baseNotifications;
-    }
-
-    return baseNotifications.filter((notification) => {
-      const notificationTime = new Date(notification.timestamp).getTime();
-      return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
-    });
-  }, [dismissedNotificationIds, notifications, notificationsClearedAt]);
-
-  const unreadCount = useMemo(() => {
-    if (!notificationsSeenAt) {
-      return visibleNotifications.length;
-    }
-
-    const seenAt = new Date(notificationsSeenAt).getTime();
-
-    if (Number.isNaN(seenAt)) {
-      return visibleNotifications.length;
-    }
-
-    return visibleNotifications.filter((notification) => {
-      const notificationTime = new Date(notification.timestamp).getTime();
-      return !Number.isNaN(notificationTime) && notificationTime > seenAt;
-    }).length;
-  }, [visibleNotifications, notificationsSeenAt]);
+  }, [hidden, notificationsAccessAllowed, notificationsOpen, notificationsReloadKey]);
 
   useEffect(() => {
-    if (!notificationsOpen) {
+    if (!notificationReadStorageKey) {
       return;
     }
 
-    markNotificationsSeen();
-  }, [notificationSeenStorageKey, notificationsOpen, visibleNotifications]);
+    const readStorageKey = notificationReadStorageKey;
 
-  function markNotificationsSeen() {
-    const latestTimestamp = visibleNotifications[0]?.timestamp;
+    function syncReadNotifications() {
+      const storedReadIds = readStoredNotificationIds(readStorageKey);
+      const storedDismissedIds = notificationDismissedStorageKey
+        ? readStoredNotificationIds(notificationDismissedStorageKey)
+        : [];
 
-    if (!latestTimestamp || !notificationSeenStorageKey) {
-      return;
+      setReadNotificationIds([...new Set([...storedReadIds, ...storedDismissedIds])]);
     }
 
-    window.localStorage.setItem(notificationSeenStorageKey, latestTimestamp);
-    setNotificationsSeenAt(latestTimestamp);
-  }
+    window.addEventListener('focus', syncReadNotifications);
+    window.addEventListener('shehealy:notifications-read', syncReadNotifications);
+
+    return () => {
+      window.removeEventListener('focus', syncReadNotifications);
+      window.removeEventListener('shehealy:notifications-read', syncReadNotifications);
+    };
+  }, [notificationDismissedStorageKey, notificationReadStorageKey]);
+
+  const unreadNotifications = useMemo(
+    () =>
+      notifications.filter(
+        (notification) =>
+          !readNotificationIds.includes(notification.id) &&
+          !dismissedNotificationIds.includes(notification.id)
+      ),
+    [dismissedNotificationIds, notifications, readNotificationIds]
+  );
+
+  const displayedUnreadNotifications = useMemo(
+    () => unreadNotifications.slice(0, NOTIFICATIONS_BELL_DISPLAY_LIMIT),
+    [unreadNotifications]
+  );
+
+  const unreadCount = unreadNotifications.length;
 
   function clearAllNotifications() {
-    const latestTimestamp = visibleNotifications[0]?.timestamp;
-
-    if (!latestTimestamp) {
+    if (unreadNotifications.length === 0) {
       return;
     }
 
-    if (notificationClearedStorageKey) {
-      window.localStorage.setItem(notificationClearedStorageKey, latestTimestamp);
+    const unreadNotificationIds = unreadNotifications.map((notification) => notification.id);
+    const nextReadIds = [...new Set([...unreadNotificationIds, ...readNotificationIds])].slice(0, 250);
+
+    if (notificationReadStorageKey) {
+      window.localStorage.setItem(notificationReadStorageKey, JSON.stringify(nextReadIds));
     }
 
-    if (notificationSeenStorageKey) {
-      window.localStorage.setItem(notificationSeenStorageKey, latestTimestamp);
-    }
-
-    setNotificationsClearedAt(latestTimestamp);
-    setNotificationsSeenAt(latestTimestamp);
+    setReadNotificationIds(nextReadIds);
   }
 
   function dismissNotification(notificationId: string) {
+    setReadNotificationIds((current) => {
+      if (current.includes(notificationId)) {
+        return current;
+      }
+
+      const next = [notificationId, ...current].slice(0, 250);
+
+      if (notificationReadStorageKey) {
+        window.localStorage.setItem(notificationReadStorageKey, JSON.stringify(next));
+      }
+
+      return next;
+    });
+
     setDismissedNotificationIds((current) => {
       if (current.includes(notificationId)) {
         return current;
@@ -500,6 +566,11 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   }
 
   function toggleNotifications() {
+    if (!notificationsAccessAllowed) {
+      setNotificationsOpen(false);
+      return;
+    }
+
     setNotificationsOpen((current) => {
       const next = !current;
       if (next) {
@@ -525,20 +596,22 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className={styles.desktopActions}>
-        <NotificationBell
-          containerRef={desktopNotificationWrapRef}
-          notificationsOpen={notificationsOpen}
-          toggleNotifications={toggleNotifications}
-          unreadCount={unreadCount}
-          notificationCount={visibleNotifications.length}
-          canClearNotifications={visibleNotifications.length > 0}
-          clearAllNotifications={clearAllNotifications}
-          notificationsLoading={notificationsLoading}
-          notificationsError={notificationsError}
-          notifications={visibleNotifications}
-          closeNotifications={() => setNotificationsOpen(false)}
-          onNotificationClick={dismissNotification}
-        />
+        {notificationsAccessAllowed ? (
+          <NotificationBell
+            containerRef={desktopNotificationWrapRef}
+            notificationsOpen={notificationsOpen}
+            toggleNotifications={toggleNotifications}
+            unreadCount={unreadCount}
+            notificationCount={unreadCount}
+            canClearNotifications={unreadCount > 0}
+            clearAllNotifications={clearAllNotifications}
+            notificationsLoading={notificationsLoading}
+            notificationsError={notificationsError}
+            notifications={displayedUnreadNotifications}
+            closeNotifications={() => setNotificationsOpen(false)}
+            onNotificationClick={dismissNotification}
+          />
+        ) : null}
         <GlobalSignOutButton className={styles.floatingSignOutButton} redirectTo="/auth" />
       </div>
 
@@ -592,20 +665,22 @@ export default function PatientShell({ children }: { children: ReactNode }) {
             <span>SheHealy Patient</span>
           </Link>
           <div className={styles.mobileBarActions}>
-            <NotificationBell
-              containerRef={mobileNotificationWrapRef}
-              notificationsOpen={notificationsOpen}
-              toggleNotifications={toggleNotifications}
-              unreadCount={unreadCount}
-              notificationCount={visibleNotifications.length}
-              canClearNotifications={visibleNotifications.length > 0}
-              clearAllNotifications={clearAllNotifications}
-              notificationsLoading={notificationsLoading}
-              notificationsError={notificationsError}
-              notifications={visibleNotifications}
-              closeNotifications={() => setNotificationsOpen(false)}
-              onNotificationClick={dismissNotification}
-            />
+            {notificationsAccessAllowed ? (
+              <NotificationBell
+                containerRef={mobileNotificationWrapRef}
+                notificationsOpen={notificationsOpen}
+                toggleNotifications={toggleNotifications}
+                unreadCount={unreadCount}
+                notificationCount={unreadCount}
+                canClearNotifications={unreadCount > 0}
+                clearAllNotifications={clearAllNotifications}
+                notificationsLoading={notificationsLoading}
+                notificationsError={notificationsError}
+                notifications={displayedUnreadNotifications}
+                closeNotifications={() => setNotificationsOpen(false)}
+                onNotificationClick={dismissNotification}
+              />
+            ) : null}
             <button
               type="button"
               aria-expanded={mobileMenuOpen}
