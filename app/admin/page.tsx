@@ -1,12 +1,5 @@
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
-import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
-import AdminOverviewPage from '@/src/features/admin/components/AdminOverviewPage';
+import AdminResetRoute from '@/src/features/admin/components/AdminResetRoute';
 
 export default function AdminRoute() {
-  return (
-    <RequireAuthenticatedSession nextPath="/admin">
-      <ScrollToTopOnMount />
-      <AdminOverviewPage />
-    </RequireAuthenticatedSession>
-  );
+  return <AdminResetRoute nextPath="/admin" />;
 }

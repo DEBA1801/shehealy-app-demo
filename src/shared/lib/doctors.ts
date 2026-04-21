@@ -3,9 +3,12 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
+import { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
 import { ensureRecurringAvailabilitySlots } from '@/src/shared/lib/doctorRecurringAvailability';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import { expirePendingPaymentHolds } from '@/src/shared/lib/payments/appointmentPayments';
+
+export { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
 
 export type DoctorLanguage = string;
 export type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
@@ -231,20 +234,6 @@ function formatSlotLabel(startsAt: string, endsAt: string): string {
   }).format(end);
 
   return `${startLabel} - ${endLabel}`;
-}
-
-export function createDoctorProfilePhotoProxyUrl(
-  doctorId: string,
-  photoPath: string | null
-): string | null {
-  if (!photoPath) {
-    return null;
-  }
-
-  const encodedDoctorId = encodeURIComponent(doctorId);
-  const encodedPhotoVersion = encodeURIComponent(photoPath);
-
-  return `/api/patient/doctors/${encodedDoctorId}/photo?v=${encodedPhotoVersion}`;
 }
 
 function getSlotDurationMinutes(slot: Pick<SlotRecord, 'starts_at' | 'ends_at'>): number | null {

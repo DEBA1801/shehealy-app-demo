@@ -1,0 +1,191 @@
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+import {
+  buildAdminAuthHref,
+} from '@/src/shared/lib/authRouting';
+import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
+import type {
+  AdminDashboardData,
+  DashboardPeriodType,
+} from '@/src/features/admin/lib/dashboard';
+
+export type PeriodType = DashboardPeriodType;
+
+type CachedDashboardEntry = {
+  data: AdminDashboardData;
+  expiresAt: number;
+};
+
+const ADMIN_DASHBOARD_CACHE_KEY = 'shehealy:admin-dashboard:';
+const ADMIN_DASHBOARD_CACHE_TTL_MS = 60_000;
+
+const memoryDashboardCache = new Map<string, CachedDashboardEntry>();
+
+function buildDashboardCacheKey(
+  period: PeriodType,
+  customDateRange?: { start: Date; end: Date }
+): string {
+  return [
+    period,
+    customDateRange?.start.toISOString() ?? '',
+    customDateRange?.end.toISOString() ?? '',
+  ].join(':');
+}
+
+function isFresh(entry: CachedDashboardEntry): boolean {
+  return entry.expiresAt > Date.now();
+}
+
+function readCachedDashboard(cacheKey: string): AdminDashboardData | null {
+  const cachedEntry = memoryDashboardCache.get(cacheKey);
+
+  if (cachedEntry) {
+    if (isFresh(cachedEntry)) {
+      return cachedEntry.data;
+    }
+
+    memoryDashboardCache.delete(cacheKey);
+  }
+
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  try {
+    const rawEntry = window.sessionStorage.getItem(`${ADMIN_DASHBOARD_CACHE_KEY}${cacheKey}`);
+
+    if (!rawEntry) {
+      return null;
+    }
+
+    const entry = JSON.parse(rawEntry) as CachedDashboardEntry;
+
+    if (!entry?.data || !isFresh(entry)) {
+      window.sessionStorage.removeItem(`${ADMIN_DASHBOARD_CACHE_KEY}${cacheKey}`);
+      return null;
+    }
+
+    memoryDashboardCache.set(cacheKey, entry);
+    return entry.data;
+  } catch {
+    return null;
+  }
+}
+
+function cacheDashboard(cacheKey: string, data: AdminDashboardData): void {
+  const entry: CachedDashboardEntry = {
+    data,
+    expiresAt: Date.now() + ADMIN_DASHBOARD_CACHE_TTL_MS,
+  };
+
+  memoryDashboardCache.set(cacheKey, entry);
+
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  try {
+    window.sessionStorage.setItem(
+      `${ADMIN_DASHBOARD_CACHE_KEY}${cacheKey}`,
+      JSON.stringify(entry)
+    );
+  } catch {
+    // Session storage is only a perceived-speed cache.
+  }
+}
+
+export function useDashboardData(
+  period: PeriodType,
+  customDateRange?: { start: Date; end: Date }
+) {
+  const router = useRouter();
+  const cacheKey = buildDashboardCacheKey(period, customDateRange);
+  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(
+    () => readCachedDashboard(cacheKey)
+  );
+  const [loading, setLoading] = useState(() => !readCachedDashboard(cacheKey));
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadDashboard() {
+      const cachedDashboard = readCachedDashboard(cacheKey);
+
+      if (cachedDashboard) {
+        setDashboard(cachedDashboard);
+        setLoading(false);
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+        setRefreshing(false);
+      }
+
+      setError(null);
+
+      try {
+        const searchParams = new URLSearchParams({
+          period,
+        });
+
+        if (period === 'custom' && customDateRange) {
+          searchParams.set('start', customDateRange.start.toISOString());
+          searchParams.set('end', customDateRange.end.toISOString());
+        }
+
+        const data = await clientAuthedFetchJson<AdminDashboardData>(
+          `/api/admin/dashboard?${searchParams.toString()}`,
+          {
+            onMissingSession: () => {
+              router.replace(buildAdminAuthHref('/admin'));
+            },
+            defaultErrorMessage: 'Failed to load the admin dashboard.',
+          }
+        );
+
+        if (!active) {
+          return;
+        }
+
+        cacheDashboard(cacheKey, data);
+        setDashboard(data);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while loading the admin dashboard.'
+        );
+      } finally {
+        if (active) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    }
+
+    void loadDashboard();
+
+    return () => {
+      active = false;
+    };
+  }, [cacheKey, customDateRange, period, router]);
+
+  return {
+    metrics: dashboard?.metrics ?? null,
+    appointments: dashboard?.appointments ?? [],
+    topDoctors: dashboard?.topDoctors ?? [],
+    activityLog: dashboard?.activityLog ?? [],
+    statusItems: dashboard?.statusItems ?? [],
+    consultationTrend: dashboard?.consultationTrend ?? [],
+    generatedAt: dashboard?.generatedAt ?? null,
+    loading,
+    refreshing,
+    error,
+  };
+}

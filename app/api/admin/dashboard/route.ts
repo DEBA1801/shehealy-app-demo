@@ -1,28 +1,74 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AdminAuthError, requireAdminUserFromRequest } from '@/src/features/admin/lib/adminAuth';
-import { getAdminDashboard } from '@/src/features/admin/lib/adminPortal';
-import type { AdminDashboardResponse } from '@/src/features/admin/lib/adminDoctors';
+import {
+  AdminAuthError,
+  requireAdminUserFromRequest,
+} from '@/src/features/admin/lib/adminAuth';
+import {
+  getAdminDashboardData,
+  type AdminDashboardData,
+  type DashboardPeriodType,
+} from '@/src/features/admin/lib/dashboard';
 
-type AdminDashboardApiResponse = AdminDashboardResponse | { error: string };
+type AdminDashboardResponse = AdminDashboardData | { error: string };
+
+function isDashboardPeriodType(value: string | null): value is DashboardPeriodType {
+  return (
+    value === 'today' ||
+    value === '7days' ||
+    value === '30days' ||
+    value === '90days' ||
+    value === 'custom'
+  );
+}
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<AdminDashboardApiResponse>> {
+): Promise<NextResponse<AdminDashboardResponse>> {
   try {
     await requireAdminUserFromRequest(request);
-    const dashboard = await getAdminDashboard();
+
+    const periodParam = request.nextUrl.searchParams.get('period');
+    const period = isDashboardPeriodType(periodParam) ? periodParam : 'today';
+    const customStart = request.nextUrl.searchParams.get('start');
+    const customEnd = request.nextUrl.searchParams.get('end');
+
+    const dashboard = await getAdminDashboardData({
+      period,
+      customDateRange:
+        customStart && customEnd
+          ? {
+              start: customStart,
+              end: customEnd,
+            }
+          : undefined,
+    });
 
     return NextResponse.json(dashboard, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading admin dashboard:', error);
+    console.error('Unexpected error while loading the admin dashboard:', error);
 
     if (error instanceof AdminAuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    if (
+      error instanceof Error &&
+      error.message === 'Supabase request timed out.'
+    ) {
+      return NextResponse.json(
+        { error: 'Timed out while loading the admin dashboard.' },
+        { status: 504 }
+      );
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      {
+        error: error instanceof Error ? error.message : 'Internal server error.',
+      },
       { status: 500 }
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { buildAdminAuthHref } from '@/src/shared/lib/authRouting';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 type AdminFetchOptions = Omit<RequestInit, 'headers'> & {
@@ -7,19 +8,14 @@ type AdminFetchOptions = Omit<RequestInit, 'headers'> & {
   headers?: HeadersInit;
 };
 
-function buildAdminAuthHref(nextPath: string): string {
-  return `/auth?next=${encodeURIComponent(nextPath)}`;
-}
-
 export async function adminFetchJson<T>(
   url: string,
   options: AdminFetchOptions
 ): Promise<T> {
-  const authHref = buildAdminAuthHref(options.nextPath);
   return clientAuthedFetchJson<T>(url, {
     ...options,
     onMissingSession: () => {
-      window.location.href = authHref;
+      window.location.href = buildAdminAuthHref(options.nextPath);
     },
     defaultErrorMessage: 'The admin request failed.',
   });

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AdminAuthError, requireAdminUserFromRequest } from '@/src/features/admin/lib/adminAuth';
+import {
+  AdminAuthError,
+  requireAdminUserFromRequest,
+} from '@/src/features/admin/lib/adminAuth';
 import { getAdminDoctorDetail } from '@/src/features/admin/lib/adminPortal';
 import type { AdminDoctorDetail } from '@/src/features/admin/lib/adminDoctors';
 
@@ -21,7 +24,10 @@ export async function GET(
     const { doctorUserId } = await context.params;
 
     if (!doctorUserId?.trim()) {
-      return NextResponse.json({ error: 'doctorUserId is required.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'doctorUserId is required.' },
+        { status: 400 }
+      );
     }
 
     const detail = await getAdminDoctorDetail(doctorUserId.trim());
@@ -31,7 +37,10 @@ export async function GET(
     console.error('Unexpected error while loading admin doctor detail:', error);
 
     if (error instanceof AdminAuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
     }
 
     return NextResponse.json(

@@ -1,5 +1,8 @@
 export type AuthUserType = 'patient' | 'doctor';
 
+export const ADMIN_ROOT_PATH = '/admin';
+export const ADMIN_LOGIN_PATH = '/admin/login';
+
 type PatientMeResponse = {
   authenticated: boolean;
   profile_complete?: boolean;
@@ -77,11 +80,11 @@ function getDestinationForProfile(
 }
 
 function getAdminDestination(nextPath: string | undefined): string {
-  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, '/admin')) {
+  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, ADMIN_ROOT_PATH)) {
     return nextPath;
   }
 
-  return '/admin/doctors';
+  return ADMIN_ROOT_PATH;
 }
 
 const adminSessionCache = new Map<string, CacheEntry<boolean>>();
@@ -136,6 +139,10 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
   return setCacheValue(adminSessionCache, accessToken, data.authenticated === true);
 }
 
+export async function verifyAdminSession(accessToken: string): Promise<boolean> {
+  return isAdminSession(accessToken);
+}
+
 export function buildAuthHref(params?: {
   nextPath?: string;
   type?: AuthUserType;
@@ -152,6 +159,22 @@ export function buildAuthHref(params?: {
 
   const query = searchParams.toString();
   return query ? `/auth?${query}` : '/auth';
+}
+
+export function buildAdminAuthHref(nextPath?: string): string {
+  const searchParams = new URLSearchParams();
+  const destination = getAdminDestination(nextPath);
+
+  if (isSafeNextPath(destination)) {
+    searchParams.set('next', destination);
+  }
+
+  const query = searchParams.toString();
+  return query ? `${ADMIN_LOGIN_PATH}?${query}` : ADMIN_LOGIN_PATH;
+}
+
+export function resolveAdminDestination(nextPath?: string): string {
+  return getAdminDestination(nextPath);
 }
 
 export function buildOnboardingHref(type: AuthUserType, nextPath?: string): string {
@@ -208,7 +231,7 @@ export async function resolveAuthenticatedDestination(params: {
 }): Promise<string> {
   const shouldCheckAdmin =
     isAdminRole(params.userRole) ||
-    (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, '/admin')) ||
+    (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, ADMIN_ROOT_PATH)) ||
     (!params.trustTypeHint && !isDoctorRole(params.userRole) && params.userRole !== 'patient');
 
   if (shouldCheckAdmin && (await isAdminSession(params.accessToken))) {

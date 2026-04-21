@@ -1,7 +1,10 @@
 'use client';
 
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
-import { formatAdminDateTime, type AdminActionLogRecord } from '@/src/features/admin/lib/adminDoctors';
+import {
+  formatAdminDateTime,
+  type AdminActionLogRecord,
+} from '@/src/features/admin/lib/adminDoctors';
 
 type AdminActionLogPanelProps = {
   title?: string;
@@ -35,14 +38,18 @@ export default function AdminActionLogPanel({
             <article key={action.id} className={styles.timelineItem}>
               <div className={styles.timelineHeader}>
                 <div>
-                  <h3 className={styles.timelineTitle}>{action.action_type.replace(/_/g, ' ')}</h3>
+                  <h3 className={styles.timelineTitle}>
+                    {action.action_type.replace(/_/g, ' ')}
+                  </h3>
                   <p className={styles.timelineMeta}>
                     {action.actor.full_name ?? action.actor.email ?? 'Admin'} •{' '}
                     {formatAdminDateTime(action.created_at)}
                   </p>
                 </div>
               </div>
-              {action.reason ? <p className={styles.timelineBody}>{action.reason}</p> : null}
+              {action.reason ? (
+                <p className={styles.timelineBody}>{action.reason}</p>
+              ) : null}
             </article>
           ))}
         </div>

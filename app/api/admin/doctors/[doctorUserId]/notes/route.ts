@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AdminAuthError, requireAdminUserFromRequest } from '@/src/features/admin/lib/adminAuth';
+import {
+  AdminAuthError,
+  requireAdminUserFromRequest,
+} from '@/src/features/admin/lib/adminAuth';
 import { createAdminNote } from '@/src/features/admin/lib/adminPortal';
 import type { AdminNoteRecord } from '@/src/features/admin/lib/adminDoctors';
 
@@ -31,7 +34,10 @@ export async function POST(
     const { doctorUserId } = await context.params;
 
     if (!doctorUserId?.trim()) {
-      return NextResponse.json({ error: 'doctorUserId is required.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'doctorUserId is required.' },
+        { status: 400 }
+      );
     }
 
     if (typeof body.note_text !== 'string' || !body.note_text.trim()) {
@@ -50,7 +56,10 @@ export async function POST(
     console.error('Unexpected error while creating admin doctor note:', error);
 
     if (error instanceof AdminAuthError) {
-      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
     }
 
     return NextResponse.json(

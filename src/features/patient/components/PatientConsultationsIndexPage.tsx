@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import PatientConsultationActionMenu from "@/src/features/patient/components/PatientConsultationActionMenu";
 import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
+import { getDoctorDisplayInitials } from "@/src/shared/lib/doctorName";
 import {
   PortalEmptyState,
   PortalLoadingState,
@@ -107,19 +108,6 @@ function formatAppointmentStatus(status: string): string {
   }
 
   return status.replace(/_/g, " ");
-}
-
-function getDoctorInitials(name: string): string {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .filter((part) => !/^(dr|doctor)\.?$/i.test(part))
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  return initials || "DR";
 }
 
 function getAppointmentStatusClassName(status: string): string {
@@ -470,7 +458,7 @@ export default function PatientConsultationsIndexPage() {
                                 <div className={styles.consultationIdentityCell}>
                                   <PhotoInitialsAvatar
                                     src={appointment.doctor_photo_url}
-                                    initials={getDoctorInitials(
+                                    initials={getDoctorDisplayInitials(
                                       appointment.doctor_name,
                                     )}
                                     className={styles.consultationAvatar}

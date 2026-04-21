@@ -3,7 +3,10 @@
 import { useState } from 'react';
 
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
-import { formatAdminDateTime, type AdminNoteRecord } from '@/src/features/admin/lib/adminDoctors';
+import {
+  formatAdminDateTime,
+  type AdminNoteRecord,
+} from '@/src/features/admin/lib/adminDoctors';
 
 type AdminNotesPanelProps = {
   title?: string;
@@ -99,7 +102,9 @@ export default function AdminNotesPanel({
                   <h3 className={styles.timelineTitle}>
                     {note.author.full_name ?? note.author.email ?? 'Admin'}
                   </h3>
-                  <p className={styles.timelineMeta}>{formatAdminDateTime(note.created_at)}</p>
+                  <p className={styles.timelineMeta}>
+                    {formatAdminDateTime(note.created_at)}
+                  </p>
                 </div>
               </div>
               <p className={styles.timelineBody}>{note.note_text}</p>

@@ -1,759 +1,1249 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useDeferredValue, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
-import AdminActionLogPanel from "@/src/features/admin/components/AdminActionLogPanel";
-import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
-import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
-import { adminFetchJson } from "@/src/features/admin/lib/adminFetch";
+import AdminActionLogPanel from '@/src/features/admin/components/AdminActionLogPanel';
+import AdminNotesPanel from '@/src/features/admin/components/AdminNotesPanel';
+import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
+import { useAdminDoctorDetail } from '@/src/features/admin/hooks/useAdminDoctorDetail';
+import { useAdminDoctors } from '@/src/features/admin/hooks/useAdminDoctors';
 import {
   formatAdminDateTime,
   formatAdminDoctorFee,
   formatAdminDoctorStatus,
   getAdminDoctorDirectoryLabel,
-  normalizeAdminDoctorView,
-  type AdminDoctorDetail,
   type AdminDoctorListItem,
+  type AdminDoctorRecord,
+  type AdminDoctorVerificationStatus,
   type AdminDoctorView,
-} from "@/src/features/admin/lib/adminDoctors";
-import { useAdminDoctors } from "@/src/features/admin/lib/useAdminDoctors";
-import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
+} from '@/src/features/admin/lib/adminDoctors';
+import {
+  formatDoctorDisplayName,
+  getDoctorDisplayInitials,
+} from '@/src/shared/lib/doctorName';
+import { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
 
 const sectionLabels: Record<AdminDoctorView, string> = {
-  all: "All doctors",
-  pending: "Pending review",
-  verified: "Approved",
-  rejected: "Needs changes",
-  terminated: "Terminated",
+  all: 'All Doctors',
+  pending: 'Pending Reviews',
+  verified: 'Approved Doctors',
+  rejected: 'Needs Changes',
+  terminated: 'Terminated',
 };
 
-type DetailActionMode = "rejected" | "restore" | "terminate" | null;
+type AdminDoctorReviewPageProps = {
+  selectedDoctorUserId?: string | null;
+};
 
-function getStatusBadgeClassName(
-  doctor: Pick<AdminDoctorListItem, "terminated" | "verification_status">,
-): string {
-  if (doctor.terminated || doctor.verification_status === "rejected") {
-    return styles.badgeDanger;
-  }
+type ReviewActionId = AdminDoctorVerificationStatus | 'terminate' | 'restore';
 
-  if (doctor.verification_status === "verified") {
-    return styles.badgeSuccess;
-  }
+type ReviewActionConfig = {
+  id: ReviewActionId;
+  label: string;
+  helper: string;
+  submitLabel: string;
+  reasonLabel: string;
+  reasonPlaceholder: string;
+  requiresReason: boolean;
+  tone: 'default' | 'danger';
+};
 
-  return styles.badgeAccent;
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M4 6h16M7 12h10M10 18h4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
 }
 
-export default function AdminDoctorReviewPage() {
-  const searchParams = useSearchParams();
-  const requestedView = normalizeAdminDoctorView(searchParams.get("view"));
-  const initialView = requestedView;
-
-  const [activeView, setActiveView] = useState<AdminDoctorView>(initialView);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [selectedDoctorUserId, setSelectedDoctorUserId] = useState<
-    string | null
-  >(null);
-  const [detailCache, setDetailCache] = useState<
-    Record<string, AdminDoctorDetail>
-  >({});
-  const [detailLoadingId, setDetailLoadingId] = useState<string | null>(null);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [detailActionMode, setDetailActionMode] =
-    useState<DetailActionMode>(null);
-  const [detailActionReason, setDetailActionReason] = useState("");
-  const [detailActionError, setDetailActionError] = useState<string | null>(
-    null,
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M12 6.75a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm0 6.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm0 6.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"
+        fill="currentColor"
+      />
+    </svg>
   );
+}
+
+function getDoctorStatusToneClass(
+  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>
+): string {
+  if (doctor.terminated) {
+    return styles.statusTerminated;
+  }
+
+  switch (doctor.verification_status) {
+    case 'verified':
+      return styles.statusVerified;
+    case 'rejected':
+      return styles.statusRejected;
+    case 'pending':
+    default:
+      return styles.statusPending;
+  }
+}
+
+function formatModeLabel(mode: string): string {
+  switch (mode) {
+    case 'video':
+      return 'Video';
+    case 'voice':
+      return 'Voice';
+    case 'chat':
+      return 'Chat';
+    case 'in_person':
+      return 'In person';
+    default:
+      return mode;
+  }
+}
+
+function formatMissingFieldLabel(field: string): string {
+  return field
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function getReviewActionConfigs(doctor: AdminDoctorRecord): ReviewActionConfig[] {
+  if (doctor.terminated) {
+    return [
+      {
+        id: 'restore',
+        label: 'Restore access',
+        helper: 'Re-enable the doctor in the admin workspace and patient directory.',
+        submitLabel: 'Restore doctor',
+        reasonLabel: 'Restore reason',
+        reasonPlaceholder: 'Explain why access is being restored.',
+        requiresReason: true,
+        tone: 'default',
+      },
+    ];
+  }
+
+  return [
+    {
+      id: 'verified',
+      label: 'Approve profile',
+      helper: 'Mark the profile as ready for the live directory and patient bookings.',
+      submitLabel: 'Approve doctor',
+      reasonLabel: 'Approval note',
+      reasonPlaceholder: 'Optional note for the audit log or doctor handoff.',
+      requiresReason: false,
+      tone: 'default',
+    },
+    {
+      id: 'rejected',
+      label: 'Request changes',
+      helper: 'Send the profile back with concrete changes the doctor must make.',
+      submitLabel: 'Request changes',
+      reasonLabel: 'Required feedback',
+      reasonPlaceholder: 'List the missing fields, corrections, or compliance changes needed.',
+      requiresReason: true,
+      tone: 'default',
+    },
+    {
+      id: 'pending',
+      label: 'Move back to pending',
+      helper: 'Return the profile to review without removing access entirely.',
+      submitLabel: 'Move to pending',
+      reasonLabel: 'Pending note',
+      reasonPlaceholder: 'Optional context about why this profile is back in review.',
+      requiresReason: false,
+      tone: 'default',
+    },
+    {
+      id: 'terminate',
+      label: 'Terminate access',
+      helper: 'Disable the doctor from accepting patients and remove directory visibility.',
+      submitLabel: 'Terminate doctor',
+      reasonLabel: 'Termination reason',
+      reasonPlaceholder: 'Document the policy, trust, or operational reason for termination.',
+      requiresReason: true,
+      tone: 'danger',
+    },
+  ];
+}
+
+function getDefaultReviewAction(doctor: AdminDoctorRecord): ReviewActionId {
+  if (doctor.terminated) {
+    return 'restore';
+  }
+
+  if (doctor.verification_status === 'rejected') {
+    return 'rejected';
+  }
+
+  if (doctor.verification_status === 'verified') {
+    return 'pending';
+  }
+
+  return 'verified';
+}
+
+function getSuccessMessage(action: ReviewActionId): string {
+  switch (action) {
+    case 'verified':
+      return 'Doctor profile approved.';
+    case 'rejected':
+      return 'Requested changes have been sent to the doctor.';
+    case 'pending':
+      return 'Doctor profile moved back to pending review.';
+    case 'terminate':
+      return 'Doctor access terminated.';
+    case 'restore':
+      return 'Doctor access restored.';
+    default:
+      return 'Doctor profile updated.';
+  }
+}
+
+function MetricSkeletonCard() {
+  return (
+    <article className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()} aria-hidden="true">
+      <div className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()} />
+      <div className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()} />
+    </article>
+  );
+}
+
+function AdminDoctorsTableSkeleton({ rowCount = 6 }: { rowCount?: number }) {
+  return Array.from({ length: rowCount }, (_, index) => (
+    <tr key={index} className={styles.tableRowSkeleton} aria-hidden="true">
+      <td>
+        <div className={styles.avatarCell}>
+          <div className={`${styles.skeletonAvatar} ${styles.skeletonShimmer}`.trim()} />
+        </div>
+      </td>
+      <td>
+        <div className={styles.nameCell}>
+          <div className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()} />
+        </div>
+      </td>
+      <td>
+        <div className={`${styles.skeletonLineMedium} ${styles.skeletonShimmer}`.trim()} />
+      </td>
+      <td>
+        <div className={`${styles.skeletonBadge} ${styles.skeletonShimmer}`.trim()} />
+      </td>
+      <td>
+        <div className={`${styles.skeletonLineShort} ${styles.skeletonShimmer}`.trim()} />
+      </td>
+      <td>
+        <div className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()} />
+      </td>
+      <td className={styles.actionsColumn}>
+        <div className={styles.actionsSkeletonWrap}>
+          <div className={`${styles.skeletonIconButton} ${styles.skeletonShimmer}`.trim()} />
+        </div>
+      </td>
+    </tr>
+  ));
+}
+
+function DoctorDetailSkeleton() {
+  return (
+    <div className={styles.detailWorkspace} aria-hidden="true">
+      <section className={styles.detailHero}>
+        <div className={styles.detailHeroMain}>
+          <div className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()} />
+          <div className={styles.detailHeroCopy}>
+            <div className={`${styles.detailTitleSkeleton} ${styles.skeletonShimmer}`.trim()} />
+            <div className={`${styles.detailMetaSkeleton} ${styles.skeletonShimmer}`.trim()} />
+            <div className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()} />
+            <div className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()} />
+          </div>
+        </div>
+        <div className={styles.detailHeroAside}>
+          <div className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()} />
+          <div className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()} />
+        </div>
+      </section>
+
+      <section className={styles.detailMetricsGrid}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <article key={index} className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()}>
+            <div className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()} />
+            <div className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()} />
+          </article>
+        ))}
+      </section>
+
+      <div className={styles.detailContentGrid}>
+        <div className={styles.detailPrimaryColumn}>
+          {Array.from({ length: 3 }, (_, index) => (
+            <section key={index} className={styles.panel}>
+              <div className={`${styles.detailPanelSkeletonTall} ${styles.skeletonShimmer}`.trim()} />
+            </section>
+          ))}
+        </div>
+        <div className={styles.detailSecondaryColumn}>
+          {Array.from({ length: 3 }, (_, index) => (
+            <section key={index} className={styles.panel}>
+              <div className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()} />
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminDoctorReviewPage({
+  selectedDoctorUserId,
+}: AdminDoctorReviewPageProps) {
+  const router = useRouter();
+  const [activeView, setActiveView] = useState<AdminDoctorView>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
+  const [actionMenuDoctorId, setActionMenuDoctorId] = useState<string | null>(null);
+  const [terminateTarget, setTerminateTarget] = useState<AdminDoctorListItem | null>(
+    null
+  );
+  const [terminateReason, setTerminateReason] = useState('');
+  const [terminateError, setTerminateError] = useState<string | null>(null);
+  const [selectedReviewAction, setSelectedReviewAction] = useState<ReviewActionId>('verified');
+  const [reviewReason, setReviewReason] = useState('');
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
+  const filterMenuRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
 
   const {
     loading,
+    refreshing,
     error,
     roster,
-    actioningDoctorId,
-    updateVerification,
     terminateDoctor,
-    restoreDoctor,
   } = useAdminDoctors({
-    nextPath: "/admin/doctors",
+    nextPath: '/admin?workspace=doctors',
     status: activeView,
     search: deferredSearchQuery,
     page,
-    limit: 20,
+    limit: 12,
   });
 
-  const detailMode = Boolean(selectedDoctorUserId);
-  const selectedDoctorDetail = selectedDoctorUserId
-    ? (detailCache[selectedDoctorUserId] ?? null)
-    : null;
-  const currentPageCount =
-    page > 0
-      ? (page - 1) * roster.limit + roster.items.length
-      : roster.items.length;
+  const {
+    detail,
+    loading: detailLoading,
+    refreshing: detailRefreshing,
+    error: detailError,
+    actionPending,
+    addNote,
+    updateVerification,
+    terminateDoctor: terminateDoctorFromDetail,
+    restoreDoctor,
+  } = useAdminDoctorDetail(selectedDoctorUserId ?? null);
 
-  useEffect(() => {
-    setActiveView(initialView);
-  }, [initialView]);
+  const metricItems = useMemo(
+    () => [
+      {
+        label: 'Pending Reviews',
+        value: roster.summary.pending,
+        tone: styles.metricCardPending,
+      },
+      {
+        label: 'Approved',
+        value: roster.summary.verified,
+        tone: styles.metricCardApproved,
+      },
+      {
+        label: 'Needs Changes',
+        value: roster.summary.rejected,
+        tone: styles.metricCardChanges,
+      },
+    ],
+    [roster.summary.pending, roster.summary.rejected, roster.summary.verified]
+  );
+  const showBlockingSkeleton = loading && roster.items.length === 0;
+  const doctorDetail = detail?.doctor ?? null;
+  const detailPhotoUrl = doctorDetail
+    ? createDoctorProfilePhotoProxyUrl(doctorDetail.slug, doctorDetail.photo_path)
+    : null;
+  const reviewActions = useMemo(
+    () => (doctorDetail ? getReviewActionConfigs(doctorDetail) : []),
+    [doctorDetail]
+  );
+  const selectedReviewConfig =
+    reviewActions.find((action) => action.id === selectedReviewAction) ??
+    reviewActions[0] ??
+    null;
 
   useEffect(() => {
     setPage(1);
-    setSelectedDoctorUserId(null);
-    setDetailActionMode(null);
-    setDetailActionReason("");
-    setDetailActionError(null);
-    setDetailError(null);
   }, [activeView, deferredSearchQuery]);
 
   useEffect(() => {
-    setDetailActionMode(null);
-    setDetailActionReason("");
-    setDetailActionError(null);
-  }, [selectedDoctorUserId]);
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
 
-  async function loadDoctorDetail(doctorUserId: string, force = false) {
-    if (!force && detailCache[doctorUserId]) {
-      setDetailError(null);
-      return;
-    }
-
-    setDetailLoadingId(doctorUserId);
-    setDetailError(null);
-
-    try {
-      const data = await adminFetchJson<AdminDoctorDetail>(
-        `/api/admin/doctors/${doctorUserId}`,
-        {
-          nextPath: "/admin/doctors",
-          method: "GET",
-        },
-      );
-
-      setDetailCache((current) => ({
-        ...current,
-        [doctorUserId]: data,
-      }));
-    } catch (caughtError) {
-      setDetailError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while loading the doctor detail.",
-      );
-    } finally {
-      setDetailLoadingId((current) =>
-        current === doctorUserId ? null : current,
-      );
-    }
-  }
-
-  async function handleSelectDoctor(doctorUserId: string) {
-    setSelectedDoctorUserId(doctorUserId);
-    await loadDoctorDetail(doctorUserId);
-  }
-
-  function handleBackToList() {
-    setSelectedDoctorUserId(null);
-    setDetailError(null);
-    setDetailActionMode(null);
-    setDetailActionReason("");
-    setDetailActionError(null);
-  }
-
-  async function handleCreateNote(noteText: string) {
-    if (!selectedDoctorUserId) {
-      throw new Error("Select a doctor before adding a note.");
-    }
-
-    const response = await adminFetchJson<{
-      note: AdminDoctorDetail["notes"][number];
-    }>(`/api/admin/doctors/${selectedDoctorUserId}/notes`, {
-      nextPath: "/admin/doctors",
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        note_text: noteText,
-      }),
-    });
-
-    setDetailCache((current) => {
-      const existing = current[selectedDoctorUserId];
-
-      if (!existing) {
-        return current;
+      if (filterMenuRef.current && !filterMenuRef.current.contains(target)) {
+        setFilterMenuOpen(false);
       }
 
-      return {
-        ...current,
-        [selectedDoctorUserId]: {
-          ...existing,
-          notes: [response.note, ...existing.notes],
-        },
-      };
-    });
-  }
+      if (actionMenuRef.current && !actionMenuRef.current.contains(target)) {
+        setActionMenuDoctorId(null);
+      }
+    }
 
-  async function refreshSelectedDoctorDetail(doctorUserId: string) {
-    if (selectedDoctorUserId !== doctorUserId) {
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    setReviewError(null);
+    setReviewNotice(null);
+    setReviewReason('');
+  }, [selectedDoctorUserId]);
+
+  useEffect(() => {
+    if (!doctorDetail) {
       return;
     }
 
-    await loadDoctorDetail(doctorUserId, true);
+    const nextAction = reviewActions.some((action) => action.id === selectedReviewAction)
+      ? selectedReviewAction
+      : getDefaultReviewAction(doctorDetail);
+
+    setSelectedReviewAction(nextAction);
+  }, [doctorDetail, reviewActions, selectedReviewAction]);
+
+  function openDoctorProfile(doctorUserId: string) {
+    router.push(`/admin/doctors/${doctorUserId}`);
   }
 
-  async function handleApprove(doctorUserId: string) {
-    await updateVerification(doctorUserId, "verified");
-    await refreshSelectedDoctorDetail(doctorUserId);
+  function handleFilterSelect(view: AdminDoctorView) {
+    setActiveView(view);
+    setFilterMenuOpen(false);
   }
 
-  async function handleMovePending(doctorUserId: string) {
-    await updateVerification(doctorUserId, "pending");
-    await refreshSelectedDoctorDetail(doctorUserId);
-  }
-
-  async function handleSubmitDetailAction() {
-    if (!selectedDoctorDetail || !detailActionMode) {
+  async function handleTerminateDoctor() {
+    if (!terminateTarget) {
       return;
     }
 
-    const reason = detailActionReason.trim();
+    const reason = terminateReason.trim();
 
     if (!reason) {
-      setDetailActionError("A reason is required for this action.");
+      setTerminateError('A termination reason is required.');
       return;
     }
 
-    const doctorUserId = selectedDoctorDetail.doctor.user_id;
-    setDetailActionError(null);
+    setTerminateError(null);
 
-    if (detailActionMode === "rejected") {
-      await updateVerification(doctorUserId, "rejected", reason);
+    try {
+      await terminateDoctor(terminateTarget.user_id, reason);
+      setTerminateTarget(null);
+      setTerminateReason('');
+      setActionMenuDoctorId(null);
+    } catch (caughtError) {
+      setTerminateError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while terminating this doctor.'
+      );
+    }
+  }
+
+  async function handleReviewActionSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!doctorDetail || !selectedReviewConfig) {
+      return;
     }
 
-    if (detailActionMode === "restore") {
-      await restoreDoctor(doctorUserId, reason);
+    const normalizedReason = reviewReason.trim();
+
+    if (selectedReviewConfig.requiresReason && !normalizedReason) {
+      setReviewError(`Add ${selectedReviewConfig.reasonLabel.toLowerCase()} before continuing.`);
+      return;
     }
 
-    if (detailActionMode === "terminate") {
-      await terminateDoctor(doctorUserId, reason);
+    setReviewError(null);
+    setReviewNotice(null);
+
+    try {
+      switch (selectedReviewConfig.id) {
+        case 'verified':
+        case 'rejected':
+        case 'pending':
+          await updateVerification(
+            selectedReviewConfig.id,
+            normalizedReason ? normalizedReason : undefined
+          );
+          break;
+        case 'terminate':
+          await terminateDoctorFromDetail(normalizedReason);
+          break;
+        case 'restore':
+          await restoreDoctor(normalizedReason);
+          break;
+        default:
+          return;
+      }
+
+      setReviewNotice(getSuccessMessage(selectedReviewConfig.id));
+      setReviewReason('');
+    } catch (caughtError) {
+      setReviewError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while updating this doctor profile.'
+      );
+    }
+  }
+
+  if (selectedDoctorUserId) {
+    if (detailLoading && !doctorDetail) {
+      return (
+        <main className={styles.shell}>
+          <div className={styles.layout}>
+            <DoctorDetailSkeleton />
+          </div>
+        </main>
+      );
     }
 
-    await refreshSelectedDoctorDetail(doctorUserId);
-    setDetailActionMode(null);
-    setDetailActionReason("");
+    if (!doctorDetail) {
+      return (
+        <main className={styles.shell}>
+          <div className={styles.layout}>
+            <section className={styles.detailPlaceholder}>
+              <p className={styles.sectionEyebrow}>Doctor profile review</p>
+              <h1 className={styles.sectionTitle}>Doctor record unavailable</h1>
+              <p className={styles.sectionBody}>
+                {detailError ?? 'We could not load this doctor review record right now.'}
+              </p>
+              <div className={styles.actionRow}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => router.push('/admin?workspace=doctors')}
+                >
+                  Back to doctor list
+                </button>
+              </div>
+            </section>
+          </div>
+        </main>
+      );
+    }
+
+    const detailRecord = detail;
+
+    if (!detailRecord) {
+      return null;
+    }
+
+    const detailMetrics = [
+      {
+        label: 'Assigned patients',
+        value: doctorDetail.performance.assigned_patients_count,
+        tone: styles.metricCardApproved,
+      },
+      {
+        label: 'Confirmed appointments',
+        value: doctorDetail.performance.confirmed_appointments_count,
+        tone: styles.metricCardPending,
+      },
+      {
+        label: 'Notes missing',
+        value: doctorDetail.performance.notes_missing_count,
+        tone: doctorDetail.performance.notes_missing_count > 0
+          ? styles.metricCardChanges
+          : styles.metricCardApproved,
+      },
+      {
+        label: 'Follow-ups overdue',
+        value: doctorDetail.performance.overdue_follow_ups_count,
+        tone: doctorDetail.performance.overdue_follow_ups_count > 0
+          ? styles.metricCardChanges
+          : styles.metricCardApproved,
+      },
+    ];
+
+    return (
+      <main className={styles.shell}>
+        <div className={styles.layout}>
+          <div className={styles.detailTopbar}>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => router.push('/admin?workspace=doctors')}
+            >
+              Back to doctor list
+            </button>
+            {detailRefreshing ? (
+              <span className={styles.refreshPill}>
+                <span className={styles.refreshDot} aria-hidden="true" />
+                Refreshing review record
+              </span>
+            ) : null}
+          </div>
+
+          <section className={styles.detailHero}>
+            <div className={styles.detailHeroMain}>
+              <div className={styles.detailAvatarWrap}>
+                {detailPhotoUrl ? (
+                  <img
+                    src={detailPhotoUrl}
+                    alt={formatDoctorDisplayName(doctorDetail.full_name)}
+                    className={styles.detailAvatar}
+                  />
+                ) : (
+                  <div className={styles.detailAvatarFallback} aria-hidden="true">
+                    {getDoctorDisplayInitials(doctorDetail.full_name)}
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.detailHeroCopy}>
+                <p className={styles.sectionEyebrow}>Doctor review workspace</p>
+                <h1 className={styles.detailTitle}>
+                  {formatDoctorDisplayName(doctorDetail.full_name)}
+                </h1>
+                <p className={styles.detailMeta}>
+                  License {doctorDetail.license_number} • {doctorDetail.years_experience} years
+                  experience
+                </p>
+                <div className={styles.detailBadgeRow}>
+                  <span
+                    className={`${styles.statusBadge} ${getDoctorStatusToneClass(
+                      doctorDetail
+                    )}`.trim()}
+                  >
+                    {formatAdminDoctorStatus(doctorDetail)}
+                  </span>
+                  <span className={styles.neutralBadge}>
+                    {getAdminDoctorDirectoryLabel(doctorDetail)}
+                  </span>
+                  <span className={styles.neutralBadge}>
+                    {doctorDetail.is_accepting_patients
+                      ? 'Accepting patients'
+                      : 'Directory hidden'}
+                  </span>
+                </div>
+                <p className={styles.detailBody}>
+                  {doctorDetail.bio.trim() || 'No doctor bio has been added yet.'}
+                </p>
+                {doctorDetail.admin_review_reason ? (
+                  <div className={styles.inlineNotice}>
+                    <p className={styles.noticeTitle}>Latest review feedback</p>
+                    <p className={styles.helperText}>{doctorDetail.admin_review_reason}</p>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <aside className={styles.detailHeroAside}>
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Last reviewed</p>
+                <p className={styles.summaryValue}>
+                  {formatAdminDateTime(doctorDetail.admin_reviewed_at)}
+                </p>
+                <p className={styles.summaryMeta}>
+                  Approved at {formatAdminDateTime(doctorDetail.verified_at)}
+                </p>
+              </article>
+
+              <article className={styles.summaryCard}>
+                <p className={styles.summaryLabel}>Consultation fee</p>
+                <p className={styles.summaryValue}>{formatAdminDoctorFee(doctorDetail)}</p>
+                <p className={styles.summaryMeta}>
+                  {doctorDetail.consultation_modes.length > 0
+                    ? doctorDetail.consultation_modes.map(formatModeLabel).join(' • ')
+                    : 'No consultation modes set'}
+                </p>
+              </article>
+            </aside>
+          </section>
+
+          {detailError ? (
+            <div className={styles.errorBanner}>
+              <p className={styles.noticeTitle}>Admin issue</p>
+              <p className={styles.sectionBody}>{detailError}</p>
+            </div>
+          ) : null}
+
+          <section className={styles.detailMetricsGrid}>
+            {detailMetrics.map((metric) => (
+              <article
+                key={metric.label}
+                className={`${styles.metricCard} ${metric.tone}`.trim()}
+              >
+                <p className={styles.metricLabel}>{metric.label}</p>
+                <p className={styles.metricValue}>{metric.value}</p>
+              </article>
+            ))}
+          </section>
+
+          <div className={styles.detailContentGrid}>
+            <div className={styles.detailPrimaryColumn}>
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Profile snapshot</p>
+                    <h2 className={styles.sectionTitle}>What patients and admins will see</h2>
+                    <p className={styles.sectionBody}>
+                      Review the core profile fields before changing visibility or access.
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.detailInfoGrid}>
+                  <article className={styles.detailInfoItem}>
+                    <p className={styles.detailInfoLabel}>Specializations</p>
+                    <p className={styles.detailInfoValue}>
+                      {doctorDetail.specialization_names.length > 0
+                        ? doctorDetail.specialization_names.join(', ')
+                        : 'Not added yet'}
+                    </p>
+                  </article>
+                  <article className={styles.detailInfoItem}>
+                    <p className={styles.detailInfoLabel}>Languages</p>
+                    <p className={styles.detailInfoValue}>
+                      {doctorDetail.languages.length > 0
+                        ? doctorDetail.languages.join(', ')
+                        : 'Not added yet'}
+                    </p>
+                  </article>
+                  <article className={styles.detailInfoItem}>
+                    <p className={styles.detailInfoLabel}>Consult modes</p>
+                    <p className={styles.detailInfoValue}>
+                      {doctorDetail.consultation_modes.length > 0
+                        ? doctorDetail.consultation_modes.map(formatModeLabel).join(', ')
+                        : 'Not added yet'}
+                    </p>
+                  </article>
+                  <article className={styles.detailInfoItem}>
+                    <p className={styles.detailInfoLabel}>Directory status</p>
+                    <p className={styles.detailInfoValue}>
+                      {getAdminDoctorDirectoryLabel(doctorDetail)}
+                    </p>
+                  </article>
+                </div>
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Readiness</p>
+                    <h2 className={styles.sectionTitle}>Directory and compliance checks</h2>
+                    <p className={styles.sectionBody}>
+                      Approval should only happen when the profile is complete enough for patient discovery.
+                    </p>
+                  </div>
+                </div>
+
+                {doctorDetail.readiness.ready_for_directory ? (
+                  <div className={styles.successBanner}>
+                    <p className={styles.noticeTitle}>Ready for directory</p>
+                    <p className={styles.helperText}>
+                      This doctor profile has the required fields for live directory visibility.
+                    </p>
+                  </div>
+                ) : (
+                  <div className={styles.warningBanner}>
+                    <p className={styles.noticeTitle}>Needs profile updates</p>
+                    <p className={styles.helperText}>
+                      Approval will fail until these required fields are completed.
+                    </p>
+                    <div className={styles.missingFieldList}>
+                      {doctorDetail.readiness.missing_fields.map((field) => (
+                        <span key={field} className={styles.warningPill}>
+                          {formatMissingFieldLabel(field)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Availability</p>
+                    <h2 className={styles.sectionTitle}>Upcoming bookable slots</h2>
+                    <p className={styles.sectionBody}>
+                      Quick check for whether the doctor is operational and accepting new bookings.
+                    </p>
+                  </div>
+                </div>
+
+                {detailRecord.available_slots.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    <p className={styles.noticeTitle}>No future slots found</p>
+                    <p className={styles.helperText}>
+                      This doctor does not currently have any upcoming availability in the system.
+                    </p>
+                  </div>
+                ) : (
+                  <div className={styles.slotList}>
+                    {detailRecord.available_slots.map((slot) => (
+                      <article key={slot.id} className={styles.slotCard}>
+                        <div>
+                          <p className={styles.slotTime}>
+                            {formatAdminDateTime(slot.starts_at)}
+                          </p>
+                          <p className={styles.slotMeta}>
+                            Ends {formatAdminDateTime(slot.ends_at)}
+                          </p>
+                        </div>
+                        <div className={styles.slotBadges}>
+                          <span className={styles.neutralBadge}>
+                            {formatModeLabel(slot.mode)}
+                          </span>
+                          {slot.location_label ? (
+                            <span className={styles.neutralBadge}>{slot.location_label}</span>
+                          ) : null}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <div className={styles.detailSecondaryColumn}>
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Actions</p>
+                    <h2 className={styles.sectionTitle}>Review and access controls</h2>
+                    <p className={styles.sectionBody}>
+                      Choose the admin outcome you want to apply to this doctor profile.
+                    </p>
+                  </div>
+                </div>
+
+                <form className={styles.formStack} onSubmit={handleReviewActionSubmit}>
+                  <div className={styles.actionSelectorGrid}>
+                    {reviewActions.map((action) => (
+                      <button
+                        key={action.id}
+                        type="button"
+                        className={`${styles.actionSelectorButton} ${
+                          selectedReviewAction === action.id
+                            ? styles.actionSelectorButtonActive
+                            : ''
+                        } ${action.tone === 'danger' ? styles.actionSelectorDanger : ''}`.trim()}
+                        onClick={() => {
+                          setSelectedReviewAction(action.id);
+                          setReviewError(null);
+                          setReviewNotice(null);
+                        }}
+                      >
+                        <span className={styles.actionSelectorLabel}>{action.label}</span>
+                        <span className={styles.actionSelectorHelper}>{action.helper}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {selectedReviewConfig ? (
+                    <label className={styles.field}>
+                      <span className={styles.fieldLabel}>{selectedReviewConfig.reasonLabel}</span>
+                      <textarea
+                        className={styles.textArea}
+                        value={reviewReason}
+                        onChange={(event) => setReviewReason(event.target.value)}
+                        placeholder={selectedReviewConfig.reasonPlaceholder}
+                        rows={5}
+                      />
+                    </label>
+                  ) : null}
+
+                  {reviewError ? (
+                    <div className={styles.statusNotice}>
+                      <p className={styles.noticeTitle}>Action issue</p>
+                      <p className={styles.helperText}>{reviewError}</p>
+                    </div>
+                  ) : null}
+
+                  {reviewNotice ? (
+                    <div className={styles.successBanner}>
+                      <p className={styles.noticeTitle}>Review updated</p>
+                      <p className={styles.helperText}>{reviewNotice}</p>
+                    </div>
+                  ) : null}
+
+                  <div className={styles.actionRow}>
+                    <button
+                      className={
+                        selectedReviewConfig?.tone === 'danger'
+                          ? styles.dangerButton
+                          : styles.primaryButton
+                      }
+                      type="submit"
+                      disabled={actionPending || !selectedReviewConfig}
+                    >
+                      {actionPending
+                        ? 'Saving...'
+                        : selectedReviewConfig?.submitLabel ?? 'Save action'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <AdminNotesPanel
+                title="Internal notes"
+                notes={detailRecord.notes}
+                submitLabel="Add note"
+                onSubmit={addNote}
+              />
+
+              <AdminActionLogPanel
+                title="Recent admin activity"
+                actions={detailRecord.recent_actions}
+              />
+            </div>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
-          <div className={styles.heroRow}>
-            <div>
-              <p className={styles.eyebrow}>Doctor operations</p>
-              <h1 className={styles.title}>Manage doctor operations</h1>
-              <p className={styles.body}>
-                Load one workflow slice at a time, review quickly, and open
-                detail only when it is needed.
-              </p>
+        <section className={styles.metricsGrid}>
+          {showBlockingSkeleton
+            ? Array.from({ length: 3 }, (_, index) => <MetricSkeletonCard key={index} />)
+            : metricItems.map((metric) => (
+                <article
+                  key={metric.label}
+                  className={`${styles.metricCard} ${metric.tone}`.trim()}
+                >
+                  <p className={styles.metricLabel}>{metric.label}</p>
+                  <p className={styles.metricValue}>{metric.value}</p>
+                </article>
+              ))}
+        </section>
+
+        <section className={styles.tableSection}>
+          <div className={styles.tableHeader}>
+            <div className={styles.tableHeaderTop}>
+              <div>
+                <p className={styles.sectionEyebrow}>Doctor directory</p>
+                <h1 className={styles.sectionTitle}>All registered doctors</h1>
+                <p className={styles.sectionBody}>
+                  Review doctor readiness, verification state, and directory visibility.
+                </p>
+              </div>
+              <div className={styles.menuWrap} ref={filterMenuRef}>
+                <button
+                  type="button"
+                  className={styles.iconButton}
+                  aria-haspopup="menu"
+                  aria-expanded={filterMenuOpen}
+                  aria-label="Filter doctors"
+                  onClick={() => setFilterMenuOpen((open) => !open)}
+                >
+                  <FilterIcon />
+                </button>
+
+                {filterMenuOpen ? (
+                  <div className={styles.popupMenu} role="menu" aria-label="Doctor filters">
+                    {(
+                      ['all', 'pending', 'verified', 'rejected', 'terminated'] as AdminDoctorView[]
+                    ).map((view) => (
+                      <button
+                        key={view}
+                        type="button"
+                        role="menuitem"
+                        className={`${styles.popupMenuItem} ${
+                          activeView === view ? styles.popupMenuItemActive : ''
+                        }`.trim()}
+                        onClick={() => handleFilterSelect(view)}
+                      >
+                        <span>{sectionLabels[view]}</span>
+                        <span className={styles.popupMenuCount}>{roster.summary[view]}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className={styles.tableToolbar}>
+              <label className={styles.searchField}>
+                <input
+                  type="search"
+                  className={styles.searchInput}
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search by doctor name or license number"
+                  aria-label="Search doctors by name or license number"
+                />
+              </label>
+            </div>
+          </div>
+
+          {refreshing && !showBlockingSkeleton ? (
+            <div className={styles.tableMetaRow} aria-live="polite">
+              <span className={styles.refreshPill}>
+                <span className={styles.refreshDot} aria-hidden="true" />
+                Refreshing live directory
+              </span>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className={styles.errorBanner}>
+              <p className={styles.noticeTitle}>Admin issue</p>
+              <p className={styles.sectionBody}>{error}</p>
+            </div>
+          ) : null}
+
+          <div className={styles.tableWrap}>
+            <table className={styles.table} aria-busy={loading || refreshing}>
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th>Name</th>
+                  <th>License Number</th>
+                  <th>Status</th>
+                  <th>Fees</th>
+                  <th>Specialisation</th>
+                  <th className={styles.actionsColumn}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {showBlockingSkeleton ? <AdminDoctorsTableSkeleton /> : null}
+
+                {!showBlockingSkeleton && roster.items.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className={styles.emptyCell}>
+                      No doctors found for this filter.
+                    </td>
+                  </tr>
+                ) : null}
+
+                {!showBlockingSkeleton
+                  ? roster.items.map((doctor) => {
+                      const photoUrl = createDoctorProfilePhotoProxyUrl(
+                        doctor.slug,
+                        doctor.photo_path
+                      );
+
+                      return (
+                        <tr
+                          key={doctor.user_id}
+                          className={styles.tableRow}
+                          tabIndex={0}
+                          onClick={() => openDoctorProfile(doctor.user_id)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              openDoctorProfile(doctor.user_id);
+                            }
+                          }}
+                        >
+                          <td>
+                            <div className={styles.avatarCell}>
+                              {photoUrl ? (
+                                <img
+                                  src={photoUrl}
+                                  alt={formatDoctorDisplayName(doctor.full_name)}
+                                  className={styles.avatar}
+                                />
+                              ) : (
+                                <div className={styles.avatarFallback} aria-hidden="true">
+                                  {getDoctorDisplayInitials(doctor.full_name)}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <div className={styles.nameCell}>
+                              <span className={styles.nameValue}>
+                                {formatDoctorDisplayName(doctor.full_name)}
+                              </span>
+                            </div>
+                          </td>
+                          <td className={styles.licenseCell}>{doctor.license_number}</td>
+                          <td>
+                            <div className={styles.statusCell}>
+                              <span
+                                className={`${styles.statusBadge} ${getDoctorStatusToneClass(
+                                  doctor
+                                )}`.trim()}
+                              >
+                                {formatAdminDoctorStatus(doctor)}
+                              </span>
+                            </div>
+                          </td>
+                          <td>{formatAdminDoctorFee(doctor)}</td>
+                          <td>
+                            {doctor.specialization_names.length > 0
+                              ? doctor.specialization_names.join(', ')
+                              : 'Not added yet'}
+                          </td>
+                          <td
+                            className={styles.actionsColumn}
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            <div
+                              className={styles.menuWrap}
+                              ref={actionMenuDoctorId === doctor.user_id ? actionMenuRef : null}
+                            >
+                              <button
+                                type="button"
+                                className={styles.iconButton}
+                                aria-haspopup="menu"
+                                aria-expanded={actionMenuDoctorId === doctor.user_id}
+                                aria-label={`Open actions for ${formatDoctorDisplayName(
+                                  doctor.full_name
+                                )}`}
+                                onClick={() =>
+                                  setActionMenuDoctorId((current) =>
+                                    current === doctor.user_id ? null : doctor.user_id
+                                  )
+                                }
+                              >
+                                <MoreIcon />
+                              </button>
+
+                              {actionMenuDoctorId === doctor.user_id ? (
+                                <div
+                                  className={styles.popupMenu}
+                                  role="menu"
+                                  aria-label={`Doctor actions for ${formatDoctorDisplayName(
+                                    doctor.full_name
+                                  )}`}
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.popupMenuItem}
+                                    onClick={() => {
+                                      setActionMenuDoctorId(null);
+                                      openDoctorProfile(doctor.user_id);
+                                    }}
+                                  >
+                                    Open review workspace
+                                  </button>
+                                  {!doctor.terminated ? (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
+                                      onClick={() => {
+                                        setTerminateTarget(doctor);
+                                        setTerminateReason('');
+                                        setTerminateError(null);
+                                        setActionMenuDoctorId(null);
+                                      }}
+                                    >
+                                      Terminate Doctor
+                                    </button>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  : null}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={styles.paginationBar}>
+            <p className={styles.paginationMeta}>
+              Page {roster.page} of {Math.max(1, Math.ceil(roster.total / roster.limit))}
+            </p>
+            <div className={styles.actionRow}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={loading || refreshing || page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                disabled={loading || refreshing || !roster.has_more}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Next
+              </button>
             </div>
           </div>
         </section>
+      </div>
 
-        {!detailMode ? (
-          <section
-            className={`${styles.metricsGridCompact} ${styles.doctorMetricsRow}`}
+      {terminateTarget ? (
+        <div className={styles.modalOverlay} role="presentation">
+          <div
+            className={styles.modalCard}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="terminate-doctor-title"
           >
-            <article
-              className={`${styles.metricCard} ${styles.metricsCompactCard}`}
-            >
-              <p className={styles.metricLabel}>Pending</p>
-              <p className={styles.metricValue}>{roster.summary.pending}</p>
-            </article>
-            <article
-              className={`${styles.metricCard} ${styles.metricsCompactCard}`}
-            >
-              <p className={styles.metricLabel}>Approved</p>
-              <p className={styles.metricValue}>{roster.summary.verified}</p>
-            </article>
-            <article
-              className={`${styles.metricCard} ${styles.metricsCompactCard}`}
-            >
-              <p className={styles.metricLabel}>Needs changes</p>
-              <p className={styles.metricValue}>{roster.summary.rejected}</p>
-            </article>
-            <article
-              className={`${styles.metricCard} ${styles.metricsCompactCard}`}
-            >
-              <p className={styles.metricLabel}>Terminated</p>
-              <p className={styles.metricValue}>{roster.summary.terminated}</p>
-            </article>
-          </section>
-        ) : null}
-
-        {error ? (
-          <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <p className={styles.noticeTitle}>Admin issue</p>
-            <p className={styles.sectionBody}>{error}</p>
-          </section>
-        ) : null}
-
-        {!detailMode ? (
-          <section className={styles.masterPanel}>
-            <div className={styles.sectionHeader}>
-              <div>
-                <p className={styles.sectionEyebrow}>Roster</p>
-                <h2 className={styles.sectionTitle}>
-                  {sectionLabels[activeView]}
-                </h2>
-                <p className={styles.helperText}>
-                  Select a doctor to open the review workspace and take action.
-                </p>
-              </div>
-              <p className={styles.resultsMeta}>
-                Showing {currentPageCount} of {roster.total}
-              </p>
-            </div>
-
-            <div className={styles.rosterControls}>
-              <div className={styles.tabRow}>
-                {(
-                  [
-                    "all",
-                    "pending",
-                    "verified",
-                    "rejected",
-                    "terminated",
-                  ] as AdminDoctorView[]
-                ).map((view) => (
-                  <button
-                    key={view}
-                    type="button"
-                    className={`${styles.tabButton} ${
-                      activeView === view ? styles.tabButtonActive : ""
-                    }`.trim()}
-                    onClick={() => setActiveView(view)}
-                  >
-                    {sectionLabels[view]}
-                    <span className={styles.tabCount}>
-                      {roster.summary[view]}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className={styles.rosterSearchRow}>
-                <label className={styles.rosterSearchField}>
-                  <input
-                    className={styles.searchInput}
-                    type="search"
-                    placeholder="Search by name, slug, license, or specialization"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className={styles.emptyState}>
-                <p className={styles.noticeTitle}>Loading doctor roster</p>
-                <p className={styles.helperText}>
-                  Pulling the current workflow slice.
-                </p>
-              </div>
-            ) : null}
-
-            {!loading && roster.items.length === 0 ? (
-              <div className={styles.emptyState}>
-                <p className={styles.noticeTitle}>No doctors in this view</p>
-                <p className={styles.helperText}>
-                  Adjust the search or switch status tabs to bring more of the
-                  roster into view.
-                </p>
-              </div>
-            ) : null}
-
-            {!loading && roster.items.length > 0 ? (
-              <div className={styles.rosterList}>
-                {roster.items.map((doctor) => (
-                  <article key={doctor.user_id} className={styles.rosterRow}>
-                    <button
-                      className={styles.rosterRowButton}
-                      type="button"
-                      onClick={() => void handleSelectDoctor(doctor.user_id)}
-                    >
-                      <div className={styles.rosterRowMain}>
-                        <div className={styles.rosterIdentity}>
-                          <p className={styles.tableTitle}>
-                            {formatDoctorDisplayName(doctor.full_name)}
-                          </p>
-                          <p className={styles.tableMeta}>
-                            {doctor.specialization_names.length > 0
-                              ? doctor.specialization_names.join(", ")
-                              : `@${doctor.slug}`}
-                          </p>
-                          <p className={styles.tableMeta}>
-                            License: {doctor.license_number} • Fee:{" "}
-                            {formatAdminDoctorFee(doctor)}
-                          </p>
-                        </div>
-
-                        <div className={styles.rosterRowAside}>
-                          <span className={getStatusBadgeClassName(doctor)}>
-                            {formatAdminDoctorStatus(doctor)}
-                          </span>
-                          <span className={styles.rosterRowLinkHint}>
-                            Review
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  </article>
-                ))}
-              </div>
-            ) : null}
-
-            <div className={styles.workspaceFooter}>
-              <p className={styles.resultsMeta}>
-                Page {roster.page} • {roster.total} total
-              </p>
-              <div className={styles.actionRow}>
-                <button
-                  className={styles.ghostButton}
-                  type="button"
-                  disabled={loading || page <= 1}
-                  onClick={() => setPage((current) => Math.max(1, current - 1))}
-                >
-                  Previous
-                </button>
-                <button
-                  className={styles.ghostButton}
-                  type="button"
-                  disabled={loading || !roster.has_more}
-                  onClick={() => setPage((current) => current + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        {detailMode &&
-        selectedDoctorUserId &&
-        detailLoadingId === selectedDoctorUserId &&
-        !selectedDoctorDetail ? (
-          <section className={styles.detailPlaceholder}>
-            <p className={styles.sectionEyebrow}>Doctor detail</p>
-            <h2 className={styles.sectionTitle}>Loading detail</h2>
+            <p className={styles.modalLabel}>Doctor access control</p>
+            <h2 id="terminate-doctor-title" className={styles.sectionTitle}>
+              Terminate {formatDoctorDisplayName(terminateTarget.full_name)}?
+            </h2>
             <p className={styles.sectionBody}>
-              Pulling readiness, activity, and collaboration history.
+              This will remove the doctor from accepting patients and log the admin action.
             </p>
-          </section>
-        ) : null}
 
-        {detailMode && selectedDoctorUserId && detailError ? (
-          <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <p className={styles.noticeTitle}>Detail issue</p>
-            <p className={styles.sectionBody}>{detailError}</p>
-          </section>
-        ) : null}
-
-        {detailMode && selectedDoctorDetail ? (
-          <div className={styles.sectionStack}>
-            <section
-              className={`${styles.detailShell} ${styles.detailShellWide}`}
-            >
-              <div className={styles.detailBackRow}>
-                <button
-                  className={styles.inlineBackButton}
-                  type="button"
-                  onClick={handleBackToList}
-                >
-                  Back to roster
-                </button>
-              </div>
-
-              <div className={styles.detailWorkspace}>
-                <div className={styles.detailSummaryBlock}>
-                  <div className={styles.detailSummaryTop}>
-                    <div className={styles.detailHeadlineStack}>
-                      <p className={styles.sectionEyebrow}>Doctor detail</p>
-                      <h2 className={styles.sectionTitle}>
-                        {formatDoctorDisplayName(selectedDoctorDetail.doctor.full_name)}
-                      </h2>
-                      <p className={styles.sectionBody}>
-                        {selectedDoctorDetail.doctor.specialization_names
-                          .length > 0
-                          ? selectedDoctorDetail.doctor.specialization_names.join(
-                              ", ",
-                            )
-                          : "No specialization linked"}
-                      </p>
-                    </div>
-                    <div className={styles.detailHeaderActions}>
-                      <span className={styles.badgeMuted}>
-                        Review workspace
-                      </span>
-                      <Link
-                        className={styles.inlineLink}
-                        href={`/admin/doctors/${selectedDoctorDetail.doctor.user_id}`}
-                      >
-                        Open full detail
-                      </Link>
-                    </div>
-                  </div>
-
-                  <div className={styles.badgeRow}>
-                    <span
-                      className={getStatusBadgeClassName(
-                        selectedDoctorDetail.doctor,
-                      )}
-                    >
-                      {formatAdminDoctorStatus(selectedDoctorDetail.doctor)}
-                    </span>
-                    <span className={styles.badgeMuted}>
-                      {getAdminDoctorDirectoryLabel(
-                        selectedDoctorDetail.doctor,
-                      )}
-                    </span>
-                  </div>
-
-                  <div className={styles.detailInlineMeta}>
-                    <p className={styles.tableMeta}>
-                      Fee {formatAdminDoctorFee(selectedDoctorDetail.doctor)}
-                    </p>
-                    <p className={styles.tableMeta}>
-                      License {selectedDoctorDetail.doctor.license_number}
-                    </p>
-                    <p className={styles.tableMeta}>
-                      Reviewed{" "}
-                      {formatAdminDateTime(
-                        selectedDoctorDetail.doctor.admin_reviewed_at,
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.detailFactsStrip}>
-                  <div className={styles.detailFactItem}>
-                    <p className={styles.detailFactLabel}>Assigned</p>
-                    <p className={styles.detailFactValue}>
-                      {
-                        selectedDoctorDetail.doctor.performance
-                          .assigned_patients_count
-                      }
-                    </p>
-                  </div>
-                  <div className={styles.detailFactItem}>
-                    <p className={styles.detailFactLabel}>Missing notes</p>
-                    <p className={styles.detailFactValue}>
-                      {
-                        selectedDoctorDetail.doctor.performance
-                          .notes_missing_count
-                      }
-                    </p>
-                  </div>
-                  <div className={styles.detailFactItem}>
-                    <p className={styles.detailFactLabel}>Overdue follow-ups</p>
-                    <p className={styles.detailFactValue}>
-                      {
-                        selectedDoctorDetail.doctor.performance
-                          .overdue_follow_ups_count
-                      }
-                    </p>
-                  </div>
-                  <div className={styles.detailFactItem}>
-                    <p className={styles.detailFactLabel}>Open slots</p>
-                    <p className={styles.detailFactValue}>
-                      {selectedDoctorDetail.available_slots.length}
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.detailStatusStack}>
-                  {!selectedDoctorDetail.doctor.readiness
-                    .ready_for_directory ? (
-                    <div className={styles.statusNotice}>
-                      <p className={styles.noticeTitle}>
-                        Directory readiness is incomplete
-                      </p>
-                      <p className={styles.helperText}>
-                        Missing:{" "}
-                        {selectedDoctorDetail.doctor.readiness.missing_fields.join(
-                          ", ",
-                        )}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {selectedDoctorDetail.doctor.admin_review_reason ? (
-                    <div className={styles.statusNotice}>
-                      <p className={styles.noticeTitle}>Latest review reason</p>
-                      <p className={styles.helperText}>
-                        {selectedDoctorDetail.doctor.admin_review_reason}
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className={styles.detailActionSection}>
-                  <div className={styles.sectionHeader}>
-                    <div>
-                      <p className={styles.sectionEyebrow}>Admin actions</p>
-                      <h3 className={styles.sectionTitle}>
-                        Update provider state
-                      </h3>
-                      <p className={styles.helperText}>
-                        Use the workspace actions below to approve, request
-                        changes, restore access, or terminate this doctor
-                        profile.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className={styles.actionRow}>
-                    {!selectedDoctorDetail.doctor.terminated &&
-                    selectedDoctorDetail.doctor.verification_status !==
-                      "verified" ? (
-                      <button
-                        className={styles.primaryButton}
-                        type="button"
-                        disabled={
-                          actioningDoctorId ===
-                          selectedDoctorDetail.doctor.user_id
-                        }
-                        onClick={() =>
-                          void handleApprove(
-                            selectedDoctorDetail.doctor.user_id,
-                          )
-                        }
-                      >
-                        {actioningDoctorId ===
-                        selectedDoctorDetail.doctor.user_id
-                          ? "Saving..."
-                          : "Approve"}
-                      </button>
-                    ) : null}
-                    {!selectedDoctorDetail.doctor.terminated &&
-                    selectedDoctorDetail.doctor.verification_status !==
-                      "rejected" ? (
-                      <button
-                        className={styles.secondaryButton}
-                        type="button"
-                        onClick={() => {
-                          setDetailActionMode("rejected");
-                          setDetailActionError(null);
-                        }}
-                      >
-                        Needs changes
-                      </button>
-                    ) : null}
-                    {!selectedDoctorDetail.doctor.terminated &&
-                    selectedDoctorDetail.doctor.verification_status ===
-                      "rejected" ? (
-                      <button
-                        className={styles.ghostButton}
-                        type="button"
-                        onClick={() =>
-                          void handleMovePending(
-                            selectedDoctorDetail.doctor.user_id,
-                          )
-                        }
-                      >
-                        Move pending
-                      </button>
-                    ) : null}
-                    {selectedDoctorDetail.doctor.terminated ? (
-                      <button
-                        className={styles.secondaryButton}
-                        type="button"
-                        onClick={() => {
-                          setDetailActionMode("restore");
-                          setDetailActionError(null);
-                        }}
-                      >
-                        Restore
-                      </button>
-                    ) : (
-                      <button
-                        className={styles.ghostButton}
-                        type="button"
-                        onClick={() => {
-                          setDetailActionMode("terminate");
-                          setDetailActionError(null);
-                        }}
-                      >
-                        Terminate
-                      </button>
-                    )}
-                  </div>
-
-                  {detailActionMode ? (
-                    <div className={styles.actionTray}>
-                      <label className={styles.field}>
-                        <span className={styles.fieldLabel}>Reason</span>
-                        <textarea
-                          className={styles.textArea}
-                          rows={3}
-                          value={detailActionReason}
-                          onChange={(event) =>
-                            setDetailActionReason(event.target.value)
-                          }
-                          placeholder="Explain the admin decision."
-                        />
-                      </label>
-                      {detailActionError ? (
-                        <p className={styles.helperText}>{detailActionError}</p>
-                      ) : null}
-                      <div className={styles.actionRow}>
-                        <button
-                          className={styles.primaryButton}
-                          type="button"
-                          disabled={
-                            actioningDoctorId ===
-                            selectedDoctorDetail.doctor.user_id
-                          }
-                          onClick={() => void handleSubmitDetailAction()}
-                        >
-                          {actioningDoctorId ===
-                          selectedDoctorDetail.doctor.user_id
-                            ? "Saving..."
-                            : "Confirm"}
-                        </button>
-                        <button
-                          className={styles.ghostButton}
-                          type="button"
-                          onClick={() => {
-                            setDetailActionMode(null);
-                            setDetailActionReason("");
-                            setDetailActionError(null);
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </section>
-
-            <div className={styles.twoColumnLayout}>
-              <AdminNotesPanel
-                notes={selectedDoctorDetail.notes}
-                onSubmit={handleCreateNote}
+            <label className={styles.modalField}>
+              <span className={styles.fieldLabel}>Termination reason</span>
+              <textarea
+                className={styles.modalTextArea}
+                value={terminateReason}
+                onChange={(event) => setTerminateReason(event.target.value)}
+                placeholder="Document the reason for terminating doctor access."
+                rows={5}
               />
-              <AdminActionLogPanel
-                actions={selectedDoctorDetail.recent_actions}
-              />
+            </label>
+
+            {terminateError ? (
+              <p className={styles.modalError} role="alert">
+                {terminateError}
+              </p>
+            ) : null}
+
+            <div className={styles.actionRow}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => {
+                  setTerminateTarget(null);
+                  setTerminateReason('');
+                  setTerminateError(null);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                onClick={() => void handleTerminateDoctor()}
+              >
+                Confirm termination
+              </button>
             </div>
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </main>
   );
 }
