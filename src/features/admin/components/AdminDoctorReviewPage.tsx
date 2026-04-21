@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import AdminActionLogPanel from '@/src/features/admin/components/AdminActionLogPanel';
-import AdminNotesPanel from '@/src/features/admin/components/AdminNotesPanel';
-import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
-import { useAdminDoctorDetail } from '@/src/features/admin/hooks/useAdminDoctorDetail';
-import { useAdminDoctors } from '@/src/features/admin/hooks/useAdminDoctors';
+import AdminActionLogPanel from "@/src/features/admin/components/AdminActionLogPanel";
+import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
+import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
+import { useAdminDoctorDetail } from "@/src/features/admin/hooks/useAdminDoctorDetail";
+import { useAdminDoctors } from "@/src/features/admin/hooks/useAdminDoctors";
 import {
   formatAdminDateTime,
   formatAdminDoctorFee,
@@ -17,26 +17,26 @@ import {
   type AdminDoctorRecord,
   type AdminDoctorVerificationStatus,
   type AdminDoctorView,
-} from '@/src/features/admin/lib/adminDoctors';
+} from "@/src/features/admin/lib/adminDoctors";
 import {
   formatDoctorDisplayName,
   getDoctorDisplayInitials,
-} from '@/src/shared/lib/doctorName';
-import { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
+} from "@/src/shared/lib/doctorName";
+import { createDoctorProfilePhotoProxyUrl } from "@/src/shared/lib/doctorPhotos";
 
 const sectionLabels: Record<AdminDoctorView, string> = {
-  all: 'All Doctors',
-  pending: 'Pending Reviews',
-  verified: 'Approved Doctors',
-  rejected: 'Needs Changes',
-  terminated: 'Terminated',
+  all: "All Doctors",
+  pending: "Pending Reviews",
+  verified: "Approved Doctors",
+  rejected: "Needs Changes",
+  terminated: "Terminated",
 };
 
 type AdminDoctorReviewPageProps = {
   selectedDoctorUserId?: string | null;
 };
 
-type ReviewActionId = AdminDoctorVerificationStatus | 'terminate' | 'restore';
+type ReviewActionId = AdminDoctorVerificationStatus | "terminate" | "restore";
 
 type ReviewActionConfig = {
   id: ReviewActionId;
@@ -46,7 +46,7 @@ type ReviewActionConfig = {
   reasonLabel: string;
   reasonPlaceholder: string;
   requiresReason: boolean;
-  tone: 'default' | 'danger';
+  tone: "default" | "danger";
 };
 
 function FilterIcon() {
@@ -75,18 +75,18 @@ function MoreIcon() {
 }
 
 function getDoctorStatusToneClass(
-  doctor: Pick<AdminDoctorListItem, 'terminated' | 'verification_status'>
+  doctor: Pick<AdminDoctorListItem, "terminated" | "verification_status">,
 ): string {
   if (doctor.terminated) {
     return styles.statusTerminated;
   }
 
   switch (doctor.verification_status) {
-    case 'verified':
+    case "verified":
       return styles.statusVerified;
-    case 'rejected':
+    case "rejected":
       return styles.statusRejected;
-    case 'pending':
+    case "pending":
     default:
       return styles.statusPending;
   }
@@ -94,125 +94,190 @@ function getDoctorStatusToneClass(
 
 function formatModeLabel(mode: string): string {
   switch (mode) {
-    case 'video':
-      return 'Video';
-    case 'voice':
-      return 'Voice';
-    case 'chat':
-      return 'Chat';
-    case 'in_person':
-      return 'In person';
+    case "video":
+      return "Video";
+    case "voice":
+      return "Voice";
+    case "chat":
+      return "Chat";
+    case "in_person":
+      return "In person";
     default:
       return mode;
   }
 }
 
-function formatMissingFieldLabel(field: string): string {
-  return field
-    .split('_')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function formatWeekdayLabel(weekday: number): string {
+  return WEEKDAY_LABELS[weekday] ?? `Day ${weekday}`;
 }
 
-function getReviewActionConfigs(doctor: AdminDoctorRecord): ReviewActionConfig[] {
+function formatDateInTimeZone(value: string, timeZone: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not scheduled";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone,
+  }).format(date);
+}
+
+function formatTimeInTimeZone(value: string, timeZone: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Not scheduled";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(date);
+}
+
+function formatPlainTimeValue(value: string): string {
+  const date = new Date(`2026-01-01T${value}`);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatMissingFieldLabel(field: string): string {
+  return field
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function getReviewActionConfigs(
+  doctor: AdminDoctorRecord,
+): ReviewActionConfig[] {
   if (doctor.terminated) {
     return [
       {
-        id: 'restore',
-        label: 'Restore access',
-        helper: 'Re-enable the doctor in the admin workspace and patient directory.',
-        submitLabel: 'Restore doctor',
-        reasonLabel: 'Restore reason',
-        reasonPlaceholder: 'Explain why access is being restored.',
+        id: "restore",
+        label: "Restore access",
+        helper:
+          "Re-enable the doctor in the admin workspace and patient directory.",
+        submitLabel: "Restore doctor",
+        reasonLabel: "Restore reason",
+        reasonPlaceholder: "Explain why access is being restored.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       },
     ];
   }
 
   return [
     {
-      id: 'verified',
-      label: 'Approve profile',
-      helper: 'Mark the profile as ready for the live directory and patient bookings.',
-      submitLabel: 'Approve doctor',
-      reasonLabel: 'Approval note',
-      reasonPlaceholder: 'Optional note for the audit log or doctor handoff.',
+      id: "verified",
+      label: "Approve profile",
+      helper:
+        "Mark the profile as ready for the live directory and patient bookings.",
+      submitLabel: "Approve doctor",
+      reasonLabel: "Approval note",
+      reasonPlaceholder: "Optional note for the audit log or doctor handoff.",
       requiresReason: false,
-      tone: 'default',
+      tone: "default",
     },
     {
-      id: 'rejected',
-      label: 'Request changes',
-      helper: 'Send the profile back with concrete changes the doctor must make.',
-      submitLabel: 'Request changes',
-      reasonLabel: 'Required feedback',
-      reasonPlaceholder: 'List the missing fields, corrections, or compliance changes needed.',
+      id: "rejected",
+      label: "Request changes",
+      helper:
+        "Send the profile back with concrete changes the doctor must make.",
+      submitLabel: "Request changes",
+      reasonLabel: "Required feedback",
+      reasonPlaceholder:
+        "List the missing fields, corrections, or compliance changes needed.",
       requiresReason: true,
-      tone: 'default',
+      tone: "default",
     },
     {
-      id: 'pending',
-      label: 'Move back to pending',
-      helper: 'Return the profile to review without removing access entirely.',
-      submitLabel: 'Move to pending',
-      reasonLabel: 'Pending note',
-      reasonPlaceholder: 'Optional context about why this profile is back in review.',
+      id: "pending",
+      label: "Move back to pending",
+      helper: "Return the profile to review without removing access entirely.",
+      submitLabel: "Move to pending",
+      reasonLabel: "Pending note",
+      reasonPlaceholder:
+        "Optional context about why this profile is back in review.",
       requiresReason: false,
-      tone: 'default',
+      tone: "default",
     },
     {
-      id: 'terminate',
-      label: 'Terminate access',
-      helper: 'Disable the doctor from accepting patients and remove directory visibility.',
-      submitLabel: 'Terminate doctor',
-      reasonLabel: 'Termination reason',
-      reasonPlaceholder: 'Document the policy, trust, or operational reason for termination.',
+      id: "terminate",
+      label: "Terminate access",
+      helper:
+        "Disable the doctor from accepting patients and remove directory visibility.",
+      submitLabel: "Terminate doctor",
+      reasonLabel: "Termination reason",
+      reasonPlaceholder:
+        "Document the policy, trust, or operational reason for termination.",
       requiresReason: true,
-      tone: 'danger',
+      tone: "danger",
     },
   ];
 }
 
 function getDefaultReviewAction(doctor: AdminDoctorRecord): ReviewActionId {
   if (doctor.terminated) {
-    return 'restore';
+    return "restore";
   }
 
-  if (doctor.verification_status === 'rejected') {
-    return 'rejected';
+  if (doctor.verification_status === "rejected") {
+    return "rejected";
   }
 
-  if (doctor.verification_status === 'verified') {
-    return 'pending';
+  if (doctor.verification_status === "verified") {
+    return "pending";
   }
 
-  return 'verified';
+  return "verified";
 }
 
 function getSuccessMessage(action: ReviewActionId): string {
   switch (action) {
-    case 'verified':
-      return 'Doctor profile approved.';
-    case 'rejected':
-      return 'Requested changes have been sent to the doctor.';
-    case 'pending':
-      return 'Doctor profile moved back to pending review.';
-    case 'terminate':
-      return 'Doctor access terminated.';
-    case 'restore':
-      return 'Doctor access restored.';
+    case "verified":
+      return "Doctor profile approved.";
+    case "rejected":
+      return "Requested changes have been sent to the doctor.";
+    case "pending":
+      return "Doctor profile moved back to pending review.";
+    case "terminate":
+      return "Doctor access terminated.";
+    case "restore":
+      return "Doctor access restored.";
     default:
-      return 'Doctor profile updated.';
+      return "Doctor profile updated.";
   }
 }
 
 function MetricSkeletonCard() {
   return (
-    <article className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()} aria-hidden="true">
-      <div className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()} />
-      <div className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()} />
+    <article
+      className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()}
+      aria-hidden="true"
+    >
+      <div
+        className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()}
+      />
+      <div
+        className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()}
+      />
     </article>
   );
 }
@@ -222,29 +287,43 @@ function AdminDoctorsTableSkeleton({ rowCount = 6 }: { rowCount?: number }) {
     <tr key={index} className={styles.tableRowSkeleton} aria-hidden="true">
       <td>
         <div className={styles.avatarCell}>
-          <div className={`${styles.skeletonAvatar} ${styles.skeletonShimmer}`.trim()} />
+          <div
+            className={`${styles.skeletonAvatar} ${styles.skeletonShimmer}`.trim()}
+          />
         </div>
       </td>
       <td>
         <div className={styles.nameCell}>
-          <div className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()} />
+          <div
+            className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()}
+          />
         </div>
       </td>
       <td>
-        <div className={`${styles.skeletonLineMedium} ${styles.skeletonShimmer}`.trim()} />
+        <div
+          className={`${styles.skeletonLineMedium} ${styles.skeletonShimmer}`.trim()}
+        />
       </td>
       <td>
-        <div className={`${styles.skeletonBadge} ${styles.skeletonShimmer}`.trim()} />
+        <div
+          className={`${styles.skeletonBadge} ${styles.skeletonShimmer}`.trim()}
+        />
       </td>
       <td>
-        <div className={`${styles.skeletonLineShort} ${styles.skeletonShimmer}`.trim()} />
+        <div
+          className={`${styles.skeletonLineShort} ${styles.skeletonShimmer}`.trim()}
+        />
       </td>
       <td>
-        <div className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()} />
+        <div
+          className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()}
+        />
       </td>
       <td className={styles.actionsColumn}>
         <div className={styles.actionsSkeletonWrap}>
-          <div className={`${styles.skeletonIconButton} ${styles.skeletonShimmer}`.trim()} />
+          <div
+            className={`${styles.skeletonIconButton} ${styles.skeletonShimmer}`.trim()}
+          />
         </div>
       </td>
     </tr>
@@ -256,25 +335,46 @@ function DoctorDetailSkeleton() {
     <div className={styles.detailWorkspace} aria-hidden="true">
       <section className={styles.detailHero}>
         <div className={styles.detailHeroMain}>
-          <div className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()} />
+          <div
+            className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()}
+          />
           <div className={styles.detailHeroCopy}>
-            <div className={`${styles.detailTitleSkeleton} ${styles.skeletonShimmer}`.trim()} />
-            <div className={`${styles.detailMetaSkeleton} ${styles.skeletonShimmer}`.trim()} />
-            <div className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()} />
-            <div className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()} />
+            <div
+              className={`${styles.detailTitleSkeleton} ${styles.skeletonShimmer}`.trim()}
+            />
+            <div
+              className={`${styles.detailMetaSkeleton} ${styles.skeletonShimmer}`.trim()}
+            />
+            <div
+              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
+            />
+            <div
+              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
+            />
           </div>
         </div>
         <div className={styles.detailHeroAside}>
-          <div className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()} />
-          <div className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()} />
+          <div
+            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
+          />
+          <div
+            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
+          />
         </div>
       </section>
 
       <section className={styles.detailMetricsGrid}>
         {Array.from({ length: 4 }, (_, index) => (
-          <article key={index} className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()}>
-            <div className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()} />
-            <div className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()} />
+          <article
+            key={index}
+            className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()}
+          >
+            <div
+              className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()}
+            />
+            <div
+              className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()}
+            />
           </article>
         ))}
       </section>
@@ -283,14 +383,18 @@ function DoctorDetailSkeleton() {
         <div className={styles.detailPrimaryColumn}>
           {Array.from({ length: 3 }, (_, index) => (
             <section key={index} className={styles.panel}>
-              <div className={`${styles.detailPanelSkeletonTall} ${styles.skeletonShimmer}`.trim()} />
+              <div
+                className={`${styles.detailPanelSkeletonTall} ${styles.skeletonShimmer}`.trim()}
+              />
             </section>
           ))}
         </div>
         <div className={styles.detailSecondaryColumn}>
           {Array.from({ length: 3 }, (_, index) => (
             <section key={index} className={styles.panel}>
-              <div className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()} />
+              <div
+                className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()}
+              />
             </section>
           ))}
         </div>
@@ -303,37 +407,34 @@ export default function AdminDoctorReviewPage({
   selectedDoctorUserId,
 }: AdminDoctorReviewPageProps) {
   const router = useRouter();
-  const [activeView, setActiveView] = useState<AdminDoctorView>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeView, setActiveView] = useState<AdminDoctorView>("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
-  const [actionMenuDoctorId, setActionMenuDoctorId] = useState<string | null>(null);
-  const [terminateTarget, setTerminateTarget] = useState<AdminDoctorListItem | null>(
-    null
+  const [actionMenuDoctorId, setActionMenuDoctorId] = useState<string | null>(
+    null,
   );
-  const [terminateReason, setTerminateReason] = useState('');
+  const [terminateTarget, setTerminateTarget] =
+    useState<AdminDoctorListItem | null>(null);
+  const [terminateReason, setTerminateReason] = useState("");
   const [terminateError, setTerminateError] = useState<string | null>(null);
-  const [selectedReviewAction, setSelectedReviewAction] = useState<ReviewActionId>('verified');
-  const [reviewReason, setReviewReason] = useState('');
+  const [selectedReviewAction, setSelectedReviewAction] =
+    useState<ReviewActionId>("verified");
+  const [reviewReason, setReviewReason] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const {
-    loading,
-    refreshing,
-    error,
-    roster,
-    terminateDoctor,
-  } = useAdminDoctors({
-    nextPath: '/admin?workspace=doctors',
-    status: activeView,
-    search: deferredSearchQuery,
-    page,
-    limit: 12,
-  });
+  const { loading, refreshing, error, roster, terminateDoctor } =
+    useAdminDoctors({
+      nextPath: "/admin?workspace=doctors",
+      status: activeView,
+      search: deferredSearchQuery,
+      page,
+      limit: 12,
+    });
 
   const {
     detail,
@@ -350,31 +451,34 @@ export default function AdminDoctorReviewPage({
   const metricItems = useMemo(
     () => [
       {
-        label: 'Pending Reviews',
+        label: "Pending Reviews",
         value: roster.summary.pending,
         tone: styles.metricCardPending,
       },
       {
-        label: 'Approved',
+        label: "Approved",
         value: roster.summary.verified,
         tone: styles.metricCardApproved,
       },
       {
-        label: 'Needs Changes',
+        label: "Needs Changes",
         value: roster.summary.rejected,
         tone: styles.metricCardChanges,
       },
     ],
-    [roster.summary.pending, roster.summary.rejected, roster.summary.verified]
+    [roster.summary.pending, roster.summary.rejected, roster.summary.verified],
   );
   const showBlockingSkeleton = loading && roster.items.length === 0;
   const doctorDetail = detail?.doctor ?? null;
   const detailPhotoUrl = doctorDetail
-    ? createDoctorProfilePhotoProxyUrl(doctorDetail.slug, doctorDetail.photo_path)
+    ? createDoctorProfilePhotoProxyUrl(
+        doctorDetail.slug,
+        doctorDetail.photo_path,
+      )
     : null;
   const reviewActions = useMemo(
     () => (doctorDetail ? getReviewActionConfigs(doctorDetail) : []),
-    [doctorDetail]
+    [doctorDetail],
   );
   const selectedReviewConfig =
     reviewActions.find((action) => action.id === selectedReviewAction) ??
@@ -398,14 +502,14 @@ export default function AdminDoctorReviewPage({
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   useEffect(() => {
     setReviewError(null);
     setReviewNotice(null);
-    setReviewReason('');
+    setReviewReason("");
   }, [selectedDoctorUserId]);
 
   useEffect(() => {
@@ -413,7 +517,9 @@ export default function AdminDoctorReviewPage({
       return;
     }
 
-    const nextAction = reviewActions.some((action) => action.id === selectedReviewAction)
+    const nextAction = reviewActions.some(
+      (action) => action.id === selectedReviewAction,
+    )
       ? selectedReviewAction
       : getDefaultReviewAction(doctorDetail);
 
@@ -437,7 +543,7 @@ export default function AdminDoctorReviewPage({
     const reason = terminateReason.trim();
 
     if (!reason) {
-      setTerminateError('A termination reason is required.');
+      setTerminateError("A termination reason is required.");
       return;
     }
 
@@ -446,18 +552,20 @@ export default function AdminDoctorReviewPage({
     try {
       await terminateDoctor(terminateTarget.user_id, reason);
       setTerminateTarget(null);
-      setTerminateReason('');
+      setTerminateReason("");
       setActionMenuDoctorId(null);
     } catch (caughtError) {
       setTerminateError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while terminating this doctor.'
+          : "Something went wrong while terminating this doctor.",
       );
     }
   }
 
-  async function handleReviewActionSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleReviewActionSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
     if (!doctorDetail || !selectedReviewConfig) {
@@ -467,7 +575,9 @@ export default function AdminDoctorReviewPage({
     const normalizedReason = reviewReason.trim();
 
     if (selectedReviewConfig.requiresReason && !normalizedReason) {
-      setReviewError(`Add ${selectedReviewConfig.reasonLabel.toLowerCase()} before continuing.`);
+      setReviewError(
+        `Add ${selectedReviewConfig.reasonLabel.toLowerCase()} before continuing.`,
+      );
       return;
     }
 
@@ -476,18 +586,18 @@ export default function AdminDoctorReviewPage({
 
     try {
       switch (selectedReviewConfig.id) {
-        case 'verified':
-        case 'rejected':
-        case 'pending':
+        case "verified":
+        case "rejected":
+        case "pending":
           await updateVerification(
             selectedReviewConfig.id,
-            normalizedReason ? normalizedReason : undefined
+            normalizedReason ? normalizedReason : undefined,
           );
           break;
-        case 'terminate':
+        case "terminate":
           await terminateDoctorFromDetail(normalizedReason);
           break;
-        case 'restore':
+        case "restore":
           await restoreDoctor(normalizedReason);
           break;
         default:
@@ -495,12 +605,12 @@ export default function AdminDoctorReviewPage({
       }
 
       setReviewNotice(getSuccessMessage(selectedReviewConfig.id));
-      setReviewReason('');
+      setReviewReason("");
     } catch (caughtError) {
       setReviewError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while updating this doctor profile.'
+          : "Something went wrong while updating this doctor profile.",
       );
     }
   }
@@ -524,13 +634,14 @@ export default function AdminDoctorReviewPage({
               <p className={styles.sectionEyebrow}>Doctor profile review</p>
               <h1 className={styles.sectionTitle}>Doctor record unavailable</h1>
               <p className={styles.sectionBody}>
-                {detailError ?? 'We could not load this doctor review record right now.'}
+                {detailError ??
+                  "We could not load this doctor review record right now."}
               </p>
               <div className={styles.actionRow}>
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  onClick={() => router.push('/admin?workspace=doctors')}
+                  onClick={() => router.push("/admin?workspace=doctors")}
                 >
                   Back to doctor list
                 </button>
@@ -549,30 +660,35 @@ export default function AdminDoctorReviewPage({
 
     const detailMetrics = [
       {
-        label: 'Assigned patients',
+        label: "Assigned patients",
         value: doctorDetail.performance.assigned_patients_count,
         tone: styles.metricCardApproved,
       },
       {
-        label: 'Confirmed appointments',
+        label: "Confirmed appointments",
         value: doctorDetail.performance.confirmed_appointments_count,
         tone: styles.metricCardPending,
       },
       {
-        label: 'Notes missing',
+        label: "Notes missing",
         value: doctorDetail.performance.notes_missing_count,
-        tone: doctorDetail.performance.notes_missing_count > 0
-          ? styles.metricCardChanges
-          : styles.metricCardApproved,
+        tone:
+          doctorDetail.performance.notes_missing_count > 0
+            ? styles.metricCardChanges
+            : styles.metricCardApproved,
       },
       {
-        label: 'Follow-ups overdue',
+        label: "Follow-ups overdue",
         value: doctorDetail.performance.overdue_follow_ups_count,
-        tone: doctorDetail.performance.overdue_follow_ups_count > 0
-          ? styles.metricCardChanges
-          : styles.metricCardApproved,
+        tone:
+          doctorDetail.performance.overdue_follow_ups_count > 0
+            ? styles.metricCardChanges
+            : styles.metricCardApproved,
       },
     ];
+    const recurringAvailability = detailRecord.recurring_availability;
+    const nextBookableSlot = detailRecord.available_slots[0] ?? null;
+    const scheduleTimeZone = recurringAvailability?.timezone ?? "Asia/Kolkata";
 
     return (
       <main className={styles.shell}>
@@ -581,7 +697,7 @@ export default function AdminDoctorReviewPage({
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => router.push('/admin?workspace=doctors')}
+              onClick={() => router.push("/admin?workspace=doctors")}
             >
               Back to doctor list
             </button>
@@ -603,7 +719,10 @@ export default function AdminDoctorReviewPage({
                     className={styles.detailAvatar}
                   />
                 ) : (
-                  <div className={styles.detailAvatarFallback} aria-hidden="true">
+                  <div
+                    className={styles.detailAvatarFallback}
+                    aria-hidden="true"
+                  >
                     {getDoctorDisplayInitials(doctorDetail.full_name)}
                   </div>
                 )}
@@ -614,14 +733,17 @@ export default function AdminDoctorReviewPage({
                 <h1 className={styles.detailTitle}>
                   {formatDoctorDisplayName(doctorDetail.full_name)}
                 </h1>
+                {doctorDetail.email ? (
+                  <p className={styles.detailSubmeta}>{doctorDetail.email}</p>
+                ) : null}
                 <p className={styles.detailMeta}>
-                  License {doctorDetail.license_number} • {doctorDetail.years_experience} years
-                  experience
+                  License {doctorDetail.license_number} •{" "}
+                  {doctorDetail.years_experience} years experience
                 </p>
                 <div className={styles.detailBadgeRow}>
                   <span
                     className={`${styles.statusBadge} ${getDoctorStatusToneClass(
-                      doctorDetail
+                      doctorDetail,
                     )}`.trim()}
                   >
                     {formatAdminDoctorStatus(doctorDetail)}
@@ -631,17 +753,20 @@ export default function AdminDoctorReviewPage({
                   </span>
                   <span className={styles.neutralBadge}>
                     {doctorDetail.is_accepting_patients
-                      ? 'Accepting patients'
-                      : 'Directory hidden'}
+                      ? "Accepting patients"
+                      : "Directory hidden"}
                   </span>
                 </div>
                 <p className={styles.detailBody}>
-                  {doctorDetail.bio.trim() || 'No doctor bio has been added yet.'}
+                  {doctorDetail.bio.trim() ||
+                    "No doctor bio has been added yet."}
                 </p>
                 {doctorDetail.admin_review_reason ? (
                   <div className={styles.inlineNotice}>
                     <p className={styles.noticeTitle}>Latest review feedback</p>
-                    <p className={styles.helperText}>{doctorDetail.admin_review_reason}</p>
+                    <p className={styles.helperText}>
+                      {doctorDetail.admin_review_reason}
+                    </p>
                   </div>
                 ) : null}
               </div>
@@ -660,11 +785,15 @@ export default function AdminDoctorReviewPage({
 
               <article className={styles.summaryCard}>
                 <p className={styles.summaryLabel}>Consultation fee</p>
-                <p className={styles.summaryValue}>{formatAdminDoctorFee(doctorDetail)}</p>
+                <p className={styles.summaryValue}>
+                  {formatAdminDoctorFee(doctorDetail)}
+                </p>
                 <p className={styles.summaryMeta}>
                   {doctorDetail.consultation_modes.length > 0
-                    ? doctorDetail.consultation_modes.map(formatModeLabel).join(' • ')
-                    : 'No consultation modes set'}
+                    ? doctorDetail.consultation_modes
+                        .map(formatModeLabel)
+                        .join(" • ")
+                    : "No consultation modes set"}
                 </p>
               </article>
             </aside>
@@ -695,9 +824,12 @@ export default function AdminDoctorReviewPage({
                 <div className={styles.sectionHeader}>
                   <div>
                     <p className={styles.sectionEyebrow}>Profile snapshot</p>
-                    <h2 className={styles.sectionTitle}>What patients and admins will see</h2>
+                    <h2 className={styles.sectionTitle}>
+                      Doctor listing details
+                    </h2>
                     <p className={styles.sectionBody}>
-                      Review the core profile fields before changing visibility or access.
+                      This depicts the key profile details that would be visible
+                      to patients on the doctor's listing.
                     </p>
                   </div>
                 </div>
@@ -707,24 +839,26 @@ export default function AdminDoctorReviewPage({
                     <p className={styles.detailInfoLabel}>Specializations</p>
                     <p className={styles.detailInfoValue}>
                       {doctorDetail.specialization_names.length > 0
-                        ? doctorDetail.specialization_names.join(', ')
-                        : 'Not added yet'}
+                        ? doctorDetail.specialization_names.join(", ")
+                        : "Not added yet"}
                     </p>
                   </article>
                   <article className={styles.detailInfoItem}>
                     <p className={styles.detailInfoLabel}>Languages</p>
                     <p className={styles.detailInfoValue}>
                       {doctorDetail.languages.length > 0
-                        ? doctorDetail.languages.join(', ')
-                        : 'Not added yet'}
+                        ? doctorDetail.languages.join(", ")
+                        : "Not added yet"}
                     </p>
                   </article>
                   <article className={styles.detailInfoItem}>
                     <p className={styles.detailInfoLabel}>Consult modes</p>
                     <p className={styles.detailInfoValue}>
                       {doctorDetail.consultation_modes.length > 0
-                        ? doctorDetail.consultation_modes.map(formatModeLabel).join(', ')
-                        : 'Not added yet'}
+                        ? doctorDetail.consultation_modes
+                            .map(formatModeLabel)
+                            .join(", ")
+                        : "Not added yet"}
                     </p>
                   </article>
                   <article className={styles.detailInfoItem}>
@@ -739,10 +873,13 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Readiness</p>
-                    <h2 className={styles.sectionTitle}>Directory and compliance checks</h2>
+                    <p className={styles.sectionEyebrow}>Profile Readiness</p>
+                    <h2 className={styles.sectionTitle}>
+                      Directory and compliance checks
+                    </h2>
                     <p className={styles.sectionBody}>
-                      Approval should only happen when the profile is complete enough for patient discovery.
+                      Approval should only happen when the profile is complete
+                      enough for patient discovery.
                     </p>
                   </div>
                 </div>
@@ -751,14 +888,16 @@ export default function AdminDoctorReviewPage({
                   <div className={styles.successBanner}>
                     <p className={styles.noticeTitle}>Ready for directory</p>
                     <p className={styles.helperText}>
-                      This doctor profile has the required fields for live directory visibility.
+                      This doctor profile has the required fields for live
+                      directory visibility.
                     </p>
                   </div>
                 ) : (
                   <div className={styles.warningBanner}>
                     <p className={styles.noticeTitle}>Needs profile updates</p>
                     <p className={styles.helperText}>
-                      Approval will fail until these required fields are completed.
+                      Approval will fail until these required fields are
+                      completed.
                     </p>
                     <div className={styles.missingFieldList}>
                       {doctorDetail.readiness.missing_fields.map((field) => (
@@ -774,45 +913,100 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Availability</p>
-                    <h2 className={styles.sectionTitle}>Upcoming bookable slots</h2>
+                    <p className={styles.sectionEyebrow}>Doctor Availability</p>
+                    <h2 className={styles.sectionTitle}>
+                      Booking schedule overview
+                    </h2>
                     <p className={styles.sectionBody}>
-                      Quick check for whether the doctor is operational and accepting new bookings.
+                      See when bookings can next begin and the recurring days
+                      and time window the doctor selected.
                     </p>
                   </div>
                 </div>
 
-                {detailRecord.available_slots.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>No future slots found</p>
-                    <p className={styles.helperText}>
-                      This doctor does not currently have any upcoming availability in the system.
+                <div className={styles.scheduleGrid}>
+                  <article className={styles.scheduleCard}>
+                    <p className={styles.detailInfoLabel}>
+                      The next booking begins on
                     </p>
-                  </div>
-                ) : (
-                  <div className={styles.slotList}>
-                    {detailRecord.available_slots.map((slot) => (
-                      <article key={slot.id} className={styles.slotCard}>
-                        <div>
-                          <p className={styles.slotTime}>
-                            {formatAdminDateTime(slot.starts_at)}
-                          </p>
-                          <p className={styles.slotMeta}>
-                            Ends {formatAdminDateTime(slot.ends_at)}
-                          </p>
-                        </div>
+                    {nextBookableSlot ? (
+                      <>
+                        <p className={styles.schedulePrimaryValue}>
+                          {formatDateInTimeZone(
+                            nextBookableSlot.starts_at,
+                            scheduleTimeZone,
+                          )}
+                        </p>
+                        <p className={styles.scheduleSecondaryValue}>
+                          {formatTimeInTimeZone(
+                            nextBookableSlot.starts_at,
+                            scheduleTimeZone,
+                          )}
+                        </p>
                         <div className={styles.slotBadges}>
                           <span className={styles.neutralBadge}>
-                            {formatModeLabel(slot.mode)}
+                            {formatModeLabel(nextBookableSlot.mode)}
                           </span>
-                          {slot.location_label ? (
-                            <span className={styles.neutralBadge}>{slot.location_label}</span>
-                          ) : null}
+                          <span className={styles.neutralBadge}>
+                            {scheduleTimeZone}
+                          </span>
                         </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
+                      </>
+                    ) : (
+                      <>
+                        <p className={styles.schedulePrimaryValue}>
+                          No start time available
+                        </p>
+                        <p className={styles.scheduleSecondaryValue}>
+                          This doctor does not currently have future bookable
+                          slots generated.
+                        </p>
+                      </>
+                    )}
+                  </article>
+
+                  <article className={styles.scheduleCard}>
+                    <p className={styles.detailInfoLabel}>
+                      Recurring weekly schedule
+                    </p>
+                    {recurringAvailability ? (
+                      <>
+                        <p className={styles.schedulePrimaryValue}>
+                          {formatPlainTimeValue(
+                            recurringAvailability.start_time,
+                          )}{" "}
+                          to{" "}
+                          {formatPlainTimeValue(recurringAvailability.end_time)}
+                        </p>
+                        <p className={styles.scheduleSecondaryValue}>
+                          {formatModeLabel(recurringAvailability.mode)} •{" "}
+                          {recurringAvailability.timezone}
+                        </p>
+                        <div className={styles.scheduleDayList}>
+                          {recurringAvailability.weekdays.map((weekday) => (
+                            <span key={weekday} className={styles.neutralBadge}>
+                              {formatWeekdayLabel(weekday)}
+                            </span>
+                          ))}
+                        </div>
+                        {recurringAvailability.location_label ? (
+                          <p className={styles.scheduleFootnote}>
+                            {recurringAvailability.location_label}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <p className={styles.schedulePrimaryValue}>
+                          No recurring schedule set
+                        </p>
+                        <p className={styles.scheduleSecondaryValue}>
+                          The doctor has not saved a weekly slot window yet.
+                        </p>
+                      </>
+                    )}
+                  </article>
+                </div>
               </section>
             </div>
 
@@ -821,43 +1015,65 @@ export default function AdminDoctorReviewPage({
                 <div className={styles.sectionHeader}>
                   <div>
                     <p className={styles.sectionEyebrow}>Actions</p>
-                    <h2 className={styles.sectionTitle}>Review and access controls</h2>
+                    <h2 className={styles.sectionTitle}>
+                      Review and access controls
+                    </h2>
                     <p className={styles.sectionBody}>
-                      Choose the admin outcome you want to apply to this doctor profile.
+                      Choose the admin outcome you want to apply to this doctor
+                      profile.
                     </p>
                   </div>
                 </div>
 
-                <form className={styles.formStack} onSubmit={handleReviewActionSubmit}>
-                  <div className={styles.actionSelectorGrid}>
-                    {reviewActions.map((action) => (
-                      <button
-                        key={action.id}
-                        type="button"
-                        className={`${styles.actionSelectorButton} ${
-                          selectedReviewAction === action.id
-                            ? styles.actionSelectorButtonActive
-                            : ''
-                        } ${action.tone === 'danger' ? styles.actionSelectorDanger : ''}`.trim()}
-                        onClick={() => {
-                          setSelectedReviewAction(action.id);
-                          setReviewError(null);
-                          setReviewNotice(null);
-                        }}
-                      >
-                        <span className={styles.actionSelectorLabel}>{action.label}</span>
-                        <span className={styles.actionSelectorHelper}>{action.helper}</span>
-                      </button>
-                    ))}
-                  </div>
+                <form
+                  className={styles.formStack}
+                  onSubmit={handleReviewActionSubmit}
+                >
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Choose action</span>
+                    <select
+                      className={styles.selectField}
+                      value={selectedReviewAction}
+                      onChange={(event) => {
+                        setSelectedReviewAction(
+                          event.target.value as ReviewActionId,
+                        );
+                        setReviewError(null);
+                        setReviewNotice(null);
+                      }}
+                    >
+                      {reviewActions.map((action) => (
+                        <option key={action.id} value={action.id}>
+                          {action.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {selectedReviewConfig ? (
+                    <div className={styles.actionSummaryText}>
+                      <p className={styles.actionSummaryMeta}>
+                        {selectedReviewConfig.requiresReason
+                          ? "Reason required"
+                          : "Reason optional"}
+                      </p>
+                      <p className={styles.actionSummaryBody}>
+                        {selectedReviewConfig.helper}
+                      </p>
+                    </div>
+                  ) : null}
 
                   {selectedReviewConfig ? (
                     <label className={styles.field}>
-                      <span className={styles.fieldLabel}>{selectedReviewConfig.reasonLabel}</span>
+                      <span className={styles.fieldLabel}>
+                        {selectedReviewConfig.reasonLabel}
+                      </span>
                       <textarea
                         className={styles.textArea}
                         value={reviewReason}
-                        onChange={(event) => setReviewReason(event.target.value)}
+                        onChange={(event) =>
+                          setReviewReason(event.target.value)
+                        }
                         placeholder={selectedReviewConfig.reasonPlaceholder}
                         rows={5}
                       />
@@ -881,7 +1097,7 @@ export default function AdminDoctorReviewPage({
                   <div className={styles.actionRow}>
                     <button
                       className={
-                        selectedReviewConfig?.tone === 'danger'
+                        selectedReviewConfig?.tone === "danger"
                           ? styles.dangerButton
                           : styles.primaryButton
                       }
@@ -889,8 +1105,8 @@ export default function AdminDoctorReviewPage({
                       disabled={actionPending || !selectedReviewConfig}
                     >
                       {actionPending
-                        ? 'Saving...'
-                        : selectedReviewConfig?.submitLabel ?? 'Save action'}
+                        ? "Saving..."
+                        : (selectedReviewConfig?.submitLabel ?? "Save action")}
                     </button>
                   </div>
                 </form>
@@ -919,7 +1135,9 @@ export default function AdminDoctorReviewPage({
       <div className={styles.layout}>
         <section className={styles.metricsGrid}>
           {showBlockingSkeleton
-            ? Array.from({ length: 3 }, (_, index) => <MetricSkeletonCard key={index} />)
+            ? Array.from({ length: 3 }, (_, index) => (
+                <MetricSkeletonCard key={index} />
+              ))
             : metricItems.map((metric) => (
                 <article
                   key={metric.label}
@@ -938,7 +1156,8 @@ export default function AdminDoctorReviewPage({
                 <p className={styles.sectionEyebrow}>Doctor directory</p>
                 <h1 className={styles.sectionTitle}>All registered doctors</h1>
                 <p className={styles.sectionBody}>
-                  Review doctor readiness, verification state, and directory visibility.
+                  Review doctor readiness, verification state, and directory
+                  visibility.
                 </p>
               </div>
               <div className={styles.menuWrap} ref={filterMenuRef}>
@@ -954,21 +1173,33 @@ export default function AdminDoctorReviewPage({
                 </button>
 
                 {filterMenuOpen ? (
-                  <div className={styles.popupMenu} role="menu" aria-label="Doctor filters">
+                  <div
+                    className={styles.popupMenu}
+                    role="menu"
+                    aria-label="Doctor filters"
+                  >
                     {(
-                      ['all', 'pending', 'verified', 'rejected', 'terminated'] as AdminDoctorView[]
+                      [
+                        "all",
+                        "pending",
+                        "verified",
+                        "rejected",
+                        "terminated",
+                      ] as AdminDoctorView[]
                     ).map((view) => (
                       <button
                         key={view}
                         type="button"
                         role="menuitem"
                         className={`${styles.popupMenuItem} ${
-                          activeView === view ? styles.popupMenuItemActive : ''
+                          activeView === view ? styles.popupMenuItemActive : ""
                         }`.trim()}
                         onClick={() => handleFilterSelect(view)}
                       >
                         <span>{sectionLabels[view]}</span>
-                        <span className={styles.popupMenuCount}>{roster.summary[view]}</span>
+                        <span className={styles.popupMenuCount}>
+                          {roster.summary[view]}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1034,7 +1265,7 @@ export default function AdminDoctorReviewPage({
                   ? roster.items.map((doctor) => {
                       const photoUrl = createDoctorProfilePhotoProxyUrl(
                         doctor.slug,
-                        doctor.photo_path
+                        doctor.photo_path,
                       );
 
                       return (
@@ -1044,7 +1275,7 @@ export default function AdminDoctorReviewPage({
                           tabIndex={0}
                           onClick={() => openDoctorProfile(doctor.user_id)}
                           onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
+                            if (event.key === "Enter" || event.key === " ") {
                               event.preventDefault();
                               openDoctorProfile(doctor.user_id);
                             }
@@ -1055,11 +1286,16 @@ export default function AdminDoctorReviewPage({
                               {photoUrl ? (
                                 <img
                                   src={photoUrl}
-                                  alt={formatDoctorDisplayName(doctor.full_name)}
+                                  alt={formatDoctorDisplayName(
+                                    doctor.full_name,
+                                  )}
                                   className={styles.avatar}
                                 />
                               ) : (
-                                <div className={styles.avatarFallback} aria-hidden="true">
+                                <div
+                                  className={styles.avatarFallback}
+                                  aria-hidden="true"
+                                >
                                   {getDoctorDisplayInitials(doctor.full_name)}
                                 </div>
                               )}
@@ -1072,12 +1308,14 @@ export default function AdminDoctorReviewPage({
                               </span>
                             </div>
                           </td>
-                          <td className={styles.licenseCell}>{doctor.license_number}</td>
+                          <td className={styles.licenseCell}>
+                            {doctor.license_number}
+                          </td>
                           <td>
                             <div className={styles.statusCell}>
                               <span
                                 className={`${styles.statusBadge} ${getDoctorStatusToneClass(
-                                  doctor
+                                  doctor,
                                 )}`.trim()}
                               >
                                 {formatAdminDoctorStatus(doctor)}
@@ -1087,8 +1325,8 @@ export default function AdminDoctorReviewPage({
                           <td>{formatAdminDoctorFee(doctor)}</td>
                           <td>
                             {doctor.specialization_names.length > 0
-                              ? doctor.specialization_names.join(', ')
-                              : 'Not added yet'}
+                              ? doctor.specialization_names.join(", ")
+                              : "Not added yet"}
                           </td>
                           <td
                             className={styles.actionsColumn}
@@ -1097,19 +1335,27 @@ export default function AdminDoctorReviewPage({
                           >
                             <div
                               className={styles.menuWrap}
-                              ref={actionMenuDoctorId === doctor.user_id ? actionMenuRef : null}
+                              ref={
+                                actionMenuDoctorId === doctor.user_id
+                                  ? actionMenuRef
+                                  : null
+                              }
                             >
                               <button
                                 type="button"
                                 className={styles.iconButton}
                                 aria-haspopup="menu"
-                                aria-expanded={actionMenuDoctorId === doctor.user_id}
+                                aria-expanded={
+                                  actionMenuDoctorId === doctor.user_id
+                                }
                                 aria-label={`Open actions for ${formatDoctorDisplayName(
-                                  doctor.full_name
+                                  doctor.full_name,
                                 )}`}
                                 onClick={() =>
                                   setActionMenuDoctorId((current) =>
-                                    current === doctor.user_id ? null : doctor.user_id
+                                    current === doctor.user_id
+                                      ? null
+                                      : doctor.user_id,
                                   )
                                 }
                               >
@@ -1121,7 +1367,7 @@ export default function AdminDoctorReviewPage({
                                   className={styles.popupMenu}
                                   role="menu"
                                   aria-label={`Doctor actions for ${formatDoctorDisplayName(
-                                    doctor.full_name
+                                    doctor.full_name,
                                   )}`}
                                 >
                                   <button
@@ -1142,7 +1388,7 @@ export default function AdminDoctorReviewPage({
                                       className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
                                       onClick={() => {
                                         setTerminateTarget(doctor);
-                                        setTerminateReason('');
+                                        setTerminateReason("");
                                         setTerminateError(null);
                                         setActionMenuDoctorId(null);
                                       }}
@@ -1164,7 +1410,8 @@ export default function AdminDoctorReviewPage({
 
           <div className={styles.paginationBar}>
             <p className={styles.paginationMeta}>
-              Page {roster.page} of {Math.max(1, Math.ceil(roster.total / roster.limit))}
+              Page {roster.page} of{" "}
+              {Math.max(1, Math.ceil(roster.total / roster.limit))}
             </p>
             <div className={styles.actionRow}>
               <button
@@ -1201,7 +1448,8 @@ export default function AdminDoctorReviewPage({
               Terminate {formatDoctorDisplayName(terminateTarget.full_name)}?
             </h2>
             <p className={styles.sectionBody}>
-              This will remove the doctor from accepting patients and log the admin action.
+              This will remove the doctor from accepting patients and log the
+              admin action.
             </p>
 
             <label className={styles.modalField}>
@@ -1227,7 +1475,7 @@ export default function AdminDoctorReviewPage({
                 className={styles.secondaryButton}
                 onClick={() => {
                   setTerminateTarget(null);
-                  setTerminateReason('');
+                  setTerminateReason("");
                   setTerminateError(null);
                 }}
               >

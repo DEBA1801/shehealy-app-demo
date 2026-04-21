@@ -125,6 +125,13 @@
   letter-spacing: -0.04em;
 }
 
+.detailSubmeta {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.96rem;
+  line-height: 1.4;
+}
+
 .tableSection,
 .detailPlaceholder {
   padding: 20px;
@@ -168,6 +175,7 @@
 .detailBody,
 .timelineBody,
 .detailMeta,
+.detailSubmeta,
 .summaryMeta,
 .detailInfoLabel,
 .actionSelectorHelper,
@@ -198,7 +206,8 @@
 
 .searchInput,
 .modalTextArea,
-.textArea {
+.textArea,
+.selectField {
   width: 100%;
   border: 1px solid var(--admin-panel-border-soft);
   border-radius: 14px;
@@ -224,6 +233,12 @@
   resize: vertical;
 }
 
+.selectField {
+  min-height: 48px;
+  padding: 0 15px;
+  appearance: none;
+}
+
 .searchInput::placeholder,
 .modalTextArea::placeholder,
 .textArea::placeholder {
@@ -233,6 +248,7 @@
 .searchInput:focus-visible,
 .modalTextArea:focus-visible,
 .textArea:focus-visible,
+.selectField:focus-visible,
 .iconButton:focus-visible,
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
@@ -443,7 +459,6 @@
 
 .inlineNotice,
 .summaryCard,
-.detailInfoItem,
 .slotCard,
 .actionSelectorButton,
 .statusNotice,
@@ -457,7 +472,6 @@
 
 .inlineNotice,
 .summaryCard,
-.detailInfoItem,
 .slotCard,
 .statusNotice,
 .emptyState,
@@ -495,15 +509,62 @@
   gap: 14px;
 }
 
+.scheduleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
 .detailInfoItem {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 0;
+}
+
+.scheduleCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(12, 7, 21, 0.72);
 }
 
 .detailInfoValue {
   font-size: 1rem;
   line-height: 1.5;
+}
+
+.schedulePrimaryValue,
+.scheduleSecondaryValue,
+.scheduleFootnote {
+  margin: 0;
+}
+
+.schedulePrimaryValue {
+  color: var(--admin-text-strong);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.scheduleSecondaryValue {
+  color: var(--admin-text-soft);
+  line-height: 1.6;
+}
+
+.scheduleFootnote {
+  color: var(--admin-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.scheduleDayList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .slotList,
@@ -539,6 +600,35 @@
   color: rgba(255, 255, 255, 0.82);
   font-size: 0.86rem;
   font-weight: 600;
+}
+
+.actionSummaryText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.actionSummaryTitle,
+.actionSummaryMeta,
+.actionSummaryBody {
+  margin: 0;
+}
+
+.actionSummaryTitle {
+  color: var(--admin-text-strong);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+.actionSummaryMeta {
+  color: var(--admin-text-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.actionSummaryBody {
+  color: var(--admin-text-soft);
+  line-height: 1.6;
 }
 
 .primaryButton,
@@ -898,43 +988,6 @@
   gap: 10px;
 }
 
-.actionSelectorGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.actionSelectorButton {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 14px 16px;
-  cursor: pointer;
-  text-align: left;
-  transition:
-    transform 160ms ease,
-    border-color 160ms ease,
-    background-color 160ms ease;
-}
-
-.actionSelectorButtonActive,
-.actionSelectorButton:hover {
-  border-color: rgba(174, 135, 239, 0.34);
-  background: rgba(174, 135, 239, 0.14);
-  transform: translateY(-1px);
-}
-
-.actionSelectorDanger {
-  border-color: rgba(248, 113, 113, 0.2);
-}
-
-.actionSelectorDanger.actionSelectorButtonActive,
-.actionSelectorDanger:hover {
-  border-color: rgba(248, 113, 113, 0.28);
-  background: rgba(248, 113, 113, 0.14);
-}
-
 .timelineItem {
   padding: 16px 0 0;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -1035,7 +1088,7 @@
 
   .detailMetricsGrid,
   .detailInfoGrid,
-  .actionSelectorGrid {
+  .scheduleGrid {
     grid-template-columns: 1fr;
   }
 
@@ -1062,7 +1115,6 @@
   .primaryButton,
   .secondaryButton,
   .dangerButton,
-  .actionSelectorButton,
   .tableRow,
   .skeletonShimmer {
     transition: none;
@@ -1072,8 +1124,7 @@
   .iconButton:hover,
   .primaryButton:hover,
   .secondaryButton:hover,
-  .dangerButton:hover,
-  .actionSelectorButton:hover {
+  .dangerButton:hover {
     transform: none;
   }
 }

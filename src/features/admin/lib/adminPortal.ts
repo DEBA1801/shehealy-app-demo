@@ -6,6 +6,7 @@ import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctor
 import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 import { invalidateDoctorDirectoryCache } from '@/src/shared/lib/doctors';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import { getDoctorRecurringAvailabilityRule } from '@/src/shared/lib/doctorRecurringAvailability';
 import {
   queueDoctorReviewOutcomeNotification,
 } from '@/src/shared/lib/notifications';
@@ -204,6 +205,7 @@ function buildEmptyDoctorPerformanceSummary(): AdminDoctorPerformanceSummary {
 function normalizeDoctorRecord(params: {
   profile: RawDoctorProfile;
   fullName: string;
+  email?: string | null;
   specializationNames: string[];
   performance?: AdminDoctorPerformanceSummary;
 }): AdminDoctorRecord {
@@ -215,6 +217,7 @@ function normalizeDoctorRecord(params: {
   return {
     user_id: profile.user_id,
     full_name: fullName,
+    email: params.email ?? null,
     slug: buildDoctorSlug(profile.user_id, profile.slug),
     photo_path: profile.photo_path,
     license_number: profile.license_number?.trim() || 'Not provided',
@@ -820,6 +823,7 @@ async function buildAdminDoctorRecords(
         profiles.get(entry.user_id)?.full_name,
         'Doctor'
       ),
+      email: profiles.get(entry.user_id)?.email ?? null,
       specializationNames: specializationsByDoctor.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
     })
@@ -931,9 +935,10 @@ export async function listAdminDoctorList(params: {
 export async function getAdminDoctorDetail(
   doctorUserId: string
 ): Promise<AdminDoctorDetail> {
-  const [doctorProfiles, slotsByDoctor, notes, recentActions] = await Promise.all([
+  const [doctorProfiles, slotsByDoctor, recurringAvailability, notes, recentActions] = await Promise.all([
     getDoctorProfiles({ doctorUserIds: [doctorUserId] }),
     getFutureAvailabilitySlots([doctorUserId], 6),
+    getDoctorRecurringAvailabilityRule(doctorUserId),
     listAdminNotes({ entityType: 'doctor', entityId: doctorUserId }),
     listAdminActions({ entityType: 'doctor', entityId: doctorUserId }),
   ]);
@@ -953,6 +958,16 @@ export async function getAdminDoctorDetail(
       mode: slot.mode,
       location_label: slot.location_label,
     })),
+    recurring_availability: recurringAvailability
+      ? {
+          weekdays: recurringAvailability.weekdays,
+          start_time: recurringAvailability.start_time,
+          end_time: recurringAvailability.end_time,
+          timezone: recurringAvailability.timezone,
+          mode: recurringAvailability.mode,
+          location_label: recurringAvailability.location_label,
+        }
+      : null,
     notes,
     recent_actions: recentActions.slice(0, 12),
   };

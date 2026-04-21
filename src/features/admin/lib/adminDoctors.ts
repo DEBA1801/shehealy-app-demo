@@ -60,6 +60,7 @@ export type AdminDoctorReadiness = {
 export type AdminDoctorRecord = {
   user_id: string;
   full_name: string;
+  email: string | null;
   slug: string;
   photo_path: string | null;
   license_number: string;
@@ -108,6 +109,14 @@ export type AdminDoctorDetail = {
     mode: DoctorConsultationMode;
     location_label: string | null;
   }>;
+  recurring_availability: {
+    weekdays: number[];
+    start_time: string;
+    end_time: string;
+    timezone: string;
+    mode: DoctorConsultationMode;
+    location_label: string | null;
+  } | null;
   notes: AdminNoteRecord[];
   recent_actions: AdminActionLogRecord[];
 };
