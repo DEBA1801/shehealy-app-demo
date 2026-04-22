@@ -9,6 +9,7 @@ import {
 } from '@/src/features/patient/lib/chatStore';
 import {
   PatientAuthError,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 
@@ -43,6 +44,10 @@ export async function GET(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'chat',
+    });
     const session = await getChatSession(chatSessionId.trim());
 
     if (!session) {
@@ -119,6 +124,10 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'chat',
+    });
     const result = await createChatSessionFromAssessment(
       assessmentSessionId.trim(),
       user.id

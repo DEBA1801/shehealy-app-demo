@@ -271,7 +271,7 @@ async function getUserLookups(userIds: string[]) {
   return getUserDirectoryEntries(userIds.filter(Boolean));
 }
 
-async function listAdminNotes(params: {
+export async function listAdminNotes(params: {
   entityType: AdminEntityType;
   entityId: string;
 }): Promise<AdminNoteRecord[]> {
@@ -340,7 +340,7 @@ export async function logAdminAction(params: {
   invalidateAdminWorkspaceCache();
 }
 
-async function listAdminActions(params: {
+export async function listAdminActions(params: {
   entityType: AdminEntityType;
   entityId: string;
 }): Promise<AdminActionLogRecord[]> {

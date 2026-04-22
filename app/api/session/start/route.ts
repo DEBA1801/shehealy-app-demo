@@ -10,6 +10,7 @@ import { mentalFlow, type MentalFlowQuestion } from '@/src/features/patient/lib/
 import {
   getPatientProfileByUserId,
   PatientAuthError,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
@@ -23,6 +24,10 @@ async function createSession(
 ): Promise<NextResponse<StartSessionResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'chat',
+    });
     const patientProfile = await getPatientProfileByUserId(user.id);
     const flowVersionId = await getPublishedMentalFlowVersionId();
     const firstQuestion = await getFirstFlowQuestion(flowVersionId);

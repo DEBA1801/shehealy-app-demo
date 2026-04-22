@@ -6,6 +6,7 @@ import { withTimeout } from "@/lib/withTimeout";
 import { getAssessmentSession } from "@/src/features/patient/lib/assessmentFlow";
 import {
   PatientAuthError,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/patient/lib/patientAuth";
 
@@ -150,6 +151,10 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: "chat",
+    });
     const session = await getAssessmentSession(sessionId);
 
     if (!session) {

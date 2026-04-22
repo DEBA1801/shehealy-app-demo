@@ -1,4 +1,5 @@
 import type {
+  PaginatedSystemHealthIssueResponse,
   SystemHealthCheck,
   SystemHealthIncident,
   SystemHealthIssueRecord,
@@ -447,6 +448,55 @@ function getRowsForWindow(
   });
 }
 
+function getCheckOccurredAt(
+  check: SystemHealthCheck,
+  rows: MonitoringAggregateRow[],
+  fallbackOccurredAt: string
+): string {
+  const area = AREA_CONFIG_BY_KEY.get(check.key);
+
+  if (!area) {
+    return fallbackOccurredAt;
+  }
+
+  return (
+    rows
+      .filter((row) => area.routeKeys.includes(row.route_key as MonitoredRouteKey))
+      .map((row) => row.updated_at ?? row.bucket_start)
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? fallbackOccurredAt
+  );
+}
+
+function buildFallbackRecentIssues(
+  checks: SystemHealthCheck[],
+  rows: MonitoringAggregateRow[],
+  fallbackOccurredAt: string
+): SystemHealthIssueRecord[] {
+  return checks
+    .filter((check) => check.status !== 'healthy')
+    .map((check) => ({
+      id: `current-issue-${check.key}`,
+      area: check.key,
+      label: check.label,
+      status: check.status,
+      title: check.summary,
+      detail: check.detail,
+      occurredAt: getCheckOccurredAt(check, rows, fallbackOccurredAt),
+    }))
+    .sort((left, right) => {
+      const priorityDelta =
+        getIncidentPriority(left) - getIncidentPriority(right);
+
+      if (priorityDelta !== 0) {
+        return priorityDelta;
+      }
+
+      return getStatusRank(right.status) - getStatusRank(left.status);
+    });
+}
+
 function getDailyWindowRange(now: Date, dayOffset: number): { start: Date; end: Date } {
   const end = new Date(now);
   end.setHours(23, 59, 59, 999);
@@ -514,6 +564,29 @@ export function buildSystemHealthIssueRecords(
   return rows
     .map(buildSystemHealthIssueRecord)
     .filter((issue): issue is SystemHealthIssueRecord => issue !== null);
+}
+
+export function buildFallbackSystemHealthIssuePage(params: {
+  rows: MonitoringAggregateRow[];
+  now?: Date;
+  page: number;
+  limit: number;
+  extraChecks?: SystemHealthCheck[];
+}): PaginatedSystemHealthIssueResponse {
+  const summary = buildSystemHealthSummary(
+    params.rows,
+    params.now ?? new Date(),
+    params.extraChecks ?? []
+  );
+  const offset = Math.max(0, (params.page - 1) * params.limit);
+  const issues = summary.recentIssues.slice(offset, offset + params.limit);
+
+  return {
+    page: params.page,
+    limit: params.limit,
+    hasMore: summary.recentIssues.length > offset + params.limit,
+    issues,
+  };
 }
 
 export function buildSystemHealthSummary(
@@ -588,13 +661,17 @@ export function buildSystemHealthSummary(
       .filter((value): value is string => Boolean(value))
       .sort()
       .at(-1) ?? now.toISOString();
+  const effectiveRecentIssues =
+    recentIssues.length > 0
+      ? recentIssues
+      : buildFallbackRecentIssues(checks, rows, lastUpdated);
 
   return {
     overallStatus,
     lastUpdated,
     checks,
     incidents,
-    recentIssues,
+    recentIssues: effectiveRecentIssues,
     trend,
   };
 }

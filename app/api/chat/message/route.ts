@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { addUserMessageAndRespond, type ChatMessageRecord } from '@/src/features/patient/lib/chatStore';
 import {
   PatientAuthError,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 
@@ -53,6 +54,10 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'chat',
+    });
     const assistantMessage = await addUserMessageAndRespond({
       chatSessionId: body.chat_session_id.trim(),
       patientUserId: user.id,

@@ -5,6 +5,7 @@ import {
   getPatientConsultationProfileStatus,
   getPatientFullNameFromUser,
   getPatientProfileByUserId,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import {
@@ -54,6 +55,10 @@ export async function GET(
 ): Promise<NextResponse<PatientAppointmentsResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'bookings',
+    });
     const profile = await getPatientProfileByUserId(user.id);
 
     if (!profile) {

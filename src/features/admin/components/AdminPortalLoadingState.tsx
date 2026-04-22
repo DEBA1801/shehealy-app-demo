@@ -7,40 +7,20 @@ type AdminPortalLoadingStateProps = {
   body?: string;
 };
 
-function SidebarLoadingButton() {
-  return (
-    <div className={`${styles.sidebarButton} ${styles.cardSkeleton}`.trim()} aria-hidden="true">
-      <div className={`${styles.lineSkeletonMedium} ${styles.skeletonShimmer}`.trim()} />
-    </div>
-  );
-}
-
 export default function AdminPortalLoadingState({
   title = "Loading the admin workspace",
   body = "Verifying your admin session and preparing oversight metrics, operational queues, and case activity.",
 }: AdminPortalLoadingStateProps) {
   return (
-    <main className={styles.dashboardShell}>
-      <div className={styles.dashboardLayout}>
-        <aside className={styles.sidebar} aria-hidden="true">
-          <div className={styles.brandBlock}>
-            <p className={styles.brandEyebrow}>SheHealy</p>
-            <h1 className={styles.brandTitle}>Admin</h1>
-          </div>
-
-          <div className={styles.sidebarNav}>
-            <SidebarLoadingButton />
-            <SidebarLoadingButton />
-          </div>
-
-          <SidebarLoadingButton />
-        </aside>
-
-        <section className={styles.content}>
-          <div className={styles.dashboardHeader}>
-            <p className={styles.dashboardEyebrow}>Control center</p>
-            <h2 className={styles.dashboardTitle}>{title}</h2>
-            <p className={styles.loadingCopy}>{body}</p>
+    <div className={styles.dashboardContent}>
+      <section className={styles.workspaceSection}>
+        <div className={styles.workspacePanel}>
+          <div className={styles.workspaceIntro}>
+            <div>
+              <p className={styles.workspaceEyebrow}>Control center</p>
+              <h2 className={styles.workspaceTitle}>{title}</h2>
+              <p className={styles.workspaceDescription}>{body}</p>
+            </div>
           </div>
 
           <section className={styles.metricsGrid} aria-hidden="true">
@@ -125,8 +105,8 @@ export default function AdminPortalLoadingState({
               </div>
             </article>
           </section>
-        </section>
-      </div>
-    </main>
+        </div>
+      </section>
+    </div>
   );
 }

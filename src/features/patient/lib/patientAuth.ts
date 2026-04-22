@@ -7,6 +7,7 @@ import {
   type PatientConsultationGender,
   type PatientConsultationMissingField,
 } from '@/src/features/patient/lib/patientProfile';
+import { getEffectivePatientAdminControls } from '@/src/features/patient/lib/patientAdminControls';
 
 export class PatientAuthError extends Error {
   statusCode: number;
@@ -134,7 +135,51 @@ export async function requireAuthenticatedUserFromRequest(
     throw new PatientAuthError('Please sign in to continue.', 401);
   }
 
+  const adminControls = await getEffectivePatientAdminControls(user.id);
+
+  if (adminControls.access_status === 'suspended') {
+    throw new PatientAuthError(
+      'Your access has been paused by the care team. Please contact support to continue.',
+      403
+    );
+  }
+
   return user;
+}
+
+export async function requirePatientFeatureAccess(params: {
+  userId: string;
+  feature: 'bookings' | 'chat';
+}): Promise<void> {
+  const adminControls = await getEffectivePatientAdminControls(params.userId);
+
+  if (adminControls.access_status === 'suspended') {
+    throw new PatientAuthError(
+      'Your access has been paused by the care team. Please contact support to continue.',
+      403
+    );
+  }
+
+  if (adminControls.manual_review_required) {
+    throw new PatientAuthError(
+      'Your next step needs manual review by the care team before you can continue.',
+      403
+    );
+  }
+
+  if (params.feature === 'bookings' && adminControls.bookings_status === 'paused') {
+    throw new PatientAuthError(
+      'New bookings are temporarily paused on your account. Please contact support to continue.',
+      403
+    );
+  }
+
+  if (params.feature === 'chat' && adminControls.chat_status === 'paused') {
+    throw new PatientAuthError(
+      'Saheli chat is temporarily paused on your account. Please contact support to continue.',
+      403
+    );
+  }
 }
 
 export async function getPatientProfileByUserId(

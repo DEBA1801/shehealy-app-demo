@@ -1,6 +1,7 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import {
+  buildFallbackSystemHealthIssuePage,
   buildSystemHealthSummary,
   buildSystemHealthIssueRecords,
   type MonitoringAggregateRow,
@@ -617,7 +618,27 @@ export async function getAdminSystemHealthIssuesPage(params?: {
   page?: number;
   limit?: number;
 }): Promise<PaginatedSystemHealthIssueResponse> {
-  return loadSystemHealthIssuePage(params);
+  const page = normalizeIssuePage(params?.page ?? 1);
+  const limit = normalizeIssueLimit(params?.limit ?? SYSTEM_HEALTH_ISSUE_PAGE_LIMIT);
+  const issuePage = await loadSystemHealthIssuePage({ page, limit });
+
+  if (issuePage.issues.length > 0 || page > 1) {
+    return issuePage;
+  }
+
+  const now = new Date();
+  const [systemHealthRows, databaseHealth] = await Promise.all([
+    loadSystemHealthRows(now),
+    probeDatabaseHealth(),
+  ]);
+
+  return buildFallbackSystemHealthIssuePage({
+    rows: systemHealthRows,
+    now,
+    page,
+    limit,
+    extraChecks: [databaseHealth],
+  });
 }
 
 function buildConsultationTrend(

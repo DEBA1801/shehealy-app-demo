@@ -426,6 +426,7 @@ export default function AdminDoctorReviewPage({
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const tableSectionRef = useRef<HTMLElement | null>(null);
 
   const { loading, refreshing, error, roster, terminateDoctor } =
     useAdminDoctors({
@@ -451,22 +452,48 @@ export default function AdminDoctorReviewPage({
   const metricItems = useMemo(
     () => [
       {
-        label: "Pending Reviews",
+        label: "All Doctors",
+        value: roster.summary.all,
+        tone: styles.metricCardAll,
+        detail: "Every doctor profile currently tracked in the admin directory.",
+        view: "all" as AdminDoctorView,
+      },
+      {
+        label: "Pending Doctor Reviews",
         value: roster.summary.pending,
         tone: styles.metricCardPending,
+        detail: "Doctors currently waiting for an admin review decision.",
+        view: "pending" as AdminDoctorView,
       },
       {
-        label: "Approved",
+        label: "Approved Doctors",
         value: roster.summary.verified,
         tone: styles.metricCardApproved,
+        detail: "Profiles approved and ready for directory visibility or bookings.",
+        view: "verified" as AdminDoctorView,
       },
       {
-        label: "Needs Changes",
+        label: "Changes Requested",
         value: roster.summary.rejected,
-        tone: styles.metricCardChanges,
+        tone: styles.metricCardWarning,
+        detail: "Profiles sent back with requested corrections or missing details.",
+        view: "rejected" as AdminDoctorView,
+      },
+      {
+        label: "Rejected Doctors",
+        value: roster.summary.terminated,
+        tone: styles.metricCardRejected,
+        detail: "Doctor accounts currently blocked from accepting patients.",
+        view: "terminated" as AdminDoctorView,
       },
     ],
-    [roster.summary.pending, roster.summary.rejected, roster.summary.verified],
+    [
+      roster.summary.all,
+      roster.summary.pending,
+      roster.summary.rejected,
+      roster.summary.terminated,
+      roster.summary.verified,
+    ],
   );
   const showBlockingSkeleton = loading && roster.items.length === 0;
   const doctorDetail = detail?.doctor ?? null;
@@ -534,6 +561,14 @@ export default function AdminDoctorReviewPage({
   function handleFilterSelect(view: AdminDoctorView) {
     setActiveView(view);
     setFilterMenuOpen(false);
+  }
+
+  function handleMetricCardSelect(view: AdminDoctorView) {
+    handleFilterSelect(view);
+    tableSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   }
 
   async function handleTerminateDoctor() {
@@ -1203,21 +1238,29 @@ export default function AdminDoctorReviewPage({
       <div className={styles.layout}>
         <section className={styles.metricsGrid}>
           {showBlockingSkeleton
-            ? Array.from({ length: 3 }, (_, index) => (
+            ? Array.from({ length: 5 }, (_, index) => (
                 <MetricSkeletonCard key={index} />
               ))
             : metricItems.map((metric) => (
-                <article
+                <button
                   key={metric.label}
-                  className={`${styles.metricCard} ${metric.tone}`.trim()}
+                  type="button"
+                  className={`${styles.metricCard} ${styles.metricCardOverview} ${
+                    metric.tone
+                  } ${
+                    activeView === metric.view ? styles.metricCardOverviewActive : ""
+                  }`.trim()}
+                  aria-pressed={activeView === metric.view}
+                  onClick={() => handleMetricCardSelect(metric.view)}
                 >
                   <p className={styles.metricLabel}>{metric.label}</p>
+                  <p className={styles.metricDetail}>{metric.detail}</p>
                   <p className={styles.metricValue}>{metric.value}</p>
-                </article>
+                </button>
               ))}
         </section>
 
-        <section className={styles.tableSection}>
+        <section ref={tableSectionRef} className={styles.tableSection}>
           <div className={styles.tableHeader}>
             <div className={styles.tableHeaderTop}>
               <div>

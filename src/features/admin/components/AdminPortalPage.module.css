@@ -28,8 +28,56 @@
 
 .metricsGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
+}
+
+.pageTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pageTab {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-text-soft);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease;
+}
+
+.pageTab:hover {
+  border-color: rgba(174, 135, 239, 0.28);
+  background: rgba(174, 135, 239, 0.1);
+  transform: translateY(-1px);
+}
+
+.pageTabActive {
+  border-color: rgba(174, 135, 239, 0.36);
+  background: rgba(174, 135, 239, 0.14);
+  color: var(--admin-text-strong);
+}
+
+.pageTabLabel {
+  color: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.pageTabHelper {
+  color: var(--admin-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 
 .detailWorkspace {
@@ -53,11 +101,48 @@
 
 .metricCard {
   padding: 18px 20px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.metricCardOverview {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(12px);
+  transition:
+    border-color 220ms ease,
+    background 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.metricCardOverview:hover {
+  border-color: rgba(174, 135, 239, 0.3);
+  background: rgba(174, 135, 239, 0.08);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.metricCardOverviewActive {
+  border-color: rgba(174, 135, 239, 0.38);
+  background: rgba(174, 135, 239, 0.1);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
 }
 
 .panel,
 .detailHero {
   padding: 20px;
+}
+
+.metricCardAll {
+  background: linear-gradient(
+    180deg,
+    rgba(96, 165, 250, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
 }
 
 .metricCardPending {
@@ -76,7 +161,15 @@
   );
 }
 
-.metricCardChanges {
+.metricCardWarning {
+  background: linear-gradient(
+    180deg,
+    rgba(249, 115, 22, 0.16) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+}
+
+.metricCardRejected {
   background: linear-gradient(
     180deg,
     rgba(248, 113, 113, 0.16) 0%,
@@ -108,6 +201,13 @@
   font-size: clamp(1.8rem, 3vw, 2.4rem);
   line-height: 1;
   letter-spacing: -0.04em;
+}
+
+.metricDetail {
+  margin: 10px 0 0;
+  color: var(--admin-text-soft);
+  font-size: 0.83rem;
+  line-height: 1.55;
 }
 
 .detailTitle,
@@ -245,6 +345,7 @@
   color: rgba(255, 255, 255, 0.34);
 }
 
+.metricCard:focus-visible,
 .searchInput:focus-visible,
 .modalTextArea:focus-visible,
 .textArea:focus-visible,
@@ -572,6 +673,23 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.actionCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.actionCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(12, 7, 21, 0.72);
 }
 
 .slotCard {
@@ -1132,6 +1250,11 @@
 }
 
 @media (max-width: 1024px) {
+  .metricsGrid,
+  .pageTabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .tableWrap {
     overflow-x: auto;
   }
@@ -1151,13 +1274,15 @@
 }
 
 @media (max-width: 720px) {
-  .metricsGrid {
+  .metricsGrid,
+  .pageTabs {
     grid-template-columns: 1fr;
   }
 
   .detailMetricsGrid,
   .detailInfoGrid,
-  .scheduleGrid {
+  .scheduleGrid,
+  .actionCardGrid {
     grid-template-columns: 1fr;
   }
 

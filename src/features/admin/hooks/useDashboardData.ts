@@ -18,6 +18,11 @@ type CachedDashboardEntry = {
   expiresAt: number;
 };
 
+type DashboardState = {
+  cacheKey: string;
+  data: AdminDashboardData;
+};
+
 const ADMIN_DASHBOARD_CACHE_KEY = 'shehealy:admin-dashboard:';
 const ADMIN_DASHBOARD_CACHE_TTL_MS = 60_000;
 
@@ -102,14 +107,25 @@ export function useDashboardData(
 ) {
   const router = useRouter();
   const cacheKey = buildDashboardCacheKey(period, customDateRange);
-  const [dashboard, setDashboard] = useState<AdminDashboardData | null>(
-    () => readCachedDashboard(cacheKey)
-  );
+  const [dashboardState, setDashboardState] = useState<DashboardState | null>(() => {
+    const cachedDashboard = readCachedDashboard(cacheKey);
+
+    if (!cachedDashboard) {
+      return null;
+    }
+
+    return {
+      cacheKey,
+      data: cachedDashboard,
+    };
+  });
   const [loading, setLoading] = useState(() => !readCachedDashboard(cacheKey));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [systemHealthRefreshing, setSystemHealthRefreshing] = useState(false);
   const [systemHealthError, setSystemHealthError] = useState<string | null>(null);
+  const dashboard =
+    dashboardState?.cacheKey === cacheKey ? dashboardState.data : null;
 
   useEffect(() => {
     let active = true;
@@ -118,10 +134,14 @@ export function useDashboardData(
       const cachedDashboard = readCachedDashboard(cacheKey);
 
       if (cachedDashboard) {
-        setDashboard(cachedDashboard);
+        setDashboardState({
+          cacheKey,
+          data: cachedDashboard,
+        });
         setLoading(false);
         setRefreshing(true);
       } else {
+        setDashboardState(null);
         setLoading(true);
         setRefreshing(false);
       }
@@ -153,7 +173,10 @@ export function useDashboardData(
         }
 
         cacheDashboard(cacheKey, data);
-        setDashboard(data);
+        setDashboardState({
+          cacheKey,
+          data,
+        });
       } catch (caughtError) {
         if (!active) {
           return;
@@ -216,18 +239,24 @@ export function useDashboardData(
           }
         );
 
-        setDashboard((currentDashboard) => {
-          if (!currentDashboard) {
-            return currentDashboard;
+        setDashboardState((currentDashboardState) => {
+          if (
+            !currentDashboardState ||
+            currentDashboardState.cacheKey !== cacheKey
+          ) {
+            return currentDashboardState;
           }
 
           const nextDashboard = {
-            ...currentDashboard,
+            ...currentDashboardState.data,
             systemHealth,
           };
 
           cacheDashboard(cacheKey, nextDashboard);
-          return nextDashboard;
+          return {
+            cacheKey,
+            data: nextDashboard,
+          };
         });
       } catch (caughtError) {
         setSystemHealthError(

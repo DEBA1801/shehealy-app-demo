@@ -1,6 +1,6 @@
 import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 
-export type AdminEntityType = 'doctor';
+export type AdminEntityType = 'doctor' | 'patient';
 export type AdminDoctorVerificationStatus = 'pending' | 'verified' | 'rejected';
 export type AdminDoctorMutationAction = 'terminate' | 'restore';
 export type AdminDoctorView =

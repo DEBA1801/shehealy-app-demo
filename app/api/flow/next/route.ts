@@ -12,6 +12,7 @@ import {
 } from '@/src/features/patient/lib/assessmentFlow';
 import {
   PatientAuthError,
+  requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
 import { saveAnswer } from '@/src/features/patient/lib/saveAnswer';
@@ -98,6 +99,10 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await requirePatientFeatureAccess({
+      userId: user.id,
+      feature: 'chat',
+    });
     const session = await getAssessmentSession(session_id.trim());
 
     if (!session) {

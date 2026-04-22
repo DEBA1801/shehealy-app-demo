@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildSystemHealthSummary, classifySystemHealthStatus } from './systemHealth.ts';
+import {
+  buildFallbackSystemHealthIssuePage,
+  buildSystemHealthSummary,
+  classifySystemHealthStatus,
+} from './systemHealth.ts';
 
 function buildRow(params: {
   routeKey: string;
@@ -180,4 +184,50 @@ test('buildSystemHealthSummary keeps overall healthy when only warning states ar
   assert.equal(summary.checks.length, 6);
   assert.match(summary.incidents[0]?.title ?? '', /No recent .* activity was detected/i);
   assert.match(summary.incidents[0]?.detail ?? '', /last 24 hours/i);
+});
+
+test('buildSystemHealthSummary falls back to current incidents when recent issue history is empty', () => {
+  const now = new Date('2026-04-22T12:00:00.000Z');
+  const summary = buildSystemHealthSummary(
+    [
+      buildRow({
+        routeKey: 'patient_dashboard',
+        bucketStart: '2026-04-22T10:00:00.000Z',
+        requestCount: 6,
+        successCount: 0,
+        serverErrorCount: 6,
+        totalDurationMs: 2800,
+      }),
+    ],
+    now
+  );
+
+  assert.equal(summary.incidents.length > 0, true);
+  assert.equal(summary.recentIssues.length > 0, true);
+  assert.equal(summary.recentIssues[0]?.area, 'patient_portal');
+});
+
+test('buildFallbackSystemHealthIssuePage returns current issues for the first page when history is empty', () => {
+  const now = new Date('2026-04-22T12:00:00.000Z');
+  const issuePage = buildFallbackSystemHealthIssuePage({
+    rows: [
+      buildRow({
+        routeKey: 'patient_dashboard',
+        bucketStart: '2026-04-22T10:00:00.000Z',
+        requestCount: 6,
+        successCount: 0,
+        serverErrorCount: 6,
+        totalDurationMs: 2800,
+      }),
+    ],
+    now,
+    page: 1,
+    limit: 20,
+  });
+
+  assert.equal(issuePage.page, 1);
+  assert.equal(issuePage.limit, 20);
+  assert.equal(issuePage.hasMore, false);
+  assert.equal(issuePage.issues.length > 0, true);
+  assert.equal(issuePage.issues[0]?.area, 'patient_portal');
 });

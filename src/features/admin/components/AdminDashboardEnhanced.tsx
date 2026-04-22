@@ -1148,7 +1148,9 @@ export default function AdminDashboardEnhanced() {
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
-                    className={systemHealthRefreshing ? styles.refreshIconSpinning : ""}
+                    className={
+                      systemHealthRefreshing ? styles.refreshIconSpinning : ""
+                    }
                   >
                     <path d="M20 12a8 8 0 1 1-2.34-5.66" />
                     <polyline points="20 4 20 10 14 10" />
@@ -1281,7 +1283,11 @@ export default function AdminDashboardEnhanced() {
                                     >
                                       {issue.detail}
                                     </p>
-                                    <p className={styles.systemHealthIncidentMeta}>
+                                    <p
+                                      className={
+                                        styles.systemHealthIncidentMeta
+                                      }
+                                    >
                                       {formatDateTimeWithYear(issue.occurredAt)}
                                     </p>
                                   </div>
@@ -1301,7 +1307,7 @@ export default function AdminDashboardEnhanced() {
                               7-day trend
                             </h5>
                             <span className={styles.systemHealthPanelMeta}>
-                              Daily health status
+                              Server health status
                             </span>
                           </div>
                           <div className={styles.systemHealthTrendGrid}>
@@ -1332,7 +1338,6 @@ export default function AdminDashboardEnhanced() {
                     </div>
                   )}
                 </section>
-
               </div>
             </>
           )}

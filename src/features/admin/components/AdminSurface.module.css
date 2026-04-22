@@ -286,6 +286,14 @@
   flex: 1;
 }
 
+.sidebarSubnav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: -2px 0 6px;
+  padding-left: 12px;
+}
+
 .sidebarButton {
   width: 100%;
   min-height: 42px;
@@ -301,6 +309,32 @@
 
 .sidebarButtonActive {
   background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebarSubnavButton {
+  width: 100%;
+  min-height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.76);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  padding: 0 12px;
+}
+
+.sidebarSubnavButtonActive {
+  background: rgba(174, 135, 239, 0.12);
+  border-color: rgba(174, 135, 239, 0.22);
+  color: #ffffff;
+}
+
+.sidebarSubnavButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .content {
