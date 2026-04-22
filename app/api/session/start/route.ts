@@ -12,6 +12,7 @@ import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
+import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 type StartSessionResponse =
   | { session_id: string; question: MentalFlowQuestion }
@@ -144,8 +145,10 @@ export async function GET(): Promise<NextResponse<StartSessionResponse>> {
   );
 }
 
-export async function POST(
-  request: NextRequest
-): Promise<NextResponse<StartSessionResponse>> {
-  return createSession(request);
-}
+export const POST = withRouteMonitoring(
+  {
+    routeKey: 'auth_session_start',
+    slowThresholdMs: 2500,
+  },
+  async (request: NextRequest): Promise<NextResponse<StartSessionResponse>> => createSession(request)
+);

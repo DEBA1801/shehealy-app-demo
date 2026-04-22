@@ -8,6 +8,7 @@ import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 import type {
   AdminDashboardData,
   DashboardPeriodType,
+  SystemHealthSummary,
 } from '@/src/features/admin/lib/dashboard';
 
 export type PeriodType = DashboardPeriodType;
@@ -107,6 +108,8 @@ export function useDashboardData(
   const [loading, setLoading] = useState(() => !readCachedDashboard(cacheKey));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [systemHealthRefreshing, setSystemHealthRefreshing] = useState(false);
+  const [systemHealthError, setSystemHealthError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -183,9 +186,58 @@ export function useDashboardData(
     activityLog: dashboard?.activityLog ?? [],
     statusItems: dashboard?.statusItems ?? [],
     consultationTrend: dashboard?.consultationTrend ?? [],
+    systemHealth:
+      dashboard?.systemHealth ?? {
+        overallStatus: 'watch',
+        lastUpdated: '',
+        checks: [],
+        incidents: [],
+        recentIssues: [],
+        trend: [],
+      },
     generatedAt: dashboard?.generatedAt ?? null,
     loading,
     refreshing,
     error,
+    systemHealthRefreshing,
+    systemHealthError,
+    refreshSystemHealth: async () => {
+      setSystemHealthRefreshing(true);
+      setSystemHealthError(null);
+
+      try {
+        const systemHealth = await clientAuthedFetchJson<SystemHealthSummary>(
+          '/api/admin/system-health',
+          {
+            onMissingSession: () => {
+              router.replace(buildAdminAuthHref('/admin'));
+            },
+            defaultErrorMessage: 'Failed to refresh system health.',
+          }
+        );
+
+        setDashboard((currentDashboard) => {
+          if (!currentDashboard) {
+            return currentDashboard;
+          }
+
+          const nextDashboard = {
+            ...currentDashboard,
+            systemHealth,
+          };
+
+          cacheDashboard(cacheKey, nextDashboard);
+          return nextDashboard;
+        });
+      } catch (caughtError) {
+        setSystemHealthError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while refreshing system health.'
+        );
+      } finally {
+        setSystemHealthRefreshing(false);
+      }
+    },
   };
 }

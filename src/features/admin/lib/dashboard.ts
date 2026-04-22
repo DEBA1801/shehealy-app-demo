@@ -1,4 +1,11 @@
 import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
+import {
+  buildSystemHealthSummary,
+  buildSystemHealthIssueRecords,
+  type MonitoringAggregateRow,
+  type SystemHealthIssueAggregateRow,
+} from '@/src/features/admin/lib/systemHealth';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export type DashboardPeriodType = 'today' | '7days' | '30days' | '90days' | 'custom';
@@ -58,6 +65,69 @@ export interface DashboardChartPoint {
   consultations: number;
 }
 
+export type SystemHealthStatus = 'healthy' | 'watch' | 'degraded';
+
+export interface SystemHealthCheck {
+  key:
+    | 'auth'
+    | 'patient_portal'
+    | 'doctor_portal'
+    | 'admin_portal'
+    | 'payments'
+    | 'email'
+    | 'database';
+  label: string;
+  status: SystemHealthStatus;
+  summary: string;
+  detail: string;
+  requestCount: number;
+  averageLatencyMs: number | null;
+  errorRate: number;
+  slowRate: number;
+  timeoutCount: number;
+}
+
+export interface SystemHealthIncident {
+  id: string;
+  area: SystemHealthCheck['key'];
+  status: SystemHealthStatus;
+  title: string;
+  detail: string;
+}
+
+export interface SystemHealthIssueRecord {
+  id: string;
+  area: SystemHealthCheck['key'];
+  label: string;
+  status: SystemHealthStatus;
+  title: string;
+  detail: string;
+  occurredAt: string;
+}
+
+export interface SystemHealthTrendPoint {
+  label: string;
+  status: SystemHealthStatus;
+  requestCount: number;
+  issueCount: number;
+}
+
+export interface SystemHealthSummary {
+  overallStatus: SystemHealthStatus;
+  lastUpdated: string;
+  checks: SystemHealthCheck[];
+  incidents: SystemHealthIncident[];
+  recentIssues: SystemHealthIssueRecord[];
+  trend: SystemHealthTrendPoint[];
+}
+
+export interface PaginatedSystemHealthIssueResponse {
+  page: number;
+  limit: number;
+  hasMore: boolean;
+  issues: SystemHealthIssueRecord[];
+}
+
 export interface AdminDashboardData {
   period: DashboardPeriodType;
   generatedAt: string;
@@ -67,6 +137,87 @@ export interface AdminDashboardData {
   activityLog: ActivityLog[];
   statusItems: DashboardStatusItem[];
   consultationTrend: DashboardChartPoint[];
+  systemHealth: SystemHealthSummary;
+}
+
+async function loadSystemHealthRows(now: Date): Promise<MonitoringAggregateRow[]> {
+  const systemHealthWindowStart = new Date(now);
+  systemHealthWindowStart.setHours(0, 0, 0, 0);
+  systemHealthWindowStart.setDate(systemHealthWindowStart.getDate() - 6);
+
+  const systemHealthResponse = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('technical_monitoring_hourly')
+        .select(
+          'route_key, bucket_start, request_count, success_count, client_error_count, server_error_count, timeout_count, slow_count, total_duration_ms, max_duration_ms, updated_at'
+        )
+        .gte('bucket_start', systemHealthWindowStart.toISOString())
+        .order('bucket_start', { ascending: true }))(),
+    6000
+  ).catch((error) => {
+    console.error('Failed to load system health aggregates for the admin dashboard:', error);
+
+    return {
+      data: [] as MonitoringAggregateRow[],
+      error: null,
+    };
+  });
+
+  return ((systemHealthResponse.data ?? []) as MonitoringAggregateRow[]) ?? [];
+}
+
+const SYSTEM_HEALTH_ISSUE_PAGE_LIMIT = 20;
+const DASHBOARD_RECENT_ISSUE_LIMIT = 5;
+
+function normalizeIssuePage(page: number): number {
+  if (!Number.isFinite(page) || page < 1) {
+    return 1;
+  }
+
+  return Math.floor(page);
+}
+
+function normalizeIssueLimit(limit: number): number {
+  if (!Number.isFinite(limit) || limit < 1) {
+    return SYSTEM_HEALTH_ISSUE_PAGE_LIMIT;
+  }
+
+  return Math.min(Math.floor(limit), SYSTEM_HEALTH_ISSUE_PAGE_LIMIT);
+}
+
+async function loadSystemHealthIssuePage(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<PaginatedSystemHealthIssueResponse> {
+  const page = normalizeIssuePage(params?.page ?? 1);
+  const limit = normalizeIssueLimit(params?.limit ?? SYSTEM_HEALTH_ISSUE_PAGE_LIMIT);
+
+  const response = await withTimeout(
+    (async () =>
+      supabaseServer.rpc('list_system_health_issue_aggregates', {
+        p_page: page,
+        p_limit: limit,
+      }))(),
+    6000
+  ).catch((error) => {
+    console.error('Failed to load paginated system health issues:', error);
+
+    return {
+      data: [] as SystemHealthIssueAggregateRow[],
+      error: null,
+    };
+  });
+
+  const issueRows = ((response.data ?? []) as SystemHealthIssueAggregateRow[]) ?? [];
+  const issues = buildSystemHealthIssueRecords(issueRows.slice(0, limit));
+
+  return {
+    page,
+    limit,
+    hasMore: issueRows.length > limit,
+    issues,
+  };
 }
 
 type ProfileLookup = {
@@ -225,17 +376,6 @@ function getPreviousDashboardDateRange(range: { start: Date; end: Date }) {
   };
 }
 
-function getSixMonthWindow(now: Date): { start: Date; end: Date } {
-  const start = new Date(now);
-  start.setMonth(start.getMonth() - 5, 1);
-  start.setHours(0, 0, 0, 0);
-
-  return {
-    start,
-    end: now,
-  };
-}
-
 function calculatePercentChange(current: number, previous: number): number {
   if (previous <= 0) {
     return current > 0 ? 100 : 0;
@@ -248,6 +388,134 @@ function formatMonthLabel(dateString: string): string {
   return new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(
     new Date(dateString)
   );
+}
+
+type TrendGranularity = 'twoHour' | 'day' | 'week' | 'month';
+
+function resolveTrendGranularity(range: { start: Date; end: Date }): TrendGranularity {
+  const durationMs = Math.max(range.end.getTime() - range.start.getTime(), 0);
+  const durationDays = durationMs / (24 * 60 * 60 * 1000);
+
+  if (durationDays <= 1) {
+    return 'twoHour';
+  }
+
+  if (durationDays <= 14) {
+    return 'day';
+  }
+
+  if (durationDays <= 62) {
+    return 'week';
+  }
+
+  return 'month';
+}
+
+function formatDayLabel(value: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    month: 'short',
+    day: 'numeric',
+  }).format(value);
+}
+
+function formatHourLabel(value: Date): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+  }).format(value);
+}
+
+function formatWeekLabel(start: Date, end: Date): string {
+  return `${formatDayLabel(start)}-${new Intl.DateTimeFormat('en-IN', {
+    month: 'short',
+    day: 'numeric',
+  }).format(end)}`;
+}
+
+function getBucketStart(value: Date, granularity: TrendGranularity): Date {
+  const next = new Date(value);
+
+  if (granularity === 'twoHour') {
+    next.setMinutes(0, 0, 0);
+    next.setHours(Math.floor(next.getHours() / 2) * 2, 0, 0, 0);
+    return next;
+  }
+
+  if (granularity === 'day') {
+    return startOfDay(next);
+  }
+
+  if (granularity === 'week') {
+    return startOfDay(next);
+  }
+
+  next.setDate(1);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function advanceBucketStart(value: Date, granularity: TrendGranularity): Date {
+  const next = new Date(value);
+
+  if (granularity === 'twoHour') {
+    next.setHours(next.getHours() + 2);
+    return next;
+  }
+
+  if (granularity === 'day') {
+    next.setDate(next.getDate() + 1);
+    return next;
+  }
+
+  if (granularity === 'week') {
+    next.setDate(next.getDate() + 7);
+    return next;
+  }
+
+  next.setMonth(next.getMonth() + 1, 1);
+  return next;
+}
+
+function resolveRowBucketStart(
+  value: Date,
+  rangeStart: Date,
+  granularity: TrendGranularity
+): Date {
+  if (granularity !== 'week') {
+    return getBucketStart(value, granularity);
+  }
+
+  const anchor = getBucketStart(rangeStart, granularity);
+  const anchoredValue = startOfDay(value);
+  const millisecondsPerDay = 24 * 60 * 60 * 1000;
+  const dayOffset = Math.floor(
+    (anchoredValue.getTime() - anchor.getTime()) / millisecondsPerDay
+  );
+  const weekOffset = Math.floor(dayOffset / 7);
+  const bucketStart = new Date(anchor);
+
+  bucketStart.setDate(anchor.getDate() + weekOffset * 7);
+  return bucketStart;
+}
+
+function formatTrendBucketLabel(
+  bucketStart: Date,
+  bucketEndExclusive: Date,
+  granularity: TrendGranularity
+): string {
+  if (granularity === 'twoHour') {
+    return formatHourLabel(bucketStart);
+  }
+
+  if (granularity === 'day') {
+    return formatDayLabel(bucketStart);
+  }
+
+  if (granularity === 'week') {
+    const inclusiveEnd = new Date(bucketEndExclusive.getTime() - 1);
+    return formatWeekLabel(bucketStart, inclusiveEnd);
+  }
+
+  return formatMonthLabel(bucketStart.toISOString());
 }
 
 function roundRating(value: number | null | undefined): number | null {
@@ -266,34 +534,133 @@ function formatAmountInRupees(amount: number): string {
   }).format(amount);
 }
 
+async function probeDatabaseHealth(): Promise<SystemHealthCheck> {
+  const startedAt = Date.now();
+
+  try {
+    const { error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('profiles')
+          .select('id')
+          .limit(1))(),
+      3000
+    );
+
+    if (error) {
+      throw new Error(error.message || 'Failed to query the database.');
+    }
+
+    const latencyMs = Date.now() - startedAt;
+    const status: SystemHealthStatus = latencyMs >= 4000 ? 'watch' : 'healthy';
+
+    return {
+      key: 'database',
+      label: 'Database',
+      status,
+      summary:
+        status === 'watch'
+          ? 'Database is available, but responding more slowly than normal.'
+          : 'Database is available and responding normally.',
+      detail:
+        status === 'watch'
+          ? `Measured from the latest live database probe on this refresh. Latest probe completed in ${latencyMs}ms.`
+          : `Measured from the latest live database probe on this refresh. Latest probe completed in ${latencyMs}ms with no query issues detected.`,
+      requestCount: 1,
+      averageLatencyMs: latencyMs,
+      errorRate: 0,
+      slowRate: latencyMs >= 4000 ? 1 : 0,
+      timeoutCount: 0,
+    };
+  } catch (error) {
+    const isTimeout =
+      error instanceof Error && error.message === 'Supabase request timed out.';
+
+    return {
+      key: 'database',
+      label: 'Database',
+      status: 'degraded',
+      summary: isTimeout
+        ? 'Database health check timed out.'
+        : 'Database health check failed.',
+      detail: isTimeout
+        ? 'Measured from the latest live database probe on this refresh. The database probe did not complete within 3 seconds.'
+        : error instanceof Error
+          ? `Measured from the latest live database probe on this refresh. ${error.message}`
+          : 'Measured from the latest live database probe on this refresh. The database probe failed unexpectedly.',
+      requestCount: 1,
+      averageLatencyMs: null,
+      errorRate: 1,
+      slowRate: isTimeout ? 1 : 0,
+      timeoutCount: isTimeout ? 1 : 0,
+    };
+  }
+}
+
+export async function getAdminSystemHealthSummary(): Promise<SystemHealthSummary> {
+  const now = new Date();
+  const [systemHealthRows, databaseHealth, recentIssuePage] = await Promise.all([
+    loadSystemHealthRows(now),
+    probeDatabaseHealth(),
+    loadSystemHealthIssuePage({ page: 1, limit: DASHBOARD_RECENT_ISSUE_LIMIT }),
+  ]);
+
+  return buildSystemHealthSummary(
+    systemHealthRows,
+    now,
+    [databaseHealth],
+    recentIssuePage.issues
+  );
+}
+
+export async function getAdminSystemHealthIssuesPage(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<PaginatedSystemHealthIssueResponse> {
+  return loadSystemHealthIssuePage(params);
+}
+
 function buildConsultationTrend(
   rows: ConsultationLookup[],
-  referenceDate: Date
+  range: { start: Date; end: Date }
 ): DashboardChartPoint[] {
-  const buckets: DashboardChartPoint[] = [];
+  const granularity = resolveTrendGranularity(range);
+  const buckets: Array<{
+    key: string;
+    start: Date;
+    endExclusive: Date;
+    label: string;
+  }> = [];
   const countsByKey = new Map<string, number>();
+  let bucketStart = getBucketStart(range.start, granularity);
+  const rangeEnd = range.end;
 
-  for (let offset = 5; offset >= 0; offset -= 1) {
-    const bucketDate = new Date(referenceDate);
-    bucketDate.setDate(1);
-    bucketDate.setMonth(bucketDate.getMonth() - offset);
-    const key = `${bucketDate.getFullYear()}-${bucketDate.getMonth()}`;
+  while (bucketStart <= rangeEnd) {
+    const bucketEndExclusive = advanceBucketStart(bucketStart, granularity);
+    const key = bucketStart.toISOString();
 
     buckets.push({
-      label: formatMonthLabel(bucketDate.toISOString()),
-      consultations: 0,
+      key,
+      start: bucketStart,
+      endExclusive: bucketEndExclusive,
+      label: formatTrendBucketLabel(bucketStart, bucketEndExclusive, granularity),
     });
     countsByKey.set(key, 0);
+    bucketStart = bucketEndExclusive;
   }
 
   for (const row of rows) {
-    const bucketDate = new Date(row.created_at);
+    const rowDate = new Date(row.created_at);
 
-    if (!Number.isFinite(bucketDate.getTime())) {
+    if (!Number.isFinite(rowDate.getTime())) {
       continue;
     }
 
-    const key = `${bucketDate.getFullYear()}-${bucketDate.getMonth()}`;
+    if (rowDate < range.start || rowDate > range.end) {
+      continue;
+    }
+
+    const key = resolveRowBucketStart(rowDate, range.start, granularity).toISOString();
 
     if (!countsByKey.has(key)) {
       continue;
@@ -302,17 +669,10 @@ function buildConsultationTrend(
     countsByKey.set(key, (countsByKey.get(key) ?? 0) + 1);
   }
 
-  return buckets.map((bucket, index) => {
-    const bucketDate = new Date(referenceDate);
-    bucketDate.setDate(1);
-    bucketDate.setMonth(bucketDate.getMonth() - (5 - index));
-    const key = `${bucketDate.getFullYear()}-${bucketDate.getMonth()}`;
-
-    return {
-      ...bucket,
-      consultations: countsByKey.get(key) ?? 0,
-    };
-  });
+  return buckets.map((bucket) => ({
+    label: bucket.label,
+    consultations: countsByKey.get(bucket.key) ?? 0,
+  }));
 }
 
 function normalizeSpecializationName(entry: SpecializationAssignmentLookup | undefined): string | null {
@@ -450,8 +810,8 @@ export async function getAdminDashboardData(params: {
     now,
   });
   const previousRange = getPreviousDashboardDateRange(currentRange);
-  const sixMonthRange = getSixMonthWindow(now);
   const recentSessionCutoff = new Date(now.getTime() - 30 * 60 * 1000).toISOString();
+  const systemHealthPromise = getAdminSystemHealthSummary();
 
   const [
     patientTotalResponse,
@@ -463,7 +823,6 @@ export async function getAdminDashboardData(params: {
     currentConsultationCountResponse,
     previousConsultationCountResponse,
     currentConsultationRowsResponse,
-    sixMonthConsultationRowsResponse,
     currentAppointmentsResponse,
     previousAppointmentsResponse,
     upcomingAppointmentsResponse,
@@ -486,15 +845,23 @@ export async function getAdminDashboardData(params: {
       .select('*', { count: 'exact', head: true })
       .gte('created_at', previousRange.start.toISOString())
       .lte('created_at', previousRange.end.toISOString()),
-    supabaseServer.from('doctor_profiles').select('*', { count: 'exact', head: true }),
     supabaseServer
       .from('doctor_profiles')
       .select('*', { count: 'exact', head: true })
+      .eq('verification_status', 'verified')
+      .eq('is_accepting_patients', true),
+    supabaseServer
+      .from('doctor_profiles')
+      .select('*', { count: 'exact', head: true })
+      .eq('verification_status', 'verified')
+      .eq('is_accepting_patients', true)
       .gte('created_at', currentRange.start.toISOString())
       .lte('created_at', currentRange.end.toISOString()),
     supabaseServer
       .from('doctor_profiles')
       .select('*', { count: 'exact', head: true })
+      .eq('verification_status', 'verified')
+      .eq('is_accepting_patients', true)
       .gte('created_at', previousRange.start.toISOString())
       .lte('created_at', previousRange.end.toISOString()),
     supabaseServer
@@ -512,13 +879,6 @@ export async function getAdminDashboardData(params: {
       .select('id, doctor_user_id, patient_user_id, created_at')
       .gte('created_at', currentRange.start.toISOString())
       .lte('created_at', currentRange.end.toISOString())
-      .order('created_at', { ascending: false })
-      .range(0, 4999),
-    supabaseServer
-      .from('doctor_consultation_notes')
-      .select('id, doctor_user_id, patient_user_id, created_at')
-      .gte('created_at', sixMonthRange.start.toISOString())
-      .lte('created_at', sixMonthRange.end.toISOString())
       .order('created_at', { ascending: false })
       .range(0, 4999),
     supabaseServer
@@ -587,7 +947,6 @@ export async function getAdminDashboardData(params: {
     currentConsultationCountResponse.error,
     previousConsultationCountResponse.error,
     currentConsultationRowsResponse.error,
-    sixMonthConsultationRowsResponse.error,
     currentAppointmentsResponse.error,
     previousAppointmentsResponse.error,
     upcomingAppointmentsResponse.error,
@@ -608,8 +967,6 @@ export async function getAdminDashboardData(params: {
   const upcomingAppointments = (upcomingAppointmentsResponse.data ?? []) as AppointmentLookup[];
   const currentConsultationRows =
     (currentConsultationRowsResponse.data ?? []) as ConsultationLookup[];
-  const sixMonthConsultationRows =
-    (sixMonthConsultationRowsResponse.data ?? []) as ConsultationLookup[];
   const activeSessions = (activeSessionsResponse.data ?? []) as SessionLookup[];
   const openCases = (openCasesResponse.data ?? []) as AdminCaseLookup[];
   const recentAppointments = (recentAppointmentsResponse.data ?? []) as AppointmentLookup[];
@@ -803,6 +1160,7 @@ export async function getAdminDashboardData(params: {
     paymentErrors.length === 0 && currentPeriodPaymentRows.length > 0
       ? Math.round((currentCapturedPayments / currentPeriodPaymentRows.length) * 100)
       : null;
+  const systemHealth = await systemHealthPromise;
 
   return {
     period: params.period,
@@ -877,6 +1235,7 @@ export async function getAdminDashboardData(params: {
             : 'Calculated from appointments',
       },
     ],
-    consultationTrend: buildConsultationTrend(sixMonthConsultationRows, now),
+    consultationTrend: buildConsultationTrend(currentConsultationRows, currentRange),
+    systemHealth,
   };
 }

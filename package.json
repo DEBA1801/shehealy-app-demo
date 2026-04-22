@@ -7,7 +7,8 @@
     "dev:turbo": "next dev --turbo",
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --experimental-specifier-resolution=node --test src/**/*.test.ts"
   },
   "dependencies": {
     "@react-email/components": "^1.0.11",

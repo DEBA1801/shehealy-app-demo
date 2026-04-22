@@ -12,6 +12,8 @@ type AdminNotesPanelProps = {
   title?: string;
   notes: AdminNoteRecord[];
   submitLabel?: string;
+  footerActionLabel?: string;
+  onFooterActionClick?: () => void;
   onSubmit: (noteText: string) => Promise<void>;
 };
 
@@ -19,6 +21,8 @@ export default function AdminNotesPanel({
   title = 'Internal notes',
   notes,
   submitLabel = 'Add note',
+  footerActionLabel,
+  onFooterActionClick,
   onSubmit,
 }: AdminNotesPanelProps) {
   const [noteText, setNoteText] = useState('');
@@ -76,6 +80,26 @@ export default function AdminNotesPanel({
           <button className={styles.primaryButton} type="submit" disabled={pending}>
             {pending ? 'Saving...' : submitLabel}
           </button>
+          {footerActionLabel && onFooterActionClick ? (
+            <button
+              type="button"
+              className={styles.inlineLinkButton}
+              onClick={onFooterActionClick}
+            >
+              <span>{footerActionLabel}</span>
+              <span aria-hidden="true" className={styles.inlineLinkIcon}>
+                <svg viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M6 3.5L10.5 8L6 12.5"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </button>
+          ) : null}
         </div>
       </form>
 
@@ -86,14 +110,7 @@ export default function AdminNotesPanel({
         </div>
       ) : null}
 
-      {notes.length === 0 ? (
-        <div className={styles.emptyState}>
-          <p className={styles.noticeTitle}>No notes yet</p>
-          <p className={styles.helperText}>
-            Notes added here will help the team keep context on this record.
-          </p>
-        </div>
-      ) : (
+      {notes.length > 0 ? (
         <div className={styles.timelineList}>
           {notes.map((note) => (
             <article key={note.id} className={styles.timelineItem}>
@@ -111,7 +128,7 @@ export default function AdminNotesPanel({
             </article>
           ))}
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

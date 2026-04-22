@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
+import AdminPortalLoadingState from '@/src/features/admin/components/AdminPortalLoadingState';
 import {
   buildAdminAuthHref,
   verifyAdminSession,
@@ -64,8 +64,7 @@ export default function RequireAdminSession({
     return (
       <>
         {fallback ?? (
-          <PortalScreenLoadingState
-            eyebrow="Admin Portal"
+          <AdminPortalLoadingState
             title="Checking admin access"
             body="Verifying your SheHealy admin session before loading the workspace."
           />

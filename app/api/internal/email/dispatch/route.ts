@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { getCronSecret, getEmailDispatchSecret } from '@/src/shared/lib/notifications/config';
+import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,16 @@ async function dispatchEmailQueue(
   } catch (error) {
     console.error('Unexpected error while dispatching email notifications:', error);
 
+    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Timed out while dispatching email notifications.',
+        },
+        { status: 504 }
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,
@@ -86,14 +97,20 @@ async function dispatchEmailQueue(
   }
 }
 
-export async function GET(
-  request: NextRequest
-): Promise<NextResponse<DispatchEmailResponse>> {
-  return dispatchEmailQueue(request);
-}
+export const GET = withRouteMonitoring(
+  {
+    routeKey: 'email_dispatch',
+    slowThresholdMs: 4000,
+  },
+  async (request: NextRequest): Promise<NextResponse<DispatchEmailResponse>> =>
+    dispatchEmailQueue(request)
+);
 
-export async function POST(
-  request: NextRequest
-): Promise<NextResponse<DispatchEmailResponse>> {
-  return dispatchEmailQueue(request);
-}
+export const POST = withRouteMonitoring(
+  {
+    routeKey: 'email_dispatch',
+    slowThresholdMs: 4000,
+  },
+  async (request: NextRequest): Promise<NextResponse<DispatchEmailResponse>> =>
+    dispatchEmailQueue(request)
+);

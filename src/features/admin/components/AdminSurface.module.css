@@ -111,6 +111,27 @@
   gap: 8px;
 }
 
+.inputShell {
+  position: relative;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  color: rgba(255, 255, 255, 0.46);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.inputIcon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .fieldLabel {
   font-size: 0.86rem;
   font-weight: 600;
@@ -124,14 +145,55 @@
 }
 
 .fieldInput {
+  width: 100%;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(26, 20, 37, 0.9);
   color: #ffffff;
   padding: 0 14px;
 }
 
+.fieldInputWithIcon {
+  padding-left: 46px;
+  padding-right: 46px;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.58);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: color 160ms ease;
+}
+
+.passwordToggle:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.passwordToggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.passwordToggle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .fieldInput:focus,
 .primaryButton:focus,
+.secondaryButton:focus,
+.passwordToggle:focus,
 .menuButton:focus,
 .sidebarButton:focus {
   outline: 2px solid rgba(255, 255, 255, 0.24);
@@ -147,7 +209,35 @@
   font-weight: 700;
 }
 
+.secondaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateY(-1px);
+}
+
 .primaryButton:disabled,
+.secondaryButton:disabled,
 .sidebarButton:disabled,
 .menuButton:disabled {
   opacity: 0.72;
@@ -491,7 +581,7 @@
 
 .chartCanvas {
   min-height: 280px;
-  padding: 22px;
+  padding: 18px 10px 14px;
   border-radius: 16px;
   background:
     linear-gradient(180deg, rgba(174, 135, 239, 0.08), rgba(255, 255, 255, 0.02)),
@@ -762,8 +852,9 @@
 }
 
 .chartSvg {
+  display: block;
   width: 100%;
-  height: 200px;
+  height: 220px;
 }
 
 .cardSubtitle {
@@ -941,6 +1032,283 @@
   color: rgba(252, 165, 165, 0.95);
 }
 
+/* System Health */
+.systemHealthLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.healthBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 122px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.675rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.healthBadge.health-healthy,
+.systemHealthIncidentDot.health-healthy,
+.systemHealthTrendDot.health-healthy {
+  background: rgba(74, 222, 128, 0.14);
+  color: rgba(134, 239, 172, 0.96);
+}
+
+.healthBadge.health-watch,
+.systemHealthIncidentDot.health-watch,
+.systemHealthTrendDot.health-watch {
+  background: rgba(251, 191, 36, 0.15);
+  color: rgba(253, 224, 71, 0.98);
+}
+
+.healthBadge.health-degraded,
+.systemHealthIncidentDot.health-degraded,
+.systemHealthTrendDot.health-degraded {
+  background: rgba(248, 113, 113, 0.15);
+  color: rgba(252, 165, 165, 0.98);
+}
+
+.systemHealthOverview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.systemHealthHeadline {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.systemHealthChecks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.systemHealthCheck {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.systemHealthCheckHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.systemHealthCheckLabel {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.systemHealthCheckSummary {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.systemHealthCheckDetail {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.systemHealthSplit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.systemHealthPanel {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.systemHealthPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.systemHealthPanelActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.systemHealthPanelTitle {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.systemHealthPanelMeta {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.systemHealthIncidentList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.systemHealthIncident {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.systemHealthIncidentDot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 999px;
+}
+
+.systemHealthIncidentTitle {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.systemHealthIncidentDetail,
+.systemHealthEmpty {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.systemHealthIncidentMeta {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.systemHealthTrendGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.systemHealthTrendItem {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+.systemHealthTrendDot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin: 0 auto;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.04);
+}
+
+.systemHealthTrendLabel {
+  margin: 12px 0 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.systemHealthTrendMeta {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.issueHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.issueHistoryItem {
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.issueHistoryItem:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.issueHistoryHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.issueHistoryArea {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.issueHistoryTitle {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.issueHistoryDetail {
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.issueHistoryMeta {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.issueHistoryPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 /* Status Grid */
 .statusGrid {
   display: grid;
@@ -1084,10 +1452,11 @@
   outline-offset: 2px;
 }
 
+.refreshButton,
 .exportButton {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
   padding: 8px 14px;
   border-radius: 8px;
   border: 1px solid rgba(174, 135, 239, 0.3);
@@ -1100,20 +1469,47 @@
   transition: all 200ms ease;
 }
 
+.refreshButton {
+  width: 40px;
+  min-width: 40px;
+  padding: 8px;
+}
+
+.exportButton {
+  gap: 8px;
+}
+
+.refreshButton:hover:not(:disabled),
 .exportButton:hover:not(:disabled) {
   background: rgba(174, 135, 239, 0.18);
   border-color: rgba(174, 135, 239, 0.5);
   color: #ffffff;
 }
 
+.refreshButton:disabled,
 .exportButton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
+.refreshButton svg,
 .exportButton svg {
   width: 16px;
   height: 16px;
+}
+
+.refreshIconSpinning {
+  animation: dashboardRefreshSpin 0.9s linear infinite;
+}
+
+@keyframes dashboardRefreshSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Loading & Error States */
@@ -1379,6 +1775,22 @@
   .overviewStatsRow {
     grid-template-columns: 1fr;
   }
+
+  .systemHealthChecks,
+  .systemHealthSplit {
+    grid-template-columns: 1fr;
+  }
+
+  .systemHealthPanelActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .issueHistoryHeader,
+  .issueHistoryPagination {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1420,11 +1832,11 @@
 
   .chartCanvas {
     min-height: 220px;
-    padding: 14px;
+    padding: 12px 8px 10px;
   }
 
   .chartSvg {
-    height: 170px;
+    height: 190px;
   }
 
   .overviewAppointmentHeader {
@@ -1446,6 +1858,10 @@
 
   .statusGrid {
     grid-template-columns: 1fr;
+  }
+
+  .systemHealthTrendGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboardHeaderSection {

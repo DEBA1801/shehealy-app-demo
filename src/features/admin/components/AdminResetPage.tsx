@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AdminDoctorReviewPage from "@/src/features/admin/components/AdminDoctorReviewPage";
 import AdminSignOutButton from "@/src/features/admin/components/AdminSignOutButton";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
+import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
 import styles from "@/src/features/admin/components/AdminSurface.module.css";
 
 type AdminWorkspace = "dashboard" | "doctors";
@@ -18,6 +19,8 @@ export default function AdminResetPage() {
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathDoctorUserId = pathSegments[1] === "doctors" ? (pathSegments[2] ?? null) : null;
+  const isSystemHealthIssuesRoute =
+    pathSegments[1] === "system-health" && pathSegments[2] === "issues";
   const workspaceParam = searchParams.get("workspace");
   const activeWorkspace: AdminWorkspace =
     pathSegments[1] === "doctors" || workspaceParam === "doctors"
@@ -150,6 +153,8 @@ export default function AdminResetPage() {
 
           {activeWorkspace === "doctors" ? (
             <AdminDoctorReviewPage selectedDoctorUserId={selectedDoctorUserId} />
+          ) : isSystemHealthIssuesRoute ? (
+            <AdminSystemHealthIssuesPage />
           ) : (
             <AdminDashboardEnhanced />
           )}

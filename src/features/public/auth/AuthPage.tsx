@@ -7,9 +7,11 @@ import { supabase } from "@/lib/supabase";
 import styles from "@/src/features/public/auth/AuthPage.module.css";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
+  buildAdminAuthHref,
   buildOnboardingHref,
   normalizeAuthTypeHint,
   resolveAuthenticatedDestination,
+  verifyAdminSession,
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
 
@@ -254,6 +256,13 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           return;
         }
 
+        const hasAdminAccess = await verifyAdminSession(session.access_token);
+
+        if (hasAdminAccess) {
+          router.replace(buildAdminAuthHref());
+          return;
+        }
+
         const destination = await resolveAuthenticatedDestination({
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
@@ -345,6 +354,16 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
         if (!data.session?.access_token) {
           throw new Error("Unable to start your session. Please try again.");
+        }
+
+        const hasAdminAccess = await verifyAdminSession(
+          data.session.access_token,
+        );
+
+        if (hasAdminAccess) {
+          await supabase.auth.signOut();
+          router.replace(buildAdminAuthHref());
+          return;
         }
 
         const destination = await resolveAuthenticatedDestination({

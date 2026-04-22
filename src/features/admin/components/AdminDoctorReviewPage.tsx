@@ -3,7 +3,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import AdminActionLogPanel from "@/src/features/admin/components/AdminActionLogPanel";
 import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminDoctorDetail } from "@/src/features/admin/hooks/useAdminDoctorDetail";
@@ -423,6 +422,7 @@ export default function AdminDoctorReviewPage({
   const [reviewReason, setReviewReason] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [profileHistoryOpen, setProfileHistoryOpen] = useState(false);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -510,6 +510,7 @@ export default function AdminDoctorReviewPage({
     setReviewError(null);
     setReviewNotice(null);
     setReviewReason("");
+    setProfileHistoryOpen(false);
   }, [selectedDoctorUserId]);
 
   useEffect(() => {
@@ -1116,16 +1117,83 @@ export default function AdminDoctorReviewPage({
                 title="Internal notes"
                 notes={detailRecord.notes}
                 submitLabel="Add note"
+                footerActionLabel="See profile history"
+                onFooterActionClick={() => setProfileHistoryOpen(true)}
                 onSubmit={addNote}
-              />
-
-              <AdminActionLogPanel
-                title="Recent admin activity"
-                actions={detailRecord.recent_actions}
               />
             </div>
           </div>
         </div>
+
+        {profileHistoryOpen ? (
+          <div
+            className={styles.modalOverlay}
+            role="presentation"
+            onClick={() => setProfileHistoryOpen(false)}
+          >
+            <div
+              className={`${styles.modalCard} ${styles.historyModalCard}`.trim()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="doctor-profile-history-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className={styles.sectionHeader}>
+                <div>
+                  <p className={styles.sectionEyebrow}>Audit</p>
+                  <h2
+                    id="doctor-profile-history-title"
+                    className={styles.sectionTitle}
+                  >
+                    Profile history
+                  </h2>
+                  <p className={styles.sectionBody}>
+                    Admin actions related to this doctor profile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => setProfileHistoryOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
+
+              {detailRecord.recent_actions.length === 0 ? (
+                <div className={styles.emptyState}>
+                  <p className={styles.noticeTitle}>No profile history yet</p>
+                  <p className={styles.helperText}>
+                    Actions taken on this doctor record will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className={styles.historyTimelineList}>
+                  {detailRecord.recent_actions.map((action) => (
+                    <article key={action.id} className={styles.timelineItem}>
+                      <div className={styles.timelineHeader}>
+                        <div>
+                          <h3 className={styles.timelineTitle}>
+                            {action.action_type.replace(/_/g, " ")}
+                          </h3>
+                          <p className={styles.timelineMeta}>
+                            {action.actor.full_name ??
+                              action.actor.email ??
+                              "Admin"}{" "}
+                            • {formatAdminDateTime(action.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                      {action.reason ? (
+                        <p className={styles.timelineBody}>{action.reason}</p>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
       </main>
     );
   }
