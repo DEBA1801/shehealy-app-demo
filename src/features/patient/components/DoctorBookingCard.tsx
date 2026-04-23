@@ -207,6 +207,18 @@ function formatTimeRangeLabel(startsAt: string, endsAt: string): string {
   return `${formatter.format(start)} - ${formatter.format(end)}`;
 }
 
+function formatCurrencyAmount(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
 export default function DoctorBookingCard({
   doctor,
   initialSelectedSlotId,
@@ -219,6 +231,23 @@ export default function DoctorBookingCard({
       : '';
   const [selectedSlotId, setSelectedSlotId] = useState(initialSlotId);
   const [bookingNotes, setBookingNotes] = useState('');
+  const [couponCode, setCouponCode] = useState('');
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [couponPreview, setCouponPreview] = useState<
+    | {
+        valid: true;
+        couponCode: string;
+        discountAmount: number;
+        finalAmount: number;
+        baseAmount: number;
+        currency: string;
+      }
+    | {
+        valid: false;
+        error: string;
+      }
+    | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
   const [paymentWindowOpen, setPaymentWindowOpen] = useState(false);
   const [loadingAppointments, setLoadingAppointments] = useState(true);
@@ -361,6 +390,10 @@ export default function DoctorBookingCard({
     setSelectedSlotId('');
   }, [selectedDateKey, selectedDateSlots, selectedGroup, selectedSlotId, slotGroups]);
 
+  useEffect(() => {
+    setCouponPreview(null);
+  }, [selectedSlotId]);
+
   const selectedSlot = doctor.slots.find((slot) => slot.id === selectedSlotId) ?? null;
   const canSubmitBooking =
     Boolean(selectedDateKey) &&
@@ -368,7 +401,74 @@ export default function DoctorBookingCard({
     !bookedSlotIds.has(selectedSlotId) &&
     !loadingAppointments &&
     !submitting &&
+    !couponApplying &&
     !paymentWindowOpen;
+
+  async function handleApplyCoupon() {
+    setError(null);
+    setSuccessMessage(null);
+
+    if (!selectedSlotId || !couponCode.trim()) {
+      setError('Enter a coupon code after selecting a slot.');
+      return;
+    }
+
+    setCouponApplying(true);
+
+    try {
+      const accessToken = await getClientAccessToken();
+
+      if (!accessToken) {
+        throw new Error('Your session is missing or expired.');
+      }
+
+      const response = await fetch('/api/patient/appointments/coupon-preview', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          doctor_user_id: doctor.userId,
+          slot_id: selectedSlotId,
+          coupon_code: couponCode.trim(),
+        }),
+      });
+      const data = (await response.json()) as
+        | {
+            valid: true;
+            couponCode: string;
+            baseAmount: number;
+            discountAmount: number;
+            finalAmount: number;
+            currency: string;
+          }
+        | { valid: false; error: string }
+        | { error: string };
+
+      if ('valid' in data) {
+        setCouponPreview(data);
+
+        if (data.valid) {
+          setCouponCode(data.couponCode);
+        }
+
+        return;
+      }
+
+      throw new Error(data.error || 'Failed to preview the coupon.');
+    } catch (caughtError) {
+      setCouponPreview({
+        valid: false,
+        error:
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Failed to preview the coupon.',
+      });
+    } finally {
+      setCouponApplying(false);
+    }
+  }
 
   async function handleBook() {
     setError(null);
@@ -403,6 +503,11 @@ export default function DoctorBookingCard({
           doctor_user_id: doctor.userId,
           slot_id: selectedSlotId,
           booking_notes: bookingNotes.trim(),
+          coupon_code: couponCode.trim()
+            ? couponPreview?.valid
+              ? couponPreview.couponCode
+              : couponCode.trim()
+            : null,
           doctor_profile_path: `/patient/doctors/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`,
         }),
       });
@@ -516,6 +621,8 @@ export default function DoctorBookingCard({
                   })
                 );
                 setBookingNotes('');
+                setCouponCode('');
+                setCouponPreview(null);
                 setSuccessMessage('Payment verified. Opening your consultation...');
                 router.push(`${consultationHref}?payment=success`);
               } catch (paymentError) {
@@ -576,6 +683,8 @@ export default function DoctorBookingCard({
         `Booked ${doctor.name} for ${selectedSlot?.label ?? 'your selected slot'}.`
       );
       setBookingNotes('');
+      setCouponCode('');
+      setCouponPreview(null);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -700,6 +809,46 @@ export default function DoctorBookingCard({
                 disabled={submitting}
               />
             </label>
+          ) : null}
+
+          {selectedGroup && isPaidConsultation ? (
+            <div className={styles.notesField}>
+              <span className={styles.notesLabel}>Discount coupon</span>
+              <div className={styles.inlineActionRow}>
+                <input
+                  className={styles.couponInput}
+                  type="text"
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value);
+                    setCouponPreview(null);
+                  }}
+                  placeholder="Enter coupon code"
+                  disabled={submitting || couponApplying || paymentWindowOpen}
+                />
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => void handleApplyCoupon()}
+                  disabled={!couponCode.trim() || couponApplying || submitting}
+                >
+                  {couponApplying ? 'Applying...' : 'Apply'}
+                </button>
+              </div>
+              {couponPreview?.valid ? (
+                <p className={styles.helperText}>
+                  Fee {formatCurrencyAmount(couponPreview.baseAmount, couponPreview.currency)} •
+                  Discount{' '}
+                  {formatCurrencyAmount(
+                    couponPreview.discountAmount,
+                    couponPreview.currency
+                  )}{' '}
+                  • Total {formatCurrencyAmount(couponPreview.finalAmount, couponPreview.currency)}
+                </p>
+              ) : couponPreview?.error ? (
+                <p className={styles.helperText}>{couponPreview.error}</p>
+              ) : null}
+            </div>
           ) : null}
         </>
       ) : (

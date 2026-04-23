@@ -51,6 +51,9 @@ export type AppointmentPaymentSummary = {
   provider: 'razorpay';
   status: AppointmentPaymentStatus;
   amount_subunits: number;
+  base_amount_subunits: number | null;
+  discount_amount_subunits: number | null;
+  discount_coupon_code: string | null;
   currency: string;
   payment_source_label: string | null;
   razorpay_order_id: string;
@@ -83,6 +86,14 @@ type PaymentAppointmentRecord = {
   starts_at: string;
   mode: string;
   status: string;
+  price_amount: number | null;
+  base_price_amount: number | null;
+  discount_coupon_id: string | null;
+  discount_coupon_code: string | null;
+  discount_type: string | null;
+  discount_value: number | null;
+  discount_amount: number | null;
+  final_price_amount: number | null;
 };
 
 export type ExpirePendingPaymentHoldsResult = {
@@ -242,9 +253,19 @@ export async function createAppointmentPayment(params: {
   patientPhone: string | null;
   doctorName: string;
   amount: number;
+  baseAmount?: number | null;
+  discountAmount?: number | null;
+  discountCouponId?: string | null;
+  discountCouponCode?: string | null;
   currency: string | null;
 }): Promise<AppointmentPaymentCheckout> {
   const amountSubunits = amountToSubunits(params.amount);
+  const baseAmountSubunits =
+    typeof params.baseAmount === 'number' ? amountToSubunits(params.baseAmount) : null;
+  const discountAmountSubunits =
+    typeof params.discountAmount === 'number'
+      ? amountToSubunits(params.discountAmount)
+      : null;
   const currency = normalizeCurrency(params.currency);
   const receipt = buildReceipt(params.appointmentId);
   const expiresAt = getPaymentExpiry();
@@ -269,6 +290,10 @@ export async function createAppointmentPayment(params: {
         provider: 'razorpay',
         status: 'order_created',
         amount_subunits: amountSubunits,
+        base_amount_subunits: baseAmountSubunits,
+        discount_amount_subunits: discountAmountSubunits,
+        discount_coupon_id: params.discountCouponId ?? null,
+        discount_coupon_code: params.discountCouponCode ?? null,
         currency,
         razorpay_order_id: order.id,
         receipt,
@@ -372,7 +397,7 @@ export async function getLatestAppointmentPaymentSummary(params: {
       supabaseServer
         .from('appointment_payments')
         .select(
-          'provider, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
+          'provider, status, amount_subunits, base_amount_subunits, discount_amount_subunits, discount_coupon_code, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
         )
         .eq('appointment_id', params.appointmentId)
         .eq('patient_user_id', params.patientUserId)
@@ -416,7 +441,7 @@ export async function getLatestAppointmentPaymentSummaryMap(params: {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'appointment_id, provider, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
+      'appointment_id, provider, status, amount_subunits, base_amount_subunits, discount_amount_subunits, discount_coupon_code, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
     )
     .in('appointment_id', appointmentIds)
     .order('created_at', { ascending: false });
@@ -538,6 +563,33 @@ export async function verifyAppointmentCheckoutPayment(params: {
     throw new Error(appointmentError.message || 'Failed to update appointment after payment.');
   }
 
+  const appointment = await loadPaymentAppointment(params.appointmentId);
+
+  if (appointment?.discount_coupon_id && appointment.discount_coupon_code) {
+    const redemptionInsert = await withTimeout(
+      (async () =>
+        supabaseServer.from('discount_coupon_redemptions').insert({
+          coupon_id: appointment.discount_coupon_id,
+          patient_user_id: appointment.patient_user_id,
+          appointment_id: appointment.id,
+          coupon_code: appointment.discount_coupon_code,
+          discount_type: appointment.discount_type,
+          discount_value: appointment.discount_value,
+          base_amount: appointment.base_price_amount ?? appointment.final_price_amount ?? 0,
+          discount_amount: appointment.discount_amount ?? 0,
+          final_amount: appointment.final_price_amount ?? appointment.price_amount ?? 0,
+          currency: payment.currency,
+        }))(),
+      8000
+    );
+
+    if (redemptionInsert.error && redemptionInsert.error.code !== '23505') {
+      throw new Error(
+        redemptionInsert.error.message || 'Failed to record coupon redemption.'
+      );
+    }
+  }
+
   invalidateDoctorWorkspaceCache(payment.doctor_user_id);
 }
 
@@ -548,7 +600,9 @@ async function loadPaymentAppointment(
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, doctor_user_id, slot_id, starts_at, mode, status')
+        .select(
+          'id, patient_user_id, doctor_user_id, slot_id, starts_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
+        )
         .eq('id', appointmentId)
         .maybeSingle<PaymentAppointmentRecord>())(),
     8000
