@@ -16,6 +16,7 @@ import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
 import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
 import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
+import { isMissingAppointmentsPricingColumnError } from '@/src/shared/lib/appointmentPricingSchema';
 import {
   createAppointmentPayment,
   expirePendingPaymentHolds,
@@ -194,36 +195,6 @@ type OverdueAppointmentScope = {
 };
 
 let appointmentsSupportPricingColumns = true;
-
-function isMissingAppointmentsPricingColumnError(error: {
-  message?: string | null;
-  details?: string | null;
-} | null): boolean {
-  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
-
-  return (
-    combinedMessage.includes('appointments.consultation_charge_type') ||
-    combinedMessage.includes('appointments.price_amount') ||
-    combinedMessage.includes('appointments.base_price_amount') ||
-    combinedMessage.includes('appointments.discount_coupon_id') ||
-    combinedMessage.includes('appointments.discount_coupon_code') ||
-    combinedMessage.includes('appointments.discount_type') ||
-    combinedMessage.includes('appointments.discount_value') ||
-    combinedMessage.includes('appointments.discount_amount') ||
-    combinedMessage.includes('appointments.final_price_amount') ||
-    combinedMessage.includes('appointments.currency') ||
-    combinedMessage.includes('column consultation_charge_type does not exist') ||
-    combinedMessage.includes('column price_amount does not exist') ||
-    combinedMessage.includes('column base_price_amount does not exist') ||
-    combinedMessage.includes('column discount_coupon_id does not exist') ||
-    combinedMessage.includes('column discount_coupon_code does not exist') ||
-    combinedMessage.includes('column discount_type does not exist') ||
-    combinedMessage.includes('column discount_value does not exist') ||
-    combinedMessage.includes('column discount_amount does not exist') ||
-    combinedMessage.includes('column final_price_amount does not exist') ||
-    combinedMessage.includes('column currency does not exist')
-  );
-}
 
 function baseAppointmentsSelect(): string {
   return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at';

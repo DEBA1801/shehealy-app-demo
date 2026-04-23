@@ -964,15 +964,22 @@
 
 .couponEditorShell {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
   align-items: start;
 }
 
 .couponEditorMain {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+}
+
+.couponEditorStepsRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, 0.85fr);
   gap: 18px;
+  align-items: stretch;
 }
 
 .couponEditorHero,
@@ -981,12 +988,25 @@
   border: 1px solid var(--admin-panel-border-soft);
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.04);
-  padding: 18px;
+  padding: 24px;
 }
 
 .couponEditorSummaryCard {
   position: sticky;
   top: 20px;
+}
+
+.couponEditorTimeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.couponEditorStepCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: 100%;
 }
 
 .couponEditorHeroHeader,
@@ -1003,66 +1023,112 @@
 .couponEditorSecondaryGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 18px;
+}
+
+.couponEditorHeroPrimaryRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.couponDiscountStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.couponIdentityField {
+  justify-content: space-between;
 }
 
 .couponIdentityBlock {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 12px;
+  padding: 18px 20px;
   border-radius: 16px;
   border: 1px solid rgba(174, 135, 239, 0.24);
   background: rgba(174, 135, 239, 0.08);
 }
 
-.couponIdentityValue {
-  color: var(--admin-text-strong);
-  font-size: 1.1rem;
-  letter-spacing: 0.04em;
+.couponIdentityMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.couponQuickActionRow,
+.couponIdentityCodeWrap {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 7, 19, 0.72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.couponIdentityValue {
+  display: block;
+  color: var(--admin-text-strong);
+  font-family:
+    'SFMono-Regular',
+    SFMono-Regular,
+    ui-monospace,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    'Courier New',
+    monospace;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 .couponTimePresetGrid {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
 }
 
 .couponCalendarCard {
-  padding: 18px;
+  flex: 1 1 auto;
+  padding: 14px;
   border-radius: 18px;
   border: 1px solid var(--admin-panel-border-soft);
   background: rgba(255, 255, 255, 0.03);
 }
 
 .couponCalendarHeader {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .couponCalendarWeekHeader,
 .couponCalendarGrid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .couponCalendarWeekHeader {
-  margin: 14px 0 8px;
+  margin: 10px 0 6px;
 }
 
 .couponCalendarWeekCell {
   text-align: center;
   color: var(--admin-text-muted);
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .couponCalendarDay,
 .couponCalendarDayEmpty {
-  min-height: 46px;
-  border-radius: 12px;
+  min-height: 40px;
+  border-radius: 10px;
 }
 
 .couponCalendarDay {
@@ -1070,6 +1136,7 @@
   background: rgba(255, 255, 255, 0.04);
   color: var(--admin-text-soft);
   font: inherit;
+  font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -1130,8 +1197,8 @@
 .couponSummaryList {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 16px;
+  margin-top: 18px;
 }
 
 
@@ -1579,6 +1646,10 @@
     position: static;
   }
 
+  .couponEditorStepsRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tableWrap {
     overflow-x: auto;
   }
@@ -1605,6 +1676,10 @@
 
   .couponEditorGrid,
   .couponEditorSecondaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .couponEditorHeroPrimaryRow {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1646,7 +1721,7 @@
 
   .couponCalendarDay,
   .couponCalendarDayEmpty {
-    min-height: 40px;
+    min-height: 36px;
   }
 }
 

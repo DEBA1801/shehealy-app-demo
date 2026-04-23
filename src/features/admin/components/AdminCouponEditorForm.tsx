@@ -8,9 +8,7 @@ import {
   adminCouponExpiryValueFromState,
   buildAdminCouponCalendarCells,
   formatAdminCouponExpirySummary,
-  getAdminCouponQuickExpirySelection,
   type AdminCouponFormValues,
-  type AdminCouponQuickExpiryPreset,
 } from '@/src/features/admin/lib/adminCoupons';
 
 type AdminCouponEditorFormProps = {
@@ -112,20 +110,6 @@ export default function AdminCouponEditorForm({
     }
   }
 
-  function applyQuickPreset(preset: AdminCouponQuickExpiryPreset) {
-    const quickSelection = getAdminCouponQuickExpirySelection({
-      preset,
-      nowDate: todayDate,
-    });
-
-    setExpiryState({
-      expiryEnabled: true,
-      selectedDate: quickSelection.selectedDate,
-      selectedTime: quickSelection.selectedTime,
-      visibleMonth: quickSelection.visibleMonth,
-    });
-  }
-
   function handleNoExpiryChange(checked: boolean) {
     setExpiryState((current) => ({
       ...current,
@@ -155,16 +139,21 @@ export default function AdminCouponEditorForm({
                 </div>
               </div>
 
-              <div className={styles.couponEditorGrid}>
+              <div className={styles.couponEditorHeroPrimaryRow}>
                 {codeReadOnly ? (
                   <div className={styles.couponIdentityBlock}>
-                    <span className={styles.fieldLabel}>Coupon code</span>
-                    <strong className={styles.couponIdentityValue}>
-                      {form.code || 'Unavailable'}
-                    </strong>
+                    <div className={styles.couponIdentityMeta}>
+                      <span className={styles.fieldLabel}>Coupon code</span>
+                      <span className={styles.helperText}>Locked after creation</span>
+                    </div>
+                    <div className={styles.couponIdentityCodeWrap}>
+                      <strong className={styles.couponIdentityValue}>
+                        {form.code || 'Unavailable'}
+                      </strong>
+                    </div>
                   </div>
                 ) : (
-                  <label className={styles.field}>
+                  <label className={`${styles.field} ${styles.couponIdentityField}`.trim()}>
                     <span className={styles.fieldLabel}>Coupon code</span>
                     <input
                       className={styles.searchInput}
@@ -177,205 +166,176 @@ export default function AdminCouponEditorForm({
                   </label>
                 )}
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Discount type</span>
-                  <select
-                    className={styles.selectField}
-                    value={form.discount_type}
-                    onChange={(event) =>
-                      setForm((current) => ({
-                        ...current,
-                        discount_type: event.target.value as 'percentage' | 'flat',
-                      }))
-                    }
-                  >
-                    <option value="percentage">Percentage</option>
-                    <option value="flat">Flat amount</option>
-                  </select>
-                </label>
+                <div className={styles.couponDiscountStack}>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Discount type</span>
+                    <select
+                      className={styles.selectField}
+                      value={form.discount_type}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          discount_type: event.target.value as 'percentage' | 'flat',
+                        }))
+                      }
+                    >
+                      <option value="percentage">Percentage</option>
+                      <option value="flat">Flat amount</option>
+                    </select>
+                  </label>
 
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Discount value</span>
-                  <input
-                    className={styles.searchInput}
-                    type="number"
-                    min="1"
-                    value={form.discount_value}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, discount_value: event.target.value }))
-                    }
-                    placeholder={form.discount_type === 'percentage' ? '10' : '250'}
-                  />
-                </label>
-
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Currency</span>
-                  <input
-                    className={styles.searchInput}
-                    value={form.currency}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, currency: event.target.value }))
-                    }
-                    placeholder="INR"
-                    disabled={form.discount_type !== 'flat'}
-                  />
-                </label>
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Discount value</span>
+                    <input
+                      className={styles.searchInput}
+                      type="number"
+                      min="1"
+                      value={form.discount_value}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, discount_value: event.target.value }))
+                      }
+                      placeholder={form.discount_type === 'percentage' ? '10' : '250'}
+                    />
+                  </label>
+                </div>
               </div>
+
             </section>
 
-            <section className={styles.couponEditorStepCard}>
-              <div className={styles.couponEditorStepHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Step 1</p>
-                  <h3 className={styles.sectionTitle}>Choose date</h3>
-                </div>
+            <div className={styles.couponEditorStepsRow}>
+              <section className={styles.couponEditorStepCard}>
+                <div className={styles.couponEditorStepHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Step 1</p>
+                    <h3 className={styles.sectionTitle}>Choose date</h3>
+                  </div>
 
-                <label className={styles.couponToggleRow}>
-                  <input
-                    type="checkbox"
-                    checked={!expiryState.expiryEnabled}
-                    onChange={(event) => handleNoExpiryChange(event.target.checked)}
+                  <label className={styles.couponToggleRow}>
+                    <input
+                      type="checkbox"
+                      checked={!expiryState.expiryEnabled}
+                      onChange={(event) => handleNoExpiryChange(event.target.checked)}
                   />
                   <span className={styles.helperText}>No expiry</span>
                 </label>
               </div>
 
-              <div className={styles.couponQuickActionRow}>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => applyQuickPreset('end_of_today')}
-                >
-                  End of today
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => applyQuickPreset('end_of_week')}
-                >
-                  End of week
-                </button>
-                <button
-                  type="button"
-                  className={styles.secondaryButton}
-                  onClick={() => applyQuickPreset('end_of_month')}
-                >
-                  End of month
-                </button>
-              </div>
+                <div className={styles.couponCalendarCard}>
+                  <div className={styles.couponCalendarHeader}>
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      aria-label="Show previous month"
+                      onClick={() =>
+                        setExpiryState((current) => ({
+                          ...current,
+                          visibleMonth: shiftVisibleMonth(current.visibleMonth, -1),
+                        }))
+                      }
+                    >
+                      <span aria-hidden="true">&larr;</span>
+                    </button>
 
-              <div className={styles.couponCalendarCard}>
-                <div className={styles.couponCalendarHeader}>
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    aria-label="Show previous month"
-                    onClick={() =>
-                      setExpiryState((current) => ({
-                        ...current,
-                        visibleMonth: shiftVisibleMonth(current.visibleMonth, -1),
-                      }))
-                    }
-                  >
-                    <span aria-hidden="true">&larr;</span>
-                  </button>
+                    <p className={styles.itemTitle}>{monthLabel}</p>
 
-                  <p className={styles.itemTitle}>{monthLabel}</p>
+                    <button
+                      type="button"
+                      className={styles.iconButton}
+                      aria-label="Show next month"
+                      onClick={() =>
+                        setExpiryState((current) => ({
+                          ...current,
+                          visibleMonth: shiftVisibleMonth(current.visibleMonth, 1),
+                        }))
+                      }
+                    >
+                      <span aria-hidden="true">&rarr;</span>
+                    </button>
+                  </div>
 
-                  <button
-                    type="button"
-                    className={styles.iconButton}
-                    aria-label="Show next month"
-                    onClick={() =>
-                      setExpiryState((current) => ({
-                        ...current,
-                        visibleMonth: shiftVisibleMonth(current.visibleMonth, 1),
-                      }))
-                    }
-                  >
-                    <span aria-hidden="true">&rarr;</span>
-                  </button>
+                  <div className={styles.couponCalendarWeekHeader}>
+                    {WEEKDAY_LABELS.map((label) => (
+                      <span key={label} className={styles.couponCalendarWeekCell}>
+                        {label}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className={styles.couponCalendarGrid}>
+                    {calendarCells.map((cell) =>
+                      cell.dateValue ? (
+                        <button
+                          key={cell.key}
+                          type="button"
+                          className={`${styles.couponCalendarDay} ${
+                            cell.isSelected ? styles.couponCalendarDaySelected : ''
+                          } ${cell.isToday ? styles.couponCalendarDayToday : ''}`.trim()}
+                          aria-pressed={cell.isSelected}
+                          onClick={() =>
+                            setExpiryState((current) => ({
+                              ...current,
+                              expiryEnabled: true,
+                              selectedDate: cell.dateValue ?? '',
+                            }))
+                          }
+                        >
+                          {cell.dayNumber}
+                        </button>
+                      ) : (
+                        <div key={cell.key} className={styles.couponCalendarDayEmpty} />
+                      )
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section
+                className={`${styles.couponEditorStepCard} ${styles.couponEditorTimeCard} ${
+                  !expiryState.expiryEnabled ? styles.couponEditorStepCardMuted : ''
+                }`.trim()}
+              >
+                <div className={styles.couponEditorStepHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Step 2</p>
+                    <h3 className={styles.sectionTitle}>Choose time</h3>
+                  </div>
                 </div>
 
-                <div className={styles.couponCalendarWeekHeader}>
-                  {WEEKDAY_LABELS.map((label) => (
-                    <span key={label} className={styles.couponCalendarWeekCell}>
-                      {label}
-                    </span>
+                <div className={styles.couponTimePresetGrid}>
+                  {TIME_PRESETS.map((timeValue) => (
+                    <button
+                      key={timeValue}
+                      type="button"
+                      className={`${styles.couponTimeChip} ${
+                        expiryState.selectedTime === timeValue ? styles.couponTimeChipActive : ''
+                      }`.trim()}
+                      disabled={!expiryState.expiryEnabled}
+                      onClick={() =>
+                        setExpiryState((current) => ({ ...current, selectedTime: timeValue }))
+                      }
+                    >
+                      {timeValue}
+                    </button>
                   ))}
                 </div>
 
-                <div className={styles.couponCalendarGrid}>
-                  {calendarCells.map((cell) =>
-                    cell.dateValue ? (
-                      <button
-                        key={cell.key}
-                        type="button"
-                        className={`${styles.couponCalendarDay} ${
-                          cell.isSelected ? styles.couponCalendarDaySelected : ''
-                        } ${cell.isToday ? styles.couponCalendarDayToday : ''}`.trim()}
-                        aria-pressed={cell.isSelected}
-                        onClick={() =>
-                          setExpiryState((current) => ({
-                            ...current,
-                            expiryEnabled: true,
-                            selectedDate: cell.dateValue ?? '',
-                          }))
-                        }
-                      >
-                        {cell.dayNumber}
-                      </button>
-                    ) : (
-                      <div key={cell.key} className={styles.couponCalendarDayEmpty} />
-                    )
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section
-              className={`${styles.couponEditorStepCard} ${
-                !expiryState.expiryEnabled ? styles.couponEditorStepCardMuted : ''
-              }`.trim()}
-            >
-              <div className={styles.couponEditorStepHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Step 2</p>
-                  <h3 className={styles.sectionTitle}>Choose time</h3>
-                </div>
-              </div>
-
-              <div className={styles.couponTimePresetGrid}>
-                {TIME_PRESETS.map((timeValue) => (
-                  <button
-                    key={timeValue}
-                    type="button"
-                    className={`${styles.couponTimeChip} ${
-                      expiryState.selectedTime === timeValue ? styles.couponTimeChipActive : ''
-                    }`.trim()}
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Exact time</span>
+                  <input
+                    className={styles.searchInput}
+                    type="time"
+                    value={expiryState.selectedTime}
                     disabled={!expiryState.expiryEnabled}
-                    onClick={() =>
-                      setExpiryState((current) => ({ ...current, selectedTime: timeValue }))
+                    onChange={(event) =>
+                      setExpiryState((current) => ({
+                        ...current,
+                        selectedTime: event.target.value,
+                      }))
                     }
-                  >
-                    {timeValue}
-                  </button>
-                ))}
-              </div>
-
-              <label className={styles.field}>
-                <span className={styles.fieldLabel}>Exact time</span>
-                <input
-                  className={styles.searchInput}
-                  type="time"
-                  value={expiryState.selectedTime}
-                  disabled={!expiryState.expiryEnabled}
-                  onChange={(event) =>
-                    setExpiryState((current) => ({ ...current, selectedTime: event.target.value }))
-                  }
-                />
-              </label>
-            </section>
+                  />
+                </label>
+              </section>
+            </div>
 
             <section className={styles.couponEditorSecondaryGrid}>
               <label className={styles.field}>
