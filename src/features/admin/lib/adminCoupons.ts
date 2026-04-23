@@ -107,6 +107,36 @@ export function getAdminCouponStatusActionLabel(status: AdminCouponStatus): stri
   return status === 'retired' ? 'Restore coupon' : 'Retire coupon';
 }
 
+export function formatAdminCouponExpirySummary(params: {
+  expiryEnabled: boolean;
+  selectedDate: string;
+  selectedTime: string;
+}): string {
+  if (!params.expiryEnabled || !params.selectedDate) {
+    return 'No expiry';
+  }
+
+  const [year, month, day] = params.selectedDate.split('-').map(Number);
+  const [hour = 23, minute = 59] = params.selectedTime
+    .split(':')
+    .map((value) => Number(value));
+  const date = new Date(year, month - 1, day, hour, minute);
+  const dateLabel = new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+  const timeLabel = new Intl.DateTimeFormat('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+    .format(date)
+    .toUpperCase();
+
+  return `Expires on ${dateLabel} at ${timeLabel}`;
+}
+
 export function adminCouponExpiryStateFromFormValue(
   expiresAt: string
 ): AdminCouponExpiryState {

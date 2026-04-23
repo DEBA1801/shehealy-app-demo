@@ -6,6 +6,7 @@ const {
   adminCouponExpiryStateFromFormValue,
   adminCouponExpiryValueFromState,
   buildAdminCouponCalendarCells,
+  formatAdminCouponExpirySummary,
   getAdminCouponStatusActionLabel,
   getAdminCouponQuickExpirySelection,
   normalizeAdminCouponCode,
@@ -108,5 +109,16 @@ test('getAdminCouponQuickExpirySelection returns end-of-month date and time', ()
       selectedTime: '23:59',
       visibleMonth: '2026-04',
     }
+  );
+});
+
+test('formatAdminCouponExpirySummary returns a readable expiry sentence', () => {
+  assert.equal(
+    formatAdminCouponExpirySummary({
+      expiryEnabled: true,
+      selectedDate: '2026-04-23',
+      selectedTime: '23:59',
+    }),
+    'Expires on 23 Apr 2026 at 11:59 PM'
   );
 });
