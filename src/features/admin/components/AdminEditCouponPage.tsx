@@ -122,7 +122,7 @@ export default function AdminEditCouponPage({
   return (
     <AdminCouponEditorForm
       title="Edit coupon"
-      body="Update the discount rules for this coupon while keeping its original code and redemption history intact."
+      body="Adjust the discount rules or expiry schedule while keeping the original code and redemption history intact."
       submitLabel="Save changes"
       submittingLabel="Saving..."
       initialValues={adminCouponFormValuesFromCoupon(coupon)}

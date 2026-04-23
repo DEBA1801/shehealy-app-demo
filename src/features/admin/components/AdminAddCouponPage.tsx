@@ -41,7 +41,7 @@ export default function AdminAddCouponPage() {
   return (
     <AdminCouponEditorForm
       title="Add new coupon"
-      body="Create a fresh coupon code, define its discount shape, and set optional expiry or redemption limits before it becomes available in booking."
+      body="Define the discount first, then schedule when the coupon should expire. You can leave expiry off for evergreen campaigns."
       submitLabel="Create coupon"
       submittingLabel="Creating..."
       initialValues={INITIAL_FORM}
