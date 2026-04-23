@@ -962,6 +962,178 @@
   overflow: visible;
 }
 
+.couponEditorShell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.9fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.couponEditorMain {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.couponEditorHero,
+.couponEditorStepCard,
+.couponEditorSummaryCard {
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 18px;
+}
+
+.couponEditorSummaryCard {
+  position: sticky;
+  top: 20px;
+}
+
+.couponEditorHeroHeader,
+.couponEditorStepHeader,
+.couponCalendarHeader,
+.couponSummaryRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.couponEditorGrid,
+.couponEditorSecondaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.couponIdentityBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(174, 135, 239, 0.24);
+  background: rgba(174, 135, 239, 0.08);
+}
+
+.couponIdentityValue {
+  color: var(--admin-text-strong);
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+
+.couponQuickActionRow,
+.couponTimePresetGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.couponCalendarCard {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--admin-panel-border-soft);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.couponCalendarHeader {
+  margin-bottom: 4px;
+}
+
+.couponCalendarWeekHeader,
+.couponCalendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.couponCalendarWeekHeader {
+  margin: 14px 0 8px;
+}
+
+.couponCalendarWeekCell {
+  text-align: center;
+  color: var(--admin-text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.couponCalendarDay,
+.couponCalendarDayEmpty {
+  min-height: 46px;
+  border-radius: 12px;
+}
+
+.couponCalendarDay {
+  border: 1px solid var(--admin-panel-border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-text-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.couponCalendarDay:hover {
+  transform: translateY(-1px);
+  border-color: rgba(174, 135, 239, 0.3);
+  background: rgba(174, 135, 239, 0.1);
+}
+
+.couponCalendarDaySelected {
+  border-color: rgba(174, 135, 239, 0.42);
+  background: rgba(174, 135, 239, 0.22);
+  color: var(--admin-text-strong);
+}
+
+.couponCalendarDayToday {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.couponTimeChip {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--admin-panel-border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-text-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.couponTimeChipActive {
+  border-color: rgba(174, 135, 239, 0.42);
+  background: rgba(174, 135, 239, 0.18);
+  color: var(--admin-text-strong);
+}
+
+.couponTimeChip:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.couponEditorStepCardMuted {
+  opacity: 0.64;
+}
+
+.couponToggleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.couponSummaryList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 
 .table {
   width: 100%;
@@ -1399,6 +1571,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .couponEditorShell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .couponEditorSummaryCard {
+    position: static;
+  }
+
   .tableWrap {
     overflow-x: auto;
   }
@@ -1421,6 +1601,11 @@
   .metricsGrid,
   .pageTabs {
     grid-template-columns: 1fr;
+  }
+
+  .couponEditorGrid,
+  .couponEditorSecondaryGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .detailInfoGrid,
@@ -1457,6 +1642,11 @@
 
   .searchField {
     min-width: 100%;
+  }
+
+  .couponCalendarDay,
+  .couponCalendarDayEmpty {
+    min-height: 40px;
   }
 }
 
