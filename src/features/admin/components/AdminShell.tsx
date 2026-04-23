@@ -10,6 +10,10 @@ import {
   adminPrimaryNavItems,
   type AdminNavItem,
 } from "@/src/features/admin/lib/adminNav";
+import {
+  shouldBypassAdminShell,
+  shouldHideAdminShell,
+} from "@/src/features/admin/lib/adminShellVisibility";
 import styles from "@/src/features/admin/components/AdminShell.module.css";
 
 function isActive(
@@ -198,18 +202,20 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
-    patients: pathname.startsWith("/admin/patients") || searchParams.get("workspace") === "patients",
+    patients:
+      pathname.startsWith("/admin/patients") ||
+      searchParams.get("workspace") === "patients",
   });
 
-  const pathSegments = (pathname ?? '').split('/').filter(Boolean);
-  const pathPatientUserId = pathSegments[1] === 'patients' ? (pathSegments[2] ?? null) : null;
+  const pathSegments = (pathname ?? "").split("/").filter(Boolean);
+  const pathPatientUserId =
+    pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
 
-  const hidden =
-    !pathname ||
-    pathname.startsWith("/admin/auth") ||
-    pathname.startsWith("/admin/onboarding") ||
-    pathname.startsWith("/doctor") ||
-    pathname.startsWith("/patient");
+  if (shouldBypassAdminShell(pathname)) {
+    return <>{children}</>;
+  }
+
+  const hidden = shouldHideAdminShell(pathname);
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => ({
@@ -320,7 +326,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                                     setMobileMenuOpen(false);
                                   }
                                 }}
-                                title={!pathPatientUserId ? "Select a patient from the roster first" : ""}
+                                title={
+                                  !pathPatientUserId
+                                    ? "Select a patient from the roster first"
+                                    : ""
+                                }
                               >
                                 <span className={styles.subnavDot} />
                                 Patient workspace
@@ -369,7 +379,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             </nav>
 
             <div className={styles.utilityBlock}>
-              <GlobalSignOutButton className={styles.signOutButton} />
+              <GlobalSignOutButton
+                className={styles.signOutButton}
+                redirectTo="/admin/login"
+              />
             </div>
           </aside>
 

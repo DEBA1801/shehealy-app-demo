@@ -1,35 +1,45 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import AdminNotesPanel from '@/src/features/admin/components/AdminNotesPanel';
-import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
-import { useAdminPatientDetail } from '@/src/features/admin/hooks/useAdminPatientDetail';
-import type { AdminPatientMutationAction } from '@/src/features/admin/lib/adminPatients';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
-import type { PatientOutreachStatus } from '@/src/features/patient/lib/patientAdminControls';
+import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
+import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
+import { useAdminPatientDetail } from "@/src/features/admin/hooks/useAdminPatientDetail";
+import type { AdminPatientMutationAction } from "@/src/features/admin/lib/adminPatients";
+import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
+import type { PatientOutreachStatus } from "@/src/features/patient/lib/patientAdminControls";
 
 type AdminPatientWorkspacePageProps = {
   patientUserId: string;
 };
 
-type DetailSection = 'overview' | 'consultations' | 'safety' | 'notes' | 'audit';
+type DetailSection =
+  | "overview"
+  | "consultations"
+  | "safety"
+  | "notes"
+  | "audit";
 
 type ModalActionTarget =
   | {
-      kind: 'patient';
+      kind: "patient";
       action: AdminPatientMutationAction;
     }
   | {
-      kind: 'appointment';
-      action: 'cancel_appointment';
+      kind: "appointment";
+      action: "cancel_appointment";
       appointmentId: string;
     }
   | {
-      kind: 'notification';
-      action: 'retry_notification';
+      kind: "notification";
+      action: "retry_notification";
       notificationId: string;
     };
+
+type PatientControlAction = Extract<
+  ModalActionTarget,
+  { kind: "patient" }
+>["action"];
 
 type ActionConfig = {
   title: string;
@@ -38,7 +48,7 @@ type ActionConfig = {
   reasonLabel: string;
   reasonPlaceholder: string;
   requiresReason: boolean;
-  tone: 'default' | 'danger';
+  tone: "default" | "danger";
 };
 
 const detailSectionLabels: Array<{
@@ -47,29 +57,29 @@ const detailSectionLabels: Array<{
   helper: string;
 }> = [
   {
-    id: 'overview',
-    label: 'Overview',
-    helper: 'Profile, consent, and support controls',
+    id: "overview",
+    label: "Overview",
+    helper: "Profile, consent, and support controls",
   },
   {
-    id: 'consultations',
-    label: 'Consultations',
-    helper: 'Bookings, payments, and patient notifications',
+    id: "consultations",
+    label: "Consultations",
+    helper: "Bookings, payments, and patient notifications",
   },
   {
-    id: 'safety',
-    label: 'Safety',
-    helper: 'Risk signals, outreach, and case handling',
+    id: "safety",
+    label: "Safety",
+    helper: "Risk signals, outreach, and case handling",
   },
   {
-    id: 'notes',
-    label: 'Notes',
-    helper: 'Internal handoff and support notes',
+    id: "notes",
+    label: "Notes",
+    helper: "Internal handoff and support notes",
   },
   {
-    id: 'audit',
-    label: 'Audit',
-    helper: 'Recent admin actions taken on this account',
+    id: "audit",
+    label: "Audit",
+    helper: "Recent admin actions taken on this account",
   },
 ];
 
@@ -80,26 +90,28 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase());
 
-  return parts.join('') || 'PT';
+  return parts.join("") || "PT";
 }
 
 function formatActivity(value: string | null | undefined): string {
   if (!value) {
-    return 'No recent activity';
+    return "No recent activity";
   }
 
   return formatAdminDateTime(value);
 }
 
-function getAccessToneClass(accessStatus: 'active' | 'suspended'): string {
-  return accessStatus === 'suspended' ? styles.statusTerminated : styles.statusVerified;
+function getAccessToneClass(accessStatus: "active" | "suspended"): string {
+  return accessStatus === "suspended"
+    ? styles.statusTerminated
+    : styles.statusVerified;
 }
 
 function getSafetyToneClass(params: {
-  riskStatus: 'normal' | 'flagged';
+  riskStatus: "normal" | "flagged";
   manualReviewRequired: boolean;
 }): string {
-  if (params.riskStatus === 'flagged') {
+  if (params.riskStatus === "flagged") {
     return styles.statusRejected;
   }
 
@@ -111,178 +123,189 @@ function getSafetyToneClass(params: {
 }
 
 function getSafetyLabel(params: {
-  riskStatus: 'normal' | 'flagged';
+  riskStatus: "normal" | "flagged";
   manualReviewRequired: boolean;
 }): string {
-  if (params.riskStatus === 'flagged') {
-    return 'Urgent review';
+  if (params.riskStatus === "flagged") {
+    return "Urgent review";
   }
 
   if (params.manualReviewRequired) {
-    return 'Manual review';
+    return "Manual review";
   }
 
-  return 'Clear';
+  return "Clear";
 }
 
 function getActionConfig(target: ModalActionTarget): ActionConfig {
   switch (target.action) {
-    case 'suspend_access':
+    case "suspend_access":
       return {
-        title: 'Pause patient access',
+        title: "Pause patient access",
         helper:
-          'This will block the patient from entering the patient workspace until access is restored.',
-        submitLabel: 'Pause access',
-        reasonLabel: 'Required reason',
+          "This will block the patient from entering the patient workspace until access is restored.",
+        submitLabel: "Pause access",
+        reasonLabel: "Required reason",
         reasonPlaceholder:
-          'Document the abuse, fraud, safety, or operational reason for pausing access.',
+          "Document the abuse, fraud, safety, or operational reason for pausing access.",
         requiresReason: true,
-        tone: 'danger',
+        tone: "danger",
       };
-    case 'restore_access':
+    case "restore_access":
       return {
-        title: 'Restore patient access',
-        helper: 'This will let the patient use the patient workspace again.',
-        submitLabel: 'Restore access',
-        reasonLabel: 'Restore note',
-        reasonPlaceholder: 'Explain why access is being restored.',
+        title: "Restore patient access",
+        helper: "This will let the patient use the patient workspace again.",
+        submitLabel: "Restore access",
+        reasonLabel: "Restore note",
+        reasonPlaceholder: "Explain why access is being restored.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       };
-    case 'pause_bookings':
+    case "pause_bookings":
       return {
-        title: 'Pause new bookings',
+        title: "Pause new bookings",
         helper:
-          'This will stop the patient from booking new consultations until bookings are resumed.',
-        submitLabel: 'Pause bookings',
-        reasonLabel: 'Required reason',
-        reasonPlaceholder: 'Explain why new bookings need to be paused.',
+          "This will stop the patient from booking new consultations until bookings are resumed.",
+        submitLabel: "Pause bookings",
+        reasonLabel: "Required reason",
+        reasonPlaceholder: "Explain why new bookings need to be paused.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       };
-    case 'resume_bookings':
+    case "resume_bookings":
       return {
-        title: 'Resume new bookings',
-        helper: 'This will allow the patient to book consultations again.',
-        submitLabel: 'Resume bookings',
-        reasonLabel: 'Restore note',
-        reasonPlaceholder: 'Explain why bookings are being re-enabled.',
+        title: "Resume new bookings",
+        helper: "This will allow the patient to book consultations again.",
+        submitLabel: "Resume bookings",
+        reasonLabel: "Restore note",
+        reasonPlaceholder: "Explain why bookings are being re-enabled.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       };
-    case 'pause_chat':
+    case "pause_chat":
       return {
-        title: 'Pause Saheli chat',
-        helper: 'This will stop new Saheli chat activity until chat is resumed.',
-        submitLabel: 'Pause Saheli',
-        reasonLabel: 'Required reason',
-        reasonPlaceholder: 'Explain why Saheli access is being paused.',
-        requiresReason: true,
-        tone: 'default',
-      };
-    case 'resume_chat':
-      return {
-        title: 'Resume Saheli chat',
-        helper: 'This will allow the patient to continue Saheli chat again.',
-        submitLabel: 'Resume Saheli',
-        reasonLabel: 'Restore note',
-        reasonPlaceholder: 'Explain why Saheli access is being restored.',
-        requiresReason: true,
-        tone: 'default',
-      };
-    case 'require_manual_review':
-      return {
-        title: 'Require manual review',
+        title: "Pause Saheli chat",
         helper:
-          'This adds a support hold so bookings and Saheli chat wait for care-team review.',
-        submitLabel: 'Require review',
-        reasonLabel: 'Required reason',
-        reasonPlaceholder: 'Explain why this patient needs manual review before the next step.',
+          "This will stop new Saheli chat activity until chat is resumed.",
+        submitLabel: "Pause Saheli",
+        reasonLabel: "Required reason",
+        reasonPlaceholder: "Explain why Saheli access is being paused.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       };
-    case 'clear_manual_review':
+    case "resume_chat":
       return {
-        title: 'Clear manual review hold',
-        helper: 'This removes the current manual-review hold from the patient account.',
-        submitLabel: 'Clear review hold',
-        reasonLabel: 'Clear note',
-        reasonPlaceholder: 'Explain why the manual-review hold is being cleared.',
+        title: "Resume Saheli chat",
+        helper: "This will allow the patient to continue Saheli chat again.",
+        submitLabel: "Resume Saheli",
+        reasonLabel: "Restore note",
+        reasonPlaceholder: "Explain why Saheli access is being restored.",
         requiresReason: true,
-        tone: 'default',
+        tone: "default",
       };
-    case 'flag_risk':
+    case "require_manual_review":
       return {
-        title: 'Open urgent safety review',
+        title: "Require manual review",
         helper:
-          'This flags the patient for urgent review, updates the safety case, and alerts admin recipients.',
-        submitLabel: 'Flag urgent review',
-        reasonLabel: 'Required summary',
-        reasonPlaceholder: 'Summarize the risk concern, trigger, and why urgent review is needed.',
+          "This adds a support hold so bookings and Saheli chat wait for care-team review.",
+        submitLabel: "Require review",
+        reasonLabel: "Required reason",
+        reasonPlaceholder:
+          "Explain why this patient needs manual review before the next step.",
         requiresReason: true,
-        tone: 'danger',
+        tone: "default",
       };
-    case 'resolve_risk':
+    case "clear_manual_review":
       return {
-        title: 'Resolve safety review',
-        helper: 'This marks the current safety concern as resolved and closes the patient risk case.',
-        submitLabel: 'Resolve review',
-        reasonLabel: 'Resolution note',
-        reasonPlaceholder: 'Document the outreach outcome or reason the review is resolved.',
-        requiresReason: true,
-        tone: 'default',
-      };
-    case 'flag_duplicate':
-      return {
-        title: 'Flag duplicate account',
-        helper: 'Use this when multiple patient accounts appear to represent the same person.',
-        submitLabel: 'Flag duplicate',
-        reasonLabel: 'Required reason',
-        reasonPlaceholder: 'Explain what duplicate pattern was found and what follow-up is needed.',
-        requiresReason: true,
-        tone: 'default',
-      };
-    case 'clear_duplicate':
-      return {
-        title: 'Clear duplicate flag',
-        helper: 'Remove the duplicate-account warning from this patient record.',
-        submitLabel: 'Clear duplicate flag',
-        reasonLabel: 'Clear note',
-        reasonPlaceholder: 'Explain why the duplicate flag is being cleared.',
-        requiresReason: true,
-        tone: 'default',
-      };
-    case 'cancel_appointment':
-      return {
-        title: 'Cancel consultation',
+        title: "Clear manual review hold",
         helper:
-          'This cancels the selected consultation, reopens the slot, and sends the usual cancellation notifications.',
-        submitLabel: 'Cancel consultation',
-        reasonLabel: 'Required reason',
-        reasonPlaceholder: 'Document why the consultation is being cancelled on the patient’s behalf.',
+          "This removes the current manual-review hold from the patient account.",
+        submitLabel: "Clear review hold",
+        reasonLabel: "Clear note",
+        reasonPlaceholder:
+          "Explain why the manual-review hold is being cleared.",
         requiresReason: true,
-        tone: 'danger',
+        tone: "default",
       };
-    case 'retry_notification':
+    case "flag_risk":
       return {
-        title: 'Retry patient notification',
+        title: "Open urgent safety review",
         helper:
-          'This replays the selected email notification if the recipient is not actively suppressed.',
-        submitLabel: 'Retry notification',
-        reasonLabel: 'Optional note',
-        reasonPlaceholder: 'Optional context for the retry audit trail.',
+          "This flags the patient for urgent review, updates the safety case, and alerts admin recipients.",
+        submitLabel: "Flag urgent review",
+        reasonLabel: "Required summary",
+        reasonPlaceholder:
+          "Summarize the risk concern, trigger, and why urgent review is needed.",
+        requiresReason: true,
+        tone: "danger",
+      };
+    case "resolve_risk":
+      return {
+        title: "Resolve safety review",
+        helper:
+          "This marks the current safety concern as resolved and closes the patient risk case.",
+        submitLabel: "Resolve review",
+        reasonLabel: "Resolution note",
+        reasonPlaceholder:
+          "Document the outreach outcome or reason the review is resolved.",
+        requiresReason: true,
+        tone: "default",
+      };
+    case "flag_duplicate":
+      return {
+        title: "Flag duplicate account",
+        helper:
+          "Use this when multiple patient accounts appear to represent the same person.",
+        submitLabel: "Flag duplicate",
+        reasonLabel: "Required reason",
+        reasonPlaceholder:
+          "Explain what duplicate pattern was found and what follow-up is needed.",
+        requiresReason: true,
+        tone: "default",
+      };
+    case "clear_duplicate":
+      return {
+        title: "Clear duplicate flag",
+        helper:
+          "Remove the duplicate-account warning from this patient record.",
+        submitLabel: "Clear duplicate flag",
+        reasonLabel: "Clear note",
+        reasonPlaceholder: "Explain why the duplicate flag is being cleared.",
+        requiresReason: true,
+        tone: "default",
+      };
+    case "cancel_appointment":
+      return {
+        title: "Cancel consultation",
+        helper:
+          "This cancels the selected consultation, reopens the slot, and sends the usual cancellation notifications.",
+        submitLabel: "Cancel consultation",
+        reasonLabel: "Required reason",
+        reasonPlaceholder:
+          "Document why the consultation is being cancelled on the patient’s behalf.",
+        requiresReason: true,
+        tone: "danger",
+      };
+    case "retry_notification":
+      return {
+        title: "Retry patient notification",
+        helper:
+          "This replays the selected email notification if the recipient is not actively suppressed.",
+        submitLabel: "Retry notification",
+        reasonLabel: "Optional note",
+        reasonPlaceholder: "Optional context for the retry audit trail.",
         requiresReason: false,
-        tone: 'default',
+        tone: "default",
       };
     default:
       return {
-        title: 'Update patient record',
-        helper: 'Save this patient-support action.',
-        submitLabel: 'Save',
-        reasonLabel: 'Reason',
-        reasonPlaceholder: 'Add context for this admin action.',
+        title: "Update patient record",
+        helper: "Save this patient-support action.",
+        submitLabel: "Save",
+        reasonLabel: "Reason",
+        reasonPlaceholder: "Add context for this admin action.",
         requiresReason: false,
-        tone: 'default',
+        tone: "default",
       };
   }
 }
@@ -355,14 +378,14 @@ export default function AdminPatientWorkspacePage({
 }: AdminPatientWorkspacePageProps) {
   const detailState = useAdminPatientDetail(patientUserId);
   const selectedPatient = detailState.detail?.patient ?? null;
-  const [activeSection, setActiveSection] = useState<DetailSection>('overview');
-  const [pendingModalTarget, setPendingModalTarget] = useState<ModalActionTarget | null>(
-    null
-  );
-  const [modalReason, setModalReason] = useState('');
+  const [activeSection, setActiveSection] = useState<DetailSection>("overview");
+  const [pendingModalTarget, setPendingModalTarget] =
+    useState<ModalActionTarget | null>(null);
+  const [modalReason, setModalReason] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
-  const [outreachStatus, setOutreachStatus] = useState<PatientOutreachStatus>('new');
-  const [outreachNote, setOutreachNote] = useState('');
+  const [outreachStatus, setOutreachStatus] =
+    useState<PatientOutreachStatus>("new");
+  const [outreachNote, setOutreachNote] = useState("");
 
   useEffect(() => {
     if (!selectedPatient) {
@@ -370,7 +393,7 @@ export default function AdminPatientWorkspacePage({
     }
 
     setOutreachStatus(selectedPatient.controls.outreach_status);
-    setOutreachNote(selectedPatient.controls.outreach_note ?? '');
+    setOutreachNote(selectedPatient.controls.outreach_note ?? "");
   }, [selectedPatient]);
 
   async function handleActionSubmit() {
@@ -382,22 +405,22 @@ export default function AdminPatientWorkspacePage({
     const trimmedReason = modalReason.trim();
 
     if (config.requiresReason && !trimmedReason) {
-      setModalError('Add a reason before saving this action.');
+      setModalError("Add a reason before saving this action.");
       return;
     }
 
     setModalError(null);
 
     try {
-      if (pendingModalTarget.kind === 'appointment') {
+      if (pendingModalTarget.kind === "appointment") {
         await detailState.runAction({
-          action: 'cancel_appointment',
+          action: "cancel_appointment",
           reason: trimmedReason,
           appointmentId: pendingModalTarget.appointmentId,
         });
-      } else if (pendingModalTarget.kind === 'notification') {
+      } else if (pendingModalTarget.kind === "notification") {
         await detailState.runAction({
-          action: 'retry_notification',
+          action: "retry_notification",
           reason: trimmedReason,
           notificationId: pendingModalTarget.notificationId,
         });
@@ -409,20 +432,20 @@ export default function AdminPatientWorkspacePage({
       }
 
       setPendingModalTarget(null);
-      setModalReason('');
+      setModalReason("");
       setModalError(null);
     } catch (caughtError) {
       setModalError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while saving this action.'
+          : "Something went wrong while saving this action.",
       );
     }
   }
 
   async function handleOutreachSave() {
     await detailState.runAction({
-      action: 'update_outreach_status',
+      action: "update_outreach_status",
       outreachStatus,
       reason: outreachNote.trim() || null,
     });
@@ -439,11 +462,77 @@ export default function AdminPatientWorkspacePage({
         <h3 className={styles.sectionTitle}>Loading patient workspace</h3>
         <p className={styles.sectionBody}>
           {detailState.error ??
-            'Pulling together the patient record, support controls, and audit history.'}
+            "Pulling together the patient record, support controls, and audit history."}
         </p>
       </section>
     );
   }
+
+  const overviewControlRows: Array<{
+    label: string;
+    description: string;
+    enabled: boolean;
+    action: PatientControlAction;
+  }> = [
+    {
+      label: "Allow patient access",
+      description:
+        selectedPatient.controls.access_status === "suspended"
+          ? "Patient access is paused until support restores it."
+          : "Patient can sign in and use the patient workspace.",
+      enabled: selectedPatient.controls.access_status !== "suspended",
+      action:
+        selectedPatient.controls.access_status === "suspended"
+          ? "restore_access"
+          : "suspend_access",
+    },
+    {
+      label: "Allow bookings",
+      description:
+        selectedPatient.controls.bookings_status === "paused"
+          ? "New bookings are paused until support resumes them."
+          : "Patient can book new consultations.",
+      enabled: selectedPatient.controls.bookings_status !== "paused",
+      action:
+        selectedPatient.controls.bookings_status === "paused"
+          ? "resume_bookings"
+          : "pause_bookings",
+    },
+    {
+      label: "Allow Saheli chat",
+      description:
+        selectedPatient.controls.chat_status === "paused"
+          ? "Saheli chat is paused until support resumes it."
+          : "Patient can continue Saheli chat.",
+      enabled: selectedPatient.controls.chat_status !== "paused",
+      action:
+        selectedPatient.controls.chat_status === "paused"
+          ? "resume_chat"
+          : "pause_chat",
+    },
+    {
+      label: "Require manual review",
+      description: selectedPatient.controls.manual_review_required
+        ? "Bookings and chat are held for care-team review."
+        : "No manual review hold is active.",
+      enabled: selectedPatient.controls.manual_review_required,
+      action: selectedPatient.controls.manual_review_required
+        ? "clear_manual_review"
+        : "require_manual_review",
+    },
+    {
+      label: "Flag duplicate account",
+      description:
+        selectedPatient.controls.duplicate_status === "flagged"
+          ? "This account is flagged for duplicate follow-up."
+          : "No duplicate-account review is active.",
+      enabled: selectedPatient.controls.duplicate_status === "flagged",
+      action:
+        selectedPatient.controls.duplicate_status === "flagged"
+          ? "clear_duplicate"
+          : "flag_duplicate",
+    },
+  ];
 
   return (
     <div className={styles.detailWorkspace}>
@@ -466,37 +555,47 @@ export default function AdminPatientWorkspacePage({
           <div className={styles.detailHeroCopy}>
             <div>
               <p className={styles.sectionEyebrow}>Patient workspace</p>
-              <h2 className={styles.detailTitle}>{selectedPatient.full_name}</h2>
+              <h2 className={styles.detailTitle}>
+                {selectedPatient.full_name}
+              </h2>
               <p className={styles.detailSubmeta}>
-                {selectedPatient.email ?? 'Email unavailable'}{' '}
-                {selectedPatient.age !== null ? `• ${selectedPatient.age} years` : ''}
-                {selectedPatient.gender_label ? ` • ${selectedPatient.gender_label}` : ''}
+                {selectedPatient.email ?? "Email unavailable"}{" "}
+                {selectedPatient.age !== null
+                  ? `• ${selectedPatient.age} years`
+                  : ""}
+                {selectedPatient.gender_label
+                  ? ` • ${selectedPatient.gender_label}`
+                  : ""}
               </p>
             </div>
 
             <div className={styles.detailBadgeRow}>
               <span
                 className={`${styles.statusBadge} ${getAccessToneClass(
-                  selectedPatient.controls.access_status
+                  selectedPatient.controls.access_status,
                 )}`.trim()}
               >
-                {selectedPatient.controls.access_status === 'suspended'
-                  ? 'Access paused'
-                  : 'Active'}
+                {selectedPatient.controls.access_status === "suspended"
+                  ? "Access paused"
+                  : "Active"}
               </span>
               <span
                 className={`${styles.statusBadge} ${getSafetyToneClass({
                   riskStatus: selectedPatient.controls.risk_status,
-                  manualReviewRequired: selectedPatient.controls.manual_review_required,
+                  manualReviewRequired:
+                    selectedPatient.controls.manual_review_required,
                 })}`.trim()}
               >
                 {getSafetyLabel({
                   riskStatus: selectedPatient.controls.risk_status,
-                  manualReviewRequired: selectedPatient.controls.manual_review_required,
+                  manualReviewRequired:
+                    selectedPatient.controls.manual_review_required,
                 })}
               </span>
-              {selectedPatient.controls.duplicate_status === 'flagged' ? (
-                <span className={`${styles.statusBadge} ${styles.statusPending}`.trim()}>
+              {selectedPatient.controls.duplicate_status === "flagged" ? (
+                <span
+                  className={`${styles.statusBadge} ${styles.statusPending}`.trim()}
+                >
                   Duplicate flagged
                 </span>
               ) : null}
@@ -507,12 +606,14 @@ export default function AdminPatientWorkspacePage({
         <div className={styles.detailHeroAside}>
           <div className={styles.summaryCard}>
             <p className={styles.summaryLabel}>Last activity</p>
-            <p className={styles.summaryValue}>{formatActivity(selectedPatient.last_activity_at)}</p>
+            <p className={styles.summaryValue}>
+              {formatActivity(selectedPatient.last_activity_at)}
+            </p>
           </div>
           <div className={styles.summaryCard}>
             <p className={styles.summaryLabel}>Outreach status</p>
             <p className={styles.summaryValue}>
-              {selectedPatient.controls.outreach_status.replace(/_/g, ' ')}
+              {selectedPatient.controls.outreach_status.replace(/_/g, " ")}
             </p>
           </div>
         </div>
@@ -525,7 +626,7 @@ export default function AdminPatientWorkspacePage({
               key={section.id}
               type="button"
               className={`${styles.pageTab} ${
-                activeSection === section.id ? styles.pageTabActive : ''
+                activeSection === section.id ? styles.pageTabActive : ""
               }`.trim()}
               onClick={() => setActiveSection(section.id)}
             >
@@ -543,7 +644,7 @@ export default function AdminPatientWorkspacePage({
         </div>
       ) : null}
 
-      {activeSection === 'overview' ? (
+      {activeSection === "overview" ? (
         <div className={styles.detailContentGrid}>
           <div className={styles.detailPrimaryColumn}>
             <section className={styles.panel}>
@@ -552,237 +653,63 @@ export default function AdminPatientWorkspacePage({
                   <p className={styles.sectionEyebrow}>Overview</p>
                   <h3 className={styles.sectionTitle}>Profile and consent</h3>
                   <p className={styles.sectionBody}>
-                    High-level patient account context for support and safety work.
+                    High-level patient account context for support and safety
+                    work.
                   </p>
                 </div>
               </div>
 
               <div className={styles.detailInfoGrid}>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Phone number</p>
+                  <p className={styles.detailInfoLabel}>Phone number:</p>
                   <p className={styles.detailInfoValue}>
-                    {selectedPatient.phone_number ?? 'Not provided'}
+                    {selectedPatient.phone_number ?? "Not provided"}
                   </p>
                 </div>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Created at</p>
+                  <p className={styles.detailInfoLabel}>Created at:</p>
                   <p className={styles.detailInfoValue}>
                     {formatActivity(selectedPatient.created_at)}
                   </p>
                 </div>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Consent to AI</p>
+                  <p className={styles.detailInfoLabel}>Consent to AI:</p>
                   <p className={styles.detailInfoValue}>
-                    {selectedPatient.consent_to_ai ? 'Accepted' : 'Not accepted'}
+                    {selectedPatient.consent_to_ai
+                      ? "Accepted"
+                      : "Not accepted"}
                   </p>
                 </div>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Consent to data processing</p>
+                  <p className={styles.detailInfoLabel}>
+                    Consent to data processing:
+                  </p>
                   <p className={styles.detailInfoValue}>
                     {selectedPatient.consent_to_data_processing
-                      ? 'Accepted'
-                      : 'Not accepted'}
+                      ? "Accepted"
+                      : "Not accepted"}
                   </p>
                 </div>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Consultation profile</p>
+                  <p className={styles.detailInfoLabel}>
+                    Consultation profile:
+                  </p>
                   <p className={styles.detailInfoValue}>
                     {selectedPatient.consultation_profile_complete
-                      ? 'Complete'
-                      : selectedPatient.missing_profile_fields.join(', ')}
+                      ? "Complete"
+                      : selectedPatient.missing_profile_fields.join(", ")}
                   </p>
                 </div>
                 <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Latest chat signal</p>
+                  <p className={styles.detailInfoLabel}>Latest chat signal:</p>
                   <p className={styles.detailInfoValue}>
                     {selectedPatient.latest_chat_escalation
-                      ? 'Escalation suggested'
+                      ? "Escalation suggested"
                       : selectedPatient.latest_chat_severity
                         ? selectedPatient.latest_chat_severity
-                        : 'No active signal'}
+                        : "No active signal"}
                   </p>
                 </div>
-              </div>
-            </section>
-
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Controls</p>
-                  <h3 className={styles.sectionTitle}>Support and access actions</h3>
-                  <p className={styles.sectionBody}>
-                    Use reasoned controls for support and safety without changing
-                    clinical history.
-                  </p>
-                </div>
-              </div>
-
-              <div className={styles.actionCardGrid}>
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Patient access</p>
-                    <p className={styles.actionSummaryMeta}>
-                      {selectedPatient.controls.access_status === 'suspended'
-                        ? 'Patient portal access is currently paused.'
-                        : 'Patient can access the patient workspace.'}
-                    </p>
-                    <p className={styles.actionSummaryBody}>
-                      {selectedPatient.controls.access_reason ??
-                        'Use this only for abuse, fraud, or safety reasons.'}
-                    </p>
-                  </div>
-                  <div className={styles.actionRow}>
-                    <button
-                      type="button"
-                      className={
-                        selectedPatient.controls.access_status === 'suspended'
-                          ? styles.secondaryButton
-                          : styles.dangerButton
-                      }
-                      onClick={() =>
-                        setPendingModalTarget({
-                          kind: 'patient',
-                          action:
-                            selectedPatient.controls.access_status === 'suspended'
-                              ? 'restore_access'
-                              : 'suspend_access',
-                        })
-                      }
-                    >
-                      {selectedPatient.controls.access_status === 'suspended'
-                        ? 'Restore access'
-                        : 'Pause access'}
-                    </button>
-                  </div>
-                </article>
-
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Bookings</p>
-                    <p className={styles.actionSummaryMeta}>
-                      {selectedPatient.controls.bookings_status === 'paused'
-                        ? 'New bookings are currently paused.'
-                        : 'Patient can book new consultations.'}
-                    </p>
-                    <p className={styles.actionSummaryBody}>
-                      {selectedPatient.controls.bookings_reason ??
-                        'Pause this if support or safety review should happen before the next booking.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() =>
-                      setPendingModalTarget({
-                        kind: 'patient',
-                        action:
-                          selectedPatient.controls.bookings_status === 'paused'
-                            ? 'resume_bookings'
-                            : 'pause_bookings',
-                      })
-                    }
-                  >
-                    {selectedPatient.controls.bookings_status === 'paused'
-                      ? 'Resume bookings'
-                      : 'Pause bookings'}
-                  </button>
-                </article>
-
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Saheli chat</p>
-                    <p className={styles.actionSummaryMeta}>
-                      {selectedPatient.controls.chat_status === 'paused'
-                        ? 'Saheli chat is currently paused.'
-                        : 'Patient can continue Saheli chat.'}
-                    </p>
-                    <p className={styles.actionSummaryBody}>
-                      {selectedPatient.controls.chat_reason ??
-                        'Pause this only in exceptional safety or misuse cases.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() =>
-                      setPendingModalTarget({
-                        kind: 'patient',
-                        action:
-                          selectedPatient.controls.chat_status === 'paused'
-                            ? 'resume_chat'
-                            : 'pause_chat',
-                      })
-                    }
-                  >
-                    {selectedPatient.controls.chat_status === 'paused'
-                      ? 'Resume Saheli'
-                      : 'Pause Saheli'}
-                  </button>
-                </article>
-
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Manual review</p>
-                    <p className={styles.actionSummaryMeta}>
-                      {selectedPatient.controls.manual_review_required
-                        ? 'Bookings and chat are waiting for care-team review.'
-                        : 'No manual-review hold is active.'}
-                    </p>
-                    <p className={styles.actionSummaryBody}>
-                      {selectedPatient.controls.manual_review_reason ??
-                        'Use this when the next patient action needs a human decision first.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() =>
-                      setPendingModalTarget({
-                        kind: 'patient',
-                        action:
-                          selectedPatient.controls.manual_review_required
-                            ? 'clear_manual_review'
-                            : 'require_manual_review',
-                      })
-                    }
-                  >
-                    {selectedPatient.controls.manual_review_required
-                      ? 'Clear review hold'
-                      : 'Require manual review'}
-                  </button>
-                </article>
-
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Duplicate account review</p>
-                    <p className={styles.actionSummaryMeta}>
-                      {selectedPatient.controls.duplicate_status === 'flagged'
-                        ? 'This record is flagged for duplicate-account follow-up.'
-                        : 'No duplicate-account issue is currently flagged.'}
-                    </p>
-                    <p className={styles.actionSummaryBody}>
-                      {selectedPatient.controls.duplicate_reason ??
-                        'Use this when records may need support-side merging or manual review.'}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() =>
-                      setPendingModalTarget({
-                        kind: 'patient',
-                        action:
-                          selectedPatient.controls.duplicate_status === 'flagged'
-                            ? 'clear_duplicate'
-                            : 'flag_duplicate',
-                      })
-                    }
-                  >
-                    {selectedPatient.controls.duplicate_status === 'flagged'
-                      ? 'Clear duplicate flag'
-                      : 'Flag duplicate'}
-                  </button>
-                </article>
               </div>
             </section>
           </div>
@@ -805,7 +732,9 @@ export default function AdminPatientWorkspacePage({
                 </div>
                 <div className={styles.summaryCard}>
                   <p className={styles.summaryLabel}>Chats</p>
-                  <p className={styles.summaryValue}>{selectedPatient.metrics.active_chats}</p>
+                  <p className={styles.summaryValue}>
+                    {selectedPatient.metrics.active_chats}
+                  </p>
                 </div>
                 <div className={styles.summaryCard}>
                   <p className={styles.summaryLabel}>Upcoming bookings</p>
@@ -822,10 +751,66 @@ export default function AdminPatientWorkspacePage({
               </div>
             </section>
           </div>
+
+          <section
+            className={`${styles.panel} ${styles.detailFullRowPanel}`.trim()}
+          >
+            <div className={styles.sectionHeader}>
+              <div>
+                <p className={styles.sectionEyebrow}>Controls</p>
+                <h3 className={styles.sectionTitle}>
+                  Support and access actions
+                </h3>
+                <p className={styles.sectionBody}>
+                  Use reasoned controls for support and safety without changing
+                  clinical history.
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.controlRows}>
+              {overviewControlRows.map((control) => (
+                <article key={control.label} className={styles.controlRow}>
+                  <div className={styles.controlRowCopy}>
+                    <p className={styles.controlRowTitle}>{control.label}</p>
+                    <p className={styles.controlRowDescription}>
+                      {control.description}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={control.enabled}
+                    aria-label={control.label}
+                    className={`${styles.controlToggle} ${
+                      control.enabled ? styles.controlToggleActive : ""
+                    }`.trim()}
+                    onClick={() =>
+                      setPendingModalTarget({
+                        kind: "patient",
+                        action: control.action,
+                      })
+                    }
+                  >
+                    <span
+                      className={styles.controlToggleTrack}
+                      aria-hidden="true"
+                    >
+                      <span className={styles.controlToggleThumb} />
+                    </span>
+                    <span className={styles.controlToggleText}>
+                      {control.enabled ? "On" : "Off"}
+                    </span>
+                  </button>
+                </article>
+              ))}
+            </div>
+          </section>
         </div>
       ) : null}
 
-      {activeSection === 'consultations' ? (
+      {activeSection === "consultations" ? (
         <div className={styles.detailContentGrid}>
           <div className={styles.detailPrimaryColumn}>
             <section className={styles.panel}>
@@ -834,7 +819,8 @@ export default function AdminPatientWorkspacePage({
                   <p className={styles.sectionEyebrow}>Consultations</p>
                   <h3 className={styles.sectionTitle}>Booking support</h3>
                   <p className={styles.sectionBody}>
-                    Upcoming and recent consultations, with admin-side cancel support.
+                    Upcoming and recent consultations, with admin-side cancel
+                    support.
                   </p>
                 </div>
               </div>
@@ -849,26 +835,33 @@ export default function AdminPatientWorkspacePage({
                   </div>
                 ) : (
                   detailState.detail?.consultations.map((consultation) => {
-                    const cancellable = ['payment_pending', 'requested', 'confirmed'].includes(
-                      consultation.status
-                    );
+                    const cancellable = [
+                      "payment_pending",
+                      "requested",
+                      "confirmed",
+                    ].includes(consultation.status);
 
                     return (
-                      <article key={consultation.id} className={styles.slotCard}>
+                      <article
+                        key={consultation.id}
+                        className={styles.slotCard}
+                      >
                         <div className={styles.actionSummaryText}>
-                          <p className={styles.actionSummaryTitle}>{consultation.doctor_name}</p>
+                          <p className={styles.actionSummaryTitle}>
+                            {consultation.doctor_name}
+                          </p>
                           <p className={styles.actionSummaryMeta}>
-                            {formatAdminDateTime(consultation.starts_at)} •{' '}
+                            {formatAdminDateTime(consultation.starts_at)} •{" "}
                             {consultation.consultation_mode}
                           </p>
                           <p className={styles.actionSummaryBody}>
                             Status: {consultation.status}
                             {consultation.payment_status
                               ? ` • Payment ${consultation.payment_status}`
-                              : ''}
+                              : ""}
                             {consultation.payment_source_label
                               ? ` • ${consultation.payment_source_label}`
-                              : ''}
+                              : ""}
                           </p>
                           {consultation.booking_notes ? (
                             <p className={styles.actionSummaryBody}>
@@ -883,8 +876,8 @@ export default function AdminPatientWorkspacePage({
                               className={styles.dangerButton}
                               onClick={() =>
                                 setPendingModalTarget({
-                                  kind: 'appointment',
-                                  action: 'cancel_appointment',
+                                  kind: "appointment",
+                                  action: "cancel_appointment",
                                   appointmentId: consultation.id,
                                 })
                               }
@@ -906,9 +899,12 @@ export default function AdminPatientWorkspacePage({
               <div className={styles.sectionHeader}>
                 <div>
                   <p className={styles.sectionEyebrow}>Notifications</p>
-                  <h3 className={styles.sectionTitle}>Failed delivery follow-up</h3>
+                  <h3 className={styles.sectionTitle}>
+                    Failed delivery follow-up
+                  </h3>
                   <p className={styles.sectionBody}>
-                    Retry patient-facing emails that failed, bounced, or were suppressed.
+                    Retry patient-facing emails that failed, bounced, or were
+                    suppressed.
                   </p>
                 </div>
               </div>
@@ -916,34 +912,43 @@ export default function AdminPatientWorkspacePage({
               <div className={styles.timelineList}>
                 {detailState.detail?.notifications.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>No notification history</p>
+                    <p className={styles.noticeTitle}>
+                      No notification history
+                    </p>
                     <p className={styles.helperText}>
-                      Email notification records are not available yet for this patient.
+                      Email notification records are not available yet for this
+                      patient.
                     </p>
                   </div>
                 ) : (
                   detailState.detail?.notifications.map((notification) => {
                     const retryable =
-                      notification.queue_status === 'failed' ||
-                      notification.delivery_status === 'bounced' ||
-                      notification.delivery_status === 'complained' ||
-                      notification.delivery_status === 'suppressed';
+                      notification.queue_status === "failed" ||
+                      notification.delivery_status === "bounced" ||
+                      notification.delivery_status === "complained" ||
+                      notification.delivery_status === "suppressed";
 
                     return (
-                      <article key={notification.id} className={styles.timelineItem}>
+                      <article
+                        key={notification.id}
+                        className={styles.timelineItem}
+                      >
                         <div className={styles.timelineHeader}>
                           <div>
                             <h3 className={styles.timelineTitle}>
-                              {notification.subject ?? notification.template_key}
+                              {notification.subject ??
+                                notification.template_key}
                             </h3>
                             <p className={styles.timelineMeta}>
-                              {formatAdminDateTime(notification.created_at)} •{' '}
-                              {notification.queue_status} / {notification.delivery_status}
+                              {formatAdminDateTime(notification.created_at)} •{" "}
+                              {notification.queue_status} /{" "}
+                              {notification.delivery_status}
                             </p>
                           </div>
                         </div>
                         <p className={styles.timelineBody}>
-                          {notification.last_error ?? `Sent to ${notification.to_email}.`}
+                          {notification.last_error ??
+                            `Sent to ${notification.to_email}.`}
                         </p>
                         {retryable ? (
                           <div className={styles.actionRow}>
@@ -952,8 +957,8 @@ export default function AdminPatientWorkspacePage({
                               className={styles.secondaryButton}
                               onClick={() =>
                                 setPendingModalTarget({
-                                  kind: 'notification',
-                                  action: 'retry_notification',
+                                  kind: "notification",
+                                  action: "retry_notification",
                                   notificationId: notification.id,
                                 })
                               }
@@ -972,7 +977,7 @@ export default function AdminPatientWorkspacePage({
         </div>
       ) : null}
 
-      {activeSection === 'safety' ? (
+      {activeSection === "safety" ? (
         <div className={styles.detailContentGrid}>
           <div className={styles.detailPrimaryColumn}>
             <section className={styles.panel}>
@@ -981,7 +986,8 @@ export default function AdminPatientWorkspacePage({
                   <p className={styles.sectionEyebrow}>Safety</p>
                   <h3 className={styles.sectionTitle}>Risk and escalation</h3>
                   <p className={styles.sectionBody}>
-                    Review the latest assessment and Saheli signals before taking safety actions.
+                    Review the latest assessment and Saheli signals before
+                    taking safety actions.
                   </p>
                 </div>
               </div>
@@ -989,9 +995,12 @@ export default function AdminPatientWorkspacePage({
               <div className={styles.timelineList}>
                 {detailState.detail?.risk_signals.length === 0 ? (
                   <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>No current safety signals</p>
+                    <p className={styles.noticeTitle}>
+                      No current safety signals
+                    </p>
                     <p className={styles.helperText}>
-                      We have not recorded recent assessment or Saheli signals that need review.
+                      We have not recorded recent assessment or Saheli signals
+                      that need review.
                     </p>
                   </div>
                 ) : (
@@ -999,10 +1008,12 @@ export default function AdminPatientWorkspacePage({
                     <article key={signal.id} className={styles.timelineItem}>
                       <div className={styles.timelineHeader}>
                         <div>
-                          <h3 className={styles.timelineTitle}>{signal.title}</h3>
+                          <h3 className={styles.timelineTitle}>
+                            {signal.title}
+                          </h3>
                           <p className={styles.timelineMeta}>
-                            {formatAdminDateTime(signal.timestamp)} • {signal.source} •{' '}
-                            {signal.severity}
+                            {formatAdminDateTime(signal.timestamp)} •{" "}
+                            {signal.source} • {signal.severity}
                           </p>
                         </div>
                       </div>
@@ -1019,9 +1030,12 @@ export default function AdminPatientWorkspacePage({
               <div className={styles.sectionHeader}>
                 <div>
                   <p className={styles.sectionEyebrow}>Case management</p>
-                  <h3 className={styles.sectionTitle}>Outreach and review state</h3>
+                  <h3 className={styles.sectionTitle}>
+                    Outreach and review state
+                  </h3>
                   <p className={styles.sectionBody}>
-                    Track follow-up ownership without editing patient-authored history.
+                    Track follow-up ownership without editing patient-authored
+                    history.
                   </p>
                 </div>
               </div>
@@ -1029,14 +1043,14 @@ export default function AdminPatientWorkspacePage({
               <div className={styles.summaryCard}>
                 <p className={styles.summaryLabel}>Safety case</p>
                 <p className={styles.summaryValue}>
-                  {detailState.detail?.safety_case.status === 'none'
-                    ? 'No open case'
-                    : detailState.detail?.safety_case.status.replace(/_/g, ' ')}
+                  {detailState.detail?.safety_case.status === "none"
+                    ? "No open case"
+                    : detailState.detail?.safety_case.status.replace(/_/g, " ")}
                 </p>
                 <p className={styles.summaryMeta}>
                   {detailState.detail?.safety_case.updated_at
                     ? `Updated ${formatAdminDateTime(detailState.detail.safety_case.updated_at)}`
-                    : 'No patient risk case has been created yet.'}
+                    : "No patient risk case has been created yet."}
                 </p>
               </div>
 
@@ -1047,7 +1061,9 @@ export default function AdminPatientWorkspacePage({
                     className={styles.selectField}
                     value={outreachStatus}
                     onChange={(event) =>
-                      setOutreachStatus(event.target.value as PatientOutreachStatus)
+                      setOutreachStatus(
+                        event.target.value as PatientOutreachStatus,
+                      )
                     }
                   >
                     <option value="new">New</option>
@@ -1084,7 +1100,8 @@ export default function AdminPatientWorkspacePage({
                   <div className={styles.actionSummaryText}>
                     <p className={styles.actionSummaryTitle}>Urgent review</p>
                     <p className={styles.actionSummaryMeta}>
-                      Open a patient risk case when support or safety review is needed now.
+                      Open a patient risk case when support or safety review is
+                      needed now.
                     </p>
                   </div>
                   <div className={styles.actionRow}>
@@ -1093,8 +1110,8 @@ export default function AdminPatientWorkspacePage({
                       className={styles.dangerButton}
                       onClick={() =>
                         setPendingModalTarget({
-                          kind: 'patient',
-                          action: 'flag_risk',
+                          kind: "patient",
+                          action: "flag_risk",
                         })
                       }
                     >
@@ -1105,8 +1122,8 @@ export default function AdminPatientWorkspacePage({
                       className={styles.secondaryButton}
                       onClick={() =>
                         setPendingModalTarget({
-                          kind: 'patient',
-                          action: 'resolve_risk',
+                          kind: "patient",
+                          action: "resolve_risk",
                         })
                       }
                     >
@@ -1120,7 +1137,7 @@ export default function AdminPatientWorkspacePage({
         </div>
       ) : null}
 
-      {activeSection === 'notes' ? (
+      {activeSection === "notes" ? (
         <AdminNotesPanel
           title="Internal patient notes"
           notes={detailState.detail?.notes ?? []}
@@ -1128,14 +1145,15 @@ export default function AdminPatientWorkspacePage({
         />
       ) : null}
 
-      {activeSection === 'audit' ? (
+      {activeSection === "audit" ? (
         <section className={styles.panel}>
           <div className={styles.sectionHeader}>
             <div>
               <p className={styles.sectionEyebrow}>Audit</p>
               <h3 className={styles.sectionTitle}>Recent admin actions</h3>
               <p className={styles.sectionBody}>
-                Every sensitive support or safety action is logged with actor, time, and reason.
+                Every sensitive support or safety action is logged with actor,
+                time, and reason.
               </p>
             </div>
           </div>
@@ -1154,16 +1172,19 @@ export default function AdminPatientWorkspacePage({
                   <div className={styles.timelineHeader}>
                     <div>
                       <h3 className={styles.timelineTitle}>
-                        {action.action_type.replace(/_/g, ' ')}
+                        {action.action_type.replace(/_/g, " ")}
                       </h3>
                       <p className={styles.timelineMeta}>
-                        {formatAdminDateTime(action.created_at)} •{' '}
-                        {action.actor.full_name ?? action.actor.email ?? 'Admin'}
+                        {formatAdminDateTime(action.created_at)} •{" "}
+                        {action.actor.full_name ??
+                          action.actor.email ??
+                          "Admin"}
                       </p>
                     </div>
                   </div>
                   <p className={styles.timelineBody}>
-                    {action.reason ?? 'No explicit reason was recorded for this action.'}
+                    {action.reason ??
+                      "No explicit reason was recorded for this action."}
                   </p>
                 </article>
               ))
@@ -1195,11 +1216,15 @@ export default function AdminPatientWorkspacePage({
                 className={styles.modalTextArea}
                 value={modalReason}
                 onChange={(event) => setModalReason(event.target.value)}
-                placeholder={getActionConfig(pendingModalTarget).reasonPlaceholder}
+                placeholder={
+                  getActionConfig(pendingModalTarget).reasonPlaceholder
+                }
               />
             </label>
 
-            {modalError ? <p className={styles.modalError}>{modalError}</p> : null}
+            {modalError ? (
+              <p className={styles.modalError}>{modalError}</p>
+            ) : null}
 
             <div className={styles.actionRow}>
               <button
@@ -1207,7 +1232,7 @@ export default function AdminPatientWorkspacePage({
                 className={styles.secondaryButton}
                 onClick={() => {
                   setPendingModalTarget(null);
-                  setModalReason('');
+                  setModalReason("");
                   setModalError(null);
                 }}
                 disabled={detailState.actionPending}
@@ -1217,7 +1242,7 @@ export default function AdminPatientWorkspacePage({
               <button
                 type="button"
                 className={
-                  getActionConfig(pendingModalTarget).tone === 'danger'
+                  getActionConfig(pendingModalTarget).tone === "danger"
                     ? styles.dangerButton
                     : styles.primaryButton
                 }
@@ -1225,7 +1250,7 @@ export default function AdminPatientWorkspacePage({
                 disabled={detailState.actionPending}
               >
                 {detailState.actionPending
-                  ? 'Saving...'
+                  ? "Saving..."
                   : getActionConfig(pendingModalTarget).submitLabel}
               </button>
             </div>
