@@ -6,8 +6,10 @@ const {
   adminCouponExpiryStateFromFormValue,
   adminCouponExpiryValueFromState,
   buildAdminCouponCalendarCells,
+  filterAdminCouponsByStatus,
   formatAdminCouponExpirySummary,
   getAdminCouponStatusActionLabel,
+  getAdminCouponStatusLabel,
   getAdminCouponQuickExpirySelection,
   normalizeAdminCouponCode,
 } = await import('./adminCoupons.ts');
@@ -56,6 +58,33 @@ test('adminCouponFormValuesFromCoupon maps an existing coupon into edit form sta
 
 test('getAdminCouponStatusActionLabel returns restore for retired coupons', () => {
   assert.equal(getAdminCouponStatusActionLabel('retired'), 'Restore coupon');
+});
+
+test('getAdminCouponStatusActionLabel returns delete for active coupons', () => {
+  assert.equal(getAdminCouponStatusActionLabel('active'), 'Delete coupon');
+});
+
+test('getAdminCouponStatusLabel maps retired coupons to deleted copy', () => {
+  assert.equal(getAdminCouponStatusLabel('active'), 'Active');
+  assert.equal(getAdminCouponStatusLabel('retired'), 'Deleted');
+});
+
+test('filterAdminCouponsByStatus filters active and deleted coupon views', () => {
+  const coupons = [
+    { id: 'one', status: 'active' },
+    { id: 'two', status: 'retired' },
+    { id: 'three', status: 'active' },
+  ] as const;
+
+  assert.deepEqual(
+    filterAdminCouponsByStatus(coupons, 'active').map((coupon) => coupon.id),
+    ['one', 'three']
+  );
+  assert.deepEqual(
+    filterAdminCouponsByStatus(coupons, 'deleted').map((coupon) => coupon.id),
+    ['two']
+  );
+  assert.equal(filterAdminCouponsByStatus(coupons, 'all'), coupons);
 });
 
 test('adminCouponExpiryStateFromFormValue hydrates date and time from a local form value', () => {

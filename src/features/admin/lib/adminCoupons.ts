@@ -1,4 +1,5 @@
 export type AdminCouponStatus = 'active' | 'retired';
+export type AdminCouponStatusFilter = 'all' | 'active' | 'deleted';
 export type AdminCouponDiscountType = 'percentage' | 'flat';
 
 export type AdminCouponListItem = {
@@ -104,7 +105,23 @@ export function adminCouponFormValuesFromCoupon(
 }
 
 export function getAdminCouponStatusActionLabel(status: AdminCouponStatus): string {
-  return status === 'retired' ? 'Restore coupon' : 'Retire coupon';
+  return status === 'retired' ? 'Restore coupon' : 'Delete coupon';
+}
+
+export function getAdminCouponStatusLabel(status: AdminCouponStatus): string {
+  return status === 'retired' ? 'Deleted' : 'Active';
+}
+
+export function filterAdminCouponsByStatus<T extends { status: AdminCouponStatus }>(
+  coupons: readonly T[],
+  statusFilter: AdminCouponStatusFilter
+): readonly T[] {
+  if (statusFilter === 'all') {
+    return coupons;
+  }
+
+  const status = statusFilter === 'deleted' ? 'retired' : 'active';
+  return coupons.filter((coupon) => coupon.status === status);
 }
 
 export function formatAdminCouponExpirySummary(params: {

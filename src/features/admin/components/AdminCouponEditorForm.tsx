@@ -123,7 +123,6 @@ export default function AdminCouponEditorForm({
       <section className={styles.panel}>
         <div className={styles.sectionHeader}>
           <div>
-            <p className={styles.sectionEyebrow}>Revenue operations</p>
             <h2 className={styles.sectionTitle}>{title}</h2>
             <p className={styles.sectionBody}>{body}</p>
           </div>
@@ -134,8 +133,7 @@ export default function AdminCouponEditorForm({
             <section className={styles.couponEditorHero}>
               <div className={styles.couponEditorHeroHeader}>
                 <div>
-                  <p className={styles.sectionEyebrow}>Coupon setup</p>
-                  <h3 className={styles.sectionTitle}>Identity and discount</h3>
+                  <p className={styles.sectionEyebrow}>Coupon Details</p>
                 </div>
               </div>
 
@@ -156,7 +154,7 @@ export default function AdminCouponEditorForm({
                   <label className={`${styles.field} ${styles.couponIdentityField}`.trim()}>
                     <span className={styles.fieldLabel}>Coupon code</span>
                     <input
-                      className={styles.searchInput}
+                      className={`${styles.searchInput} ${styles.couponIdentityInput}`.trim()}
                       value={form.code}
                       onChange={(event) =>
                         setForm((current) => ({ ...current, code: event.target.value }))
@@ -353,14 +351,14 @@ export default function AdminCouponEditorForm({
               </label>
 
               <label className={styles.field}>
-                <span className={styles.fieldLabel}>Notes</span>
+                <span className={styles.fieldLabel}>Coupon Description</span>
                 <textarea
                   className={styles.textArea}
                   value={form.notes}
                   onChange={(event) =>
                     setForm((current) => ({ ...current, notes: event.target.value }))
                   }
-                  placeholder="Optional admin context for the coupon."
+                  placeholder="Option coupon description for the coupon"
                 />
               </label>
             </section>
@@ -370,6 +368,13 @@ export default function AdminCouponEditorForm({
             <p className={styles.sectionEyebrow}>Summary</p>
 
             <div className={styles.couponSummaryList}>
+              <div className={styles.couponSummaryRow}>
+                <span className={styles.fieldLabel}>Coupon code</span>
+                <span className={styles.helperText}>
+                  {form.code.trim() || 'Not set yet'}
+                </span>
+              </div>
+
               <div className={styles.couponSummaryRow}>
                 <span className={styles.fieldLabel}>Discount</span>
                 <span className={styles.helperText}>{formatDiscountSummary(form)}</span>

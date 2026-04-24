@@ -1,13 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import {
+  filterAdminCouponsByStatus,
   getAdminCouponStatusActionLabel,
+  getAdminCouponStatusLabel,
   type AdminCouponListItem,
+  type AdminCouponStatusFilter,
 } from '@/src/features/admin/lib/adminCoupons';
 
 function MoreIcon() {
@@ -31,10 +34,30 @@ function formatCouponValue(item: AdminCouponListItem): string {
 
 export default function AdminCouponsPage() {
   const [items, setItems] = useState<AdminCouponListItem[]>([]);
+  const [statusFilter, setStatusFilter] = useState<AdminCouponStatusFilter>('all');
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actioningCouponId, setActioningCouponId] = useState<string | null>(null);
   const [actionMenuCouponId, setActionMenuCouponId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const visibleItems = useMemo(
+    () => filterAdminCouponsByStatus(items, statusFilter),
+    [items, statusFilter]
+  );
+  const activeCount = useMemo(
+    () => items.filter((item) => item.status === 'active').length,
+    [items]
+  );
+  const deletedCount = items.length - activeCount;
+  const statusFilters: Array<{
+    value: AdminCouponStatusFilter;
+    label: string;
+    count: number;
+  }> = [
+    { value: 'all', label: 'All', count: items.length },
+    { value: 'active', label: 'Active', count: activeCount },
+    { value: 'deleted', label: 'Deleted', count: deletedCount },
+  ];
 
   async function loadCoupons() {
     const data = await adminFetchJson<{ items: AdminCouponListItem[] }>('/api/admin/coupons', {
@@ -59,6 +82,10 @@ export default function AdminCouponsPage() {
         setError(
           caughtError instanceof Error ? caughtError.message : 'Failed to load coupons.'
         );
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     })();
 
@@ -95,7 +122,7 @@ export default function AdminCouponsPage() {
       await loadCoupons();
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error ? caughtError.message : 'Failed to retire coupon.'
+        caughtError instanceof Error ? caughtError.message : 'Failed to delete coupon.'
       );
     } finally {
       setActioningCouponId(null);
@@ -132,8 +159,8 @@ export default function AdminCouponsPage() {
             <p className={styles.sectionEyebrow}>Revenue operations</p>
             <h2 className={styles.sectionTitle}>Discount coupons</h2>
             <p className={styles.sectionBody}>
-              Review active and retired coupon codes, monitor redemption counts, and
-              retire codes that should stop validating for new bookings.
+              Review active and deleted coupon codes, monitor redemption counts, and
+              delete codes that should stop validating for new bookings.
             </p>
           </div>
         </div>
@@ -147,41 +174,79 @@ export default function AdminCouponsPage() {
       </section>
 
       <section className={`${styles.tableSection} ${styles.couponsTableSection}`.trim()}>
+        <div className={styles.couponTableHeader}>
+          <div>
+            <p className={styles.tableTotalLabel}>Total coupons</p>
+            <p className={styles.tableTotalValue}>{loading ? '...' : items.length}</p>
+          </div>
+
+          <div className={styles.couponFilterGroup} aria-label="Filter coupons by status">
+            {statusFilters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                className={`${styles.couponFilterButton} ${
+                  statusFilter === filter.value ? styles.couponFilterButtonActive : ''
+                }`.trim()}
+                aria-pressed={statusFilter === filter.value}
+                onClick={() => setStatusFilter(filter.value)}
+              >
+                <span>{filter.label}</span>
+                <span className={styles.couponFilterCount}>
+                  {loading ? '...' : filter.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className={`${styles.tableWrap} ${styles.couponsTableWrap}`.trim()}>
-          {items.length === 0 ? (
-            <table className={styles.table}>
-              <tbody>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Discount</th>
+                <th>Usage</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    Loading coupons...
+                  </td>
+                </tr>
+              ) : null}
+
+              {!loading && items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className={styles.emptyCell}>
                     No coupons yet. Use the Add new screen to create the first one.
                   </td>
                 </tr>
-              </tbody>
-            </table>
-          ) : null}
+              ) : null}
 
-          {items.length > 0 ? (
-            <table className={styles.table}>
-              <thead>
+              {!loading && items.length > 0 && visibleItems.length === 0 ? (
                 <tr>
-                  <th>Code</th>
-                  <th>Discount</th>
-                  <th>Usage</th>
-                  <th>Expires</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    No coupons match the selected status filter.
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
+              ) : null}
+
+              {!loading
+                ? visibleItems.map((item) => (
                   <tr key={item.id} className={styles.tableRow}>
-                    <td>
+                    <td data-label="Code">
                       <p className={styles.nameValue}>{item.code}</p>
                       <p className={styles.detailMeta}>
                         Created {new Date(item.created_at).toLocaleString('en-IN')}
                       </p>
                     </td>
-                    <td>
+                    <td data-label="Discount">
                       <p className={styles.nameValue}>{formatCouponValue(item)}</p>
                       <p className={styles.detailMeta}>
                         {item.discount_type === 'percentage'
@@ -189,7 +254,7 @@ export default function AdminCouponsPage() {
                           : `Flat coupon in ${item.currency ?? 'INR'}`}
                       </p>
                     </td>
-                    <td>
+                    <td data-label="Usage">
                       <p className={styles.nameValue}>
                         {item.redemption_count} redemption
                         {item.redemption_count === 1 ? '' : 's'}
@@ -200,19 +265,27 @@ export default function AdminCouponsPage() {
                           : 'Unlimited'}
                       </p>
                     </td>
-                    <td>
+                    <td data-label="Expires">
                       <p className={styles.nameValue}>
                         {item.expires_at
                           ? new Date(item.expires_at).toLocaleString('en-IN')
                           : 'No expiry'}
                       </p>
                     </td>
-                    <td>
-                      <p className={styles.nameValue}>
-                        {item.status === 'retired' ? 'Retired' : 'Active'}
-                      </p>
+                    <td data-label="Status">
+                      <div className={styles.statusCell}>
+                        <span
+                          className={`${styles.statusBadge} ${
+                            item.status === 'retired'
+                              ? styles.statusRejected
+                              : styles.statusVerified
+                          }`.trim()}
+                        >
+                          {getAdminCouponStatusLabel(item.status)}
+                        </span>
+                      </div>
                     </td>
-                    <td>
+                    <td data-label="Action">
                       <div
                         className={styles.menuWrap}
                         ref={actionMenuCouponId === item.id ? actionMenuRef : null}
@@ -267,7 +340,7 @@ export default function AdminCouponsPage() {
                                 onClick={() => void handleRetireCoupon(item.id)}
                               >
                                 {actioningCouponId === item.id
-                                  ? 'Retiring...'
+                                  ? 'Deleting...'
                                   : getAdminCouponStatusActionLabel(item.status)}
                               </button>
                             )}
@@ -276,10 +349,10 @@ export default function AdminCouponsPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : null}
+                ))
+                : null}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>
