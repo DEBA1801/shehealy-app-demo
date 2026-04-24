@@ -12,6 +12,8 @@ import {
   saveDoctorConsultationDetail,
 } from '@/src/features/doctor/lib/doctorPortal';
 
+export const dynamic = 'force-dynamic';
+
 type DoctorAppointmentResponse =
   | Awaited<ReturnType<typeof getDoctorConsultationDetail>>
   | { error: string };
@@ -34,7 +36,12 @@ export async function GET(
       appointmentId,
     });
 
-    return NextResponse.json(detail, { status: 200 });
+    return NextResponse.json(detail, {
+      status: 200,
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    });
   } catch (error) {
     console.error('Unexpected error while loading doctor consultation detail:', error);
 
@@ -276,7 +283,12 @@ export async function PATCH(
             : null,
     });
 
-    return NextResponse.json(detail, { status: 200 });
+    return NextResponse.json(detail, {
+      status: 200,
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    });
   } catch (error) {
     if (error instanceof DoctorAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

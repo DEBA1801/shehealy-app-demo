@@ -40,6 +40,7 @@ import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
+import { getPrescriptionHistoryDisplayTimestamp } from "@/src/features/doctor/lib/prescriptionHistory";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
@@ -228,6 +229,30 @@ export default function DoctorConsultationDetailPage({
 
     return () => {
       active = false;
+    };
+  }, [appointmentId]);
+
+  useEffect(() => {
+    async function refreshDetailFromHistoryRestore() {
+      try {
+        await fetchDetail({ showLoading: false, syncForm: false });
+      } catch {
+        // Keep the current detail visible if the background refresh fails.
+      }
+    }
+
+    function handlePageShow(event: PageTransitionEvent) {
+      if (!event.persisted) {
+        return;
+      }
+
+      void refreshDetailFromHistoryRestore();
+    }
+
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow);
     };
   }, [appointmentId]);
 
@@ -1463,8 +1488,14 @@ export default function DoctorConsultationDetailPage({
                         >
                           <div className={styles.prescriptionListItemContent}>
                             <p className={styles.prescriptionSectionLabel}>
-                              {prescription.starts_at
-                                ? formatDateTime(prescription.starts_at)
+                              {getPrescriptionHistoryDisplayTimestamp(
+                                prescription,
+                              )
+                                ? formatDateTime(
+                                    getPrescriptionHistoryDisplayTimestamp(
+                                      prescription,
+                                    ),
+                                  )
                                 : "Date not available"}
                             </p>
                             <p className={styles.sectionBody}>
