@@ -967,6 +967,10 @@
   padding-top: 0;
 }
 
+.appointmentsTableSection {
+  padding-top: 0;
+}
+
 .couponTableHeader {
   display: flex;
   flex-wrap: wrap;
@@ -1065,6 +1069,10 @@
 .couponsTableWrap {
   margin-top: 0;
   overflow: visible;
+}
+
+.appointmentsTableWrap {
+  margin-top: 0;
 }
 
 .couponEditorShell {
@@ -1768,6 +1776,10 @@
   margin-top: 16px;
 }
 
+.secondaryButton.paginationButton:disabled {
+  cursor: not-allowed;
+}
+
 .secondaryButton {
   border: 1px solid var(--admin-panel-border-soft);
   background: rgba(255, 255, 255, 0.05);
@@ -2045,11 +2057,25 @@
     background: transparent;
   }
 
+  .appointmentsTableWrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
   .couponsTableWrap .table {
     min-width: 0;
   }
 
+  .appointmentsTableWrap .table {
+    min-width: 0;
+  }
+
   .couponsTableWrap .table thead {
+    display: none;
+  }
+
+  .appointmentsTableWrap .table thead {
     display: none;
   }
 
@@ -2061,7 +2087,21 @@
     width: 100%;
   }
 
+  .appointmentsTableWrap .table,
+  .appointmentsTableWrap .table tbody,
+  .appointmentsTableWrap .table tr,
+  .appointmentsTableWrap .table td {
+    display: block;
+    width: 100%;
+  }
+
   .couponsTableWrap .table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .appointmentsTableWrap .table tbody {
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -2075,11 +2115,32 @@
     background: rgba(10, 6, 18, 0.84);
   }
 
+  .appointmentsTableWrap .tableRow {
+    position: relative;
+    overflow: visible;
+    border: 1px solid var(--admin-panel-border);
+    border-radius: 18px;
+    background: rgba(10, 6, 18, 0.84);
+  }
+
   .couponsTableWrap .tableRow:hover {
     background: rgba(10, 6, 18, 0.9);
   }
 
+  .appointmentsTableWrap .tableRow:hover {
+    background: rgba(10, 6, 18, 0.9);
+  }
+
   .couponsTableWrap .table td {
+    display: grid;
+    grid-template-columns: minmax(92px, 0.42fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 14px 16px;
+  }
+
+  .appointmentsTableWrap .table td {
     display: grid;
     grid-template-columns: minmax(92px, 0.42fr) minmax(0, 1fr);
     gap: 14px;
@@ -2097,7 +2158,21 @@
     text-transform: uppercase;
   }
 
+  .appointmentsTableWrap .table td::before {
+    content: attr(data-label);
+    color: var(--admin-text-muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
   .couponsTableWrap .table td:first-child {
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+  }
+
+  .appointmentsTableWrap .table td:first-child {
     border-top-left-radius: 18px;
     border-top-right-radius: 18px;
   }
@@ -2108,7 +2183,17 @@
     border-bottom-right-radius: 18px;
   }
 
+  .appointmentsTableWrap .table td:last-child {
+    border-bottom: 0;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+  }
+
   .couponsTableWrap .statusCell {
+    justify-content: flex-start;
+  }
+
+  .appointmentsTableWrap .statusCell {
     justify-content: flex-start;
   }
 

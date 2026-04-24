@@ -36,6 +36,12 @@ function isActive(
     );
   }
 
+  if (href === "/admin?workspace=appointments") {
+    return (
+      pathname === "/admin" && searchParams.get("workspace") === "appointments"
+    );
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -180,6 +186,38 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
+    case "appointments":
+      return (
+        <svg
+          className={styles.navIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="3"
+            y="3.5"
+            width="12"
+            height="11.5"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M6 2.5v3M12 2.5v3M3.5 7.25h11"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="m6.5 11 1.5 1.5 3.5-3.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
     default:
       return null;
   }
@@ -235,11 +273,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       pathname.startsWith("/admin/patients") ||
       searchParams.get("workspace") === "patients",
     coupons: pathname.startsWith("/admin/coupons"),
+    appointments:
+      pathname.startsWith("/admin/appointments") ||
+      searchParams.get("workspace") === "appointments",
   });
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathPatientUserId =
     pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
+  const pathAppointmentId =
+    pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
 
   if (shouldBypassAdminShell(pathname)) {
     return <>{children}</>;
@@ -266,6 +309,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     }
     if (searchParams.get("workspace") === "doctors") {
       return { label: "Doctors", current: "Doctor Directory" };
+    }
+    if (pathAppointmentId) {
+      return {
+        label: "Appointments",
+        current: `Appointment #${pathAppointmentId.slice(0, 8)}...`,
+      };
+    }
+    if (
+      searchParams.get("workspace") === "appointments" ||
+      pathname === "/admin/appointments"
+    ) {
+      return { label: "Appointments", current: "Appointment roster" };
     }
     if (pathname === "/admin/coupons") {
       return { label: "Coupons", current: "Discount coupons" };
@@ -312,10 +367,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 {adminPrimaryNavItems.map((item) => {
                   const isPatients = item.label === "Patients";
                   const isCoupons = item.label === "Coupons";
+                  const isAppointments = item.label === "Appointments";
                   const isPatientActive =
                     isActive(pathname, item.href, searchParams) ||
                     pathname.startsWith("/admin/patients");
                   const isCouponActive = pathname.startsWith("/admin/coupons");
+                  const isAppointmentActive =
+                    isActive(pathname, item.href, searchParams) ||
+                    pathname.startsWith("/admin/appointments");
 
                   if (isPatients) {
                     return (
@@ -461,6 +520,20 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                           </div>
                         )}
                       </div>
+                    );
+                  }
+
+                  if (isAppointments) {
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`${styles.navLink} ${isAppointmentActive ? styles.navLinkActive : ""}`.trim()}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <AdminNavIcon icon={item.icon} />
+                        <span>{item.label}</span>
+                      </Link>
                     );
                   }
 

@@ -358,7 +358,7 @@ export default function AdminPatientDirectoryPage() {
           <div className={styles.actionRow}>
             <button
               type="button"
-              className={styles.secondaryButton}
+              className={`${styles.secondaryButton} ${styles.paginationButton}`.trim()}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={page === 1 || loading}
             >
@@ -366,7 +366,7 @@ export default function AdminPatientDirectoryPage() {
             </button>
             <button
               type="button"
-              className={styles.secondaryButton}
+              className={`${styles.secondaryButton} ${styles.paginationButton}`.trim()}
               onClick={() => setPage((current) => current + 1)}
               disabled={!roster.has_more || loading}
             >

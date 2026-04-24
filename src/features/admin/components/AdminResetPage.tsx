@@ -3,6 +3,8 @@
 import { usePathname, useSearchParams } from "next/navigation";
 
 import AdminDoctorReviewPage from "@/src/features/admin/components/AdminDoctorReviewPage";
+import AdminAppointmentDetailPage from "@/src/features/admin/components/AdminAppointmentDetailPage";
+import AdminAppointmentsPage from "@/src/features/admin/components/AdminAppointmentsPage";
 import AdminPatientDirectoryPage from "@/src/features/admin/components/AdminPatientDirectoryPage";
 import AdminPatientWorkspacePage from "@/src/features/admin/components/AdminPatientWorkspacePage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
@@ -17,6 +19,8 @@ export default function AdminResetPage() {
     pathSegments[1] === "doctors" ? (pathSegments[2] ?? null) : null;
   const pathPatientUserId =
     pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
+  const pathAppointmentId =
+    pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
   const isSystemHealthIssuesRoute =
     pathSegments[1] === "system-health" && pathSegments[2] === "issues";
   const workspaceParam = searchParams.get("workspace");
@@ -25,7 +29,9 @@ export default function AdminResetPage() {
       ? "doctors"
       : pathSegments[1] === "patients" || workspaceParam === "patients"
         ? "patients"
-        : "dashboard";
+        : pathSegments[1] === "appointments" || workspaceParam === "appointments"
+          ? "appointments"
+          : "dashboard";
   const selectedDoctorUserId = pathDoctorUserId ?? searchParams.get("doctor");
   const selectedPatientUserId =
     pathPatientUserId ?? searchParams.get("patient");
@@ -71,6 +77,12 @@ export default function AdminResetPage() {
             <AdminPatientWorkspacePage patientUserId={pathPatientUserId} />
           ) : (
             <AdminPatientDirectoryPage />
+          )
+        ) : activeWorkspace === "appointments" ? (
+          pathAppointmentId ? (
+            <AdminAppointmentDetailPage appointmentId={pathAppointmentId} />
+          ) : (
+            <AdminAppointmentsPage />
           )
         ) : isSystemHealthIssuesRoute ? (
           <AdminSystemHealthIssuesPage />

@@ -110,6 +110,18 @@ type RawEmailNotification = {
   to_email: string;
 };
 
+type AppointmentRosterSummary = {
+  latest_updated_at: string | null;
+  upcoming_count: number;
+};
+
+type AdminPatientRosterCandidate = Omit<
+  AdminPatientListItem,
+  'photo_url' | 'last_activity_at' | 'upcoming_appointment_count'
+> & {
+  photo_path: string | null;
+};
+
 const PATIENT_ROSTER_LIMIT_MAX = 50;
 
 function formatMissingField(field: string): string {
@@ -369,6 +381,67 @@ async function getAppointmentsMap(
   return result;
 }
 
+async function getAppointmentRosterSummaryMap(
+  patientUserIds: string[]
+): Promise<Map<string, AppointmentRosterSummary>> {
+  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const result = new Map<string, AppointmentRosterSummary>(
+    uniquePatientUserIds.map((patientUserId) => [
+      patientUserId,
+      { latest_updated_at: null, upcoming_count: 0 },
+    ])
+  );
+
+  if (uniquePatientUserIds.length === 0) {
+    return result;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('patient_user_id, status, updated_at')
+        .in('patient_user_id', uniquePatientUserIds))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient appointment summaries.');
+  }
+
+  for (const row of (data ?? []) as Array<{
+    patient_user_id: string | null;
+    status: string | null;
+    updated_at: string | null;
+  }>) {
+    if (!row.patient_user_id) {
+      continue;
+    }
+
+    const summary =
+      result.get(row.patient_user_id) ?? { latest_updated_at: null, upcoming_count: 0 };
+
+    if (
+      row.updated_at &&
+      (!summary.latest_updated_at ||
+        Date.parse(row.updated_at) > Date.parse(summary.latest_updated_at))
+    ) {
+      summary.latest_updated_at = row.updated_at;
+    }
+
+    if (
+      row.status &&
+      ['payment_pending', 'requested', 'confirmed'].includes(row.status)
+    ) {
+      summary.upcoming_count += 1;
+    }
+
+    result.set(row.patient_user_id, summary);
+  }
+
+  return result;
+}
+
 async function getPatientRiskCasesMap(
   patientUserIds: string[]
 ): Promise<Map<string, RawAdminCase>> {
@@ -470,6 +543,32 @@ function getLastActivityAt(params: {
   return candidates.sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null;
 }
 
+function getRosterLastActivityAt(params: {
+  profile: {
+    created_at?: string | null;
+    updated_at?: string | null;
+  };
+  assessmentSessions: RawAssessmentSession[];
+  chatSessions: RawChatSession[];
+  appointmentSummary: AppointmentRosterSummary;
+  notifications: RawEmailNotification[];
+}): string | null {
+  const candidates = [
+    params.profile.updated_at,
+    params.profile.created_at,
+    params.assessmentSessions[0]?.last_activity_at ?? null,
+    params.chatSessions[0]?.last_message_at ?? null,
+    params.appointmentSummary.latest_updated_at,
+    params.notifications[0]?.created_at ?? null,
+  ].filter(Boolean) as string[];
+
+  if (candidates.length === 0) {
+    return null;
+  }
+
+  return candidates.sort((left, right) => Date.parse(right) - Date.parse(left))[0] ?? null;
+}
+
 function buildCaseSummary(caseRow: RawAdminCase | undefined): AdminPatientCaseSummary {
   if (!caseRow) {
     return {
@@ -488,7 +587,7 @@ function buildCaseSummary(caseRow: RawAdminCase | undefined): AdminPatientCaseSu
   };
 }
 
-async function buildPatientListItem(params: {
+function buildPatientRosterCandidate(params: {
   profile: RawPatientProfile;
   fullName: string;
   email: string | null;
@@ -496,9 +595,8 @@ async function buildPatientListItem(params: {
   assessmentSessions: RawAssessmentSession[];
   chatSessions: RawChatSession[];
   latestChatMessage: RawChatMessage | null;
-  appointments: Awaited<ReturnType<typeof listAppointmentsPageByUserId>>;
   notifications: RawEmailNotification[];
-}): Promise<AdminPatientListItem> {
+}): AdminPatientRosterCandidate {
   const consultationProfile = getPatientConsultationProfileStatus({
     fullName: params.fullName,
     profile: {
@@ -514,23 +612,18 @@ async function buildPatientListItem(params: {
       updated_at: params.profile.updated_at ?? undefined,
     } satisfies PatientProfileRecord,
   });
-  const photoUrl = await createPatientProfilePhotoSignedUrl(params.profile.photo_path);
 
   return {
     user_id: params.profile.user_id,
     full_name: params.fullName,
     email: params.email,
-    photo_url: photoUrl,
+    photo_path: params.profile.photo_path,
     created_at: params.profile.created_at,
-    last_activity_at: getLastActivityAt(params),
     consultation_profile_complete: consultationProfile.complete,
     missing_profile_fields: consultationProfile.missingFields.map(formatMissingField),
     consent_to_ai: params.profile.consent_to_ai,
     consent_to_data_processing: params.profile.consent_to_data_processing,
     active_chat_count: params.chatSessions.length,
-    upcoming_appointment_count: params.appointments.filter((appointment) =>
-      ['payment_pending', 'requested', 'confirmed'].includes(appointment.status)
-    ).length,
     failed_notification_count: params.notifications.filter((notification) =>
       notification.queue_status === 'failed' ||
       notification.delivery_status === 'bounced' ||
@@ -541,6 +634,43 @@ async function buildPatientListItem(params: {
     latest_chat_escalation: Boolean(params.latestChatMessage?.escalation_recommended),
     controls: toControlsSnapshot(params.controls),
   };
+}
+
+async function hydratePagedPatientListItems(
+  candidates: AdminPatientRosterCandidate[],
+  context: {
+    assessmentSessionsMap: Map<string, RawAssessmentSession[]>;
+    chatSessionsMap: Map<string, RawChatSession[]>;
+    notificationsMap: Map<string, RawEmailNotification[]>;
+  }
+): Promise<AdminPatientListItem[]> {
+  const pagedPatientUserIds = candidates.map((candidate) => candidate.user_id);
+  const appointmentSummaryMap = await getAppointmentRosterSummaryMap(pagedPatientUserIds);
+
+  return Promise.all(
+    candidates.map(async (candidate) => {
+      const appointmentSummary =
+        appointmentSummaryMap.get(candidate.user_id) ?? {
+          latest_updated_at: null,
+          upcoming_count: 0,
+        };
+      const photoUrl = await createPatientProfilePhotoSignedUrl(candidate.photo_path);
+      const { photo_path: _photoPath, ...item } = candidate;
+
+      return {
+        ...item,
+        photo_url: photoUrl,
+        last_activity_at: getRosterLastActivityAt({
+          profile: candidate,
+          assessmentSessions: context.assessmentSessionsMap.get(candidate.user_id) ?? [],
+          chatSessions: context.chatSessionsMap.get(candidate.user_id) ?? [],
+          appointmentSummary,
+          notifications: context.notificationsMap.get(candidate.user_id) ?? [],
+        }),
+        upcoming_appointment_count: appointmentSummary.upcoming_count,
+      };
+    })
+  );
 }
 
 function matchesView(
@@ -567,7 +697,10 @@ function matchesView(
   }
 }
 
-function matchesSearch(item: AdminPatientListItem, search: string): boolean {
+function matchesSearch(
+  item: Pick<AdminPatientListItem, 'full_name' | 'email'>,
+  search: string
+): boolean {
   const normalizedSearch = search.trim().toLowerCase();
 
   if (!normalizedSearch) {
@@ -580,7 +713,9 @@ function matchesSearch(item: AdminPatientListItem, search: string): boolean {
     .includes(normalizedSearch);
 }
 
-function buildSummary(items: AdminPatientListItem[]): Record<AdminPatientView, number> {
+function buildSummary(
+  items: Array<Pick<AdminPatientListItem, 'controls' | 'latest_chat_escalation'>>
+): Record<AdminPatientView, number> {
   const summary: Record<AdminPatientView, number> = {
     all: items.length,
     active: 0,
@@ -649,47 +784,50 @@ export async function listAdminPatientList(params: {
     adminControlsMap,
     assessmentSessionsMap,
     chatSessionsMap,
-    appointmentsMap,
     notificationsMap,
   ] = await Promise.all([
     getPatientAdminControlsMap(patientUserIds),
     getAssessmentSessionsMap(patientUserIds),
     getChatSessionsMap(patientUserIds),
-    getAppointmentsMap(patientUserIds),
     getPatientNotificationsMap(patientUserIds),
   ]);
 
   const latestChatMessagesMap = await getLatestChatMessagesMap(
-    [...chatSessionsMap.values()].flat().map((session) => session.id)
+    rosterProfiles.flatMap((profile) => {
+      const latestSession = (chatSessionsMap.get(profile.user_id) ?? [])[0];
+      return latestSession?.id ? [latestSession.id] : [];
+    })
   );
 
-  const items = await Promise.all(
-    rosterProfiles.map((profile) =>
-      buildPatientListItem({
-        profile,
-        fullName:
-          userDirectory.get(profile.user_id)?.full_name?.trim() || 'Patient',
-        email: userDirectory.get(profile.user_id)?.email ?? null,
-        controls:
-          adminControlsMap.get(profile.user_id) ??
-          buildDefaultPatientAdminControls(profile.user_id),
-        assessmentSessions: assessmentSessionsMap.get(profile.user_id) ?? [],
-        chatSessions: chatSessionsMap.get(profile.user_id) ?? [],
-        latestChatMessage:
-          latestChatMessagesMap.get((chatSessionsMap.get(profile.user_id) ?? [])[0]?.id ?? '') ??
-          null,
-        appointments: appointmentsMap.get(profile.user_id) ?? [],
-        notifications: notificationsMap.get(profile.user_id) ?? [],
-      })
-    )
+  const rosterCandidates = rosterProfiles.map((profile) =>
+    buildPatientRosterCandidate({
+      profile,
+      fullName:
+        userDirectory.get(profile.user_id)?.full_name?.trim() || 'Patient',
+      email: userDirectory.get(profile.user_id)?.email ?? null,
+      controls:
+        adminControlsMap.get(profile.user_id) ??
+        buildDefaultPatientAdminControls(profile.user_id),
+      assessmentSessions: assessmentSessionsMap.get(profile.user_id) ?? [],
+      chatSessions: chatSessionsMap.get(profile.user_id) ?? [],
+      latestChatMessage:
+        latestChatMessagesMap.get((chatSessionsMap.get(profile.user_id) ?? [])[0]?.id ?? '') ??
+        null,
+      notifications: notificationsMap.get(profile.user_id) ?? [],
+    })
   );
 
-  const summary = buildSummary(items);
-  const filtered = items.filter(
+  const summary = buildSummary(rosterCandidates);
+  const filtered = rosterCandidates.filter(
     (item) => matchesView(item, params.status) && matchesSearch(item, params.search)
   );
   const total = filtered.length;
-  const pagedItems = filtered.slice((page - 1) * limit, page * limit);
+  const pagedCandidates = filtered.slice((page - 1) * limit, page * limit);
+  const pagedItems = await hydratePagedPatientListItems(pagedCandidates, {
+    assessmentSessionsMap,
+    chatSessionsMap,
+    notificationsMap,
+  });
 
   return {
     items: pagedItems,

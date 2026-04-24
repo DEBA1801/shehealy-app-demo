@@ -1,7 +1,7 @@
 export type AdminNavItem = {
   href: string;
   label: string;
-  icon: "dashboard" | "doctors" | "patients" | "coupons";
+  icon: "dashboard" | "doctors" | "patients" | "coupons" | "appointments";
 };
 
 export type AdminSubnavItem = {
@@ -13,6 +13,7 @@ export const adminPrimaryNavItems: AdminNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard" },
   { href: "/admin?workspace=doctors", label: "Doctors", icon: "doctors" },
   { href: "/admin?workspace=patients", label: "Patients", icon: "patients" },
+  { href: "/admin?workspace=appointments", label: "Appointments", icon: "appointments" },
   { href: "/admin/coupons", label: "Coupons", icon: "coupons" },
 ];
 
