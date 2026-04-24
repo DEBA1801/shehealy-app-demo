@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   buildFallbackSystemHealthIssuePage,
+  buildPaginatedSystemHealthIssuePageFromRows,
   buildSystemHealthSummary,
   classifySystemHealthStatus,
 } from './systemHealth.ts';
@@ -230,4 +231,35 @@ test('buildFallbackSystemHealthIssuePage returns current issues for the first pa
   assert.equal(issuePage.hasMore, false);
   assert.equal(issuePage.issues.length > 0, true);
   assert.equal(issuePage.issues[0]?.area, 'patient_portal');
+});
+
+test('buildPaginatedSystemHealthIssuePageFromRows paginates seven-day issue history', () => {
+  const rows = Array.from({ length: 25 }, (_, index) =>
+    buildRow({
+      routeKey: index % 2 === 0 ? 'admin_dashboard' : 'payment_verify',
+      bucketStart: new Date(Date.UTC(2026, 3, 22, index)).toISOString(),
+      requestCount: 4,
+      successCount: 4,
+      slowCount: 4,
+      totalDurationMs: 20000,
+      maxDurationMs: 5000,
+    })
+  );
+
+  const firstPage = buildPaginatedSystemHealthIssuePageFromRows({
+    rows,
+    page: 1,
+    limit: 20,
+  });
+  const secondPage = buildPaginatedSystemHealthIssuePageFromRows({
+    rows,
+    page: 2,
+    limit: 20,
+  });
+
+  assert.equal(firstPage.issues.length, 20);
+  assert.equal(firstPage.hasMore, true);
+  assert.equal(firstPage.issues[0]?.occurredAt, '2026-04-23T00:00:00.000Z');
+  assert.equal(secondPage.issues.length, 5);
+  assert.equal(secondPage.hasMore, false);
 });

@@ -277,8 +277,6 @@ export default function AdminAppointmentDetailPage({
       <section className={styles.appointmentDetailLayout}>
         <div className={styles.appointmentMainColumn}>
           <article className={styles.appointmentPeoplePanel}>
-            <div className={styles.sectionHeader}></div>
-
             <div className={styles.appointmentPeopleGrid}>
               <section className={styles.appointmentPersonBlock}>
                 <div className={styles.appointmentPersonHeader}>

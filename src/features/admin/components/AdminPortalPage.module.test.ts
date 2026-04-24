@@ -38,3 +38,16 @@ test('controls section defines row-based toggle styles', () => {
   assert.match(stylesheet, /\.controlToggle\s*\{/);
   assert.match(stylesheet, /\.controlToggleActive\s*\{/);
 });
+
+test('appointment payment column aligns with the patient and doctor details card', () => {
+  const stylesheet = readStylesheet();
+
+  assert.match(
+    stylesheet,
+    /\.appointmentOpsColumn\s*\{[\s\S]*?align-self:\s*start;[\s\S]*?position:\s*static;[\s\S]*?\}/
+  );
+  assert.match(
+    stylesheet,
+    /\.appointmentPeoplePanel\s*\{[\s\S]*?padding:\s*0;[\s\S]*?border:\s*0;[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;[\s\S]*?backdrop-filter:\s*none;[\s\S]*?\}/
+  );
+});

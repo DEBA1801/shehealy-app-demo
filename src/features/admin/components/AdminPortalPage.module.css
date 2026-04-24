@@ -596,8 +596,8 @@
 }
 
 .appointmentOpsColumn {
-  position: sticky;
-  top: 20px;
+  align-self: start;
+  position: static;
 }
 
 .appointmentPeoplePanel,
@@ -605,6 +605,14 @@
 .appointmentPaymentPanel,
 .appointmentSchedulePanel {
   padding: 20px;
+}
+
+.appointmentPeoplePanel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .appointmentPeopleGrid {

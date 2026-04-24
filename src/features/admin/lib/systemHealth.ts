@@ -139,6 +139,16 @@ function isSystemHealthAreaKey(value: string): value is SystemHealthAreaKey {
   );
 }
 
+function getAreaConfigForRouteKey(
+  routeKey: string
+): (typeof AREA_CONFIG)[number] | null {
+  return (
+    AREA_CONFIG.find((area) =>
+      area.routeKeys.includes(routeKey as MonitoredRouteKey)
+    ) ?? null
+  );
+}
+
 function addRowToTotals(totals: AggregateTotals, row: MonitoringAggregateRow): AggregateTotals {
   return {
     requestCount: totals.requestCount + (row.request_count ?? 0),
@@ -564,6 +574,89 @@ export function buildSystemHealthIssueRecords(
   return rows
     .map(buildSystemHealthIssueRecord)
     .filter((issue): issue is SystemHealthIssueRecord => issue !== null);
+}
+
+export function buildPaginatedSystemHealthIssuePageFromRows(params: {
+  rows: MonitoringAggregateRow[];
+  page: number;
+  limit: number;
+}): PaginatedSystemHealthIssueResponse {
+  const groupedRows = new Map<string, SystemHealthIssueAggregateRow>();
+
+  for (const row of params.rows) {
+    const area = getAreaConfigForRouteKey(row.route_key);
+
+    if (!area) {
+      continue;
+    }
+
+    const key = `${area.key}:${row.bucket_start}`;
+    const current =
+      groupedRows.get(key) ??
+      ({
+        area: area.key,
+        bucket_start: row.bucket_start,
+        request_count: 0,
+        success_count: 0,
+        client_error_count: 0,
+        server_error_count: 0,
+        timeout_count: 0,
+        slow_count: 0,
+        total_duration_ms: 0,
+        max_duration_ms: 0,
+        updated_at: row.updated_at ?? row.bucket_start,
+      } satisfies SystemHealthIssueAggregateRow);
+
+    current.request_count = (current.request_count ?? 0) + (row.request_count ?? 0);
+    current.success_count = (current.success_count ?? 0) + (row.success_count ?? 0);
+    current.client_error_count =
+      (current.client_error_count ?? 0) + (row.client_error_count ?? 0);
+    current.server_error_count =
+      (current.server_error_count ?? 0) + (row.server_error_count ?? 0);
+    current.timeout_count = (current.timeout_count ?? 0) + (row.timeout_count ?? 0);
+    current.slow_count = (current.slow_count ?? 0) + (row.slow_count ?? 0);
+    current.total_duration_ms =
+      (current.total_duration_ms ?? 0) + (row.total_duration_ms ?? 0);
+    current.max_duration_ms = Math.max(
+      current.max_duration_ms ?? 0,
+      row.max_duration_ms ?? 0
+    );
+
+    if ((row.updated_at ?? row.bucket_start) > (current.updated_at ?? current.bucket_start)) {
+      current.updated_at = row.updated_at ?? row.bucket_start;
+    }
+
+    groupedRows.set(key, current);
+  }
+
+  const allIssues = buildSystemHealthIssueRecords(
+    Array.from(groupedRows.values()).sort((left, right) => {
+      const bucketDelta = right.bucket_start.localeCompare(left.bucket_start);
+
+      if (bucketDelta !== 0) {
+        return bucketDelta;
+      }
+
+      const updatedDelta = (right.updated_at ?? right.bucket_start).localeCompare(
+        left.updated_at ?? left.bucket_start
+      );
+
+      if (updatedDelta !== 0) {
+        return updatedDelta;
+      }
+
+      return left.area.localeCompare(right.area);
+    })
+  );
+  const offset = Math.max(0, (params.page - 1) * params.limit);
+  const issues = allIssues.slice(offset, offset + params.limit);
+
+  return {
+    page: params.page,
+    limit: params.limit,
+    hasMore: allIssues.length > offset + params.limit,
+    issues,
+  };
 }
 
 export function buildFallbackSystemHealthIssuePage(params: {

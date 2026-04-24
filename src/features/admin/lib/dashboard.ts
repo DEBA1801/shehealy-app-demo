@@ -2,10 +2,9 @@ import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import {
   buildFallbackSystemHealthIssuePage,
+  buildPaginatedSystemHealthIssuePageFromRows,
   buildSystemHealthSummary,
-  buildSystemHealthIssueRecords,
   type MonitoringAggregateRow,
-  type SystemHealthIssueAggregateRow,
 } from '@/src/features/admin/lib/systemHealth';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
@@ -193,32 +192,13 @@ async function loadSystemHealthIssuePage(params?: {
 }): Promise<PaginatedSystemHealthIssueResponse> {
   const page = normalizeIssuePage(params?.page ?? 1);
   const limit = normalizeIssueLimit(params?.limit ?? SYSTEM_HEALTH_ISSUE_PAGE_LIMIT);
+  const rows = await loadSystemHealthRows(new Date());
 
-  const response = await withTimeout(
-    (async () =>
-      supabaseServer.rpc('list_system_health_issue_aggregates', {
-        p_page: page,
-        p_limit: limit,
-      }))(),
-    6000
-  ).catch((error) => {
-    console.error('Failed to load paginated system health issues:', error);
-
-    return {
-      data: [] as SystemHealthIssueAggregateRow[],
-      error: null,
-    };
-  });
-
-  const issueRows = ((response.data ?? []) as SystemHealthIssueAggregateRow[]) ?? [];
-  const issues = buildSystemHealthIssueRecords(issueRows.slice(0, limit));
-
-  return {
+  return buildPaginatedSystemHealthIssuePageFromRows({
+    rows,
     page,
     limit,
-    hasMore: issueRows.length > limit,
-    issues,
-  };
+  });
 }
 
 type ProfileLookup = {
