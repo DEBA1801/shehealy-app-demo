@@ -10,12 +10,18 @@ import {
 } from "react";
 
 import type { DoctorNotification } from "@/src/features/doctor/lib/doctorPortal";
+import { hasInitialNotificationsData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import styles from "@/src/shared/components/NotificationsIndexPage.module.css";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { markNotificationsReadInBackground } from "@/src/shared/lib/clientNotifications";
 
 const NOTIFICATIONS_PAGE_SIZE = 5;
 const NOTIFICATIONS_REQUEST_LIMIT = NOTIFICATIONS_PAGE_SIZE + 1;
+
+type DoctorNotificationsPageProps = {
+  initialNotifications?: DoctorNotification[] | null;
+  initialHasMoreNotifications?: boolean;
+};
 
 function formatNotificationTimestamp(timestamp: string): string {
   const date = new Date(timestamp);
@@ -86,12 +92,21 @@ function mergeNotifications(
   return next;
 }
 
-export default function DoctorNotificationsPage() {
+export default function DoctorNotificationsPage({
+  initialNotifications = null,
+  initialHasMoreNotifications = false,
+}: DoctorNotificationsPageProps) {
   const router = useRouter();
-  const [notifications, setNotifications] = useState<DoctorNotification[]>([]);
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [notifications, setNotifications] = useState<DoctorNotification[]>(
+    initialNotifications ?? [],
+  );
+  const [initialLoading, setInitialLoading] = useState(
+    !hasInitialNotificationsData(initialNotifications),
+  );
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMoreNotifications, setHasMoreNotifications] = useState(false);
+  const [hasMoreNotifications, setHasMoreNotifications] = useState(
+    initialHasMoreNotifications,
+  );
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -199,8 +214,12 @@ export default function DoctorNotificationsPage() {
   );
 
   useEffect(() => {
+    if (reloadKey === 0 && hasInitialNotificationsData(initialNotifications)) {
+      return;
+    }
+
     void loadNotifications({ offset: 0, replace: true });
-  }, [loadNotifications, reloadKey]);
+  }, [initialNotifications, loadNotifications, reloadKey]);
 
   return (
     <div className={styles.shell}>

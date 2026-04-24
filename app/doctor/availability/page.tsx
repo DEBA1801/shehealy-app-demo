@@ -1,12 +1,16 @@
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 import DoctorAvailabilityPage from '@/src/features/doctor/components/DoctorAvailabilityPage';
+import { getDoctorAvailabilityPageData } from '@/src/features/doctor/lib/doctorPortal';
+import { requireDoctorPageSession } from '@/src/features/doctor/lib/doctorServerSession';
 
-export default function DoctorAvailabilityRoute() {
+export default async function DoctorAvailabilityRoute() {
+  const { user } = await requireDoctorPageSession('/doctor/availability');
+  const availability = await getDoctorAvailabilityPageData(user.id);
+
   return (
-    <RequireAuthenticatedSession nextPath="/doctor/availability" authType="doctor">
+    <>
       <ScrollToTopOnMount />
-      <DoctorAvailabilityPage />
-    </RequireAuthenticatedSession>
+      <DoctorAvailabilityPage initialAvailability={availability} />
+    </>
   );
 }

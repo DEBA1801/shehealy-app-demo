@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DoctorAuthError, requireAuthenticatedDoctorFromRequest } from '@/src/features/doctor/lib/doctorAuth';
 import {
   createDoctorAvailabilitySlot,
-  getDoctorRecurringAvailabilityRule,
+  getDoctorAvailabilityPageData,
   listDoctorAvailabilitySlots,
   saveDoctorRecurringAvailabilityRule,
   type DoctorAvailabilitySlot,
@@ -81,12 +81,19 @@ export async function GET(
 ): Promise<NextResponse<DoctorAvailabilityResponse>> {
   try {
     const user = await requireAuthenticatedDoctorFromRequest(request);
-    const [slots, recurringRule] = await Promise.all([
-      listDoctorAvailabilitySlots(user.id),
-      getDoctorRecurringAvailabilityRule(user.id),
-    ]);
+    const { slots, recurring_rule } = await getDoctorAvailabilityPageData(
+      user.id,
+    );
 
-    return NextResponse.json({ slots, recurring_rule: recurringRule }, { status: 200 });
+    return NextResponse.json(
+      { slots, recurring_rule },
+      {
+        status: 200,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
   } catch (error) {
     console.error('Unexpected error while loading doctor availability:', error);
 

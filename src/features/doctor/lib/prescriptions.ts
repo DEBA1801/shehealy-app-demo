@@ -47,6 +47,12 @@ export function parsePrescriptionMedicationRows(
     .filter((row): row is PrescriptionMedicationRow => row !== null);
 }
 
+export function countPrescriptionMedications(value: string | null): number {
+  return parsePrescriptionMedicationRows(value).filter((row) =>
+    row.medicine.trim(),
+  ).length;
+}
+
 export function getPrescriptionPreviewText(params: {
   prescriptionText: string | null;
   carePlan: string | null;

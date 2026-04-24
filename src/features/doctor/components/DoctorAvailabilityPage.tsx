@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
+import { hasInitialAvailabilityData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import type {
   DoctorAvailabilitySlot,
   DoctorRecurringAvailabilityRule,
@@ -25,6 +26,12 @@ type DoctorAvailabilityResponse =
 type WeekdayOption = {
   value: number;
   label: string;
+};
+type DoctorAvailabilityPageProps = {
+  initialAvailability?: {
+    slots: DoctorAvailabilitySlot[];
+    recurring_rule: DoctorRecurringAvailabilityRule | null;
+  } | null;
 };
 
 const WEEKDAY_OPTIONS: WeekdayOption[] = [
@@ -206,8 +213,12 @@ function getMonthReferenceCalendar(
   return cells;
 }
 
-export default function DoctorAvailabilityPage() {
-  const [loading, setLoading] = useState(true);
+export default function DoctorAvailabilityPage({
+  initialAvailability = null,
+}: DoctorAvailabilityPageProps) {
+  const [loading, setLoading] = useState(
+    !hasInitialAvailabilityData(initialAvailability),
+  );
   const [initialized, setInitialized] = useState(false);
   const [savingAvailability, setSavingAvailability] = useState(false);
   const [saveSucceeded, setSaveSucceeded] = useState(false);
@@ -220,7 +231,9 @@ export default function DoctorAvailabilityPage() {
     dateValue: string;
     message: string;
   } | null>(null);
-  const [slots, setSlots] = useState<DoctorAvailabilitySlot[]>([]);
+  const [slots, setSlots] = useState<DoctorAvailabilitySlot[]>(
+    initialAvailability?.slots ?? [],
+  );
   const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([
     1, 2, 3, 4, 5,
   ]);
@@ -261,6 +274,17 @@ export default function DoctorAvailabilityPage() {
     setInitialized(true);
   }, []);
 
+  useEffect(() => {
+    if (!initialAvailability?.recurring_rule) {
+      return;
+    }
+
+    setSelectedWeekdays(initialAvailability.recurring_rule.weekdays);
+    setStartTime(initialAvailability.recurring_rule.start_time.slice(0, 5));
+    setEndTime(initialAvailability.recurring_rule.end_time.slice(0, 5));
+    setTimeZone(initialAvailability.recurring_rule.timezone || "Asia/Kolkata");
+  }, [initialAvailability]);
+
   useEffect(
     () => () => {
       if (saveSucceededTimeoutRef.current) {
@@ -271,6 +295,10 @@ export default function DoctorAvailabilityPage() {
   );
 
   useEffect(() => {
+    if (hasInitialAvailabilityData(initialAvailability)) {
+      return;
+    }
+
     let active = true;
 
     async function loadSlots() {
@@ -331,7 +359,7 @@ export default function DoctorAvailabilityPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialAvailability]);
 
   const blockedSlots = useMemo(
     () => slots.filter((slot) => slot.status === "blocked"),

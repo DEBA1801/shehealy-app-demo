@@ -89,6 +89,11 @@ function getAdminDestination(nextPath: string | undefined): string {
 
 const adminSessionCache = new Map<string, CacheEntry<boolean>>();
 const profileCompletionCache = new Map<string, CacheEntry<boolean | null>>();
+const adminSessionPromiseCache = new Map<string, Promise<boolean>>();
+const profileCompletionPromiseCache = new Map<
+  string,
+  Promise<boolean | null>
+>();
 
 function getCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
   const entry = cache.get(key);
@@ -125,18 +130,31 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
     return cached;
   }
 
-  const response = await fetch('/api/admin/me', {
+  const inFlight = adminSessionPromiseCache.get(accessToken);
+
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const request = fetch('/api/admin/me', {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
-  });
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        return setCacheValue(adminSessionCache, accessToken, false);
+      }
 
-  if (!response.ok) {
-    return setCacheValue(adminSessionCache, accessToken, false);
-  }
+      const data = (await response.json()) as { authenticated?: boolean };
+      return setCacheValue(adminSessionCache, accessToken, data.authenticated === true);
+    })
+    .finally(() => {
+      adminSessionPromiseCache.delete(accessToken);
+    });
 
-  const data = (await response.json()) as { authenticated?: boolean };
-  return setCacheValue(adminSessionCache, accessToken, data.authenticated === true);
+  adminSessionPromiseCache.set(accessToken, request);
+  return request;
 }
 
 export async function verifyAdminSession(accessToken: string): Promise<boolean> {
@@ -208,18 +226,31 @@ async function fetchProfileCompletion(
     return cached;
   }
 
-  const response = await fetch(destinationConfig[type].meEndpoint, {
+  const inFlight = profileCompletionPromiseCache.get(cacheKey);
+
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const request = fetch(destinationConfig[type].meEndpoint, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
-  });
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        return setCacheValue(profileCompletionCache, cacheKey, null);
+      }
 
-  if (!response.ok) {
-    return setCacheValue(profileCompletionCache, cacheKey, null);
-  }
+      const data = (await response.json()) as ProfileResponse;
+      return setCacheValue(profileCompletionCache, cacheKey, Boolean(data.profile_complete));
+    })
+    .finally(() => {
+      profileCompletionPromiseCache.delete(cacheKey);
+    });
 
-  const data = (await response.json()) as ProfileResponse;
-  return setCacheValue(profileCompletionCache, cacheKey, Boolean(data.profile_complete));
+  profileCompletionPromiseCache.set(cacheKey, request);
+  return request;
 }
 
 export async function resolveAuthenticatedDestination(params: {

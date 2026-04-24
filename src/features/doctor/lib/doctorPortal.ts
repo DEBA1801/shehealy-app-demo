@@ -1373,7 +1373,7 @@ function buildAssignedPatientRecords(params: {
     chatsByPatient: Map<string, PatientChatContext>;
     careStatusesByPatient: Map<string, CareStatusRecord>;
     followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-    notesByPatient: Map<string, ConsultationNoteRecord[]>;
+    latestNoteUpdatedAtByPatient: Map<string, string>;
   };
 }): DoctorAssignedPatient[] {
   return params.patientIds.map((patientUserId) => {
@@ -1387,7 +1387,8 @@ function buildAssignedPatientRecords(params: {
     const careStatus = params.workflow.careStatusesByPatient.get(patientUserId);
     const followUpTasks =
       params.workflow.followUpTasksByPatient.get(patientUserId) ?? [];
-    const noteHistory = params.workflow.notesByPatient.get(patientUserId) ?? [];
+    const latestNoteUpdatedAt =
+      params.workflow.latestNoteUpdatedAtByPatient.get(patientUserId) ?? null;
 
     if (!latestAppointment) {
       throw new Error("Missing appointment while building assigned patients.");
@@ -1404,7 +1405,7 @@ function buildAssignedPatientRecords(params: {
       latestAppointment.starts_at,
       assessment?.latest_timestamp ?? null,
       chat?.last_chat_activity_at ?? null,
-      noteHistory[0]?.updated_at ?? null,
+      latestNoteUpdatedAt,
       followUpTasks[0]?.updated_at ?? null,
     ]);
     const doctorBrief = buildDoctorBrief({
@@ -1840,6 +1841,47 @@ async function listConsultationNotesByPatientIds(
   return notesByPatient;
 }
 
+async function listLatestConsultationNoteTimestampByPatientIds(
+  doctorUserId: string,
+  patientUserIds: string[],
+): Promise<Map<string, string>> {
+  if (patientUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("doctor_consultation_notes")
+        .select("patient_user_id, updated_at")
+        .eq("doctor_user_id", doctorUserId)
+        .in("patient_user_id", patientUserIds)
+        .order("updated_at", { ascending: false }))(),
+    8000,
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, "doctor_consultation_notes")) {
+      return new Map();
+    }
+
+    throw new Error(error.message || "Failed to load consultation notes.");
+  }
+
+  const latestTimestampByPatient = new Map<string, string>();
+
+  for (const note of (data ?? []) as Array<{
+    patient_user_id: string;
+    updated_at: string;
+  }>) {
+    if (!latestTimestampByPatient.has(note.patient_user_id)) {
+      latestTimestampByPatient.set(note.patient_user_id, note.updated_at);
+    }
+  }
+
+  return latestTimestampByPatient;
+}
+
 async function listConsultationNotesByAppointmentIds(
   doctorUserId: string,
   appointmentIds: string[],
@@ -1933,6 +1975,32 @@ export async function getDoctorRecurringAvailabilityRule(
   doctorUserId: string,
 ): Promise<DoctorRecurringAvailabilityRule | null> {
   return loadDoctorRecurringAvailabilityRule(doctorUserId);
+}
+
+export async function getDoctorAvailabilityPageData(doctorUserId: string): Promise<{
+  slots: DoctorAvailabilitySlot[];
+  recurring_rule: DoctorRecurringAvailabilityRule | null;
+}> {
+  const cached = unstable_cache(
+    async () => {
+      const [slots, recurringRule] = await Promise.all([
+        listDoctorAvailabilitySlots(doctorUserId),
+        getDoctorRecurringAvailabilityRule(doctorUserId),
+      ]);
+
+      return {
+        slots,
+        recurring_rule: recurringRule,
+      };
+    },
+    ["doctor-availability-v1", doctorUserId],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(doctorUserId)],
+    },
+  );
+
+  return cached();
 }
 
 export async function saveDoctorRecurringAvailabilityRule(params: {
@@ -2258,6 +2326,126 @@ async function getDoctorPatientWorkflowBundle(params: {
   };
 }
 
+async function getDoctorDashboardWorkflowBundle(params: {
+  doctorUserId: string;
+  patientUserIds: string[];
+}): Promise<{
+  chatsByPatient: Map<string, PatientChatContext>;
+  careStatusesByPatient: Map<string, CareStatusRecord>;
+  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+}> {
+  const uniquePatientIds = [...new Set(params.patientUserIds)];
+
+  if (uniquePatientIds.length === 0) {
+    return {
+      chatsByPatient: new Map(),
+      careStatusesByPatient: new Map(),
+      followUpTasksByPatient: new Map(),
+      notesByPatient: new Map(),
+    };
+  }
+
+  const [
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    notesByPatient,
+  ] = await Promise.all([
+    getLatestChatContextByPatientIds(uniquePatientIds),
+    listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
+    listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
+    listConsultationNotesByPatientIds(params.doctorUserId, uniquePatientIds),
+  ]);
+
+  return {
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    notesByPatient,
+  };
+}
+
+async function getDoctorAppointmentsWorkflowBundle(params: {
+  doctorUserId: string;
+  patientUserIds: string[];
+}): Promise<{
+  chatsByPatient: Map<string, PatientChatContext>;
+  careStatusesByPatient: Map<string, CareStatusRecord>;
+  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+}> {
+  const uniquePatientIds = [...new Set(params.patientUserIds)];
+
+  if (uniquePatientIds.length === 0) {
+    return {
+      chatsByPatient: new Map(),
+      careStatusesByPatient: new Map(),
+      followUpTasksByPatient: new Map(),
+    };
+  }
+
+  const [chatsByPatient, careStatusesByPatient, followUpTasksByPatient] =
+    await Promise.all([
+      getLatestChatContextByPatientIds(uniquePatientIds),
+      listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
+      listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
+    ]);
+
+  return {
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+  };
+}
+
+async function getDoctorAssignedPatientsWorkflowBundle(params: {
+  doctorUserId: string;
+  patientUserIds: string[];
+}): Promise<{
+  assessmentsByPatient: Map<string, PatientAssessmentContext>;
+  chatsByPatient: Map<string, PatientChatContext>;
+  careStatusesByPatient: Map<string, CareStatusRecord>;
+  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  latestNoteUpdatedAtByPatient: Map<string, string>;
+}> {
+  const uniquePatientIds = [...new Set(params.patientUserIds)];
+
+  if (uniquePatientIds.length === 0) {
+    return {
+      assessmentsByPatient: new Map(),
+      chatsByPatient: new Map(),
+      careStatusesByPatient: new Map(),
+      followUpTasksByPatient: new Map(),
+      latestNoteUpdatedAtByPatient: new Map(),
+    };
+  }
+
+  const [
+    assessmentsByPatient,
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    latestNoteUpdatedAtByPatient,
+  ] = await Promise.all([
+    getAssessmentContextByPatientIds(uniquePatientIds),
+    getLatestChatContextByPatientIds(uniquePatientIds),
+    listCareStatusesByPatientIds(params.doctorUserId, uniquePatientIds),
+    listFollowUpTasksByPatientIds(params.doctorUserId, uniquePatientIds),
+    listLatestConsultationNoteTimestampByPatientIds(
+      params.doctorUserId,
+      uniquePatientIds,
+    ),
+  ]);
+
+  return {
+    assessmentsByPatient,
+    chatsByPatient,
+    careStatusesByPatient,
+    followUpTasksByPatient,
+    latestNoteUpdatedAtByPatient,
+  };
+}
+
 async function getDoctorNotificationWorkflowBundle(params: {
   doctorUserId: string;
   patientUserIds: string[];
@@ -2478,15 +2666,16 @@ async function buildDoctorDashboardData(
   }
 
   const patientIds = [...assignedPatients];
-  const [profiles, authUsers, consultationProfiles, workflow] = await Promise.all([
-    getProfiles(patientIds),
-    getAuthUsers(patientIds),
-    getPatientConsultationProfiles(patientIds),
-    getDoctorPatientWorkflowBundle({
-      doctorUserId,
-      patientUserIds: patientIds,
-    }),
-  ]);
+  const [profiles, authUsers, consultationProfiles, workflow] =
+    await Promise.all([
+      getProfiles(patientIds),
+      getAuthUsers(patientIds),
+      getPatientConsultationProfiles(patientIds),
+      getDoctorDashboardWorkflowBundle({
+        doctorUserId,
+        patientUserIds: patientIds,
+      }),
+    ]);
   const patientPhotoUrlById =
     await createPatientPhotoUrlById(consultationProfiles);
 
@@ -2777,7 +2966,7 @@ async function buildAssignedPatients(
       getProfiles(patientIds),
       getAuthUsers(patientIds),
       getPatientConsultationProfiles(patientIds),
-      getDoctorPatientWorkflowBundle({
+      getDoctorAssignedPatientsWorkflowBundle({
         doctorUserId,
         patientUserIds: patientIds,
       }),
@@ -2799,7 +2988,16 @@ async function buildAssignedPatients(
 export async function getDoctorDashboardData(
   doctorUserId: string,
 ): Promise<DoctorDashboardData> {
-  return buildDoctorDashboardData(doctorUserId);
+  const cached = unstable_cache(
+    async () => buildDoctorDashboardData(doctorUserId),
+    ["doctor-dashboard-v1", doctorUserId],
+    {
+      revalidate: DOCTOR_WORKSPACE_REVALIDATE_SECONDS,
+      tags: [getDoctorWorkspaceTag(doctorUserId)],
+    },
+  );
+
+  return cached();
 }
 
 export async function listAssignedPatients(
@@ -2939,7 +3137,7 @@ async function buildDoctorAppointmentsIndex(
       getProfiles(patientIds),
       getAuthUsers(patientIds),
       getPatientConsultationProfiles(patientIds),
-      getDoctorPatientWorkflowBundle({
+      getDoctorAppointmentsWorkflowBundle({
         doctorUserId,
         patientUserIds: patientIds,
       }),

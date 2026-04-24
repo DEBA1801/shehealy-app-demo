@@ -1,8 +1,18 @@
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
-import { type DoctorPersonalTask } from "@/src/features/doctor/lib/doctorPersonalTasks.ui";
 
-export type { DoctorPersonalTask };
+export type DoctorPersonalTaskStatus = "open" | "completed";
+
+export type DoctorPersonalTask = {
+  id: string;
+  doctor_user_id: string;
+  title: string;
+  notes: string | null;
+  status: DoctorPersonalTaskStatus;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
 
 type DoctorPersonalTaskRecord = DoctorPersonalTask;
 

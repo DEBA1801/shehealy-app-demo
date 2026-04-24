@@ -7,7 +7,9 @@ import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css
 import detailStyles from "@/src/features/doctor/components/DoctorConsultationDetailPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
 import type { DoctorPatientProfileDetail } from "@/src/features/doctor/lib/doctorPortal";
+import { hasInitialPatientProfileData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import {
+  countPrescriptionMedications,
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
@@ -15,6 +17,7 @@ import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorPatientProfilePageProps = {
   patientUserId: string;
+  initialDetail?: DoctorPatientProfileDetail | null;
 };
 
 type DoctorPatientProfileResponse =
@@ -96,15 +99,24 @@ function formatConsultationStatusLabel(status: string): string {
 
 export default function DoctorPatientProfilePage({
   patientUserId,
+  initialDetail = null,
 }: DoctorPatientProfilePageProps) {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    !hasInitialPatientProfileData(initialDetail),
+  );
   const [error, setError] = useState<string | null>(null);
-  const [detail, setDetail] = useState<DoctorPatientProfileDetail | null>(null);
+  const [detail, setDetail] = useState<DoctorPatientProfileDetail | null>(
+    initialDetail,
+  );
   const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<
     string | null
   >(null);
 
   useEffect(() => {
+    if (hasInitialPatientProfileData(initialDetail)) {
+      return;
+    }
+
     let active = true;
 
     async function loadDetail() {
@@ -153,7 +165,7 @@ export default function DoctorPatientProfilePage({
     return () => {
       active = false;
     };
-  }, [patientUserId]);
+  }, [initialDetail, patientUserId]);
 
   const latestConsultation = useMemo(
     () => detail?.consultations[0] ?? null,
@@ -362,9 +374,9 @@ export default function DoctorPatientProfilePage({
               {detail.prescription_history.length > 0 ? (
                 <div className={styles.stack}>
                   {detail.prescription_history.map((prescription) => {
-                    const medicationCount = parsePrescriptionMedicationRows(
+                    const medicationCount = countPrescriptionMedications(
                       prescription.prescription_text,
-                    ).filter((row) => row.medicine.trim()).length;
+                    );
 
                     return (
                       <button

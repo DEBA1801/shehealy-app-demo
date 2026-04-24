@@ -10,6 +10,7 @@ let cachedSession: Session | null = null;
 let cachedSessionExpiresAt = 0;
 let inFlightSessionPromise: Promise<Session | null> | null = null;
 let isSubscribedToAuthChanges = false;
+const inFlightAuthedJsonRequests = new Map<string, Promise<unknown>>();
 
 function setCachedSession(session: Session | null): void {
   cachedSession = session;
@@ -87,26 +88,63 @@ export async function clientAuthedFetchJson<T>(
     throw new Error('Your session is missing or expired.');
   }
 
-  const response = await fetch(input, {
+  const method =
+    requestInit.method ??
+    (typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET');
+  const normalizedMethod = method.toUpperCase();
+  const requestHeaders = new Headers(headers ?? {});
+  requestHeaders.set('Authorization', `Bearer ${accessToken}`);
+  const requestUrl =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url;
+  const requestKey =
+    normalizedMethod === 'GET'
+      ? `${normalizedMethod}:${requestUrl}:${accessToken}:${JSON.stringify(
+          [...requestHeaders.entries()].sort(([left], [right]) =>
+            left.localeCompare(right)
+          )
+        )}`
+      : null;
+
+  if (requestKey) {
+    const inFlight = inFlightAuthedJsonRequests.get(requestKey);
+
+    if (inFlight) {
+      return inFlight as Promise<T>;
+    }
+  }
+
+  const request = fetch(input, {
     ...requestInit,
     cache: requestInit.cache ?? 'no-store',
-    headers: {
-      ...(headers ?? {}),
-      Authorization: `Bearer ${accessToken}`,
-    },
+    headers: requestHeaders,
+  }).then(async (response) => {
+    let data: (T & { error?: string }) | null = null;
+
+    try {
+      data = ((await response.json()) as T & { error?: string }) ?? null;
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.error ?? defaultErrorMessage);
+    }
+
+    return data as T;
   });
 
-  let data: (T & { error?: string }) | null = null;
-
-  try {
-    data = ((await response.json()) as T & { error?: string }) ?? null;
-  } catch {
-    data = null;
+  if (!requestKey) {
+    return request;
   }
 
-  if (!response.ok) {
-    throw new Error(data?.error ?? defaultErrorMessage);
-  }
+  const trackedRequest = request.finally(() => {
+    inFlightAuthedJsonRequests.delete(requestKey);
+  });
 
-  return data as T;
+  inFlightAuthedJsonRequests.set(requestKey, trackedRequest);
+  return trackedRequest;
 }

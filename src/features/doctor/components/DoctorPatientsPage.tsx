@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import { DoctorPortalLoadingState } from "@/src/features/doctor/components/DoctorPortalStates";
+import { hasInitialPatientsData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import type { DoctorAssignedPatient } from "@/src/features/doctor/lib/doctorPortal";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
@@ -22,6 +23,9 @@ type ActionMenuState = {
   top: number;
   left: number;
   opensUpward: boolean;
+};
+type DoctorPatientsPageProps = {
+  initialPatients?: DoctorAssignedPatient[] | null;
 };
 
 function isQuickFilter(value: string | null): value is QuickFilter {
@@ -296,13 +300,19 @@ function getWorkflowMeta(patient: DoctorAssignedPatient): string {
   return `Latest assessment ${formatDateLabel(patient.latest_assessment_at)}`;
 }
 
-export default function DoctorPatientsPage() {
+export default function DoctorPatientsPage({
+  initialPatients = null,
+}: DoctorPatientsPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    !hasInitialPatientsData(initialPatients),
+  );
   const [error, setError] = useState<string | null>(null);
-  const [patients, setPatients] = useState<DoctorAssignedPatient[]>([]);
+  const [patients, setPatients] = useState<DoctorAssignedPatient[]>(
+    initialPatients ?? [],
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [quickFilter, setQuickFilter] = useState<QuickFilter>(() =>
     getInitialQuickFilter(searchParams),
@@ -331,6 +341,10 @@ export default function DoctorPatientsPage() {
   }, [searchParams]);
 
   useEffect(() => {
+    if (hasInitialPatientsData(initialPatients)) {
+      return;
+    }
+
     let active = true;
 
     async function loadPatients() {
@@ -373,7 +387,7 @@ export default function DoctorPatientsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialPatients]);
 
   useEffect(() => {
     if (!actionMenuState) {

@@ -14,6 +14,7 @@ import {
   type DoctorAppointmentStatusValue,
   type DoctorAppointmentStatusVariant,
 } from "@/src/features/doctor/lib/doctorAppointmentStatus";
+import { hasInitialDashboardData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import type {
   DoctorDashboardData,
   DoctorDashboardScheduleAppointment,
@@ -26,7 +27,7 @@ import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 
 type OverviewTabId = "schedule" | "patients";
 
-type DoctorMeResponse =
+export type DoctorMeResponse =
   | {
       authenticated: true;
       user: {
@@ -65,6 +66,11 @@ type DoctorMeResponse =
       authenticated: false;
       error: string;
     };
+
+type DoctorPortalPageProps = {
+  initialDoctor?: Extract<DoctorMeResponse, { authenticated: true }> | null;
+  initialDashboard?: DoctorDashboardData | null;
+};
 
 function formatVerificationStatus(status: string): string {
   switch (status) {
@@ -413,35 +419,35 @@ function getNextSevenDayPatientAppointments(
   return [...rowsByPatient.values()];
 }
 
-export default function DoctorPortalPage() {
+export default function DoctorPortalPage({
+  initialDoctor = null,
+  initialDashboard = null,
+}: DoctorPortalPageProps) {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const hasInitialData = hasInitialDashboardData({
+    doctor: initialDoctor,
+    dashboard: initialDashboard,
+  });
+  const [loading, setLoading] = useState(!hasInitialData);
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Extract<
     DoctorMeResponse,
     { authenticated: true }
-  > | null>(null);
-  const [dashboard, setDashboard] = useState<DoctorDashboardData | null>(null);
+  > | null>(initialDoctor);
+  const [dashboard, setDashboard] =
+    useState<DoctorDashboardData | null>(initialDashboard);
   const [activeOverviewTab, setActiveOverviewTab] =
     useState<OverviewTabId>("schedule");
   const [selectedScheduleAppointmentId, setSelectedScheduleAppointmentId] =
     useState<string | null>(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
 
-  async function loadDoctorProfile() {
-    setError(null);
-    const session = await getClientSession();
-
-    if (!session?.access_token) {
-      router.replace("/auth?type=doctor&next=%2Fdoctor");
-      return null;
-    }
-
+  async function loadDoctorProfileWithAccessToken(accessToken: string) {
     const response = await fetch("/api/doctor/me?view=dashboard", {
       headers: {
-        Authorization: `Bearer ${session.access_token}`,
+        Authorization: `Bearer ${accessToken}`,
       },
     });
 
@@ -460,7 +466,7 @@ export default function DoctorPortalPage() {
       return null;
     }
 
-    return { accessToken: session.access_token, doctorData: data };
+    return data;
   }
 
   async function loadDashboardMetrics(accessToken: string) {
@@ -486,40 +492,45 @@ export default function DoctorPortalPage() {
   }
 
   useEffect(() => {
+    if (
+      hasInitialDashboardData({
+        doctor: initialDoctor,
+        dashboard: initialDashboard,
+      })
+    ) {
+      return;
+    }
+
     let active = true;
 
     async function loadDoctorPortalPage() {
       try {
-        // Load profile first (fast, cached)
         setLoading(true);
-        const profileResult = await loadDoctorProfile();
+        setDashboardLoading(true);
+        setError(null);
+
+        const session = await getClientSession();
+
+        if (!session?.access_token) {
+          router.replace("/auth?type=doctor&next=%2Fdoctor");
+          return;
+        }
+
+        const [profileResult, dashboardResult] = await Promise.all([
+          loadDoctorProfileWithAccessToken(session.access_token),
+          loadDashboardMetrics(session.access_token).catch((metricsError) => {
+            console.error("Failed to load dashboard metrics:", metricsError);
+            return null;
+          }),
+        ]);
 
         if (!active || !profileResult) {
           return;
         }
 
-        setDoctor(profileResult.doctorData);
+        setDoctor(profileResult);
+        setDashboard(dashboardResult);
         setLoading(false);
-
-        // Load dashboard metrics in background (may be stale initially)
-        setDashboardLoading(true);
-        try {
-          const dashboardData = await loadDashboardMetrics(
-            profileResult.accessToken,
-          );
-          if (active) {
-            setDashboard(dashboardData);
-          }
-        } catch (metricsError) {
-          if (active) {
-            console.error("Failed to load dashboard metrics:", metricsError);
-            // Don't set error here - metrics loading failure is not critical
-          }
-        } finally {
-          if (active) {
-            setDashboardLoading(false);
-          }
-        }
       } catch (caughtError) {
         if (!active) {
           return;
@@ -531,6 +542,10 @@ export default function DoctorPortalPage() {
             : "Something went wrong while loading the doctor portal.",
         );
         setLoading(false);
+      } finally {
+        if (active) {
+          setDashboardLoading(false);
+        }
       }
     }
 
@@ -539,7 +554,7 @@ export default function DoctorPortalPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [initialDashboard, initialDoctor, router]);
 
   useEffect(() => {
     setSelectedScheduleAppointmentId((current) => {

@@ -20,6 +20,7 @@ import {
   type DoctorAppointmentStatusValue,
   type DoctorAppointmentStatusVariant,
 } from "@/src/features/doctor/lib/doctorAppointmentStatus";
+import { hasInitialAppointmentsData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import type {
   DoctorConsultationDetail,
   DoctorAppointmentsIndexResponse,
@@ -38,6 +39,10 @@ type AppointmentTabId =
 type ConsultationModeFilter =
   | "all"
   | DoctorDashboardScheduleAppointment["consultation_mode"];
+
+type DoctorAppointmentsPageProps = {
+  initialAppointmentsData?: DoctorAppointmentsIndexResponse | null;
+};
 
 const APPOINTMENT_TABS: Array<{ id: AppointmentTabId; label: string }> = [
   { id: "today", label: "Today" },
@@ -352,15 +357,19 @@ function escapeCsvValue(value: string): string {
   return value;
 }
 
-export default function DoctorAppointmentsPage() {
+export default function DoctorAppointmentsPage({
+  initialAppointmentsData = null,
+}: DoctorAppointmentsPageProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    !hasInitialAppointmentsData(initialAppointmentsData),
+  );
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [appointmentsData, setAppointmentsData] =
-    useState<DoctorAppointmentsIndexResponse | null>(null);
+    useState<DoctorAppointmentsIndexResponse | null>(initialAppointmentsData);
   const [activeTab, setActiveTab] = useState<AppointmentTabId>("upcoming");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -439,6 +448,10 @@ export default function DoctorAppointmentsPage() {
   );
 
   useEffect(() => {
+    if (hasInitialAppointmentsData(initialAppointmentsData)) {
+      return;
+    }
+
     let active = true;
 
     async function loadAppointmentsPage() {
@@ -475,7 +488,7 @@ export default function DoctorAppointmentsPage() {
     return () => {
       active = false;
     };
-  }, [fetchAppointmentsData]);
+  }, [fetchAppointmentsData, initialAppointmentsData]);
 
   useEffect(() => {
     if (!successNotice) {

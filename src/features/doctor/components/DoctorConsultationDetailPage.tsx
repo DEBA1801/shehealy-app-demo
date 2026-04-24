@@ -17,6 +17,7 @@ import type {
   DoctorCareStatus,
   DoctorConsultationDetail,
 } from "@/src/features/doctor/lib/doctorPortal";
+import { hasInitialConsultationDetailData } from "@/src/features/doctor/lib/doctorPortalInitialState";
 import {
   buildFollowUpPresetDateIso,
   createMedicationRow,
@@ -37,6 +38,7 @@ import {
   type MedicationRow,
 } from "@/src/features/doctor/lib/doctorConsultationDetailHelpers";
 import {
+  countPrescriptionMedications,
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
@@ -46,6 +48,7 @@ import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorConsultationDetailPageProps = {
   appointmentId: string;
+  initialDetail?: DoctorConsultationDetail | null;
 };
 
 type PendingStatusConfirmation = {
@@ -95,28 +98,42 @@ function getPaymentBadgeClassName(
 
 export default function DoctorConsultationDetailPage({
   appointmentId,
+  initialDetail = null,
 }: DoctorConsultationDetailPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const workflowSectionRef = useRef<HTMLElement | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    !hasInitialConsultationDetailData(initialDetail),
+  );
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showSuccessState, setShowSuccessState] = useState(false);
-  const [detail, setDetail] = useState<DoctorConsultationDetail | null>(null);
-  const [noteText, setNoteText] = useState("");
-  const [followUpPlan, setFollowUpPlan] = useState("");
-  const [presentingConcern, setPresentingConcern] = useState("");
-  const [clinicalObservations, setClinicalObservations] = useState("");
-  const [carePlan, setCarePlan] = useState("");
+  const [detail, setDetail] = useState<DoctorConsultationDetail | null>(
+    initialDetail,
+  );
+  const [noteText, setNoteText] = useState(initialDetail?.note?.note_text ?? "");
+  const [followUpPlan, setFollowUpPlan] = useState(
+    initialDetail?.note?.follow_up_plan ?? "",
+  );
+  const [presentingConcern, setPresentingConcern] = useState(
+    initialDetail?.note?.presenting_concern ?? "",
+  );
+  const [clinicalObservations, setClinicalObservations] = useState(
+    initialDetail?.note?.clinical_observations ?? "",
+  );
+  const [carePlan, setCarePlan] = useState(initialDetail?.note?.care_plan ?? "");
   const [followUpPreset, setFollowUpPreset] = useState<FollowUpPresetId>("");
-  const [careStatus, setCareStatus] =
-    useState<DoctorCareStatus>("ongoing_care");
-  const [careStatusNote, setCareStatusNote] = useState("");
+  const [careStatus, setCareStatus] = useState<DoctorCareStatus>(
+    initialDetail?.care_status?.status ?? "ongoing_care",
+  );
+  const [careStatusNote, setCareStatusNote] = useState(
+    initialDetail?.care_status?.notes ?? "",
+  );
   const [medicationRows, setMedicationRows] = useState<MedicationRow[]>([
-    createMedicationRow(),
+    ...parseMedicationRows(initialDetail?.note?.prescription_text ?? null),
   ]);
   const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<
     string | null
@@ -197,6 +214,10 @@ export default function DoctorConsultationDetailPage({
   }
 
   useEffect(() => {
+    if (hasInitialConsultationDetailData(initialDetail)) {
+      return;
+    }
+
     let active = true;
 
     async function loadDetail() {
@@ -230,7 +251,7 @@ export default function DoctorConsultationDetailPage({
     return () => {
       active = false;
     };
-  }, [appointmentId]);
+  }, [appointmentId, initialDetail]);
 
   useEffect(() => {
     async function refreshDetailFromHistoryRestore() {
@@ -1475,9 +1496,11 @@ export default function DoctorConsultationDetailPage({
                 <div className={styles.prescriptionList}>
                   {detail.prescription_history.length > 0 ? (
                     detail.prescription_history.map((prescription) => {
-                      const medicationCount = parsePrescriptionMedicationRows(
+                      const medicationCount = countPrescriptionMedications(
                         prescription.prescription_text,
-                      ).filter((row) => row.medicine.trim()).length;
+                      );
+                      const historyTimestamp =
+                        getPrescriptionHistoryDisplayTimestamp(prescription);
 
                       return (
                         <button
@@ -1488,14 +1511,8 @@ export default function DoctorConsultationDetailPage({
                         >
                           <div className={styles.prescriptionListItemContent}>
                             <p className={styles.prescriptionSectionLabel}>
-                              {getPrescriptionHistoryDisplayTimestamp(
-                                prescription,
-                              )
-                                ? formatDateTime(
-                                    getPrescriptionHistoryDisplayTimestamp(
-                                      prescription,
-                                    ),
-                                  )
+                              {historyTimestamp
+                                ? formatDateTime(historyTimestamp)
                                 : "Date not available"}
                             </p>
                             <p className={styles.sectionBody}>

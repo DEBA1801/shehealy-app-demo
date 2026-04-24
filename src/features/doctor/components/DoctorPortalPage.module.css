@@ -1335,13 +1335,8 @@
 }
 
 .futureConsultationCard {
-  border-color: var(--color-shehealy-success-border);
-  background: linear-gradient(
-    180deg,
-    rgba(239, 249, 243, 0.98) 0%,
-    rgba(255, 255, 255, 0.98) 100%
-  );
-  box-shadow: 0 14px 28px rgba(70, 113, 87, 0.08);
+  border-color: var(--color-shehealy-line-soft);
+  background: var(--color-shehealy-surface-card);
 }
 
 .pastConsultationCard {
@@ -1350,13 +1345,8 @@
 }
 
 .cancelledConsultationCard {
-  border-color: var(--color-shehealy-rose-border);
-  background: linear-gradient(
-    180deg,
-    rgba(251, 235, 239, 0.98) 0%,
-    rgba(255, 255, 255, 0.98) 100%
-  );
-  box-shadow: 0 14px 28px rgba(179, 96, 113, 0.08);
+  border-color: var(--color-shehealy-line-soft);
+  background: var(--color-shehealy-surface-card);
 }
 
 .futureConsultationMeta {

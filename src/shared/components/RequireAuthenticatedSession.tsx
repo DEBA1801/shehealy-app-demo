@@ -42,6 +42,14 @@ export default function RequireAuthenticatedSession({
         return;
       }
 
+      const canRenderWhileVerifying =
+        typeof authType === 'string' &&
+        session.user.user_metadata?.role === authType;
+
+      if (canRenderWhileVerifying) {
+        setReady(true);
+      }
+
       const destination = await resolveAuthenticatedDestination({
         accessToken: session.access_token,
         userRole: session.user.user_metadata?.role,
@@ -55,11 +63,14 @@ export default function RequireAuthenticatedSession({
       }
 
       if (destination !== nextPath) {
+        setReady(false);
         router.replace(destination);
         return;
       }
 
-      setReady(true);
+      if (!canRenderWhileVerifying) {
+        setReady(true);
+      }
     }
 
     void checkSession();
