@@ -17,6 +17,8 @@ import {
   formatPatientGenderLabel,
   type PatientConsultationGender,
 } from "@/src/features/patient/lib/patientProfile";
+import type { InitialPatientMeData } from "@/src/features/patient/lib/patientPortalInitialState";
+import { hasInitialPatientMeData } from "@/src/features/patient/lib/patientPortalInitialState";
 
 type PatientMeResponse =
   | {
@@ -66,6 +68,7 @@ type PatientPhotoUploadResponse =
 
 type PatientProfilePageProps = {
   nextPath?: string;
+  initialPatientMe?: InitialPatientMeData | null;
 };
 
 type PatientProfileFormState = {
@@ -176,8 +179,24 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
   }
 }
 
+function buildPatientProfileState(
+  data: Extract<PatientMeResponse, { authenticated: true }> | InitialPatientMeData,
+): PatientProfileFormState {
+  return {
+    email: data.user?.email ?? "",
+    fullName: data.user?.full_name ?? "",
+    photoPath: data.profile?.photo_path ?? null,
+    photoUrl: data.profile?.photo_url ?? null,
+    dateOfBirth: data.consultation_profile?.date_of_birth ?? "",
+    gender: data.consultation_profile?.gender ?? "",
+    genderSelfDescribe: data.consultation_profile?.gender_self_describe ?? "",
+    phoneNumber: data.consultation_profile?.phone_number ?? "",
+  };
+}
+
 export default function PatientProfilePage({
   nextPath,
+  initialPatientMe = null,
 }: PatientProfilePageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(
@@ -192,27 +211,81 @@ export default function PatientProfilePage({
         : "/patient/profile",
     [nextPath],
   );
+  const initialProfileState = useMemo(
+    () =>
+      hasInitialPatientMeData(initialPatientMe)
+        ? buildPatientProfileState(initialPatientMe)
+        : null,
+    [initialPatientMe],
+  );
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialProfileState);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-  const [editingProfile, setEditingProfile] = useState(false);
+  const [info, setInfo] = useState<string | null>(
+    initialProfileState &&
+      (isBookingRedirect || !initialPatientMe?.consultation_profile_complete)
+      ? "Add these consultation details once so doctor booking can continue smoothly."
+      : null,
+  );
+  const [editingProfile, setEditingProfile] = useState(
+    Boolean(
+      initialProfileState &&
+        (isBookingRedirect || !initialPatientMe?.consultation_profile_complete),
+    ),
+  );
   const [savedProfile, setSavedProfile] =
-    useState<PatientProfileFormState | null>(null);
-  const [email, setEmail] = useState("");
-  const [fullName, setFullName] = useState("");
-  const [photoPath, setPhotoPath] = useState<string | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+    useState<PatientProfileFormState | null>(initialProfileState);
+  const [email, setEmail] = useState(initialProfileState?.email ?? "");
+  const [fullName, setFullName] = useState(
+    initialProfileState?.fullName ?? "",
+  );
+  const [photoPath, setPhotoPath] = useState<string | null>(
+    initialProfileState?.photoPath ?? null,
+  );
+  const [photoUrl, setPhotoUrl] = useState<string | null>(
+    initialProfileState?.photoUrl ?? null,
+  );
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [photoMessage, setPhotoMessage] = useState<string | null>(null);
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [gender, setGender] = useState<PatientConsultationGender | "">("");
-  const [genderSelfDescribe, setGenderSelfDescribe] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState(
+    initialProfileState?.dateOfBirth ?? "",
+  );
+  const [gender, setGender] = useState<PatientConsultationGender | "">(
+    initialProfileState?.gender ?? "",
+  );
+  const [genderSelfDescribe, setGenderSelfDescribe] = useState(
+    initialProfileState?.genderSelfDescribe ?? "",
+  );
+  const [phoneNumber, setPhoneNumber] = useState(
+    initialProfileState?.phoneNumber ?? "",
+  );
 
   useEffect(() => {
+    if (initialProfileState && hasInitialPatientMeData(initialPatientMe)) {
+      setEmail(initialProfileState.email);
+      setFullName(initialProfileState.fullName);
+      setPhotoPath(initialProfileState.photoPath);
+      setPhotoUrl(initialProfileState.photoUrl);
+      setDateOfBirth(initialProfileState.dateOfBirth);
+      setGender(initialProfileState.gender);
+      setGenderSelfDescribe(initialProfileState.genderSelfDescribe);
+      setPhoneNumber(initialProfileState.phoneNumber);
+      setSavedProfile(initialProfileState);
+      setEditingProfile(
+        isBookingRedirect || !initialPatientMe.consultation_profile_complete,
+      );
+      setInfo(
+        isBookingRedirect || !initialPatientMe.consultation_profile_complete
+          ? "Add these consultation details once so doctor booking can continue smoothly."
+          : null,
+      );
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     let active = true;
 
     async function hydratePatientProfile() {
@@ -241,17 +314,7 @@ export default function PatientProfilePage({
           return;
         }
 
-        const nextProfile = {
-          email: data.user.email ?? "",
-          fullName: data.user.full_name ?? "",
-          photoPath: data.profile?.photo_path ?? null,
-          photoUrl: data.profile?.photo_url ?? null,
-          dateOfBirth: data.consultation_profile?.date_of_birth ?? "",
-          gender: data.consultation_profile?.gender ?? "",
-          genderSelfDescribe:
-            data.consultation_profile?.gender_self_describe ?? "",
-          phoneNumber: data.consultation_profile?.phone_number ?? "",
-        } satisfies PatientProfileFormState;
+        const nextProfile = buildPatientProfileState(data);
 
         setFullName(nextProfile.fullName);
         setEmail(nextProfile.email);
@@ -292,7 +355,14 @@ export default function PatientProfilePage({
     return () => {
       active = false;
     };
-  }, [currentPath, isBookingRedirect, resolvedNextPath, router]);
+  }, [
+    currentPath,
+    initialPatientMe,
+    initialProfileState,
+    isBookingRedirect,
+    resolvedNextPath,
+    router,
+  ]);
 
   const patientDisplayName = fullName.trim() || "Your patient profile";
   const age = computeAgeFromDateOfBirth(dateOfBirth);

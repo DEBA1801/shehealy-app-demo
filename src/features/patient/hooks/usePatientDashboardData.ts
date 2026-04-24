@@ -4,15 +4,29 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { PatientDashboardData } from '@/src/features/patient/lib/patientPortal';
+import { hasInitialPatientDashboardData } from '@/src/features/patient/lib/patientPortalInitialState';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
-export function usePatientDashboardData(nextPath = '/patient') {
+export function usePatientDashboardData(
+  nextPath = '/patient',
+  initialDashboard?: PatientDashboardData | null
+) {
   const router = useRouter();
-  const [loading, setLoading] = useState(true);
+  const hasInitialDashboard = hasInitialPatientDashboardData(initialDashboard);
+  const [loading, setLoading] = useState(!hasInitialDashboard);
   const [error, setError] = useState<string | null>(null);
-  const [dashboard, setDashboard] = useState<PatientDashboardData | null>(null);
+  const [dashboard, setDashboard] = useState<PatientDashboardData | null>(
+    hasInitialDashboard ? initialDashboard : null
+  );
 
   useEffect(() => {
+    if (hasInitialPatientDashboardData(initialDashboard)) {
+      setDashboard(initialDashboard);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     let active = true;
 
     async function loadDashboard() {
@@ -59,7 +73,7 @@ export function usePatientDashboardData(nextPath = '/patient') {
     return () => {
       active = false;
     };
-  }, [nextPath, router]);
+  }, [initialDashboard, nextPath, router]);
 
   return {
     loading,

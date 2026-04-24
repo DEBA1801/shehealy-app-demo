@@ -7,7 +7,10 @@ import {
   PortalEmptyState,
   PortalLoadingState,
 } from '@/src/features/patient/components/PatientPortalStates';
-import type { PatientDashboardChat } from '@/src/features/patient/lib/patientPortal';
+import type {
+  PatientDashboardChat,
+  PatientPaginatedCollection,
+} from '@/src/features/patient/lib/patientPortal';
 import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
 
 function formatDateTime(dateString: string | null): string {
@@ -39,11 +42,19 @@ function getChatTone(chat: PatientDashboardChat): string {
   return '';
 }
 
-export default function PatientChatsIndexPage() {
+type PatientChatsIndexPageProps = {
+  initialChats?: PatientPaginatedCollection<PatientDashboardChat> | null;
+};
+
+export default function PatientChatsIndexPage({
+  initialChats = null,
+}: PatientChatsIndexPageProps) {
   const chats = usePatientPaginatedCollection<PatientDashboardChat>({
     endpoint: '/api/patient/chats',
     nextPath: '/patient/chats',
     limit: 6,
+    initialData: initialChats ?? undefined,
+    skipInitialFetchWhenSeeded: true,
   });
 
   return (

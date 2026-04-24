@@ -17,3 +17,14 @@ export function shouldBypassAdminShell(pathname: string | null | undefined): boo
 export function shouldHideAdminShell(pathname: string | null | undefined): boolean {
   return shouldBypassAdminShell(pathname);
 }
+
+export function shouldRenderAdminShellChrome(params: {
+  pathname: string | null | undefined;
+  hasVerifiedAdminSession: boolean;
+}): boolean {
+  if (shouldHideAdminShell(params.pathname)) {
+    return false;
+  }
+
+  return params.hasVerifiedAdminSession;
+}

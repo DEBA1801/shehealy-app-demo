@@ -1,11 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
+import {
+  buildAdminAuthHref,
+  verifyAdminSession,
+} from "@/src/shared/lib/authRouting";
+import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   adminCouponsNavItems,
   adminPrimaryNavItems,
@@ -13,7 +18,7 @@ import {
 } from "@/src/features/admin/lib/adminNav";
 import {
   shouldBypassAdminShell,
-  shouldHideAdminShell,
+  shouldRenderAdminShellChrome,
 } from "@/src/features/admin/lib/adminShellVisibility";
 import styles from "@/src/features/admin/components/AdminShell.module.css";
 
@@ -263,9 +268,14 @@ function NavLink({
 }
 
 export default function AdminShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const adminRouteKey = `${pathname ?? ""}?${searchParams.toString()}`;
+  const [verifiedAdminRouteKey, setVerifiedAdminRouteKey] = useState<
+    string | null
+  >(null);
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
@@ -284,11 +294,60 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathAppointmentId =
     pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
 
+  useEffect(() => {
+    if (shouldBypassAdminShell(pathname)) {
+      setVerifiedAdminRouteKey(null);
+      return;
+    }
+
+    let active = true;
+    setVerifiedAdminRouteKey(null);
+
+    async function verifyShellAccess() {
+      const session = await getClientSession({ forceRefresh: true });
+
+      if (!active) {
+        return;
+      }
+
+      if (!session?.access_token) {
+        router.replace(buildAdminAuthHref(pathname ?? "/admin"));
+        return;
+      }
+
+      const hasAdminAccess = await verifyAdminSession(session.access_token);
+
+      if (!active) {
+        return;
+      }
+
+      if (!hasAdminAccess) {
+        router.replace(buildAdminAuthHref(pathname ?? "/admin"));
+        return;
+      }
+
+      setVerifiedAdminRouteKey(adminRouteKey);
+    }
+
+    void verifyShellAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [adminRouteKey, pathname, router]);
+
   if (shouldBypassAdminShell(pathname)) {
     return <>{children}</>;
   }
 
-  const hidden = shouldHideAdminShell(pathname);
+  const renderChrome = shouldRenderAdminShellChrome({
+    pathname,
+    hasVerifiedAdminSession: verifiedAdminRouteKey === adminRouteKey,
+  });
+
+  if (!renderChrome) {
+    return <>{children}</>;
+  }
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => ({
@@ -347,11 +406,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         />
       ) : null}
 
-      {!hidden ? (
-        <>
-          <aside
-            className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`.trim()}
-          >
+      <>
+        <aside
+          className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`.trim()}
+        >
             <div className={styles.brandBlock}>
               <div className={styles.brand}>
                 <div className={styles.brandMark}>
@@ -555,9 +613,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 redirectTo="/admin/login"
               />
             </div>
-          </aside>
+        </aside>
 
-          <div className={styles.mobileBar}>
+        <div className={styles.mobileBar}>
             <div className={styles.mobileBrand}>
               <p className={styles.brandEyebrow}>SheHealy</p>
               <p className={styles.mobileBrandTitle}>Admin</p>
@@ -588,9 +646,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 </span>
               </button>
             </div>
-          </div>
-        </>
-      ) : null}
+        </div>
+      </>
 
       <div className={styles.content}>
         {breadcrumb && (

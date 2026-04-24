@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import type { MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
+import {
+  hasInitialSaheliSessionData,
+  type InitialSaheliSessionData,
+} from '@/src/features/patient/lib/patientPortalInitialState';
 import styles from '@/src/features/patient/components/SaheliSessionPage.module.css';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
@@ -11,6 +15,11 @@ type FlowNextResponse =
   | { done: true }
   | { done: false; question: MentalFlowQuestion }
   | { error: string };
+
+type SaheliSessionPageProps = {
+  initialAuthReady?: boolean;
+  initialSessionDetail?: InitialSaheliSessionData | null;
+};
 
 function formatErrorMessage(message: string): string {
   if (message.includes('Please sign in to continue.')) {
@@ -24,17 +33,29 @@ function formatErrorMessage(message: string): string {
   return message;
 }
 
-export default function SaheliSessionPage() {
+export default function SaheliSessionPage({
+  initialAuthReady = false,
+  initialSessionDetail = null,
+}: SaheliSessionPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const hasInitialSession = hasInitialSaheliSessionData(initialSessionDetail);
+  const [sessionId, setSessionId] = useState<string | null>(
+    hasInitialSession ? initialSessionDetail.session.id : null,
+  );
   const [currentQuestion, setCurrentQuestion] =
-    useState<MentalFlowQuestion | null>(null);
+    useState<MentalFlowQuestion | null>(
+      hasInitialSession ? initialSessionDetail.question : null,
+    );
   const [textAnswer, setTextAnswer] = useState('');
   const [loading, setLoading] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(
+    !initialAuthReady && !hasInitialSession,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(
+    hasInitialSession ? initialSessionDetail.done : false,
+  );
   const [handoffStarted, setHandoffStarted] = useState(false);
   const requestedSessionId = searchParams.get('session_id');
 
@@ -58,6 +79,28 @@ export default function SaheliSessionPage() {
         : '/saheli-session';
 
       try {
+        if (
+          hasInitialSaheliSessionData(initialSessionDetail) &&
+          requestedSessionId === initialSessionDetail.session.id
+        ) {
+          setSessionId(initialSessionDetail.session.id);
+          setDone(initialSessionDetail.done);
+          setCurrentQuestion(initialSessionDetail.question);
+          setTextAnswer('');
+          setHandoffStarted(false);
+          setError(null);
+          setAuthLoading(false);
+          setLoading(false);
+          return;
+        }
+
+        if (initialAuthReady && !requestedSessionId) {
+          setAuthLoading(false);
+          setLoading(false);
+          setError(null);
+          return;
+        }
+
         if (requestedSessionId) {
           setLoading(true);
           setError(null);
@@ -125,7 +168,7 @@ export default function SaheliSessionPage() {
     return () => {
       active = false;
     };
-  }, [requestedSessionId, router]);
+  }, [initialAuthReady, initialSessionDetail, requestedSessionId, router]);
 
   useEffect(() => {
     if (!done || !sessionId || handoffStarted) {

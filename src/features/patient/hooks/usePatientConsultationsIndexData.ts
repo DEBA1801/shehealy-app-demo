@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { PatientConsultationsIndexData } from '@/src/features/patient/lib/patientPortal';
+import { hasInitialPatientConsultationsData } from '@/src/features/patient/lib/patientPortalInitialState';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
 const CONSULTATIONS_INDEX_CACHE_KEY = 'shehealy:patient-consultations-index';
@@ -75,16 +76,29 @@ function cacheConsultationsIndex(data: PatientConsultationsIndexData): void {
 
 export function usePatientConsultationsIndexData(
   nextPath = '/patient/consultations',
-  limit = 12
+  limit = 12,
+  initialConsultations?: PatientConsultationsIndexData | null
 ) {
   const router = useRouter();
-  const [loading, setLoading] = useState(() => !readCachedConsultationsIndex());
+  const cachedInitialConsultations = readCachedConsultationsIndex();
+  const usableInitialConsultations = hasInitialPatientConsultationsData(initialConsultations)
+    ? initialConsultations
+    : cachedInitialConsultations;
+  const [loading, setLoading] = useState(!usableInitialConsultations);
   const [error, setError] = useState<string | null>(null);
   const [consultations, setConsultations] = useState<PatientConsultationsIndexData | null>(() =>
-    readCachedConsultationsIndex()
+    usableInitialConsultations
   );
 
   useEffect(() => {
+    if (hasInitialPatientConsultationsData(initialConsultations)) {
+      cacheConsultationsIndex(initialConsultations);
+      setConsultations(initialConsultations);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     let active = true;
 
     async function loadConsultations() {
@@ -138,7 +152,7 @@ export function usePatientConsultationsIndexData(
     return () => {
       active = false;
     };
-  }, [limit, nextPath, router]);
+  }, [initialConsultations, limit, nextPath, router]);
 
   return {
     loading,

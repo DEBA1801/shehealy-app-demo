@@ -1,10 +1,26 @@
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import PatientReportsIndexPage from '@/src/features/patient/components/PatientReportsIndexPage';
+import { getPatientAssessmentHistory } from '@/src/features/patient/lib/patientPortal';
+import { requirePatientPageSession } from '@/src/features/patient/lib/patientServerSession';
 
-export default function PatientReportsRoute() {
+export default async function PatientReportsRoute() {
+  const { user } = await requirePatientPageSession('/patient/reports');
+  const [completedReports, inProgressAssessments] = await Promise.all([
+    getPatientAssessmentHistory({
+      userId: user.id,
+      limit: 6,
+      filter: 'completed',
+    }),
+    getPatientAssessmentHistory({
+      userId: user.id,
+      limit: 6,
+      filter: 'active',
+    }),
+  ]);
+
   return (
-    <RequireAuthenticatedSession nextPath="/patient/reports" authType="patient">
-      <PatientReportsIndexPage />
-    </RequireAuthenticatedSession>
+    <PatientReportsIndexPage
+      initialCompletedReports={completedReports}
+      initialInProgressAssessments={inProgressAssessments}
+    />
   );
 }

@@ -1,12 +1,21 @@
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import PatientPortalPage from '@/src/features/patient/components/PatientPortalPage';
+import { getPatientDashboardData } from '@/src/features/patient/lib/patientPortal';
+import { requirePatientPageSession } from '@/src/features/patient/lib/patientServerSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
-export default function PatientRoute() {
+export default async function PatientRoute() {
+  const { user, fullName } = await requirePatientPageSession('/patient');
+  const dashboard = await getPatientDashboardData({
+    userId: user.id,
+    email: user.email ?? null,
+    fullName,
+    profileComplete: true,
+  });
+
   return (
-    <RequireAuthenticatedSession nextPath="/patient" authType="patient">
+    <>
       <ScrollToTopOnMount />
-      <PatientPortalPage />
-    </RequireAuthenticatedSession>
+      <PatientPortalPage initialDashboard={dashboard} />
+    </>
   );
 }

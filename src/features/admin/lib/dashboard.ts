@@ -6,6 +6,7 @@ import {
   buildSystemHealthSummary,
   type MonitoringAggregateRow,
 } from '@/src/features/admin/lib/systemHealth';
+import { buildAppointmentBookingTrend } from '@/src/features/admin/lib/dashboardAnalytics';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 
 export type DashboardPeriodType = 'today' | '7days' | '30days' | '90days' | 'custom';
@@ -821,9 +822,6 @@ export async function getAdminDashboardData(params: {
     doctorTotalResponse,
     doctorCurrentResponse,
     doctorPreviousResponse,
-    currentConsultationCountResponse,
-    previousConsultationCountResponse,
-    currentConsultationRowsResponse,
     currentAppointmentsResponse,
     previousAppointmentsResponse,
     upcomingAppointmentsResponse,
@@ -866,35 +864,22 @@ export async function getAdminDashboardData(params: {
       .gte('created_at', previousRange.start.toISOString())
       .lte('created_at', previousRange.end.toISOString()),
     supabaseServer
-      .from('doctor_consultation_notes')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', currentRange.start.toISOString())
-      .lte('created_at', currentRange.end.toISOString()),
-    supabaseServer
-      .from('doctor_consultation_notes')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', previousRange.start.toISOString())
-      .lte('created_at', previousRange.end.toISOString()),
-    supabaseServer
-      .from('doctor_consultation_notes')
-      .select('id, doctor_user_id, patient_user_id, created_at')
+      .from('appointments')
+      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at', {
+        count: 'exact',
+      })
       .gte('created_at', currentRange.start.toISOString())
       .lte('created_at', currentRange.end.toISOString())
       .order('created_at', { ascending: false })
       .range(0, 4999),
     supabaseServer
       .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at')
-      .gte('starts_at', currentRange.start.toISOString())
-      .lte('starts_at', currentRange.end.toISOString())
-      .order('starts_at', { ascending: true })
-      .range(0, 4999),
-    supabaseServer
-      .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at')
-      .gte('starts_at', previousRange.start.toISOString())
-      .lte('starts_at', previousRange.end.toISOString())
-      .order('starts_at', { ascending: true })
+      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at', {
+        count: 'exact',
+      })
+      .gte('created_at', previousRange.start.toISOString())
+      .lte('created_at', previousRange.end.toISOString())
+      .order('created_at', { ascending: false })
       .range(0, 4999),
     supabaseServer
       .from('appointments')
@@ -945,9 +930,6 @@ export async function getAdminDashboardData(params: {
     doctorTotalResponse.error,
     doctorCurrentResponse.error,
     doctorPreviousResponse.error,
-    currentConsultationCountResponse.error,
-    previousConsultationCountResponse.error,
-    currentConsultationRowsResponse.error,
     currentAppointmentsResponse.error,
     previousAppointmentsResponse.error,
     upcomingAppointmentsResponse.error,
@@ -966,8 +948,6 @@ export async function getAdminDashboardData(params: {
   const currentAppointments = (currentAppointmentsResponse.data ?? []) as AppointmentLookup[];
   const previousAppointments = (previousAppointmentsResponse.data ?? []) as AppointmentLookup[];
   const upcomingAppointments = (upcomingAppointmentsResponse.data ?? []) as AppointmentLookup[];
-  const currentConsultationRows =
-    (currentConsultationRowsResponse.data ?? []) as ConsultationLookup[];
   const activeSessions = (activeSessionsResponse.data ?? []) as SessionLookup[];
   const openCases = (openCasesResponse.data ?? []) as AdminCaseLookup[];
   const recentAppointments = (recentAppointmentsResponse.data ?? []) as AppointmentLookup[];
@@ -988,7 +968,7 @@ export async function getAdminDashboardData(params: {
     patientIds.add(appointment.patient_user_id);
   }
 
-  for (const consultation of [...currentConsultationRows, ...recentConsultations]) {
+  for (const consultation of recentConsultations) {
     doctorIds.add(consultation.doctor_user_id);
     patientIds.add(consultation.patient_user_id);
   }
@@ -1101,8 +1081,8 @@ export async function getAdminDashboardData(params: {
     previousPeriodPaymentRows = (previousPaymentsResponse.data ?? []) as PaymentLookup[];
   }
 
-  const currentConsultationCount = currentConsultationCountResponse.count ?? 0;
-  const previousConsultationCount = previousConsultationCountResponse.count ?? 0;
+  const currentConsultationCount = currentAppointmentsResponse.count ?? currentAppointments.length;
+  const previousConsultationCount = previousAppointmentsResponse.count ?? previousAppointments.length;
   const currentRevenue =
     paymentErrors.length === 0
       ? currentPeriodPaymentRows
@@ -1124,10 +1104,10 @@ export async function getAdminDashboardData(params: {
 
   const consultationCountsByDoctorId = new Map<string, number>();
 
-  for (const consultation of currentConsultationRows) {
+  for (const appointment of currentAppointments) {
     consultationCountsByDoctorId.set(
-      consultation.doctor_user_id,
-      (consultationCountsByDoctorId.get(consultation.doctor_user_id) ?? 0) + 1
+      appointment.doctor_user_id,
+      (consultationCountsByDoctorId.get(appointment.doctor_user_id) ?? 0) + 1
     );
   }
 
@@ -1236,7 +1216,7 @@ export async function getAdminDashboardData(params: {
             : 'Calculated from appointments',
       },
     ],
-    consultationTrend: buildConsultationTrend(currentConsultationRows, currentRange),
+    consultationTrend: buildAppointmentBookingTrend(currentAppointments, currentRange),
     systemHealth,
   };
 }

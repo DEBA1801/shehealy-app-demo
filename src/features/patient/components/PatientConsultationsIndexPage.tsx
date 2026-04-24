@@ -12,7 +12,10 @@ import {
   PortalEmptyState,
   PortalLoadingState,
 } from "@/src/features/patient/components/PatientPortalStates";
-import type { PatientDashboardAppointment } from "@/src/features/patient/lib/patientPortal";
+import type {
+  PatientConsultationsIndexData,
+  PatientDashboardAppointment,
+} from "@/src/features/patient/lib/patientPortal";
 import {
   usePatientConsultationsIndexData,
   usePatientPaginatedCollection,
@@ -25,6 +28,10 @@ const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
   { id: "upcoming", label: "Upcoming" },
   { id: "past", label: "Past" },
 ];
+
+type PatientConsultationsIndexPageProps = {
+  initialConsultations?: PatientConsultationsIndexData | null;
+};
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -211,7 +218,9 @@ function getConsultationCount(params: {
   }
 }
 
-export default function PatientConsultationsIndexPage() {
+export default function PatientConsultationsIndexPage({
+  initialConsultations = null,
+}: PatientConsultationsIndexPageProps) {
   const router = useRouter();
   const [consultationView, setConsultationView] =
     useState<ConsultationView>("next");
@@ -219,7 +228,11 @@ export default function PatientConsultationsIndexPage() {
     loading: consultationsLoading,
     error: consultationsError,
     consultations,
-  } = usePatientConsultationsIndexData("/patient/consultations", 12);
+  } = usePatientConsultationsIndexData(
+    "/patient/consultations",
+    12,
+    initialConsultations,
+  );
   const upcomingAppointments =
     usePatientPaginatedCollection<PatientDashboardAppointment>({
       endpoint: "/api/patient/appointments",

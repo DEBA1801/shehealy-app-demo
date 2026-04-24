@@ -60,7 +60,7 @@ export function usePatientPaginatedCollection<T>({
   skipInitialFetchWhenSeeded = false,
 }: UsePatientPaginatedCollectionParams<T>) {
   const router = useRouter();
-  const [loading, setLoading] = useState(enabled);
+  const [loading, setLoading] = useState(enabled && !initialData);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<CollectionState<T>>({

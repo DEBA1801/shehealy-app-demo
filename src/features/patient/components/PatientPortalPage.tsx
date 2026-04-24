@@ -16,6 +16,7 @@ import type {
   PatientDashboardAssessment,
   PatientDashboardAppointment,
   PatientDashboardChat,
+  PatientDashboardData,
 } from "@/src/features/patient/lib/patientPortal";
 import {
   usePatientDashboardData,
@@ -29,6 +30,10 @@ const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
   { id: "upcoming", label: "Upcoming" },
   { id: "past", label: "Past" },
 ];
+
+type PatientPortalPageProps = {
+  initialDashboard?: PatientDashboardData | null;
+};
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
@@ -241,9 +246,14 @@ function getConsultationCount(params: {
   }
 }
 
-export default function PatientPortalPage() {
+export default function PatientPortalPage({
+  initialDashboard = null,
+}: PatientPortalPageProps) {
   const router = useRouter();
-  const { loading, error, dashboard } = usePatientDashboardData("/patient");
+  const { loading, error, dashboard } = usePatientDashboardData(
+    "/patient",
+    initialDashboard,
+  );
   const [consultationView, setConsultationView] =
     useState<ConsultationView>("next");
 

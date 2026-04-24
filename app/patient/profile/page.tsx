@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 
 import PatientProfilePage from '@/src/features/patient/components/PatientProfilePage';
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
+import { createPatientProfilePhotoSignedUrl } from '@/src/features/patient/lib/patientPhotos';
+import { requirePatientPageSession } from '@/src/features/patient/lib/patientServerSession';
 import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export const dynamic = 'force-dynamic';
@@ -17,11 +18,36 @@ async function PatientProfileRouteContent({ searchParams }: PatientProfileRouteP
   const currentPath = resolvedSearchParams?.next
     ? `/patient/profile?next=${encodeURIComponent(resolvedSearchParams.next)}`
     : '/patient/profile';
+  const { user, profile, fullName, consultationProfileComplete } =
+    await requirePatientPageSession(currentPath);
+  const photoUrl = await createPatientProfilePhotoSignedUrl(profile.photo_path);
 
   return (
-    <RequireAuthenticatedSession nextPath={currentPath} authType="patient">
-      <PatientProfilePage nextPath={resolvedSearchParams?.next} />
-    </RequireAuthenticatedSession>
+    <PatientProfilePage
+      nextPath={resolvedSearchParams?.next}
+      initialPatientMe={{
+        authenticated: true,
+        user: {
+          id: user.id,
+          email: user.email ?? null,
+          full_name: fullName,
+        },
+        profile_complete: true,
+        consultation_profile_complete: consultationProfileComplete,
+        profile: {
+          consent_to_ai: profile.consent_to_ai,
+          consent_to_data_processing: profile.consent_to_data_processing,
+          photo_path: profile.photo_path,
+          photo_url: photoUrl,
+        },
+        consultation_profile: {
+          date_of_birth: profile.date_of_birth,
+          gender: profile.gender,
+          gender_self_describe: profile.gender_self_describe,
+          phone_number: profile.phone_number,
+        },
+      }}
+    />
   );
 }
 

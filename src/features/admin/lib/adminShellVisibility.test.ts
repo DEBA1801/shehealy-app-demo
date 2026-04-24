@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  shouldRenderAdminShellChrome,
   shouldBypassAdminShell,
   shouldHideAdminShell,
 } from "./adminShellVisibility.ts";
@@ -23,4 +24,38 @@ test("shouldHideAdminShell keeps the shell visible inside the signed-in admin ar
 test("shouldBypassAdminShell removes the shell wrapper on admin login routes", () => {
   assert.equal(shouldBypassAdminShell("/admin/login"), true);
   assert.equal(shouldBypassAdminShell("/admin"), false);
+});
+
+test("shouldRenderAdminShellChrome hides protected admin chrome until admin access is verified", () => {
+  assert.equal(
+    shouldRenderAdminShellChrome({
+      pathname: "/admin",
+      hasVerifiedAdminSession: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRenderAdminShellChrome({
+      pathname: "/admin/patients",
+      hasVerifiedAdminSession: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRenderAdminShellChrome({
+      pathname: "/admin",
+      hasVerifiedAdminSession: true,
+    }),
+    true,
+  );
+});
+
+test("shouldRenderAdminShellChrome never renders chrome on admin login routes", () => {
+  assert.equal(
+    shouldRenderAdminShellChrome({
+      pathname: "/admin/login",
+      hasVerifiedAdminSession: true,
+    }),
+    false,
+  );
 });

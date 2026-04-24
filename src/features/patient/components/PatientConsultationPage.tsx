@@ -17,9 +17,11 @@ import {
   cachePatientConsultationPreview,
   readCachedPatientConsultation,
 } from "@/src/features/patient/lib/consultationPreviewCache";
+import { hasInitialPatientConsultationDetailData } from "@/src/features/patient/lib/patientPortalInitialState";
 
 type PatientConsultationPageProps = {
   appointmentId: string;
+  initialConsultation?: AppointmentDetail | null;
 };
 
 type CancelConsultationApiResponse =
@@ -418,19 +420,24 @@ function canCancelAppointment(appointment: AppointmentRecord): boolean {
 
 export default function PatientConsultationPage({
   appointmentId,
+  initialConsultation = null,
 }: PatientConsultationPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const hasPaymentSuccessNotice = searchParams.get("payment") === "success";
-  const initialConsultation = readCachedPatientConsultation(appointmentId, {
-    includeSessionStorage: false,
-  });
-  const [loading, setLoading] = useState(!initialConsultation);
+  const seededConsultation = hasInitialPatientConsultationDetailData(
+    initialConsultation,
+  )
+    ? initialConsultation
+    : readCachedPatientConsultation(appointmentId, {
+        includeSessionStorage: false,
+      });
+  const [loading, setLoading] = useState(!seededConsultation);
   const [error, setError] = useState<string | null>(null);
   const [consultation, setConsultation] = useState<AppointmentDetail | null>(
-    initialConsultation,
+    seededConsultation,
   );
-  const consultationRef = useRef<AppointmentDetail | null>(initialConsultation);
+  const consultationRef = useRef<AppointmentDetail | null>(seededConsultation);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isPrescriptionModalOpen, setIsPrescriptionModalOpen] = useState(false);
@@ -449,6 +456,16 @@ export default function PatientConsultationPage({
     let active = true;
 
     async function loadConsultation() {
+      if (hasInitialPatientConsultationDetailData(initialConsultation)) {
+        cachePatientConsultationPreview(initialConsultation);
+        setConsultation(initialConsultation);
+        setLoading(false);
+        setError(null);
+        setActionError(null);
+        setActionNotice(null);
+        return;
+      }
+
       const cachedConsultation = readCachedPatientConsultation(appointmentId);
 
       if (cachedConsultation) {
@@ -509,7 +526,7 @@ export default function PatientConsultationPage({
     return () => {
       active = false;
     };
-  }, [appointmentId, router]);
+  }, [appointmentId, initialConsultation, router]);
 
   const doctorProfileHref = useMemo(() => {
     if (!consultation?.doctor.slug) {

@@ -7,7 +7,10 @@ import {
   PortalEmptyState,
   PortalLoadingState,
 } from '@/src/features/patient/components/PatientPortalStates';
-import type { PatientDashboardAssessment } from '@/src/features/patient/lib/patientPortal';
+import type {
+  PatientDashboardAssessment,
+  PatientPaginatedCollection,
+} from '@/src/features/patient/lib/patientPortal';
 import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
 
 function formatDateTime(dateString: string | null): string {
@@ -39,7 +42,15 @@ function getAssessmentStatusCopy(assessment: PatientDashboardAssessment): string
   return assessment.status.replace(/_/g, ' ');
 }
 
-export default function PatientReportsIndexPage() {
+type PatientReportsIndexPageProps = {
+  initialCompletedReports?: PatientPaginatedCollection<PatientDashboardAssessment> | null;
+  initialInProgressAssessments?: PatientPaginatedCollection<PatientDashboardAssessment> | null;
+};
+
+export default function PatientReportsIndexPage({
+  initialCompletedReports = null,
+  initialInProgressAssessments = null,
+}: PatientReportsIndexPageProps) {
   const completedReports = usePatientPaginatedCollection<PatientDashboardAssessment>({
     endpoint: '/api/patient/assessments',
     nextPath: '/patient/reports',
@@ -47,6 +58,8 @@ export default function PatientReportsIndexPage() {
     query: {
       status: 'completed',
     },
+    initialData: initialCompletedReports ?? undefined,
+    skipInitialFetchWhenSeeded: true,
   });
   const inProgressAssessments = usePatientPaginatedCollection<PatientDashboardAssessment>({
     endpoint: '/api/patient/assessments',
@@ -55,6 +68,8 @@ export default function PatientReportsIndexPage() {
     query: {
       status: 'active',
     },
+    initialData: initialInProgressAssessments ?? undefined,
+    skipInitialFetchWhenSeeded: true,
   });
   const loading = completedReports.loading || inProgressAssessments.loading;
   const error = completedReports.error ?? inProgressAssessments.error;

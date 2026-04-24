@@ -1,10 +1,13 @@
-import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import PatientConsultationsIndexPage from '@/src/features/patient/components/PatientConsultationsIndexPage';
+import { getPatientConsultationsIndexData } from '@/src/features/patient/lib/patientPortal';
+import { requirePatientPageSession } from '@/src/features/patient/lib/patientServerSession';
 
-export default function PatientConsultationsRoute() {
-  return (
-    <RequireAuthenticatedSession nextPath="/patient/consultations" authType="patient">
-      <PatientConsultationsIndexPage />
-    </RequireAuthenticatedSession>
-  );
+export default async function PatientConsultationsRoute() {
+  const { user } = await requirePatientPageSession('/patient/consultations');
+  const consultations = await getPatientConsultationsIndexData({
+    userId: user.id,
+    limit: 12,
+  });
+
+  return <PatientConsultationsIndexPage initialConsultations={consultations} />;
 }

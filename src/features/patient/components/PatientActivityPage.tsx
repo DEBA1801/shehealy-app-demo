@@ -11,6 +11,7 @@ import {
 import type {
   PatientActivityFilter,
   PatientDashboardTimelineEvent,
+  PatientPaginatedCollection,
 } from '@/src/features/patient/lib/patientPortal';
 import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
 
@@ -212,13 +213,21 @@ function getRelativeDateGroupLabel(dateString: string, now = new Date()): string
   }).format(date);
 }
 
-export default function PatientActivityPage() {
+type PatientActivityPageProps = {
+  initialActivity?: PatientPaginatedCollection<PatientDashboardTimelineEvent> | null;
+};
+
+export default function PatientActivityPage({
+  initialActivity = null,
+}: PatientActivityPageProps) {
   const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>('all');
   const activity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>({
     endpoint: '/api/patient/activity',
     nextPath: '/patient/activity',
     limit: 12,
     query: { type: activityFilter },
+    initialData: activityFilter === 'all' ? initialActivity ?? undefined : undefined,
+    skipInitialFetchWhenSeeded: activityFilter === 'all',
   });
   const loading = activity.loading;
   const error = activity.error;
