@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
 import {
+  adminCouponsNavItems,
   adminPrimaryNavItems,
   type AdminNavItem,
 } from "@/src/features/admin/lib/adminNav";
@@ -32,6 +33,12 @@ function isActive(
   if (href === "/admin?workspace=patients") {
     return (
       pathname === "/admin" && searchParams.get("workspace") === "patients"
+    );
+  }
+
+  if (href === "/admin?workspace=appointments") {
+    return (
+      pathname === "/admin" && searchParams.get("workspace") === "appointments"
     );
   }
 
@@ -151,6 +158,66 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
+    case "coupons":
+      return (
+        <svg
+          className={styles.navIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3.25 6.5h11.5v7a1.75 1.75 0 0 1-1.75 1.75H5A1.75 1.75 0 0 1 3.25 13.5z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M3.25 6.5 6 3.75h6l2.75 2.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9 6.5v8.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "appointments":
+      return (
+        <svg
+          className={styles.navIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="3"
+            y="3.5"
+            width="12"
+            height="11.5"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M6 2.5v3M12 2.5v3M3.5 7.25h11"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="m6.5 11 1.5 1.5 3.5-3.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
     default:
       return null;
   }
@@ -205,11 +272,17 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     patients:
       pathname.startsWith("/admin/patients") ||
       searchParams.get("workspace") === "patients",
+    coupons: pathname.startsWith("/admin/coupons"),
+    appointments:
+      pathname.startsWith("/admin/appointments") ||
+      searchParams.get("workspace") === "appointments",
   });
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathPatientUserId =
     pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
+  const pathAppointmentId =
+    pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
 
   if (shouldBypassAdminShell(pathname)) {
     return <>{children}</>;
@@ -236,6 +309,27 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     }
     if (searchParams.get("workspace") === "doctors") {
       return { label: "Doctors", current: "Doctor Directory" };
+    }
+    if (pathAppointmentId) {
+      return {
+        label: "Appointments",
+        current: `Appointment #${pathAppointmentId.slice(0, 8)}...`,
+      };
+    }
+    if (
+      searchParams.get("workspace") === "appointments" ||
+      pathname === "/admin/appointments"
+    ) {
+      return { label: "Appointments", current: "Appointment roster" };
+    }
+    if (pathname === "/admin/coupons") {
+      return { label: "Coupons", current: "Discount coupons" };
+    }
+    if (pathname === "/admin/coupons/add-new") {
+      return { label: "Coupons", current: "Add new coupon" };
+    }
+    if (pathname.startsWith("/admin/coupons/") && pathname.endsWith("/edit")) {
+      return { label: "Coupons", current: "Edit coupon" };
     }
     return null;
   };
@@ -272,9 +366,15 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <div className={styles.navList}>
                 {adminPrimaryNavItems.map((item) => {
                   const isPatients = item.label === "Patients";
+                  const isCoupons = item.label === "Coupons";
+                  const isAppointments = item.label === "Appointments";
                   const isPatientActive =
                     isActive(pathname, item.href, searchParams) ||
                     pathname.startsWith("/admin/patients");
+                  const isCouponActive = pathname.startsWith("/admin/coupons");
+                  const isAppointmentActive =
+                    isActive(pathname, item.href, searchParams) ||
+                    pathname.startsWith("/admin/appointments");
 
                   if (isPatients) {
                     return (
@@ -363,6 +463,77 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                           </div>
                         )}
                       </div>
+                    );
+                  }
+
+                  if (isCoupons) {
+                    return (
+                      <div key={item.href}>
+                        <button
+                          type="button"
+                          className={`${styles.navLink} ${isCouponActive ? styles.navLinkActive : ""}`.trim()}
+                          onClick={() => {
+                            toggleSection("coupons");
+                            setMobileMenuOpen(false);
+                          }}
+                        >
+                          <AdminNavIcon icon={item.icon} />
+                          <span>{item.label}</span>
+                          <svg
+                            className={`${styles.chevron} ${expandedSections.coupons ? styles.chevronOpen : ""}`.trim()}
+                            viewBox="0 0 18 18"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M6 7l3 3 3-3"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+
+                        {expandedSections.coupons && (
+                          <div className={styles.subnavSection}>
+                            <div className={styles.subnavList}>
+                              {adminCouponsNavItems.map((subnavItem) => {
+                                const isSubnavActive =
+                                  subnavItem.href === "/admin/coupons"
+                                    ? pathname === "/admin/coupons"
+                                    : pathname === subnavItem.href;
+
+                                return (
+                                  <Link
+                                    key={subnavItem.href}
+                                    href={subnavItem.href}
+                                    className={`${styles.subnavLink} ${isSubnavActive ? styles.subnavLinkActive : ""}`.trim()}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                  >
+                                    <span className={styles.subnavDot} />
+                                    {subnavItem.label}
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  if (isAppointments) {
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`${styles.navLink} ${isAppointmentActive ? styles.navLinkActive : ""}`.trim()}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <AdminNavIcon icon={item.icon} />
+                        <span>{item.label}</span>
+                      </Link>
                     );
                   }
 

@@ -29,6 +29,7 @@ type CreateAppointmentRequestBody = {
   slot_id?: unknown;
   booking_notes?: unknown;
   doctor_profile_path?: unknown;
+  coupon_code?: unknown;
 };
 
 type CreateAppointmentResponse =
@@ -177,6 +178,7 @@ export async function POST(
       doctorUserId: body.doctor_user_id.trim(),
       slotId: body.slot_id.trim(),
       bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
+      couponCode: typeof body.coupon_code === 'string' ? body.coupon_code : null,
       patientName: getPatientFullNameFromUser(user) ?? 'SheHealy patient',
       patientEmail: user.email ?? null,
       patientPhone: user.phone ?? null,

@@ -15,6 +15,8 @@ import {
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
 import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
+import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
+import { isMissingAppointmentsPricingColumnError } from '@/src/shared/lib/appointmentPricingSchema';
 import {
   createAppointmentPayment,
   expirePendingPaymentHolds,
@@ -51,6 +53,13 @@ export type AppointmentRecord = {
   slot_id: string | null;
   consultation_mode: DoctorConsultationMode;
   price_amount: number | null;
+  base_price_amount: number | null;
+  discount_coupon_id: string | null;
+  discount_coupon_code: string | null;
+  discount_type: 'percentage' | 'flat' | null;
+  discount_value: number | null;
+  discount_amount: number | null;
+  final_price_amount: number | null;
   currency: string | null;
   consultation_charge_type: ConsultationChargeType | null;
   starts_at: string;
@@ -105,6 +114,13 @@ type RawAppointmentRecord = {
   ends_at: string | null;
   mode: DoctorConsultationMode;
   price_amount: number | null;
+  base_price_amount: number | null;
+  discount_coupon_id: string | null;
+  discount_coupon_code: string | null;
+  discount_type: 'percentage' | 'flat' | null;
+  discount_value: number | null;
+  discount_amount: number | null;
+  final_price_amount: number | null;
   currency: string | null;
   consultation_charge_type: ConsultationChargeType | null;
   status: AppointmentStatus;
@@ -139,7 +155,16 @@ type SlotLookup = {
 
 type RawAppointmentRecordWithoutPricing = Omit<
   RawAppointmentRecord,
-  'price_amount' | 'currency' | 'consultation_charge_type'
+  | 'price_amount'
+  | 'base_price_amount'
+  | 'discount_coupon_id'
+  | 'discount_coupon_code'
+  | 'discount_type'
+  | 'discount_value'
+  | 'discount_amount'
+  | 'final_price_amount'
+  | 'currency'
+  | 'consultation_charge_type'
 >;
 
 type ConsultationNoteLookup = {
@@ -171,37 +196,54 @@ type OverdueAppointmentScope = {
 
 let appointmentsSupportPricingColumns = true;
 
-function isMissingAppointmentsPricingColumnError(error: {
-  message?: string | null;
-  details?: string | null;
-} | null): boolean {
-  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
-
-  return (
-    combinedMessage.includes('appointments.consultation_charge_type') ||
-    combinedMessage.includes('appointments.price_amount') ||
-    combinedMessage.includes('appointments.currency') ||
-    combinedMessage.includes('column consultation_charge_type does not exist') ||
-    combinedMessage.includes('column price_amount does not exist') ||
-    combinedMessage.includes('column currency does not exist')
-  );
-}
-
 function baseAppointmentsSelect(): string {
   return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
-  return `${baseAppointmentsSelect()}, price_amount, currency, consultation_charge_type`;
+  return `${baseAppointmentsSelect()}, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount, currency, consultation_charge_type`;
 }
 
 function normalizeRawAppointmentRecord(
-  entry: Omit<RawAppointmentRecord, 'price_amount' | 'currency' | 'consultation_charge_type'> &
-    Partial<Pick<RawAppointmentRecord, 'price_amount' | 'currency' | 'consultation_charge_type'>>
+  entry: Omit<
+    RawAppointmentRecord,
+    | 'price_amount'
+    | 'base_price_amount'
+    | 'discount_coupon_id'
+    | 'discount_coupon_code'
+    | 'discount_type'
+    | 'discount_value'
+    | 'discount_amount'
+    | 'final_price_amount'
+    | 'currency'
+    | 'consultation_charge_type'
+  > &
+    Partial<
+      Pick<
+        RawAppointmentRecord,
+        | 'price_amount'
+        | 'base_price_amount'
+        | 'discount_coupon_id'
+        | 'discount_coupon_code'
+        | 'discount_type'
+        | 'discount_value'
+        | 'discount_amount'
+        | 'final_price_amount'
+        | 'currency'
+        | 'consultation_charge_type'
+      >
+    >
 ): RawAppointmentRecord {
   return {
     ...entry,
     price_amount: entry.price_amount ?? null,
+    base_price_amount: entry.base_price_amount ?? null,
+    discount_coupon_id: entry.discount_coupon_id ?? null,
+    discount_coupon_code: entry.discount_coupon_code ?? null,
+    discount_type: entry.discount_type ?? null,
+    discount_value: entry.discount_value ?? null,
+    discount_amount: entry.discount_amount ?? null,
+    final_price_amount: entry.final_price_amount ?? null,
     currency: entry.currency ?? null,
     consultation_charge_type: entry.consultation_charge_type ?? null,
   };
@@ -754,6 +796,13 @@ async function insertAppointment(
     ends_at: string;
     mode: DoctorConsultationMode;
     price_amount: number | null;
+    base_price_amount: number | null;
+    discount_coupon_id: string | null;
+    discount_coupon_code: string | null;
+    discount_type: 'percentage' | 'flat' | null;
+    discount_value: number | null;
+    discount_amount: number | null;
+    final_price_amount: number | null;
     currency: string | null;
     consultation_charge_type: ConsultationChargeType;
     status: AppointmentStatus;
@@ -938,6 +987,13 @@ async function enrichAppointments(
       slot_id: entry.slot_id,
       consultation_mode: entry.mode,
       price_amount: entry.price_amount,
+      base_price_amount: entry.base_price_amount,
+      discount_coupon_id: entry.discount_coupon_id,
+      discount_coupon_code: entry.discount_coupon_code,
+      discount_type: entry.discount_type,
+      discount_value: entry.discount_value,
+      discount_amount: entry.discount_amount,
+      final_price_amount: entry.final_price_amount,
       currency: entry.currency,
       consultation_charge_type: entry.consultation_charge_type,
       starts_at: entry.starts_at,
@@ -1015,7 +1071,7 @@ export async function getAppointmentById(params: {
       city: doctor?.city ?? null,
       bio: doctor?.bio ?? null,
       fee_amount:
-        appointment.price_amount ?? doctor?.feeAmount ?? null,
+        appointment.base_price_amount ?? appointment.price_amount ?? doctor?.feeAmount ?? null,
       fee_currency:
         appointment.currency ?? doctor?.feeCurrency ?? null,
     },
@@ -1028,6 +1084,7 @@ export async function createAppointment(params: {
   doctorUserId: string;
   slotId: string;
   bookingNotes?: string | null;
+  couponCode?: string | null;
   patientName: string;
   patientEmail?: string | null;
   patientPhone?: string | null;
@@ -1101,8 +1158,24 @@ export async function createAppointment(params: {
 
   const normalizedPriceAmount = doctorProfile?.fee_amount ?? null;
   const normalizedCurrency = doctorProfile?.fee_currency?.trim() || null;
+  const couponPreview =
+    params.couponCode && normalizedPriceAmount && normalizedPriceAmount > 0
+      ? await previewAppointmentCoupon({
+          patientUserId: params.userId,
+          doctorUserId: params.doctorUserId,
+          slotId: params.slotId,
+          couponCode: params.couponCode,
+        })
+      : null;
+
+  if (couponPreview && !couponPreview.valid) {
+    throw new Error(couponPreview.error);
+  }
+
+  const finalPriceAmount =
+    couponPreview?.valid ? couponPreview.finalAmount : normalizedPriceAmount;
   const consultationChargeType: ConsultationChargeType =
-    normalizedPriceAmount && normalizedPriceAmount > 0 ? 'paid' : 'free';
+    finalPriceAmount && finalPriceAmount > 0 ? 'paid' : 'free';
 
   const insertPayload = {
     slot_id: slot.id,
@@ -1111,7 +1184,14 @@ export async function createAppointment(params: {
     starts_at: slot.starts_at,
     ends_at: slot.ends_at,
     mode: slot.mode,
-    price_amount: normalizedPriceAmount,
+    price_amount: finalPriceAmount,
+    base_price_amount: normalizedPriceAmount,
+    discount_coupon_id: couponPreview?.valid ? couponPreview.couponId : null,
+    discount_coupon_code: couponPreview?.valid ? couponPreview.couponCode : null,
+    discount_type: couponPreview?.valid ? couponPreview.discountType : null,
+    discount_value: couponPreview?.valid ? couponPreview.discountValue : null,
+    discount_amount: couponPreview?.valid ? couponPreview.discountAmount : null,
+    final_price_amount: finalPriceAmount,
     currency: normalizedCurrency,
     consultation_charge_type: consultationChargeType,
     status: consultationChargeType === 'paid' ? 'payment_pending' as const : 'requested' as const,
@@ -1155,7 +1235,11 @@ export async function createAppointment(params: {
         patientEmail: params.patientEmail ?? null,
         patientPhone: params.patientPhone ?? null,
         doctorName: createdAppointment.doctor_name,
-        amount: normalizedPriceAmount ?? 0,
+        amount: finalPriceAmount ?? 0,
+        baseAmount: normalizedPriceAmount,
+        discountAmount: couponPreview?.valid ? couponPreview.discountAmount : null,
+        discountCouponId: couponPreview?.valid ? couponPreview.couponId : null,
+        discountCouponCode: couponPreview?.valid ? couponPreview.couponCode : null,
         currency: normalizedCurrency,
       });
 
@@ -1206,6 +1290,31 @@ export async function createAppointment(params: {
       invalidateAdminWorkspaceCache();
 
       throw paymentError;
+    }
+  }
+
+  if (couponPreview?.valid) {
+    const redemptionInsert = await withTimeout(
+      (async () =>
+        supabaseServer.from('discount_coupon_redemptions').insert({
+          coupon_id: couponPreview.couponId,
+          patient_user_id: params.userId,
+          appointment_id: createdAppointment.id,
+          coupon_code: couponPreview.couponCode,
+          discount_type: couponPreview.discountType,
+          discount_value: couponPreview.discountValue,
+          base_amount: couponPreview.baseAmount,
+          discount_amount: couponPreview.discountAmount,
+          final_amount: couponPreview.finalAmount,
+          currency: couponPreview.currency,
+        }))(),
+      8000
+    );
+
+    if (redemptionInsert.error && redemptionInsert.error.code !== '23505') {
+      throw new Error(
+        redemptionInsert.error.message || 'Failed to record coupon redemption.'
+      );
     }
   }
 

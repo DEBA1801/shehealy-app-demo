@@ -26,7 +26,7 @@ test('overview controls panel uses a full-row layout class', () => {
 
   assert.match(
     component,
-    /<section className=\{`\$\{styles\.panel\} \$\{styles\.detailFullRowPanel\}`\.trim\(\)\}>[\s\S]*?<div className=\{styles\.controlRows\}>/
+    /<section\s+className=\{`\$\{styles\.panel\} \$\{styles\.detailFullRowPanel\}`\.trim\(\)\}\s*>[\s\S]*?<div className=\{styles\.controlRows\}>/
   );
 });
 
