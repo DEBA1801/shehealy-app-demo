@@ -481,6 +481,361 @@
     linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.03) 100%);
 }
 
+.appointmentDetailWorkspace {
+  gap: 22px;
+}
+
+.appointmentHero,
+.appointmentPeoplePanel,
+.appointmentNotesPanel,
+.appointmentPaymentPanel,
+.appointmentSchedulePanel {
+  border: 1px solid var(--admin-panel-border);
+  border-radius: 22px;
+  background: var(--admin-panel-bg);
+  box-shadow: var(--admin-panel-shadow);
+  backdrop-filter: blur(18px);
+}
+
+.appointmentHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.85fr);
+  gap: 22px;
+  align-items: stretch;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(74, 222, 128, 0.14), transparent 34%),
+    radial-gradient(circle at 100% 10%, rgba(174, 135, 239, 0.2), transparent 36%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+}
+
+.appointmentHeroCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.appointmentHeroTitleRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.appointmentCalendarBadge {
+  display: inline-flex;
+  width: 72px;
+  min-height: 78px;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)),
+    rgba(12, 7, 21, 0.7);
+}
+
+.appointmentCalendarBadge span,
+.appointmentMetric span,
+.paymentIdItem span {
+  color: var(--admin-text-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.appointmentCalendarBadge strong {
+  color: var(--admin-text-strong);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.appointmentHeroMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.appointmentMetric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(12, 7, 21, 0.66);
+}
+
+.appointmentMetric strong {
+  overflow-wrap: anywhere;
+  color: var(--admin-text-strong);
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.appointmentDetailLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.45fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.appointmentMainColumn,
+.appointmentOpsColumn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.appointmentOpsColumn {
+  position: sticky;
+  top: 20px;
+}
+
+.appointmentPeoplePanel,
+.appointmentNotesPanel,
+.appointmentPaymentPanel,
+.appointmentSchedulePanel {
+  padding: 20px;
+}
+
+.appointmentPeopleGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.appointmentPersonBlock {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.appointmentPersonHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.appointmentPersonHeader h3 {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--admin-text-strong);
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.appointmentAvatar {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(174, 135, 239, 0.28);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(174, 135, 239, 0.34), rgba(74, 222, 128, 0.12)),
+    rgba(255, 255, 255, 0.05);
+  color: #fff7ff;
+  font-weight: 800;
+}
+
+.appointmentCompactGrid,
+.appointmentPaymentBreakdown,
+.appointmentTimeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.appointmentNotesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.appointmentNotesGrid .detailInfoItem,
+.appointmentCompactGrid .detailInfoItem,
+.appointmentPaymentBreakdown .detailInfoItem,
+.appointmentTimeline .detailInfoItem {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.appointmentEmptyNote {
+  margin: 0;
+  padding: 22px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  color: var(--admin-text-soft);
+  line-height: 1.65;
+}
+
+.appointmentPaymentPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-color: rgba(255, 255, 255, 0.5);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 240, 255, 0.9));
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
+}
+
+.appointmentPaymentPanel .sectionEyebrow,
+.appointmentPaymentPanel .detailInfoLabel,
+.appointmentPaymentPanel .paymentIdItem span {
+  color: rgba(56, 45, 74, 0.62);
+}
+
+.appointmentPaymentPanel .detailInfoValue,
+.appointmentPaymentPanel .paymentIdItem strong {
+  color: #171120;
+}
+
+.appointmentPaymentHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.appointmentPaymentAmount {
+  margin: 6px 0 0;
+  color: #171120;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  line-height: 1;
+}
+
+.paymentStatePill {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid rgba(56, 45, 74, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(56, 45, 74, 0.76);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.paymentIdStack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.paymentIdItem {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid rgba(56, 45, 74, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.paymentIdItem strong {
+  overflow-wrap: anywhere;
+  color: var(--admin-text-strong);
+  font-family:
+    'SFMono-Regular',
+    SFMono-Regular,
+    ui-monospace,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    'Courier New',
+    monospace;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.prescriptionHistoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bookingNoteCard,
+.prescriptionHistoryItem {
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.bookingNoteCard {
+  padding: 16px;
+}
+
+.prescriptionHistoryItem {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.prescriptionHistoryItem:hover {
+  border-color: rgba(174, 135, 239, 0.28);
+  background: rgba(174, 135, 239, 0.08);
+  transform: translateY(-1px);
+}
+
+.prescriptionHistoryContent {
+  min-width: 0;
+}
+
+.prescriptionHistoryTitle,
+.prescriptionHistoryMeta {
+  margin: 0;
+}
+
+.prescriptionHistoryTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  color: var(--admin-text-strong);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.prescriptionHistoryMeta {
+  margin-top: 6px;
+  color: var(--admin-text-muted);
+  font-size: 0.86rem;
+}
+
 .detailHeroMain {
   display: flex;
   gap: 18px;
@@ -654,6 +1009,21 @@
 .detailInfoValue {
   font-size: 1rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.paymentIdValue {
+  font-family:
+    'SFMono-Regular',
+    SFMono-Regular,
+    ui-monospace,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    'Courier New',
+    monospace;
+  font-size: 0.86rem;
 }
 
 .schedulePrimaryValue,
@@ -1916,6 +2286,147 @@
   padding: 22px;
 }
 
+.prescriptionModalCard {
+  width: min(100%, 980px);
+  max-height: min(90vh, 920px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background:
+    radial-gradient(circle at top left, rgba(174, 135, 239, 0.08), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(252, 248, 255, 0.97));
+}
+
+.prescriptionModalCard .sectionTitle {
+  color: #171120;
+}
+
+.prescriptionModalCard .sectionBody {
+  color: rgba(56, 45, 74, 0.66);
+}
+
+.modalHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 24px 24px 18px;
+  border-bottom: 1px solid rgba(56, 45, 74, 0.1);
+}
+
+.modalCloseButton {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(56, 45, 74, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #171120;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.modalContent {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  padding: 22px 24px 24px;
+}
+
+.modalSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.modalInfoCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border: 1px solid rgba(56, 45, 74, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.modalLabel,
+.modalBody {
+  margin: 0;
+}
+
+.modalLabel {
+  color: rgba(56, 45, 74, 0.64);
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.modalBody {
+  color: #171120;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.medicationTable {
+  overflow: hidden;
+  border: 1px solid rgba(56, 45, 74, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.medicationHeaderRow,
+.medicationRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.medicationHeaderRow {
+  background: rgba(174, 135, 239, 0.1);
+  color: rgba(56, 45, 74, 0.64);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.medicationRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.medicationRow {
+  color: #171120;
+  line-height: 1.5;
+}
+
+.medicationRow + .medicationRow {
+  border-top: 1px solid rgba(56, 45, 74, 0.08);
+}
+
 .historyModalCard {
   width: min(100%, 680px);
   max-height: min(80vh, 720px);
@@ -1970,8 +2481,14 @@
   }
 
   .detailHero,
-  .detailContentGrid {
+  .detailContentGrid,
+  .appointmentHero,
+  .appointmentDetailLayout {
     grid-template-columns: 1fr;
+  }
+
+  .appointmentOpsColumn {
+    position: static;
   }
 
   .detailMetricsGrid {
@@ -1996,7 +2513,19 @@
 
   .detailInfoGrid,
   .scheduleGrid,
+  .appointmentHeroMetrics,
+  .appointmentPeopleGrid,
+  .appointmentCompactGrid,
+  .appointmentPaymentBreakdown,
+  .appointmentTimeline,
+  .appointmentNotesGrid,
+  .modalGrid,
   .actionCardGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .medicationHeaderRow,
+  .medicationRow {
     grid-template-columns: 1fr;
   }
 
@@ -2022,6 +2551,11 @@
   .detailPlaceholder,
   .panel,
   .detailHero,
+  .appointmentHero,
+  .appointmentPeoplePanel,
+  .appointmentNotesPanel,
+  .appointmentPaymentPanel,
+  .appointmentSchedulePanel,
   .modalCard {
     padding: 18px;
   }
