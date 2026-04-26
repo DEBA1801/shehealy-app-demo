@@ -7,6 +7,7 @@ export type DashboardPatientProfileLookup = {
 
 export type DashboardPatientDirectoryEntry = {
   email: string | null;
+  account_type?: string | null;
 };
 
 export function filterDashboardPatientProfiles(params: {
@@ -16,6 +17,7 @@ export function filterDashboardPatientProfiles(params: {
   adminEmails: ReadonlySet<string>;
 }): DashboardPatientProfileLookup[] {
   return params.patients.filter((profile) =>
+    params.userDirectory.get(profile.user_id)?.account_type === 'patient' &&
     shouldIncludeAdminPatientRosterAccount({
       userId: profile.user_id,
       email: params.userDirectory.get(profile.user_id)?.email ?? null,

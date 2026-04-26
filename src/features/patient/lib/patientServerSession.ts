@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 
 import type { PatientProfileRecord } from './patientAuth.ts';
 import { buildAuthHref, buildOnboardingHref } from '../../../shared/lib/authRouting.ts';
+import { canUsePatientAccount, getAuthAccountType, type AuthAccountType } from '../../../shared/lib/authAccountType.ts';
 import { getAccessTokenFromRequestCookies } from '../../../shared/lib/serverSupabaseSession.ts';
 
 type PatientServerSession = {
@@ -20,10 +21,19 @@ export function hasCompletedPatientProfile(
 export function getPatientPortalRedirectTarget(input: {
   nextPath: string;
   authenticated: boolean;
+  userRole?: AuthAccountType | string | null;
   profileComplete: boolean;
   accessSuspended: boolean;
 }): string | null {
-  if (!input.authenticated || input.accessSuspended) {
+  if (
+    !input.authenticated ||
+    input.accessSuspended ||
+    !canUsePatientAccount(
+      input.userRole === 'patient' || input.userRole === 'doctor' || input.userRole === 'admin'
+        ? input.userRole
+        : null
+    )
+  ) {
     return buildAuthHref({ nextPath: input.nextPath });
   }
 
@@ -78,6 +88,7 @@ export async function requirePatientPageSession(
   }
 
   const user = data.user;
+  const accountType = getAuthAccountType(user);
   const [profile, adminControls] = await Promise.all([
     getPatientProfileByUserId(user.id),
     getEffectivePatientAdminControls(user.id),
@@ -85,6 +96,7 @@ export async function requirePatientPageSession(
   const redirectTarget = getPatientPortalRedirectTarget({
     nextPath,
     authenticated: true,
+    userRole: accountType,
     profileComplete: hasCompletedPatientProfile(profile),
     accessSuspended: adminControls.access_status === 'suspended',
   });

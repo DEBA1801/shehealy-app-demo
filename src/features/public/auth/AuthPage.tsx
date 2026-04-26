@@ -266,6 +266,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         const destination = await resolveAuthenticatedDestination({
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
+          userEmail: session.user.email,
           nextPath: resolvedNextPath,
           typeHint: userType,
         });
@@ -369,9 +370,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         const destination = await resolveAuthenticatedDestination({
           accessToken: data.session.access_token,
           userRole: data.user?.user_metadata?.role,
+          userEmail: data.user?.email,
           nextPath: resolvedNextPath,
           typeHint: userType,
-          trustTypeHint: true,
         });
 
         router.replace(destination);
@@ -386,6 +387,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
             full_name: fullName.trim(),
             ...(userType === "patient"
               ? {
+                  role: "patient",
                   consent_to_ai: true,
                   consent_to_data_processing: true,
                   registration_consent_accepted_at: new Date().toISOString(),

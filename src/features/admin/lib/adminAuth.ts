@@ -1,5 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
+import { getAuthAccountType } from '../../../shared/lib/authAccountType.ts';
+
 export class AdminAuthError extends Error {
   statusCode: number;
 
@@ -25,19 +27,7 @@ export function isAdminUser(user: {
   email?: string | null;
   user_metadata?: Record<string, unknown>;
 }): boolean {
-  const role =
-    typeof user.user_metadata?.role === 'string' ? user.user_metadata.role : null;
-
-  if (role === 'admin') {
-    return true;
-  }
-
-  const adminEmails = (process.env.SHEHEALY_ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((entry) => entry.trim().toLowerCase())
-    .filter(Boolean);
-
-  return Boolean(user.email && adminEmails.includes(user.email.toLowerCase()));
+  return getAuthAccountType(user) === 'admin';
 }
 
 export async function requireAdminUserFromRequest(request: Request): Promise<User> {

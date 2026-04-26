@@ -28,10 +28,24 @@ test('patient routes redirect incomplete patients to onboarding', () => {
     getPatientPortalRedirectTarget({
       nextPath: '/patient/consultations',
       authenticated: true,
+      userRole: 'patient',
       profileComplete: false,
       accessSuspended: false,
     }),
     '/patient/onboarding?next=%2Fpatient%2Fconsultations'
+  );
+});
+
+test('patient routes redirect doctor accounts to auth instead of inferring from patient profiles', () => {
+  assert.equal(
+    getPatientPortalRedirectTarget({
+      nextPath: '/patient',
+      authenticated: true,
+      userRole: 'doctor',
+      profileComplete: true,
+      accessSuspended: false,
+    }),
+    '/auth?next=%2Fpatient'
   );
 });
 
@@ -40,6 +54,7 @@ test('patient routes redirect suspended patients to auth', () => {
     getPatientPortalRedirectTarget({
       nextPath: '/patient',
       authenticated: true,
+      userRole: 'patient',
       profileComplete: true,
       accessSuspended: true,
     }),
@@ -52,6 +67,7 @@ test('patient routes allow complete active patients through', () => {
     getPatientPortalRedirectTarget({
       nextPath: '/patient/doctors',
       authenticated: true,
+      userRole: 'patient',
       profileComplete: true,
       accessSuspended: false,
     }),

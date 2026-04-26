@@ -5,12 +5,16 @@ export type UserDirectoryEntry = {
   id: string;
   email: string | null;
   full_name: string | null;
+  role: string | null;
+  account_type: string | null;
 };
 
 type UserDirectoryRow = {
   user_id: string;
   email: string | null;
   full_name: string | null;
+  role: string | null;
+  account_type: string | null;
 };
 
 const USER_DIRECTORY_CACHE_TTL_MS = 60_000;
@@ -70,7 +74,7 @@ async function loadUserDirectoryRows(
     (async () =>
       supabaseServer
         .from('user_directory')
-        .select('user_id, email, full_name')
+        .select('user_id, email, full_name, role, account_type')
         .in('user_id', userIds))(),
     8000
   );
@@ -91,6 +95,8 @@ async function loadUserDirectoryRows(
       id: row.user_id,
       email: row.email ?? null,
       full_name: row.full_name ?? null,
+      role: row.role ?? null,
+      account_type: row.account_type ?? null,
     } satisfies UserDirectoryEntry;
     result.set(entry.id, entry);
     setCachedUserDirectoryEntry(entry);
@@ -111,6 +117,8 @@ async function backfillUserDirectory(entries: UserDirectoryEntry[]): Promise<voi
           user_id: entry.id,
           email: entry.email,
           full_name: entry.full_name,
+          role: entry.role,
+          account_type: entry.account_type,
         })),
         { onConflict: 'user_id' }
       ))(),
@@ -146,6 +154,15 @@ async function loadAuthFallbackEntries(
         full_name:
           typeof data.user?.user_metadata?.full_name === 'string'
             ? data.user.user_metadata.full_name
+            : null,
+        role:
+          typeof data.user?.user_metadata?.role === 'string'
+            ? data.user.user_metadata.role
+            : null,
+        account_type:
+          typeof data.user?.user_metadata?.role === 'string' &&
+          ['patient', 'doctor', 'admin'].includes(data.user.user_metadata.role)
+            ? data.user.user_metadata.role
             : null,
       } satisfies UserDirectoryEntry;
 

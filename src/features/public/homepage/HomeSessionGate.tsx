@@ -33,6 +33,7 @@ export function HomeSessionGate({ children }: HomeSessionGateProps) {
         const destination = await resolveAuthenticatedDestination({
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
+          userEmail: session.user.email,
           typeHint: session.user.user_metadata?.role === 'doctor' ? 'doctor' : 'patient',
         });
 

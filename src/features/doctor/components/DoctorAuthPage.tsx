@@ -154,6 +154,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         const destination = await resolveAuthenticatedDestination({
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
+          userEmail: session.user.email,
           nextPath: resolvedNextPath,
           typeHint: 'doctor',
         });

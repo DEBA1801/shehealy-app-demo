@@ -102,6 +102,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         const destination = await resolveAuthenticatedDestination({
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
+          userEmail: session.user.email,
           nextPath: resolvedNextPath,
           typeHint: 'patient',
         });

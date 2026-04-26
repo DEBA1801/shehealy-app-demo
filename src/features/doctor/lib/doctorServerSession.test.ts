@@ -32,6 +32,17 @@ test('doctor routes redirect wrong-role users to doctor auth', () => {
   );
 });
 
+test('doctor routes redirect untyped users to doctor auth', () => {
+  assert.equal(
+    getDoctorPortalRedirectTarget({
+      nextPath: '/doctor/appointments',
+      userRole: null,
+      profileComplete: true,
+    }),
+    '/auth?type=doctor&next=%2Fdoctor%2Fappointments'
+  );
+});
+
 test('doctor routes redirect incomplete doctors to onboarding', () => {
   assert.equal(
     getDoctorPortalRedirectTarget({

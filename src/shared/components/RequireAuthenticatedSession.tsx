@@ -53,6 +53,7 @@ export default function RequireAuthenticatedSession({
       const destination = await resolveAuthenticatedDestination({
         accessToken: session.access_token,
         userRole: session.user.user_metadata?.role,
+        userEmail: session.user.email,
         nextPath,
         typeHint: authType,
         trustTypeHint: Boolean(authType),

@@ -24,9 +24,9 @@ test('dashboard patient profile filtering excludes doctor and admin accounts', (
       },
     ],
     userDirectory: new Map([
-      ['patient-user-id', { email: 'patient@example.com' }],
-      ['doctor-user-id', { email: 'doctor@example.com' }],
-      ['admin-user-id', { email: 'admin@example.com' }],
+      ['patient-user-id', { email: 'patient@example.com', account_type: 'patient' }],
+      ['doctor-user-id', { email: 'doctor@example.com', account_type: 'doctor' }],
+      ['admin-user-id', { email: 'admin@example.com', account_type: 'admin' }],
     ]),
     doctorUserIds: new Set(['doctor-user-id']),
     adminEmails: new Set(['admin@example.com']),
@@ -55,9 +55,9 @@ test('dashboard patient range counting uses filtered patient profiles only', () 
       },
     ],
     userDirectory: new Map([
-      ['patient-in-range', { email: 'patient@example.com' }],
-      ['patient-out-of-range', { email: 'old-patient@example.com' }],
-      ['doctor-in-range', { email: 'doctor@example.com' }],
+      ['patient-in-range', { email: 'patient@example.com', account_type: 'patient' }],
+      ['patient-out-of-range', { email: 'old-patient@example.com', account_type: 'patient' }],
+      ['doctor-in-range', { email: 'doctor@example.com', account_type: 'doctor' }],
     ]),
     doctorUserIds: new Set(['doctor-in-range']),
     adminEmails: new Set(),
@@ -69,6 +69,32 @@ test('dashboard patient range counting uses filtered patient profiles only', () 
       end: new Date('2026-04-24T23:59:59.999Z'),
     }),
     1
+  );
+});
+
+test('dashboard patient profile filtering requires true patient account type', () => {
+  const filteredProfiles = filterDashboardPatientProfiles({
+    patients: [
+      {
+        user_id: 'typed-patient',
+        created_at: '2026-04-24T10:00:00.000Z',
+      },
+      {
+        user_id: 'legacy-profile-only',
+        created_at: '2026-04-24T11:00:00.000Z',
+      },
+    ],
+    userDirectory: new Map([
+      ['typed-patient', { email: 'patient@example.com', account_type: 'patient' }],
+      ['legacy-profile-only', { email: 'legacy@example.com', account_type: null }],
+    ]),
+    doctorUserIds: new Set(),
+    adminEmails: new Set(),
+  });
+
+  assert.deepEqual(
+    filteredProfiles.map((profile) => profile.user_id),
+    ['typed-patient']
   );
 });
 

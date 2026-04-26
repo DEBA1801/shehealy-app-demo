@@ -725,7 +725,7 @@ function buildFallbackRevenueFromAppointments(params: {
 const DASHBOARD_PATIENT_PROFILE_PAGE_SIZE = 1000;
 const DASHBOARD_DOCTOR_ACCOUNT_BATCH_SIZE = 500;
 
-async function loadDashboardPatientProfiles(): Promise<DashboardPatientProfileLookup[]> {
+async function loadDashboardPatientAccounts(): Promise<DashboardPatientProfileLookup[]> {
   const rows: DashboardPatientProfileLookup[] = [];
   let from = 0;
 
@@ -734,15 +734,16 @@ async function loadDashboardPatientProfiles(): Promise<DashboardPatientProfileLo
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('patient_profiles')
+          .from('user_directory')
           .select('user_id, created_at')
+          .eq('account_type', 'patient')
           .order('created_at', { ascending: false })
           .range(from, to))(),
       8000
     );
 
     if (error) {
-      throw new Error(error.message || 'Failed to load patient profiles.');
+      throw new Error(error.message || 'Failed to load patient accounts.');
     }
 
     const page = (data ?? []) as DashboardPatientProfileLookup[];
@@ -900,7 +901,7 @@ export async function getAdminDashboardData(params: {
     recentConsultationsResponse,
     recentPaymentsResponse,
   ] = await Promise.all([
-    loadDashboardPatientProfiles(),
+    loadDashboardPatientAccounts(),
     supabaseServer
       .from('doctor_profiles')
       .select('*', { count: 'exact', head: true })

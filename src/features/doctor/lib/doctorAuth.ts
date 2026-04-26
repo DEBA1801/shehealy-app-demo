@@ -2,6 +2,10 @@ import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import {
+  canUseDoctorAccount,
+  getAuthAccountType,
+} from '../../../shared/lib/authAccountType.ts';
 import { queueDoctorReviewSubmittedNotifications } from '@/src/shared/lib/notifications';
 import {
   invalidateDoctorDirectoryCache,
@@ -166,6 +170,13 @@ export async function requireAuthenticatedDoctorFromRequest(
 
   if (!user) {
     throw new DoctorAuthError('Please sign in to continue.', 401);
+  }
+
+  if (!canUseDoctorAccount(getAuthAccountType(user))) {
+    throw new DoctorAuthError(
+      'Please sign in with a doctor account to continue.',
+      403
+    );
   }
 
   return user;

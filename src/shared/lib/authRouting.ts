@@ -1,3 +1,5 @@
+import { getAuthAccountType } from './authAccountType.ts';
+
 export type AuthUserType = 'patient' | 'doctor';
 
 export const ADMIN_ROOT_PATH = '/admin';
@@ -256,21 +258,49 @@ async function fetchProfileCompletion(
 export async function resolveAuthenticatedDestination(params: {
   accessToken: string;
   userRole: unknown;
+  userEmail?: string | null;
   nextPath?: string;
   typeHint?: AuthUserType;
   trustTypeHint?: boolean;
 }): Promise<string> {
+  const accountType = getAuthAccountType({
+    email: params.userEmail,
+    user_metadata:
+      typeof params.userRole === 'string' ? { role: params.userRole } : {},
+  });
   const shouldCheckAdmin =
+    accountType === 'admin' ||
     isAdminRole(params.userRole) ||
     (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, ADMIN_ROOT_PATH)) ||
-    (!params.trustTypeHint && !isDoctorRole(params.userRole) && params.userRole !== 'patient');
+    (!params.trustTypeHint && accountType === null);
 
   if (shouldCheckAdmin && (await isAdminSession(params.accessToken))) {
     return getAdminDestination(params.nextPath);
   }
 
+  if (accountType === null) {
+    const [patientProfileComplete, doctorProfileComplete] = await Promise.all([
+      fetchProfileCompletion('patient', params.accessToken),
+      fetchProfileCompletion('doctor', params.accessToken),
+    ]);
+
+    if (patientProfileComplete === true && doctorProfileComplete !== true) {
+      return getDestinationForProfile('patient', params.nextPath, true);
+    }
+
+    if (doctorProfileComplete === true && patientProfileComplete !== true) {
+      return getDestinationForProfile('doctor', params.nextPath, true);
+    }
+  }
+
   const resolvedType: AuthUserType =
-    isDoctorRole(params.userRole) || params.typeHint === 'doctor' ? 'doctor' : 'patient';
+    accountType === 'doctor'
+      ? 'doctor'
+      : accountType === 'patient'
+        ? 'patient'
+        : params.typeHint === 'doctor'
+          ? 'doctor'
+          : 'patient';
   const profileComplete = await fetchProfileCompletion(resolvedType, params.accessToken);
 
   if (profileComplete === null) {

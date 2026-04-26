@@ -3,6 +3,10 @@ import type { User } from '@supabase/supabase-js';
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import {
+  canUsePatientAccount,
+  getAuthAccountType,
+} from '../../../shared/lib/authAccountType.ts';
+import {
   getPatientConsultationProfileMissingFields,
   type PatientConsultationGender,
   type PatientConsultationMissingField,
@@ -133,6 +137,15 @@ export async function requireAuthenticatedUserFromRequest(
 
   if (!user) {
     throw new PatientAuthError('Please sign in to continue.', 401);
+  }
+
+  const accountType = getAuthAccountType(user);
+
+  if (!canUsePatientAccount(accountType)) {
+    throw new PatientAuthError(
+      'Please sign in with a patient account to continue.',
+      403
+    );
   }
 
   const adminControls = await getEffectivePatientAdminControls(user.id);
@@ -426,6 +439,7 @@ export async function updatePatientUserMetadata(params: {
       user_metadata: {
         ...existingMetadata,
         full_name: normalizedFullName,
+        role: 'patient',
       },
     }),
     8000

@@ -307,6 +307,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       const destination = await resolveAuthenticatedDestination({
         accessToken: session.access_token,
         userRole: session.user.user_metadata?.role,
+        userEmail: session.user.email,
         nextPath: pathname,
         typeHint: 'doctor',
         trustTypeHint: true,

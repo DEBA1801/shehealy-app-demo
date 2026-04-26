@@ -312,6 +312,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       const destination = await resolveAuthenticatedDestination({
         accessToken: session.access_token,
         userRole: session.user.user_metadata?.role,
+        userEmail: session.user.email,
         nextPath: pathname,
         typeHint: 'patient',
         trustTypeHint: true,
