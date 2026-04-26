@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminAppointmentDetail } from "@/src/features/admin/hooks/useAdminAppointmentDetail";
@@ -9,6 +9,7 @@ import {
   getAdminAppointmentStatusLabel,
   type AdminAppointmentStatus,
 } from "@/src/features/admin/lib/adminAppointments";
+import { getManualPaymentConfirmationAvailability } from "@/src/features/admin/lib/adminManualPayment";
 import {
   formatAdminPaymentStatus,
   getRazorpayPaymentIdFallback,
@@ -114,8 +115,16 @@ export default function AdminAppointmentDetailPage({
 }: {
   appointmentId: string;
 }) {
-  const { detail, loading, error } = useAdminAppointmentDetail(appointmentId);
+  const { detail, loading, error, markPaymentPaid } =
+    useAdminAppointmentDetail(appointmentId);
   const [isPrescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
+  const [isManualPaymentModalOpen, setManualPaymentModalOpen] = useState(false);
+  const [manualPaymentReason, setManualPaymentReason] = useState("");
+  const [manualPaymentId, setManualPaymentId] = useState("");
+  const [manualPaymentError, setManualPaymentError] = useState<string | null>(
+    null,
+  );
+  const [manualPaymentPending, setManualPaymentPending] = useState(false);
 
   const medicationRows = useMemo(
     () =>
@@ -126,13 +135,14 @@ export default function AdminAppointmentDetailPage({
   );
 
   useEffect(() => {
-    if (!isPrescriptionModalOpen) {
+    if (!isPrescriptionModalOpen && !isManualPaymentModalOpen) {
       return;
     }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setPrescriptionModalOpen(false);
+        setManualPaymentModalOpen(false);
       }
     }
 
@@ -144,7 +154,31 @@ export default function AdminAppointmentDetailPage({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isPrescriptionModalOpen]);
+  }, [isPrescriptionModalOpen, isManualPaymentModalOpen]);
+
+  async function handleManualPaymentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setManualPaymentError(null);
+    setManualPaymentPending(true);
+
+    try {
+      await markPaymentPaid({
+        reason: manualPaymentReason,
+        razorpayPaymentId: manualPaymentId.trim() ? manualPaymentId.trim() : null,
+      });
+      setManualPaymentModalOpen(false);
+      setManualPaymentReason("");
+      setManualPaymentId("");
+    } catch (caughtError) {
+      setManualPaymentError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while marking the appointment paid.",
+      );
+    } finally {
+      setManualPaymentPending(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -190,6 +224,11 @@ export default function AdminAppointmentDetailPage({
       : detail.final_price_amount;
   const paymentCurrency = detail.payment?.currency ?? detail.currency;
   const paymentStatusLabel = formatAdminPaymentStatus(detail.payment?.status);
+  const manualPaymentAvailability = getManualPaymentConfirmationAvailability({
+    appointmentStatus: detail.status,
+    paymentStatus: detail.payment?.status ?? null,
+    hasPayment: Boolean(detail.payment),
+  });
   const note = detail.consultation_note;
   const hasClinicalNotes = Boolean(detail.booking_notes || note);
   const hasPrescriptionRecord = Boolean(
@@ -452,9 +491,117 @@ export default function AdminAppointmentDetailPage({
                 fallback={getRazorpayPaymentIdFallback(detail.payment?.status)}
               />
             </div>
+
+            <div className={styles.manualPaymentControl}>
+              <div>
+                <p className={styles.manualPaymentTitle}>
+                  Manual payment confirmation
+                </p>
+                <p className={styles.manualPaymentBody}>
+                  {manualPaymentAvailability.available
+                    ? "Use this after confirming the payment in Razorpay or bank records."
+                    : manualPaymentAvailability.message}
+                </p>
+              </div>
+              {manualPaymentAvailability.available ? (
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => {
+                    setManualPaymentError(null);
+                    setManualPaymentModalOpen(true);
+                  }}
+                >
+                  Mark as paid
+                </button>
+              ) : null}
+            </div>
           </article>
         </aside>
       </section>
+
+      {isManualPaymentModalOpen ? (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="manual-payment-modal-title"
+          onClick={() => {
+            if (!manualPaymentPending) {
+              setManualPaymentModalOpen(false);
+            }
+          }}
+        >
+          <form
+            className={`${styles.modalCard} ${styles.panel}`.trim()}
+            onSubmit={handleManualPaymentSubmit}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.sectionHeader}>
+              <div>
+                <p className={styles.sectionEyebrow}>Payment override</p>
+                <h3
+                  id="manual-payment-modal-title"
+                  className={styles.sectionTitle}
+                >
+                  Mark appointment as paid
+                </h3>
+                <p className={styles.sectionBody}>
+                  Record the manual confirmation before changing payment status.
+                </p>
+              </div>
+            </div>
+
+            <label className={styles.modalField}>
+              <span className={styles.fieldLabel}>Required reason</span>
+              <textarea
+                className={styles.modalTextArea}
+                value={manualPaymentReason}
+                onChange={(event) => setManualPaymentReason(event.target.value)}
+                placeholder="Confirmed payment in Razorpay dashboard before updating appointment."
+                required
+              />
+            </label>
+
+            <label className={styles.modalField}>
+              <span className={styles.fieldLabel}>Razorpay payment ID</span>
+              <input
+                className={styles.searchInput}
+                value={manualPaymentId}
+                onChange={(event) => setManualPaymentId(event.target.value)}
+                placeholder="pay_..."
+              />
+            </label>
+
+            {manualPaymentError ? (
+              <p className={styles.modalError} role="alert">
+                {manualPaymentError}
+              </p>
+            ) : null}
+
+            <div className={styles.actionRow}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => {
+                  setManualPaymentModalOpen(false);
+                  setManualPaymentError(null);
+                }}
+                disabled={manualPaymentPending}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={styles.primaryButton}
+                disabled={manualPaymentPending}
+              >
+                {manualPaymentPending ? "Saving..." : "Confirm paid"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       {isPrescriptionModalOpen ? (
         <div

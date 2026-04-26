@@ -6,6 +6,30 @@ import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import type { AdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointments';
 
 type AdminAppointmentDetailResponse = AdminAppointmentDetail | { error: string };
+type AdminAppointmentMarkPaidResponse =
+  | {
+      success: true;
+      detail: AdminAppointmentDetail;
+    }
+  | { error: string };
+
+async function requestAdminAppointmentDetail(
+  appointmentId: string
+): Promise<AdminAppointmentDetail> {
+  const data = await adminFetchJson<AdminAppointmentDetailResponse>(
+    `/api/admin/appointments/${encodeURIComponent(appointmentId)}`,
+    {
+      method: 'GET',
+      nextPath: `/admin/appointments/${appointmentId}`,
+    }
+  );
+
+  if ('error' in data) {
+    throw new Error(data.error || 'Failed to load appointment detail.');
+  }
+
+  return data;
+}
 
 export function useAdminAppointmentDetail(
   appointmentId: string | null | undefined
@@ -31,20 +55,10 @@ export function useAdminAppointmentDetail(
       setError(null);
 
       try {
-        const data = await adminFetchJson<AdminAppointmentDetailResponse>(
-          `/api/admin/appointments/${encodeURIComponent(currentAppointmentId)}`,
-          {
-            method: 'GET',
-            nextPath: `/admin/appointments/${currentAppointmentId}`,
-          }
-        );
+        const data = await requestAdminAppointmentDetail(currentAppointmentId);
 
         if (!active) {
           return;
-        }
-
-        if ('error' in data) {
-          throw new Error(data.error || 'Failed to load appointment detail.');
         }
 
         setDetail(data);
@@ -72,9 +86,54 @@ export function useAdminAppointmentDetail(
     };
   }, [appointmentId]);
 
+  async function reloadDetail(): Promise<AdminAppointmentDetail | null> {
+    if (!appointmentId) {
+      return null;
+    }
+
+    setError(null);
+    const data = await requestAdminAppointmentDetail(appointmentId);
+    setDetail(data);
+    return data;
+  }
+
+  async function markPaymentPaid(params: {
+    reason: string;
+    razorpayPaymentId: string | null;
+  }): Promise<AdminAppointmentDetail> {
+    if (!appointmentId) {
+      throw new Error('appointmentId is required.');
+    }
+
+    setError(null);
+    const data = await adminFetchJson<AdminAppointmentMarkPaidResponse>(
+      `/api/admin/appointments/${encodeURIComponent(appointmentId)}/payment/mark-paid`,
+      {
+        method: 'POST',
+        nextPath: `/admin/appointments/${appointmentId}`,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          reason: params.reason,
+          razorpay_payment_id: params.razorpayPaymentId,
+        }),
+      }
+    );
+
+    if ('error' in data) {
+      throw new Error(data.error || 'Failed to mark appointment paid.');
+    }
+
+    setDetail(data.detail);
+    return data.detail;
+  }
+
   return {
     detail,
     loading,
     error,
+    reloadDetail,
+    markPaymentPaid,
   };
 }

@@ -75,6 +75,7 @@ type PaymentRecord = {
   currency: string;
   razorpay_order_id: string;
   razorpay_payment_id: string | null;
+  payment_payload?: Record<string, unknown> | null;
   expires_at: string;
 };
 
@@ -99,6 +100,19 @@ type PaymentAppointmentRecord = {
 export type ExpirePendingPaymentHoldsResult = {
   expiredCount: number;
   releasedDoctorUserIds: string[];
+};
+
+export type ManualAppointmentPaymentCaptureResult = {
+  appointmentId: string;
+  patientUserId: string;
+  doctorUserId: string;
+  paymentId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string | null;
+  amountSubunits: number;
+  currency: string;
+  previousAppointmentStatus: string;
+  nextAppointmentStatus: string;
 };
 
 type AppointmentPaymentSummaryRow = Omit<
@@ -336,7 +350,7 @@ async function getLatestPaymentByAppointment(
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at'
         )
         .eq('appointment_id', appointmentId)
         .order('created_at', { ascending: false })
@@ -350,6 +364,213 @@ async function getLatestPaymentByAppointment(
   }
 
   return data ?? null;
+}
+
+async function ensureManualCaptureSlotAvailable(
+  appointment: PaymentAppointmentRecord
+): Promise<void> {
+  if (!appointment.slot_id) {
+    return;
+  }
+
+  const { data: conflictingAppointment, error: conflictError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id')
+        .eq('slot_id', appointment.slot_id)
+        .neq('id', appointment.id)
+        .in('status', ['payment_pending', 'requested', 'confirmed', 'completed'])
+        .limit(1)
+        .maybeSingle<{ id: string }>())(),
+    8000
+  );
+
+  if (conflictError) {
+    throw new Error(conflictError.message || 'Failed to check appointment slot conflicts.');
+  }
+
+  if (conflictingAppointment) {
+    throw new Error('This appointment slot has already been booked by another appointment.');
+  }
+
+  const { data: slot, error: slotError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_availability_slots')
+        .select('id, status')
+        .eq('id', appointment.slot_id)
+        .eq('doctor_user_id', appointment.doctor_user_id)
+        .maybeSingle<{ id: string; status: string | null }>())(),
+    8000
+  );
+
+  if (slotError) {
+    throw new Error(slotError.message || 'Failed to load appointment slot.');
+  }
+
+  if (!slot) {
+    throw new Error('The appointment slot could not be found.');
+  }
+
+  if (slot.status !== 'available' && slot.status !== 'booked') {
+    throw new Error('The appointment slot is not available for manual payment recovery.');
+  }
+
+  if (slot.status === 'booked') {
+    return;
+  }
+
+  const { error: slotUpdateError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_availability_slots')
+        .update({ status: 'booked' })
+        .eq('id', appointment.slot_id)
+        .eq('doctor_user_id', appointment.doctor_user_id)
+        .eq('status', 'available'))(),
+    8000
+  );
+
+  if (slotUpdateError) {
+    throw new Error(slotUpdateError.message || 'Failed to reserve recovered payment slot.');
+  }
+}
+
+export async function captureAppointmentPaymentManually(params: {
+  appointmentId: string;
+  razorpayPaymentId?: string | null;
+  paymentPayload: Record<string, unknown>;
+}): Promise<ManualAppointmentPaymentCaptureResult> {
+  const appointmentId = params.appointmentId.trim();
+
+  if (!appointmentId) {
+    throw new Error('appointment_id is required.');
+  }
+
+  const payment = await getLatestPaymentByAppointment(appointmentId);
+
+  if (!payment) {
+    throw new Error('No payment record was found for this appointment.');
+  }
+
+  if (payment.status === 'captured') {
+    throw new Error('This payment is already marked as captured.');
+  }
+
+  const appointment = await loadPaymentAppointment(payment.appointment_id);
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (
+    ![
+      'payment_pending',
+      'requested',
+      'confirmed',
+      'payment_failed',
+      'payment_expired',
+    ].includes(appointment.status)
+  ) {
+    throw new Error(
+      'Manual payment confirmation is available only for active or recoverable paid appointments.'
+    );
+  }
+
+  const normalizedPaymentId = params.razorpayPaymentId?.trim() || null;
+
+  if (
+    normalizedPaymentId &&
+    payment.razorpay_payment_id &&
+    payment.razorpay_payment_id !== normalizedPaymentId
+  ) {
+    throw new Error('The provided Razorpay payment ID does not match the existing payment.');
+  }
+
+  if (appointment.status === 'payment_failed' || appointment.status === 'payment_expired') {
+    await ensureManualCaptureSlotAvailable(appointment);
+  }
+
+  const nowIso = new Date().toISOString();
+  const capturedPaymentId = normalizedPaymentId ?? payment.razorpay_payment_id;
+  const paymentPayload = isRecord(payment.payment_payload)
+    ? {
+        ...payment.payment_payload,
+        manual_capture: params.paymentPayload,
+      }
+    : {
+        manual_capture: params.paymentPayload,
+      };
+  const { error: paymentUpdateError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointment_payments')
+        .update({
+          status: 'captured',
+          razorpay_payment_id: capturedPaymentId,
+          payment_payload: paymentPayload,
+          captured_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq('id', payment.id))(),
+    8000
+  );
+
+  if (paymentUpdateError) {
+    throw new Error(paymentUpdateError.message || 'Failed to mark payment as captured.');
+  }
+
+  let nextAppointmentStatus = appointment.status;
+
+  if (
+    ['payment_pending', 'requested', 'payment_failed', 'payment_expired'].includes(
+      appointment.status
+    )
+  ) {
+    const { error: appointmentUpdateError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .update({
+            status: 'confirmed',
+            updated_at: nowIso,
+          })
+          .eq('id', appointment.id)
+          .in('status', ['payment_pending', 'requested', 'payment_failed', 'payment_expired']))(),
+      8000
+    );
+
+    if (appointmentUpdateError) {
+      throw new Error(
+        appointmentUpdateError.message || 'Failed to confirm manually paid appointment.'
+      );
+    }
+
+    nextAppointmentStatus = 'confirmed';
+  }
+
+  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+
+  if (nextAppointmentStatus === 'confirmed' && appointment.status !== 'confirmed') {
+    await queueConfirmedNotifications({
+      appointment,
+      previousStatus: appointment.status,
+    });
+  }
+
+  return {
+    appointmentId: appointment.id,
+    patientUserId: appointment.patient_user_id,
+    doctorUserId: appointment.doctor_user_id,
+    paymentId: payment.id,
+    razorpayOrderId: payment.razorpay_order_id,
+    razorpayPaymentId: capturedPaymentId,
+    amountSubunits: payment.amount_subunits,
+    currency: payment.currency,
+    previousAppointmentStatus: appointment.status,
+    nextAppointmentStatus,
+  };
 }
 
 async function getPaymentByRazorpayOrderId(

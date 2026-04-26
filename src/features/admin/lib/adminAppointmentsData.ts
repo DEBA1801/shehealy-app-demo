@@ -4,6 +4,7 @@ import { isMissingAppointmentsPricingColumnError } from '@/src/shared/lib/appoin
 import {
   getLatestAppointmentPaymentSummary,
   getLatestAppointmentPaymentSummaryMap,
+  captureAppointmentPaymentManually,
 } from '@/src/shared/lib/payments/appointmentPayments';
 import { getDoctorAppointmentDetailByUserId } from '@/src/shared/lib/doctors';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
@@ -18,6 +19,8 @@ import {
   type AdminAppointmentStatusFilter,
   type AdminAppointmentSummary,
 } from '@/src/features/admin/lib/adminAppointments';
+import { buildManualPaymentCapturePayload } from '@/src/features/admin/lib/adminManualPayment';
+import { logAdminAction } from '@/src/features/admin/lib/adminPortal';
 
 type RawAdminAppointment = {
   id: string;
@@ -426,4 +429,44 @@ export async function getAdminAppointmentDetail(
     },
     consultation_note: consultationNote,
   };
+}
+
+export async function markAdminAppointmentPaymentPaid(params: {
+  adminUserId: string;
+  appointmentId: string;
+  reason: string;
+  razorpayPaymentId: string | null;
+}): Promise<AdminAppointmentDetail> {
+  const markedPaidAt = new Date().toISOString();
+  const captureResult = await captureAppointmentPaymentManually({
+    appointmentId: params.appointmentId,
+    razorpayPaymentId: params.razorpayPaymentId,
+    paymentPayload: buildManualPaymentCapturePayload({
+      adminUserId: params.adminUserId,
+      reason: params.reason,
+      razorpayPaymentId: params.razorpayPaymentId,
+      markedPaidAt,
+    }),
+  });
+
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'appointment_payment_marked_paid_manually',
+    entityType: 'appointment',
+    entityId: captureResult.appointmentId,
+    targetUserId: captureResult.patientUserId,
+    reason: params.reason,
+    metadata: {
+      payment_id: captureResult.paymentId,
+      razorpay_order_id: captureResult.razorpayOrderId,
+      razorpay_payment_id: captureResult.razorpayPaymentId,
+      amount_subunits: captureResult.amountSubunits,
+      currency: captureResult.currency,
+      previous_appointment_status: captureResult.previousAppointmentStatus,
+      next_appointment_status: captureResult.nextAppointmentStatus,
+      marked_paid_at: markedPaidAt,
+    },
+  });
+
+  return getAdminAppointmentDetail(captureResult.appointmentId);
 }

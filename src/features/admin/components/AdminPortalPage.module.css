@@ -777,6 +777,41 @@
   line-height: 1.45;
 }
 
+.manualPaymentControl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(56, 45, 74, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.manualPaymentTitle,
+.manualPaymentBody {
+  margin: 0;
+}
+
+.manualPaymentTitle {
+  color: #171120;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.manualPaymentBody {
+  margin-top: 6px;
+  color: rgba(56, 45, 74, 0.68);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.manualPaymentControl .primaryButton {
+  align-self: flex-start;
+  border-color: rgba(23, 17, 32, 0.12);
+  background: #171120;
+  color: #ffffff;
+}
+
 .prescriptionHistoryList {
   display: flex;
   flex-direction: column;
