@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
 import styles from "@/src/features/public/auth/AuthPage.module.css";
+import {
+  getSignupNoSessionMessage,
+  isDuplicateSignupResult,
+} from "@/src/features/public/auth/signupResult";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   buildAdminAuthHref,
@@ -403,10 +407,18 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       }
 
       if (!data.session?.access_token) {
+        const duplicateSignup = isDuplicateSignupResult(data);
+        const noSessionMessage = getSignupNoSessionMessage({
+          userType,
+          duplicateSignup,
+        });
+
+        if (duplicateSignup) {
+          throw new Error(noSessionMessage);
+        }
+
         setInfo(
-          userType === "doctor"
-            ? "Your doctor account was created. Please confirm your email, then sign in to continue to doctor onboarding."
-            : "Your account was created. Please confirm your email, then sign in to continue to patient onboarding.",
+          noSessionMessage,
         );
         return;
       }

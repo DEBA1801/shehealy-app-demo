@@ -1,5 +1,11 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import {
+  buildUserDirectorySelectColumns,
+  isUserDirectoryMissingAccountTypeColumnError,
+  isUserDirectoryMissingRoleColumnError,
+  serializeUserDirectoryBackfillEntry,
+} from './userDirectorySchema.ts';
 
 export type UserDirectoryEntry = {
   id: string;
@@ -13,13 +19,15 @@ type UserDirectoryRow = {
   user_id: string;
   email: string | null;
   full_name: string | null;
-  role: string | null;
-  account_type: string | null;
+  role?: string | null;
+  account_type?: string | null;
 };
 
 const USER_DIRECTORY_CACHE_TTL_MS = 60_000;
 
 let userDirectoryTableAvailable = true;
+let userDirectoryAccountTypeColumnAvailable = true;
+let userDirectoryRoleColumnAvailable = true;
 
 const userDirectoryCache = new Map<
   string,
@@ -66,18 +74,56 @@ function isUserDirectoryUnavailableError(error: {
 async function loadUserDirectoryRows(
   userIds: string[]
 ): Promise<Map<string, UserDirectoryEntry>> {
-  if (!userDirectoryTableAvailable || userIds.length === 0) {
+  if (
+    !userDirectoryTableAvailable ||
+    !userDirectoryAccountTypeColumnAvailable ||
+    userIds.length === 0
+  ) {
     return new Map();
   }
 
-  const { data, error } = await withTimeout(
+  let { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('user_directory')
-        .select('user_id, email, full_name, role, account_type')
+        .select(
+          buildUserDirectorySelectColumns({
+            includeAccountTypeColumn: userDirectoryAccountTypeColumnAvailable,
+            includeRoleColumn: userDirectoryRoleColumnAvailable,
+          })
+        )
         .in('user_id', userIds))(),
     8000
   );
+
+  if (error && isUserDirectoryMissingAccountTypeColumnError(error)) {
+    userDirectoryAccountTypeColumnAvailable = false;
+    return new Map();
+  }
+
+  if (error && isUserDirectoryMissingRoleColumnError(error)) {
+    userDirectoryRoleColumnAvailable = false;
+    const retryResult = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('user_directory')
+          .select(
+            buildUserDirectorySelectColumns({
+              includeAccountTypeColumn: userDirectoryAccountTypeColumnAvailable,
+              includeRoleColumn: false,
+            })
+          )
+          .in('user_id', userIds))(),
+      8000
+    );
+    data = retryResult.data;
+    error = retryResult.error;
+  }
+
+  if (error && isUserDirectoryMissingAccountTypeColumnError(error)) {
+    userDirectoryAccountTypeColumnAvailable = false;
+    return new Map();
+  }
 
   if (error) {
     if (isUserDirectoryUnavailableError(error)) {
@@ -90,7 +136,7 @@ async function loadUserDirectoryRows(
 
   const result = new Map<string, UserDirectoryEntry>();
 
-  for (const row of (data ?? []) as UserDirectoryRow[]) {
+  for (const row of (data ?? []) as unknown as UserDirectoryRow[]) {
     const entry = {
       id: row.user_id,
       email: row.email ?? null,
@@ -113,20 +159,31 @@ async function backfillUserDirectory(entries: UserDirectoryEntry[]): Promise<voi
   const { error } = await withTimeout(
     (async () =>
       supabaseServer.from('user_directory').upsert(
-        entries.map((entry) => ({
-          user_id: entry.id,
-          email: entry.email,
-          full_name: entry.full_name,
-          role: entry.role,
-          account_type: entry.account_type,
-        })),
+        entries.map((entry) =>
+          serializeUserDirectoryBackfillEntry(entry, {
+            includeAccountTypeColumn: userDirectoryAccountTypeColumnAvailable,
+            includeRoleColumn: userDirectoryRoleColumnAvailable,
+          })
+        ),
         { onConflict: 'user_id' }
       ))(),
     8000
   );
 
-  if (error && isUserDirectoryUnavailableError(error)) {
-    userDirectoryTableAvailable = false;
+  if (error) {
+    if (isUserDirectoryMissingAccountTypeColumnError(error)) {
+      userDirectoryAccountTypeColumnAvailable = false;
+      return backfillUserDirectory(entries);
+    }
+
+    if (isUserDirectoryMissingRoleColumnError(error)) {
+      userDirectoryRoleColumnAvailable = false;
+      return backfillUserDirectory(entries);
+    }
+
+    if (isUserDirectoryUnavailableError(error)) {
+      userDirectoryTableAvailable = false;
+    }
   }
 }
 
