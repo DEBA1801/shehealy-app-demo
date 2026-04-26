@@ -9,8 +9,15 @@ import AdminPatientDirectoryPage from "@/src/features/admin/components/AdminPati
 import AdminPatientWorkspacePage from "@/src/features/admin/components/AdminPatientWorkspacePage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
 import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
+import type { AdminInitialWorkspaceData } from "@/src/features/admin/lib/adminInitialWorkspaceData";
 
-export default function AdminResetPage() {
+type AdminResetPageProps = {
+  initialWorkspaceData?: AdminInitialWorkspaceData | null;
+};
+
+export default function AdminResetPage({
+  initialWorkspaceData = null,
+}: AdminResetPageProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -71,23 +78,54 @@ export default function AdminResetPage() {
         </div>
 
         {activeWorkspace === "doctors" ? (
-          <AdminDoctorReviewPage selectedDoctorUserId={selectedDoctorUserId} />
+          <AdminDoctorReviewPage
+            selectedDoctorUserId={selectedDoctorUserId}
+            initialDoctorRoster={
+              initialWorkspaceData?.workspace === "doctors"
+                ? initialWorkspaceData.doctors
+                : null
+            }
+          />
         ) : activeWorkspace === "patients" ? (
           pathPatientUserId ? (
             <AdminPatientWorkspacePage patientUserId={pathPatientUserId} />
           ) : (
-            <AdminPatientDirectoryPage />
+            <AdminPatientDirectoryPage
+              initialPatientRoster={
+                initialWorkspaceData?.workspace === "patients"
+                  ? initialWorkspaceData.patients
+                  : null
+              }
+            />
           )
         ) : activeWorkspace === "appointments" ? (
           pathAppointmentId ? (
             <AdminAppointmentDetailPage appointmentId={pathAppointmentId} />
           ) : (
-            <AdminAppointmentsPage />
+            <AdminAppointmentsPage
+              initialAppointments={
+                initialWorkspaceData?.workspace === "appointments"
+                  ? initialWorkspaceData.appointments
+                  : null
+              }
+            />
           )
         ) : isSystemHealthIssuesRoute ? (
-          <AdminSystemHealthIssuesPage />
+          <AdminSystemHealthIssuesPage
+            initialIssuesPage={
+              initialWorkspaceData?.workspace === "system_health_issues"
+                ? initialWorkspaceData.systemHealthIssues
+                : null
+            }
+          />
         ) : (
-          <AdminDashboardEnhanced />
+          <AdminDashboardEnhanced
+            initialDashboardData={
+              initialWorkspaceData?.workspace === "dashboard"
+                ? initialWorkspaceData.dashboard
+                : null
+            }
+          />
         )}
       </div>
     </>

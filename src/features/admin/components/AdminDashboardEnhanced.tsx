@@ -8,6 +8,7 @@ import {
   useDashboardData,
   type PeriodType,
 } from "@/src/features/admin/hooks/useDashboardData";
+import type { AdminDashboardData } from "@/src/features/admin/lib/dashboard";
 
 function getInitials(name: string) {
   return name
@@ -352,7 +353,13 @@ function DashboardActivitySkeletonList() {
   );
 }
 
-export default function AdminDashboardEnhanced() {
+type AdminDashboardEnhancedProps = {
+  initialDashboardData?: AdminDashboardData | null;
+};
+
+export default function AdminDashboardEnhanced({
+  initialDashboardData = null,
+}: AdminDashboardEnhancedProps) {
   const [period, setPeriod] = useState<PeriodType>("today");
   const [activeTab, setActiveTab] =
     useState<DashboardWorkspaceTabId>("overview");
@@ -371,7 +378,7 @@ export default function AdminDashboardEnhanced() {
     systemHealthRefreshing,
     systemHealthError,
     refreshSystemHealth,
-  } = useDashboardData(period);
+  } = useDashboardData(period, undefined, initialDashboardData);
   const periodReference = getPeriodReference(period);
   const hasDashboardData =
     metrics !== null ||

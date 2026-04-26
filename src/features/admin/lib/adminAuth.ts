@@ -1,8 +1,5 @@
 import type { User } from '@supabase/supabase-js';
 
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
-
 export class AdminAuthError extends Error {
   statusCode: number;
 
@@ -24,7 +21,10 @@ function getBearerToken(request: Request): string | null {
   return token.length > 0 ? token : null;
 }
 
-function isAdminUser(user: User): boolean {
+export function isAdminUser(user: {
+  email?: string | null;
+  user_metadata?: Record<string, unknown>;
+}): boolean {
   const role =
     typeof user.user_metadata?.role === 'string' ? user.user_metadata.role : null;
 
@@ -47,6 +47,10 @@ export async function requireAdminUserFromRequest(request: Request): Promise<Use
     throw new AdminAuthError('Please sign in as an admin to continue.', 401);
   }
 
+  const [{ supabaseServer }, { withTimeout }] = await Promise.all([
+    import('../../../../lib/supabase-server.ts'),
+    import('../../../../lib/withTimeout.ts'),
+  ]);
   const { data, error } = await withTimeout(
     supabaseServer.auth.getUser(accessToken),
     8000

@@ -1,16 +1,20 @@
-import RequireAdminSession from '@/src/features/admin/components/RequireAdminSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 import AdminResetPage from '@/src/features/admin/components/AdminResetPage';
+import type { AdminInitialWorkspaceData } from '@/src/features/admin/lib/adminInitialWorkspaceData';
 
 type AdminResetRouteProps = {
   nextPath: string;
+  initialWorkspaceData?: AdminInitialWorkspaceData | null;
 };
 
-export default function AdminResetRoute({ nextPath }: AdminResetRouteProps) {
+export default function AdminResetRoute({
+  nextPath,
+  initialWorkspaceData = null,
+}: AdminResetRouteProps) {
   return (
-    <RequireAdminSession nextPath={nextPath}>
+    <>
       <ScrollToTopOnMount />
-      <AdminResetPage />
-    </RequireAdminSession>
+      <AdminResetPage initialWorkspaceData={initialWorkspaceData} />
+    </>
   );
 }

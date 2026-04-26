@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import type {
@@ -31,6 +31,18 @@ type CachedAppointmentsState = {
   data: AppointmentsState;
   expiresAt: number;
 };
+
+function matchesAppointmentParams(
+  appointments: AppointmentsState | null | undefined,
+  params: UseAdminAppointmentsParams
+): appointments is AppointmentsState {
+  return Boolean(
+    appointments &&
+      appointments.status === params.status &&
+      appointments.page === params.page &&
+      appointments.limit === params.limit
+  );
+}
 
 const EMPTY_SUMMARY: AdminAppointmentSummary = {
   all: 0,
@@ -205,20 +217,44 @@ function prefetchFirstPageFilters(params: UseAdminAppointmentsParams): void {
   });
 }
 
-export function useAdminAppointments(params: UseAdminAppointmentsParams) {
+export function useAdminAppointments(
+  params: UseAdminAppointmentsParams,
+  initialAppointments?: AppointmentsState | null
+) {
   const cacheKey = buildAppointmentsCacheKey(params);
+  const initialMatches = matchesAppointmentParams(initialAppointments, params);
+  const consumedInitialCacheKeyRef = useRef<string | null>(null);
 
-  const [loading, setLoading] = useState(() => !readCachedAppointments(cacheKey));
+  const [loading, setLoading] = useState(() =>
+    initialMatches ? false : !readCachedAppointments(cacheKey)
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentsState>(() =>
-    readCachedAppointments(cacheKey) ?? buildEmptyAppointments(params)
+    (initialMatches ? initialAppointments : null) ??
+    readCachedAppointments(cacheKey) ??
+    buildEmptyAppointments(params)
   );
 
   useEffect(() => {
     let active = true;
 
     async function loadAppointments() {
+      if (
+        initialMatches &&
+        initialAppointments &&
+        consumedInitialCacheKeyRef.current !== cacheKey
+      ) {
+        consumedInitialCacheKeyRef.current = cacheKey;
+        cacheAppointments(cacheKey, initialAppointments);
+        setAppointments(initialAppointments);
+        setLoading(false);
+        setRefreshing(false);
+        setError(null);
+        prefetchFirstPageFilters(params);
+        return;
+      }
+
       const cachedAppointments = readCachedAppointments(cacheKey);
 
       if (cachedAppointments) {
@@ -265,7 +301,15 @@ export function useAdminAppointments(params: UseAdminAppointmentsParams) {
     return () => {
       active = false;
     };
-  }, [cacheKey, params.limit, params.nextPath, params.page, params.status]);
+  }, [
+    cacheKey,
+    initialAppointments,
+    initialMatches,
+    params.limit,
+    params.nextPath,
+    params.page,
+    params.status,
+  ]);
 
   return {
     appointments,

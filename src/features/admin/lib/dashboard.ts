@@ -6,8 +6,15 @@ import {
   buildSystemHealthSummary,
   type MonitoringAggregateRow,
 } from '@/src/features/admin/lib/systemHealth';
+import { parseAdminRosterEmailBlocklist } from '@/src/features/admin/lib/adminPatientRosterFilters';
 import { buildAppointmentBookingTrend } from '@/src/features/admin/lib/dashboardAnalytics';
+import {
+  countDashboardPatientsCreatedInRange,
+  filterDashboardPatientProfiles,
+  type DashboardPatientProfileLookup,
+} from '@/src/features/admin/lib/dashboardPatientMetrics';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 
 export type DashboardPeriodType = 'today' | '7days' | '30days' | '90days' | 'custom';
 
@@ -261,11 +268,6 @@ type AdminCaseLookup = {
   id: string;
   priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'open' | 'in_progress' | 'resolved';
-};
-
-type PatientProfileLookup = {
-  user_id: string;
-  created_at?: string;
 };
 
 type DoctorCountLookup = {
@@ -720,11 +722,79 @@ function buildFallbackRevenueFromAppointments(params: {
   }, 0);
 }
 
+const DASHBOARD_PATIENT_PROFILE_PAGE_SIZE = 1000;
+const DASHBOARD_DOCTOR_ACCOUNT_BATCH_SIZE = 500;
+
+async function loadDashboardPatientProfiles(): Promise<DashboardPatientProfileLookup[]> {
+  const rows: DashboardPatientProfileLookup[] = [];
+  let from = 0;
+
+  while (true) {
+    const to = from + DASHBOARD_PATIENT_PROFILE_PAGE_SIZE - 1;
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('patient_profiles')
+          .select('user_id, created_at')
+          .order('created_at', { ascending: false })
+          .range(from, to))(),
+      8000
+    );
+
+    if (error) {
+      throw new Error(error.message || 'Failed to load patient profiles.');
+    }
+
+    const page = (data ?? []) as DashboardPatientProfileLookup[];
+    rows.push(...page);
+
+    if (page.length < DASHBOARD_PATIENT_PROFILE_PAGE_SIZE) {
+      return rows;
+    }
+
+    from += DASHBOARD_PATIENT_PROFILE_PAGE_SIZE;
+  }
+}
+
+async function getDashboardDoctorUserIds(userIds: string[]): Promise<Set<string>> {
+  const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
+
+  if (uniqueUserIds.length === 0) {
+    return new Set();
+  }
+
+  const doctorUserIds = new Set<string>();
+
+  for (let index = 0; index < uniqueUserIds.length; index += DASHBOARD_DOCTOR_ACCOUNT_BATCH_SIZE) {
+    const batch = uniqueUserIds.slice(index, index + DASHBOARD_DOCTOR_ACCOUNT_BATCH_SIZE);
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('doctor_profiles')
+          .select('user_id')
+          .in('user_id', batch))(),
+      8000
+    );
+
+    if (error) {
+      throw new Error(error.message || 'Failed to load doctor accounts.');
+    }
+
+    for (const entry of (data ?? []) as Array<{ user_id: string | null }>) {
+      if (entry.user_id) {
+        doctorUserIds.add(entry.user_id);
+      }
+    }
+  }
+
+  return doctorUserIds;
+}
+
 function buildActivityFeed(params: {
   appointments: AppointmentLookup[];
   consultations: ConsultationLookup[];
   payments: PaymentLookup[];
-  recentPatients: PatientProfileLookup[];
+  recentPatients: DashboardPatientProfileLookup[];
   profilesById: Map<string, ProfileLookup>;
 }): ActivityLog[] {
   const activities: ActivityLog[] = [];
@@ -816,9 +886,7 @@ export async function getAdminDashboardData(params: {
   const systemHealthPromise = getAdminSystemHealthSummary();
 
   const [
-    patientTotalResponse,
-    patientCurrentResponse,
-    patientPreviousResponse,
+    patientProfiles,
     doctorTotalResponse,
     doctorCurrentResponse,
     doctorPreviousResponse,
@@ -831,19 +899,8 @@ export async function getAdminDashboardData(params: {
     recentAppointmentsResponse,
     recentConsultationsResponse,
     recentPaymentsResponse,
-    recentPatientsResponse,
   ] = await Promise.all([
-    supabaseServer.from('patient_profiles').select('*', { count: 'exact', head: true }),
-    supabaseServer
-      .from('patient_profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', currentRange.start.toISOString())
-      .lte('created_at', currentRange.end.toISOString()),
-    supabaseServer
-      .from('patient_profiles')
-      .select('*', { count: 'exact', head: true })
-      .gte('created_at', previousRange.start.toISOString())
-      .lte('created_at', previousRange.end.toISOString()),
+    loadDashboardPatientProfiles(),
     supabaseServer
       .from('doctor_profiles')
       .select('*', { count: 'exact', head: true })
@@ -916,17 +973,9 @@ export async function getAdminDashboardData(params: {
       .select('id, patient_user_id, amount_subunits, status, captured_at, created_at')
       .order('created_at', { ascending: false })
       .limit(5),
-    supabaseServer
-      .from('patient_profiles')
-      .select('user_id, created_at')
-      .order('created_at', { ascending: false })
-      .limit(5),
   ]);
 
   const errors = [
-    patientTotalResponse.error,
-    patientCurrentResponse.error,
-    patientPreviousResponse.error,
     doctorTotalResponse.error,
     doctorCurrentResponse.error,
     doctorPreviousResponse.error,
@@ -938,7 +987,6 @@ export async function getAdminDashboardData(params: {
     pendingReviewsResponse.error,
     recentAppointmentsResponse.error,
     recentConsultationsResponse.error,
-    recentPatientsResponse.error,
   ].filter(Boolean);
 
   if (errors.length > 0) {
@@ -953,7 +1001,26 @@ export async function getAdminDashboardData(params: {
   const recentAppointments = (recentAppointmentsResponse.data ?? []) as AppointmentLookup[];
   const recentConsultations =
     (recentConsultationsResponse.data ?? []) as ConsultationLookup[];
-  const recentPatients = (recentPatientsResponse.data ?? []) as PatientProfileLookup[];
+  const patientProfileIds = patientProfiles.map((profile) => profile.user_id);
+  const [patientDirectory, doctorUserIdsForPatientProfiles] = await Promise.all([
+    getUserDirectoryEntries(patientProfileIds),
+    getDashboardDoctorUserIds(patientProfileIds),
+  ]);
+  const filteredPatients = filterDashboardPatientProfiles({
+    patients: patientProfiles,
+    userDirectory: patientDirectory,
+    doctorUserIds: doctorUserIdsForPatientProfiles,
+    adminEmails: parseAdminRosterEmailBlocklist(process.env.SHEHEALY_ADMIN_EMAILS),
+  });
+  const recentPatients = filteredPatients.slice(0, 5);
+  const currentPatientCount = countDashboardPatientsCreatedInRange(
+    filteredPatients,
+    currentRange
+  );
+  const previousPatientCount = countDashboardPatientsCreatedInRange(
+    filteredPatients,
+    previousRange
+  );
 
   const doctorIds = new Set<string>();
   const patientIds = new Set<string>();
@@ -1147,10 +1214,10 @@ export async function getAdminDashboardData(params: {
     period: params.period,
     generatedAt: now.toISOString(),
     metrics: {
-      totalPatients: patientTotalResponse.count ?? 0,
+      totalPatients: filteredPatients.length,
       totalPatientsChange: calculatePercentChange(
-        patientCurrentResponse.count ?? 0,
-        patientPreviousResponse.count ?? 0
+        currentPatientCount,
+        previousPatientCount
       ),
       activeDoctors: doctorTotalResponse.count ?? 0,
       activeDoctorsChange: calculatePercentChange(

@@ -26,5 +26,5 @@ export function shouldRenderAdminShellChrome(params: {
     return false;
   }
 
-  return params.hasVerifiedAdminSession;
+  return true;
 }

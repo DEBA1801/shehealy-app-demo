@@ -6,7 +6,10 @@ import { useRouter } from 'next/navigation';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { prefetchAdminPatientDetail } from '@/src/features/admin/hooks/useAdminPatientDetail';
 import { useAdminPatients } from '@/src/features/admin/hooks/useAdminPatients';
-import type { AdminPatientView } from '@/src/features/admin/lib/adminPatients';
+import type {
+  AdminPatientsResponse,
+  AdminPatientView,
+} from '@/src/features/admin/lib/adminPatients';
 import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
 
 const sectionLabels: Record<AdminPatientView, string> = {
@@ -87,20 +90,29 @@ function MetricSkeletonCard() {
   );
 }
 
-export default function AdminPatientDirectoryPage() {
+type AdminPatientDirectoryPageProps = {
+  initialPatientRoster?: Extract<AdminPatientsResponse, { items: unknown[] }> | null;
+};
+
+export default function AdminPatientDirectoryPage({
+  initialPatientRoster = null,
+}: AdminPatientDirectoryPageProps) {
   const router = useRouter();
   const [selectedView, setSelectedView] = useState<AdminPatientView>('all');
   const [searchValue, setSearchValue] = useState('');
   const deferredSearch = useDeferredValue(searchValue.trim());
   const [page, setPage] = useState(1);
 
-  const { roster, loading, error } = useAdminPatients({
-    nextPath: '/admin?workspace=patients',
-    status: selectedView,
-    search: deferredSearch,
-    page,
-    limit: 20,
-  });
+  const { roster, loading, error } = useAdminPatients(
+    {
+      nextPath: '/admin?workspace=patients',
+      status: selectedView,
+      search: deferredSearch,
+      page,
+      limit: 20,
+    },
+    initialPatientRoster
+  );
 
   const metricCards = useMemo(
     () => [

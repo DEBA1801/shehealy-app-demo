@@ -1,0 +1,19 @@
+on_http_request:
+  - name: Allow internal webhook endpoints
+    expressions:
+      - req.url.path.startsWith('/api/internal/')
+    actions:
+      - type: log
+        config:
+          metadata:
+            route: internal-webhook
+
+  - name: Require Google OAuth for browser and app traffic
+    expressions:
+      - "!req.url.path.startsWith('/api/internal/')"
+    actions:
+      - type: oauth
+        config:
+          provider: google
+          auth_id: shehealy-dev
+          allow_cors_preflight: true

@@ -51,18 +51,34 @@ function getStatusLabel(status: SystemHealthIssueRecord["status"]): string {
   }
 }
 
-export default function AdminSystemHealthIssuesPage() {
+type AdminSystemHealthIssuesPageProps = {
+  initialIssuesPage?: PaginatedSystemHealthIssueResponse | null;
+};
+
+export default function AdminSystemHealthIssuesPage({
+  initialIssuesPage = null,
+}: AdminSystemHealthIssuesPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const page = parsePage(searchParams.get("page"));
-  const [response, setResponse] = useState<PaginatedSystemHealthIssueResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialMatches = initialIssuesPage?.page === page;
+  const [response, setResponse] = useState<PaginatedSystemHealthIssueResponse | null>(
+    initialMatches ? initialIssuesPage : null
+  );
+  const [loading, setLoading] = useState(!initialMatches);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
     async function loadIssues() {
+      if (initialMatches && initialIssuesPage) {
+        setResponse(initialIssuesPage);
+        setLoading(false);
+        setError(null);
+        return;
+      }
+
       setLoading(true);
       setError(null);
 
@@ -105,7 +121,7 @@ export default function AdminSystemHealthIssuesPage() {
     return () => {
       active = false;
     };
-  }, [page, router]);
+  }, [initialIssuesPage, initialMatches, page, router]);
 
   const issues = response?.issues ?? [];
 

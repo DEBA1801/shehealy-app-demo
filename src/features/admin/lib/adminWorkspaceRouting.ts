@@ -1,0 +1,61 @@
+export type AdminWorkspaceKey =
+  | 'dashboard'
+  | 'doctors'
+  | 'patients'
+  | 'appointments'
+  | 'system_health_issues';
+
+export type AdminWorkspaceRoute = {
+  workspace: AdminWorkspaceKey;
+  nextPath: string;
+};
+
+export function buildAdminWorkspaceNextPath(
+  pathname: string,
+  searchParams: URLSearchParams
+): string {
+  const query = searchParams.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
+export function resolveAdminWorkspaceRoute(input: {
+  pathname: string;
+  searchParams: URLSearchParams;
+}): AdminWorkspaceRoute {
+  const nextPath = buildAdminWorkspaceNextPath(input.pathname, input.searchParams);
+  const pathSegments = input.pathname.split('/').filter(Boolean);
+  const workspaceParam = input.searchParams.get('workspace');
+
+  if (pathSegments[1] === 'system-health' && pathSegments[2] === 'issues') {
+    return {
+      workspace: 'system_health_issues',
+      nextPath,
+    };
+  }
+
+  if (pathSegments[1] === 'doctors' || workspaceParam === 'doctors') {
+    return {
+      workspace: 'doctors',
+      nextPath,
+    };
+  }
+
+  if (pathSegments[1] === 'patients' || workspaceParam === 'patients') {
+    return {
+      workspace: 'patients',
+      nextPath,
+    };
+  }
+
+  if (pathSegments[1] === 'appointments' || workspaceParam === 'appointments') {
+    return {
+      workspace: 'appointments',
+      nextPath,
+    };
+  }
+
+  return {
+    workspace: 'dashboard',
+    nextPath,
+  };
+}

@@ -13,6 +13,7 @@ import {
   formatAdminDoctorStatus,
   getAdminDoctorDirectoryLabel,
   type AdminDoctorListItem,
+  type AdminDoctorsResponse,
   type AdminDoctorRecord,
   type AdminDoctorVerificationStatus,
   type AdminDoctorView,
@@ -33,6 +34,7 @@ const sectionLabels: Record<AdminDoctorView, string> = {
 
 type AdminDoctorReviewPageProps = {
   selectedDoctorUserId?: string | null;
+  initialDoctorRoster?: Extract<AdminDoctorsResponse, { items: unknown[] }> | null;
 };
 
 type ReviewActionId = AdminDoctorVerificationStatus | "terminate" | "restore";
@@ -404,6 +406,7 @@ function DoctorDetailSkeleton() {
 
 export default function AdminDoctorReviewPage({
   selectedDoctorUserId,
+  initialDoctorRoster = null,
 }: AdminDoctorReviewPageProps) {
   const router = useRouter();
   const [activeView, setActiveView] = useState<AdminDoctorView>("all");
@@ -429,13 +432,16 @@ export default function AdminDoctorReviewPage({
   const tableSectionRef = useRef<HTMLElement | null>(null);
 
   const { loading, refreshing, error, roster, terminateDoctor } =
-    useAdminDoctors({
-      nextPath: "/admin?workspace=doctors",
-      status: activeView,
-      search: deferredSearchQuery,
-      page,
-      limit: 12,
-    });
+    useAdminDoctors(
+      {
+        nextPath: "/admin?workspace=doctors",
+        status: activeView,
+        search: deferredSearchQuery,
+        page,
+        limit: 12,
+      },
+      initialDoctorRoster,
+    );
 
   const {
     detail,

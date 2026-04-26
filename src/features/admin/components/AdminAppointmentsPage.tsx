@@ -12,6 +12,7 @@ import {
   getAdminAppointmentStatusFilterLabel,
   getAdminAppointmentStatusLabel,
   type AdminAppointmentListItem,
+  type AdminAppointmentsResponse,
   type AdminAppointmentStatus,
   type AdminAppointmentStatusFilter,
 } from '@/src/features/admin/lib/adminAppointments';
@@ -120,17 +121,26 @@ function AppointmentRow({
   );
 }
 
-export default function AdminAppointmentsPage() {
+type AdminAppointmentsPageProps = {
+  initialAppointments?: Extract<AdminAppointmentsResponse, { items: unknown[] }> | null;
+};
+
+export default function AdminAppointmentsPage({
+  initialAppointments = null,
+}: AdminAppointmentsPageProps) {
   const router = useRouter();
   const [selectedFilter, setSelectedFilter] =
     useState<AdminAppointmentStatusFilter>('all');
   const [page, setPage] = useState(1);
-  const { appointments, loading, error } = useAdminAppointments({
-    nextPath: '/admin?workspace=appointments',
-    status: selectedFilter,
-    page,
-    limit: 20,
-  });
+  const { appointments, loading, error } = useAdminAppointments(
+    {
+      nextPath: '/admin?workspace=appointments',
+      status: selectedFilter,
+      page,
+      limit: 20,
+    },
+    initialAppointments
+  );
 
   function openAppointment(appointmentId: string) {
     router.push(`/admin/appointments/${appointmentId}`);

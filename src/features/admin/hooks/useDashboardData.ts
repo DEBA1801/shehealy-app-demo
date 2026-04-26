@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -103,11 +103,24 @@ function cacheDashboard(cacheKey: string, data: AdminDashboardData): void {
 
 export function useDashboardData(
   period: PeriodType,
-  customDateRange?: { start: Date; end: Date }
+  customDateRange?: { start: Date; end: Date },
+  initialDashboardData?: AdminDashboardData | null
 ) {
   const router = useRouter();
   const cacheKey = buildDashboardCacheKey(period, customDateRange);
+  const initialCacheKey =
+    initialDashboardData && initialDashboardData.period === period && !customDateRange
+      ? buildDashboardCacheKey(initialDashboardData.period)
+      : null;
+  const consumedInitialCacheKeyRef = useRef<string | null>(null);
   const [dashboardState, setDashboardState] = useState<DashboardState | null>(() => {
+    if (initialDashboardData && initialCacheKey === cacheKey) {
+      return {
+        cacheKey,
+        data: initialDashboardData,
+      };
+    }
+
     const cachedDashboard = readCachedDashboard(cacheKey);
 
     if (!cachedDashboard) {
@@ -119,7 +132,13 @@ export function useDashboardData(
       data: cachedDashboard,
     };
   });
-  const [loading, setLoading] = useState(() => !readCachedDashboard(cacheKey));
+  const [loading, setLoading] = useState(() => {
+    if (initialDashboardData && initialCacheKey === cacheKey) {
+      return false;
+    }
+
+    return !readCachedDashboard(cacheKey);
+  });
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [systemHealthRefreshing, setSystemHealthRefreshing] = useState(false);
@@ -131,6 +150,23 @@ export function useDashboardData(
     let active = true;
 
     async function loadDashboard() {
+      if (
+        initialDashboardData &&
+        initialCacheKey === cacheKey &&
+        consumedInitialCacheKeyRef.current !== cacheKey
+      ) {
+        consumedInitialCacheKeyRef.current = cacheKey;
+        cacheDashboard(cacheKey, initialDashboardData);
+        setDashboardState({
+          cacheKey,
+          data: initialDashboardData,
+        });
+        setLoading(false);
+        setRefreshing(false);
+        setError(null);
+        return;
+      }
+
       const cachedDashboard = readCachedDashboard(cacheKey);
 
       if (cachedDashboard) {
@@ -200,7 +236,7 @@ export function useDashboardData(
     return () => {
       active = false;
     };
-  }, [cacheKey, customDateRange, period, router]);
+  }, [cacheKey, customDateRange, initialCacheKey, initialDashboardData, period, router]);
 
   return {
     metrics: dashboard?.metrics ?? null,

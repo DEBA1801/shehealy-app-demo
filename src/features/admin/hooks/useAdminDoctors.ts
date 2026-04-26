@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import type {
@@ -27,6 +27,19 @@ type RosterState = {
   status: AdminDoctorView;
   search: string;
 };
+
+function matchesRosterParams(
+  roster: RosterState | null | undefined,
+  params: UseAdminDoctorsParams
+): roster is RosterState {
+  return Boolean(
+    roster &&
+      roster.status === params.status &&
+      roster.search === params.search &&
+      roster.page === params.page &&
+      roster.limit === params.limit
+  );
+}
 
 type CachedRosterState = {
   data: RosterState;
@@ -151,14 +164,24 @@ function clearCachedRosters(): void {
   }
 }
 
-export function useAdminDoctors(params: UseAdminDoctorsParams) {
+export function useAdminDoctors(
+  params: UseAdminDoctorsParams,
+  initialRoster?: RosterState | null
+) {
   const cacheKey = buildRosterCacheKey(params);
+  const initialMatches = matchesRosterParams(initialRoster, params);
+  const consumedInitialCacheKeyRef = useRef<string | null>(null);
 
-  const [loading, setLoading] = useState(() => !readCachedRoster(cacheKey));
+  const [loading, setLoading] = useState(() =>
+    initialMatches ? false : !readCachedRoster(cacheKey)
+  );
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [roster, setRoster] = useState<RosterState>(
-    () => readCachedRoster(cacheKey) ?? buildEmptyRoster(params)
+    () =>
+      (initialMatches ? initialRoster : null) ??
+      readCachedRoster(cacheKey) ??
+      buildEmptyRoster(params)
   );
   const [actioningDoctorId, setActioningDoctorId] = useState<string | null>(
     null
@@ -190,6 +213,20 @@ export function useAdminDoctors(params: UseAdminDoctorsParams) {
     let active = true;
 
     async function loadRoster() {
+      if (
+        initialMatches &&
+        initialRoster &&
+        consumedInitialCacheKeyRef.current !== cacheKey
+      ) {
+        consumedInitialCacheKeyRef.current = cacheKey;
+        cacheRoster(cacheKey, initialRoster);
+        setRoster(initialRoster);
+        setLoading(false);
+        setRefreshing(false);
+        setError(null);
+        return;
+      }
+
       const cachedRoster = readCachedRoster(cacheKey);
 
       if (cachedRoster) {
@@ -238,6 +275,8 @@ export function useAdminDoctors(params: UseAdminDoctorsParams) {
     };
   }, [
     cacheKey,
+    initialMatches,
+    initialRoster,
     params.limit,
     params.nextPath,
     params.page,

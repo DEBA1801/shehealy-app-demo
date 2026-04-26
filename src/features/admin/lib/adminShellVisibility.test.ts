@@ -26,20 +26,20 @@ test("shouldBypassAdminShell removes the shell wrapper on admin login routes", (
   assert.equal(shouldBypassAdminShell("/admin"), false);
 });
 
-test("shouldRenderAdminShellChrome hides protected admin chrome until admin access is verified", () => {
+test("shouldRenderAdminShellChrome keeps protected admin chrome mounted during verification", () => {
   assert.equal(
     shouldRenderAdminShellChrome({
       pathname: "/admin",
       hasVerifiedAdminSession: false,
     }),
-    false,
+    true,
   );
   assert.equal(
     shouldRenderAdminShellChrome({
       pathname: "/admin/patients",
       hasVerifiedAdminSession: false,
     }),
-    false,
+    true,
   );
   assert.equal(
     shouldRenderAdminShellChrome({
