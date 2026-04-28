@@ -1,8 +1,8 @@
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac, timingSafeEqual } from "crypto";
 
 export type RazorpayOrder = {
   id: string;
-  entity: 'order';
+  entity: "order";
   amount: number;
   amount_paid: number;
   amount_due: number;
@@ -16,7 +16,7 @@ export type RazorpayOrder = {
 
 export type RazorpayPayment = {
   id?: string;
-  entity?: 'payment';
+  entity?: "payment";
   amount?: number;
   currency?: string;
   status?: string;
@@ -53,7 +53,7 @@ function getRazorpayConfig(): RazorpayConfig {
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
   if (!keyId || !keySecret) {
-    throw new Error('Missing Razorpay API credentials.');
+    throw new Error("Missing Razorpay API credentials.");
   }
 
   return { keyId, keySecret };
@@ -64,29 +64,32 @@ export function getRazorpayKeyId(): string {
 }
 
 function buildBasicAuthHeader(config: RazorpayConfig): string {
-  return `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString('base64')}`;
+  return `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64")}`;
 }
 
 function createHmacHex(message: string, secret: string): string {
-  return createHmac('sha256', secret).update(message).digest('hex');
+  return createHmac("sha256", secret).update(message).digest("hex");
 }
 
 function safeCompareHex(left: string, right: string): boolean {
-  const leftBuffer = Buffer.from(left, 'hex');
-  const rightBuffer = Buffer.from(right, 'hex');
+  const leftBuffer = Buffer.from(left, "hex");
+  const rightBuffer = Buffer.from(right, "hex");
 
-  return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
+  return (
+    leftBuffer.length === rightBuffer.length &&
+    timingSafeEqual(leftBuffer, rightBuffer)
+  );
 }
 
 export async function createRazorpayOrder(
-  request: RazorpayOrderRequest
+  request: RazorpayOrderRequest,
 ): Promise<RazorpayOrder> {
   const config = getRazorpayConfig();
-  const response = await fetch('https://api.razorpay.com/v1/orders', {
-    method: 'POST',
+  const response = await fetch("https://api.razorpay.com/v1/orders", {
+    method: "POST",
     headers: {
       Authorization: buildBasicAuthHeader(config),
-      'Content-Type': 'application/json',
+      "Content-Type": "application/json",
     },
     body: JSON.stringify({
       amount: request.amount,
@@ -102,23 +105,25 @@ export async function createRazorpayOrder(
 
   if (!response.ok || !payload) {
     throw new Error(
-      payload?.error?.description || 'Failed to create Razorpay order.'
+      payload?.error?.description || "Failed to create Razorpay order.",
     );
   }
 
   return payload;
 }
 
-export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayPayment> {
+export async function fetchRazorpayPayment(
+  paymentId: string,
+): Promise<RazorpayPayment> {
   const config = getRazorpayConfig();
   const response = await fetch(
     `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
     {
-      method: 'GET',
+      method: "GET",
       headers: {
         Authorization: buildBasicAuthHeader(config),
       },
-    }
+    },
   );
 
   const payload = (await response.json().catch(() => null)) as
@@ -127,7 +132,7 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
 
   if (!response.ok || !payload) {
     throw new Error(
-      payload?.error?.description || 'Failed to fetch Razorpay payment.'
+      payload?.error?.description || "Failed to fetch Razorpay payment.",
     );
   }
 
@@ -141,7 +146,7 @@ export function verifyRazorpayCheckoutSignature(params: {
 }): boolean {
   const expectedSignature = createHmacHex(
     `${params.orderId}|${params.paymentId}`,
-    getRazorpayConfig().keySecret
+    getRazorpayConfig().keySecret,
   );
 
   return safeCompareHex(expectedSignature, params.signature);
@@ -154,7 +159,7 @@ export function verifyRazorpayWebhookSignature(params: {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    throw new Error('Missing Razorpay webhook secret.');
+    throw new Error("Missing Razorpay webhook secret.");
   }
 
   if (!params.signature) {

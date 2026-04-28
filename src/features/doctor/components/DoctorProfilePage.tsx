@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import DoctorProfileEditor, {
   createEmptyDoctorProfileFormValue,
@@ -11,6 +11,7 @@ import { DoctorPortalLoadingState } from "@/src/features/doctor/components/Docto
 import styles from "@/src/features/doctor/components/DoctorPortalPage.module.css";
 import { sanitizeDoctorProfileConsultationModes } from "@/src/features/doctor/lib/doctorConsultationModes";
 import {
+  clientAuthedFetchJson,
   getClientAccessToken,
   getClientSession,
 } from "@/src/shared/lib/clientSession";
@@ -76,6 +77,50 @@ type DoctorPhotoUploadResponse =
   | {
       error: string;
     };
+
+type GoogleCalendarConnectionSummary = {
+  connected: boolean;
+  google_account_email: string | null;
+  selected_calendar_id: string | null;
+  selected_calendar_summary: string | null;
+  sync_enabled: boolean;
+  sync_status: "not_connected" | "connected" | "error" | "disconnected";
+  last_error: string | null;
+  connected_at: string | null;
+  disconnected_at: string | null;
+};
+
+type GoogleCalendarOption = {
+  id: string;
+  summary: string;
+  primary: boolean;
+  access_role: string;
+};
+
+type GoogleCalendarState = {
+  connection: GoogleCalendarConnectionSummary;
+  calendars: GoogleCalendarOption[];
+};
+
+type GoogleCalendarConnectResponse = { auth_url: string } | { error: string };
+type GoogleCalendarCalendarsResponse = GoogleCalendarState | { error: string };
+type GoogleCalendarSettingsResponse =
+  | { connection: GoogleCalendarConnectionSummary }
+  | { error: string };
+type GoogleCalendarResyncResponse =
+  | {
+      success: true;
+      result: {
+        queued: number;
+        dispatched: {
+          attempted: number;
+          succeeded: number;
+          failed: number;
+          cancelled: number;
+        };
+      };
+    }
+  | { error: string };
 
 function mapProfileToFormValue(
   profile: Extract<DoctorMeResponse, { authenticated: true }>["profile"],
@@ -296,6 +341,14 @@ export default function DoctorProfilePage() {
       { authenticated: true }
     >["available_specializations"]
   >([]);
+  const [calendarState, setCalendarState] =
+    useState<GoogleCalendarState | null>(null);
+  const [calendarLoading, setCalendarLoading] = useState(false);
+  const [calendarSaving, setCalendarSaving] = useState(false);
+  const [calendarMessage, setCalendarMessage] = useState<string | null>(null);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [selectedCalendarId, setSelectedCalendarId] = useState("");
+  const [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false);
 
   function clearSaveSucceededTimeout() {
     if (saveSucceededTimeoutRef.current) {
@@ -370,6 +423,77 @@ export default function DoctorProfilePage() {
     return () => {
       active = false;
     };
+  }, [router]);
+
+  useEffect(() => {
+    if (!doctor?.profile) {
+      return;
+    }
+
+    let active = true;
+
+    async function loadCalendarSync() {
+      setCalendarLoading(true);
+      setCalendarError(null);
+
+      try {
+        const data =
+          await clientAuthedFetchJson<GoogleCalendarCalendarsResponse>(
+            "/api/doctor/calendar/google/calendars",
+            {
+              defaultErrorMessage: "Failed to load Google Calendar sync.",
+            },
+          );
+
+        if (!active) {
+          return;
+        }
+
+        if ("error" in data) {
+          throw new Error(data.error);
+        }
+
+        setCalendarState(data);
+        setSelectedCalendarId(data.connection.selected_calendar_id ?? "");
+        setCalendarSyncEnabled(data.connection.sync_enabled);
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setCalendarError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Failed to load Google Calendar sync.",
+        );
+      } finally {
+        if (active) {
+          setCalendarLoading(false);
+        }
+      }
+    }
+
+    void loadCalendarSync();
+
+    return () => {
+      active = false;
+    };
+  }, [doctor?.profile]);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const calendarStatus = searchParams.get("calendar");
+    const reason = searchParams.get("reason");
+
+    if (calendarStatus === "connected") {
+      setCalendarMessage("Google Calendar connected successfully!");
+      // Clean up URL params
+      router.replace("/doctor/profile");
+    } else if (calendarStatus === "error") {
+      setCalendarError(reason || "Failed to connect Google Calendar.");
+      // Clean up URL params
+      router.replace("/doctor/profile");
+    }
   }, [router]);
 
   const profileValue = useMemo(
@@ -642,6 +766,173 @@ export default function DoctorProfilePage() {
     };
   }
 
+  async function handleConnectGoogleCalendar() {
+    setCalendarSaving(true);
+    setCalendarError(null);
+    setCalendarMessage(null);
+
+    try {
+      const data = await clientAuthedFetchJson<GoogleCalendarConnectResponse>(
+        "/api/doctor/calendar/google/connect?returnPath=%2Fdoctor%2Fprofile",
+        {
+          defaultErrorMessage: "Unable to start Google Calendar connection.",
+        },
+      );
+
+      if ("error" in data) {
+        throw new Error(data.error);
+      }
+
+      window.location.href = data.auth_url;
+    } catch (caughtError) {
+      setCalendarError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to start Google Calendar connection.",
+      );
+      setCalendarSaving(false);
+    }
+  }
+
+  async function handleSaveGoogleCalendarSettings() {
+    setCalendarSaving(true);
+    setCalendarError(null);
+    setCalendarMessage(null);
+
+    try {
+      const data = await clientAuthedFetchJson<GoogleCalendarSettingsResponse>(
+        "/api/doctor/calendar/google/settings",
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            selected_calendar_id: selectedCalendarId || null,
+            sync_enabled: calendarSyncEnabled,
+          }),
+          defaultErrorMessage: "Unable to save Google Calendar settings.",
+        },
+      );
+
+      if ("error" in data) {
+        throw new Error(data.error);
+      }
+
+      setCalendarState((current) =>
+        current
+          ? {
+              ...current,
+              connection: data.connection,
+            }
+          : current,
+      );
+      setSelectedCalendarId(data.connection.selected_calendar_id ?? "");
+      setCalendarSyncEnabled(data.connection.sync_enabled);
+      setCalendarMessage("Google Calendar settings saved.");
+    } catch (caughtError) {
+      setCalendarError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to save Google Calendar settings.",
+      );
+    } finally {
+      setCalendarSaving(false);
+    }
+  }
+
+  async function handleDisconnectGoogleCalendar() {
+    setCalendarSaving(true);
+    setCalendarError(null);
+    setCalendarMessage(null);
+
+    try {
+      const data = await clientAuthedFetchJson<GoogleCalendarSettingsResponse>(
+        "/api/doctor/calendar/google/disconnect",
+        {
+          method: "POST",
+          defaultErrorMessage: "Unable to disconnect Google Calendar.",
+        },
+      );
+
+      if ("error" in data) {
+        throw new Error(data.error);
+      }
+
+      setCalendarState((current) =>
+        current
+          ? {
+              ...current,
+              connection: data.connection,
+              calendars: [],
+            }
+          : {
+              connection: data.connection,
+              calendars: [],
+            },
+      );
+      setSelectedCalendarId("");
+      setCalendarSyncEnabled(false);
+      setCalendarMessage("Google Calendar disconnected.");
+    } catch (caughtError) {
+      setCalendarError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to disconnect Google Calendar.",
+      );
+    } finally {
+      setCalendarSaving(false);
+    }
+  }
+
+  async function handleResyncGoogleCalendar() {
+    setCalendarSaving(true);
+    setCalendarError(null);
+    setCalendarMessage(null);
+
+    try {
+      const data = await clientAuthedFetchJson<GoogleCalendarResyncResponse>(
+        "/api/doctor/calendar/google/resync",
+        {
+          method: "POST",
+          defaultErrorMessage: "Unable to resync Google Calendar.",
+        },
+      );
+
+      if ("error" in data) {
+        throw new Error(data.error);
+      }
+
+      setCalendarMessage(
+        `Queued ${data.result.queued} appointment${data.result.queued === 1 ? "" : "s"} for Google Calendar sync.`,
+      );
+    } catch (caughtError) {
+      setCalendarError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to resync Google Calendar.",
+      );
+    } finally {
+      setCalendarSaving(false);
+    }
+  }
+
+  const calendarConnection = calendarState?.connection ?? null;
+  const calendarConnected = Boolean(calendarConnection?.connected);
+  const calendarStatusLabel = calendarLoading
+    ? "Loading"
+    : calendarConnected
+      ? calendarConnection?.sync_enabled
+        ? "Sync on"
+        : "Connected"
+      : "Not connected";
+  const selectedCalendarName =
+    calendarState?.calendars.find(
+      (calendar) => calendar.id === selectedCalendarId,
+    )?.summary ??
+    calendarConnection?.selected_calendar_summary ??
+    null;
+
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
@@ -755,7 +1046,11 @@ export default function DoctorProfilePage() {
                           className={styles.profileVerifiedPhotoBadge}
                           aria-label="Verified doctor"
                         >
-                          <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                          <svg
+                            viewBox="0 0 20 20"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
                             <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
                           </svg>
                         </span>
@@ -872,6 +1167,145 @@ export default function DoctorProfilePage() {
                         </span>
                       )}
                     </div>
+                  </div>
+
+                  <div className={styles.calendarCard}>
+                    <div className={styles.profileViewHeader}>
+                      <div>
+                        <p className={styles.profileDetailTitle}>
+                          <span
+                            className={styles.profileDetailIcon}
+                            aria-hidden="true"
+                          >
+                            <svg viewBox="0 0 20 20" focusable="false">
+                              <rect
+                                x="3.2"
+                                y="4.2"
+                                width="13.6"
+                                height="12.2"
+                                rx="2"
+                              />
+                              <path d="M6.2 2.8v3M13.8 2.8v3M3.2 8h13.6M6.4 11h2M11 11h2.6M6.4 13.8h2" />
+                            </svg>
+                          </span>
+                          <span>Google Calendar sync</span>
+                        </p>
+                        <div className={styles.settingsSummaryRow}>
+                          <span className={styles.settingsSummaryChip}>
+                            {calendarStatusLabel}
+                          </span>
+                          {selectedCalendarName ? (
+                            <span className={styles.settingsSummaryChip}>
+                              {selectedCalendarName}
+                            </span>
+                          ) : null}
+                          {calendarConnection?.google_account_email ? (
+                            <span className={styles.settingsSummaryChip}>
+                              {calendarConnection.google_account_email}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      {!calendarConnected ? (
+                        <button
+                          type="button"
+                          className={styles.profileEditButton}
+                          onClick={handleConnectGoogleCalendar}
+                          disabled={calendarLoading || calendarSaving}
+                        >
+                          <span>Connect Google</span>
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {calendarError ? (
+                      <p className={styles.calendarStatusError}>
+                        {calendarError}
+                      </p>
+                    ) : null}
+                    {calendarMessage ? (
+                      <p className={styles.calendarStatusSuccess}>
+                        {calendarMessage}
+                      </p>
+                    ) : null}
+
+                    {calendarConnected ? (
+                      <div className={styles.calendarSettingsGrid}>
+                        <label className={styles.fieldStack}>
+                          <span className={styles.inputLabel}>Calendar</span>
+                          <select
+                            className={styles.input}
+                            value={selectedCalendarId}
+                            onChange={(event) => {
+                              setSelectedCalendarId(event.target.value);
+                              setCalendarMessage(null);
+                            }}
+                            disabled={calendarLoading || calendarSaving}
+                          >
+                            <option value="">Choose calendar</option>
+                            {calendarState?.calendars.map((calendar) => (
+                              <option key={calendar.id} value={calendar.id}>
+                                {calendar.summary}
+                                {calendar.primary ? " (Primary)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className={styles.calendarToggleRow}>
+                          <input
+                            type="checkbox"
+                            checked={calendarSyncEnabled}
+                            onChange={(event) => {
+                              setCalendarSyncEnabled(event.target.checked);
+                              setCalendarMessage(null);
+                            }}
+                            disabled={calendarLoading || calendarSaving}
+                          />
+                          <span>Sync confirmed appointments</span>
+                        </label>
+
+                        <div className={styles.calendarActionRow}>
+                          <button
+                            type="button"
+                            className={styles.profileEditButton}
+                            onClick={handleSaveGoogleCalendarSettings}
+                            disabled={
+                              calendarLoading ||
+                              calendarSaving ||
+                              (calendarSyncEnabled && !selectedCalendarId)
+                            }
+                          >
+                            <span>Save sync</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.profileEditButton}
+                            onClick={handleResyncGoogleCalendar}
+                            disabled={
+                              calendarLoading ||
+                              calendarSaving ||
+                              !calendarSyncEnabled ||
+                              !selectedCalendarId
+                            }
+                          >
+                            <span>Resync</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.profileEditButton}
+                            onClick={handleDisconnectGoogleCalendar}
+                            disabled={calendarLoading || calendarSaving}
+                          >
+                            <span>Disconnect</span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : calendarLoading ? (
+                      <p className={styles.calendarStatusMuted}>
+                        Loading calendar sync.
+                      </p>
+                    ) : null}
                   </div>
                 </article>
               )}

@@ -8,7 +8,8 @@ export type MonitoredRouteKey =
   | 'payment_verify'
   | 'payment_webhook'
   | 'email_dispatch'
-  | 'email_webhook';
+  | 'email_webhook'
+  | 'google_calendar_dispatch';
 
 export type MonitoringEvent = {
   routeKey: MonitoredRouteKey;

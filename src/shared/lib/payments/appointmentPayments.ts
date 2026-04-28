@@ -6,6 +6,7 @@ import {
   queueAppointmentStatusChangedNotification,
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
+import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
 import {
   createRazorpayOrder,
   fetchRazorpayPayment,
@@ -557,6 +558,23 @@ export async function captureAppointmentPaymentManually(params: {
       appointment,
       previousStatus: appointment.status,
     });
+
+    try {
+      await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+        appointmentId: appointment.id,
+        doctorUserId: appointment.doctor_user_id,
+        previousStatus: appointment.status,
+        nextStatus: nextAppointmentStatus,
+      });
+    } catch (calendarSyncError) {
+      console.error('Failed to queue Google Calendar manual payment sync.', {
+        appointmentId: appointment.id,
+        error:
+          calendarSyncError instanceof Error
+            ? calendarSyncError.message
+            : 'Unknown Google Calendar sync error.',
+      });
+    }
   }
 
   return {
@@ -955,6 +973,23 @@ async function markPaymentCaptured(params: {
     appointment,
     previousStatus: appointment.status,
   });
+
+  try {
+    await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+      appointmentId: appointment.id,
+      doctorUserId: appointment.doctor_user_id,
+      previousStatus: appointment.status,
+      nextStatus: 'confirmed',
+    });
+  } catch (calendarSyncError) {
+    console.error('Failed to queue Google Calendar payment capture sync.', {
+      appointmentId: appointment.id,
+      error:
+        calendarSyncError instanceof Error
+          ? calendarSyncError.message
+          : 'Unknown Google Calendar sync error.',
+    });
+  }
 }
 
 async function markPaymentFailed(params: {

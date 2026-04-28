@@ -34,6 +34,7 @@ import {
   type AppointmentPaymentSummary,
   type AppointmentPaymentCheckout,
 } from '@/src/shared/lib/payments/appointmentPayments';
+import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
 
 export type AppointmentStatus =
   | 'payment_pending'
@@ -1464,6 +1465,23 @@ export async function cancelAppointment(params: {
         notificationError instanceof Error
           ? notificationError.message
           : 'Unknown notification error.',
+    });
+  }
+
+  try {
+    await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+      appointmentId: cancelledAppointment.id,
+      doctorUserId: cancelledAppointment.doctor_user_id,
+      previousStatus: appointment.status,
+      nextStatus: cancelledAppointment.status,
+    });
+  } catch (calendarSyncError) {
+    console.error('Failed to queue Google Calendar cancellation sync.', {
+      appointmentId: cancelledAppointment.id,
+      error:
+        calendarSyncError instanceof Error
+          ? calendarSyncError.message
+          : 'Unknown Google Calendar sync error.',
     });
   }
 

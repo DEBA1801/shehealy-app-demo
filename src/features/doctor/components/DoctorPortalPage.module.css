@@ -2102,10 +2102,61 @@
 }
 
 .calendarCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding: 18px;
   border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
   background: var(--color-shehealy-surface-card);
+}
+
+.calendarSettingsGrid {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, 0.7fr);
+  gap: 14px;
+  align-items: end;
+}
+
+.calendarToggleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  color: var(--color-shehealy-ink);
+  font-weight: 800;
+}
+
+.calendarToggleRow input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-shehealy-lilac-500);
+}
+
+.calendarActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  grid-column: 1 / -1;
+}
+
+.calendarStatusError,
+.calendarStatusSuccess,
+.calendarStatusMuted {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.calendarStatusError {
+  color: var(--color-shehealy-rose-text);
+}
+
+.calendarStatusSuccess {
+  color: var(--color-shehealy-success-text);
+}
+
+.calendarStatusMuted {
+  color: var(--color-shehealy-muted);
 }
 
 .weekdayPillGrid {
@@ -2855,6 +2906,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .calendarSettingsGrid {
+    grid-template-columns: 1fr;
+  }
+
   .utilityBand,
   .loadingMetricBand,
   .consultationUtilityStrip {
@@ -2931,6 +2986,14 @@
 
   .profileViewDetailGrid {
     grid-template-columns: 1fr;
+  }
+
+  .calendarActionRow {
+    width: 100%;
+  }
+
+  .calendarActionRow .profileEditButton {
+    flex: 1 1 140px;
   }
 
   .scheduleCountCard {

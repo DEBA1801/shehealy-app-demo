@@ -76,6 +76,10 @@ import {
   type PersistedUserNotification,
   type UserNotificationDraft,
 } from "@/src/shared/lib/userNotifications";
+import {
+  enqueueAppointmentGoogleCalendarSyncFromStatusChange,
+  queueAppointmentGoogleCalendarSyncJob,
+} from "@/src/shared/lib/googleCalendarSync";
 
 export type DoctorAvailabilitySlot = {
   id: string;
@@ -4119,6 +4123,23 @@ export async function saveDoctorConsultationDetail(params: {
             : "Unknown notification error.",
       });
     }
+
+    try {
+      await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+        appointmentId: params.appointmentId,
+        doctorUserId: params.doctorUserId,
+        previousStatus: appointment.appointment.status,
+        nextStatus: updatedDetail.appointment.status,
+      });
+    } catch (calendarSyncError) {
+      console.error("Failed to queue Google Calendar consultation status sync.", {
+        appointmentId: params.appointmentId,
+        error:
+          calendarSyncError instanceof Error
+            ? calendarSyncError.message
+            : "Unknown Google Calendar sync error.",
+      });
+    }
   }
 
   if (
@@ -4547,6 +4568,24 @@ export async function rescheduleDoctorAppointment(params: {
         reason: params.reason ?? null,
       },
     );
+  }
+
+  if (appointment.status === "confirmed") {
+    try {
+      await queueAppointmentGoogleCalendarSyncJob({
+        appointmentId: params.appointmentId,
+        doctorUserId: params.doctorUserId,
+        action: "upsert",
+      });
+    } catch (calendarSyncError) {
+      console.error("Failed to queue Google Calendar reschedule sync.", {
+        appointmentId: params.appointmentId,
+        error:
+          calendarSyncError instanceof Error
+            ? calendarSyncError.message
+            : "Unknown Google Calendar sync error.",
+      });
+    }
   }
 
   return getDoctorAppointmentRescheduleData({
