@@ -5,7 +5,13 @@ import {
   requireAdminUserFromRequest,
 } from '@/src/features/admin/lib/adminAuth';
 import type { AdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointments';
-import { getAdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointmentsData';
+import {
+  approveAdminAppointmentCancellationRequest,
+  declineAdminAppointmentCancellationRequest,
+  getAdminAppointmentDetail,
+  recordAdminAppointmentCancellationRefund,
+} from '@/src/features/admin/lib/adminAppointmentsData';
+import type { AdminAppointmentRefundStatus } from '@/src/features/admin/lib/adminAppointments';
 
 type RouteContext = {
   params: Promise<{
@@ -14,6 +20,50 @@ type RouteContext = {
 };
 
 type AdminAppointmentDetailResponse = AdminAppointmentDetail | { error: string };
+type AdminAppointmentMutationResponse =
+  | {
+      success: true;
+      detail: AdminAppointmentDetail;
+    }
+  | { error: string };
+
+type AdminAppointmentMutationBody = {
+  action?: unknown;
+  request_id?: unknown;
+  reason?: unknown;
+  refund_status?: unknown;
+  amount_subunits?: unknown;
+  currency?: unknown;
+  provider_refund_id?: unknown;
+  notes?: unknown;
+};
+
+const REFUND_STATUSES: AdminAppointmentRefundStatus[] = [
+  'not_required',
+  'pending',
+  'initiated',
+  'completed',
+  'failed',
+];
+
+function getAppointmentMutationErrorStatus(error: unknown): number {
+  if (!(error instanceof Error)) {
+    return 500;
+  }
+
+  if (error.message === 'appointment_id was not found.') {
+    return 404;
+  }
+
+  if (
+    error.message ===
+    'No pending cancellation request was found for this appointment.'
+  ) {
+    return 400;
+  }
+
+  return 500;
+}
 
 export async function GET(
   request: NextRequest,
@@ -45,12 +95,144 @@ export async function GET(
 
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Internal server error.' },
-      {
-        status:
-          error instanceof Error && error.message === 'appointment_id was not found.'
-            ? 404
-            : 500,
+      { status: getAppointmentMutationErrorStatus(error) }
+    );
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: RouteContext
+): Promise<NextResponse<AdminAppointmentMutationResponse>> {
+  let body: AdminAppointmentMutationBody;
+
+  try {
+    body = (await request.json()) as AdminAppointmentMutationBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  try {
+    const adminUser = await requireAdminUserFromRequest(request);
+    const { appointmentId } = await context.params;
+    const normalizedAppointmentId = appointmentId?.trim();
+
+    if (!normalizedAppointmentId) {
+      return NextResponse.json(
+        { error: 'appointmentId is required.' },
+        { status: 400 }
+      );
+    }
+
+    if (typeof body.action !== 'string') {
+      return NextResponse.json({ error: 'A valid action is required.' }, { status: 400 });
+    }
+
+    if (body.action === 'approve_cancellation_request') {
+      if (typeof body.reason !== 'string' || !body.reason.trim()) {
+        return NextResponse.json(
+          { error: 'A reason is required to approve this cancellation request.' },
+          { status: 400 }
+        );
       }
+
+      const detail = await approveAdminAppointmentCancellationRequest({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+        reason: body.reason,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    if (body.action === 'decline_cancellation_request') {
+      if (typeof body.request_id !== 'string' || !body.request_id.trim()) {
+        return NextResponse.json(
+          { error: 'request_id is required.' },
+          { status: 400 }
+        );
+      }
+
+      if (typeof body.reason !== 'string' || !body.reason.trim()) {
+        return NextResponse.json(
+          { error: 'A reason is required to decline this cancellation request.' },
+          { status: 400 }
+        );
+      }
+
+      const detail = await declineAdminAppointmentCancellationRequest({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+        requestId: body.request_id.trim(),
+        reason: body.reason,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    if (body.action === 'record_refund_status') {
+      if (typeof body.request_id !== 'string' || !body.request_id.trim()) {
+        return NextResponse.json(
+          { error: 'request_id is required.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        typeof body.refund_status !== 'string' ||
+        !REFUND_STATUSES.includes(body.refund_status as AdminAppointmentRefundStatus)
+      ) {
+        return NextResponse.json(
+          { error: 'A valid refund_status is required.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        body.amount_subunits !== undefined &&
+        body.amount_subunits !== null &&
+        (typeof body.amount_subunits !== 'number' ||
+          !Number.isFinite(body.amount_subunits) ||
+          body.amount_subunits < 0)
+      ) {
+        return NextResponse.json(
+          { error: 'amount_subunits must be a non-negative number.' },
+          { status: 400 }
+        );
+      }
+
+      const detail = await recordAdminAppointmentCancellationRefund({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+        requestId: body.request_id.trim(),
+        refundStatus: body.refund_status as AdminAppointmentRefundStatus,
+        amountSubunits:
+          typeof body.amount_subunits === 'number' ? body.amount_subunits : null,
+        currency: typeof body.currency === 'string' ? body.currency : null,
+        providerRefundId:
+          typeof body.provider_refund_id === 'string'
+            ? body.provider_refund_id
+            : null,
+        notes: typeof body.notes === 'string' ? body.notes : null,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    return NextResponse.json({ error: 'A valid action is required.' }, { status: 400 });
+  } catch (error) {
+    console.error('Unexpected error while updating admin appointment:', error);
+
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode }
+      );
+    }
+
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      { status: getAppointmentMutationErrorStatus(error) }
     );
   }
 }

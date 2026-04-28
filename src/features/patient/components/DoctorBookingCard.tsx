@@ -610,6 +610,8 @@ export default function DoctorBookingCard({
                     booked_at: data.appointment.booked_at,
                     updated_at: data.appointment.updated_at,
                     status: 'requested',
+                    cancelled_by_role: null,
+                    patient_cancellation_requested_at: null,
                     booking_notes: data.appointment.booking_notes,
                   },
                 ]);
@@ -668,6 +670,9 @@ export default function DoctorBookingCard({
           booked_at: data.appointment.booked_at,
           updated_at: data.appointment.updated_at,
           status: data.appointment.status,
+          cancelled_by_role: data.appointment.cancelled_by_role,
+          patient_cancellation_requested_at:
+            data.appointment.patient_cancellation_requested_at,
           booking_notes: data.appointment.booking_notes,
         },
       ]);

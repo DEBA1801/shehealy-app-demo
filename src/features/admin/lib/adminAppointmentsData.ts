@@ -9,18 +9,34 @@ import {
 import { getDoctorAppointmentDetailByUserId } from '@/src/shared/lib/doctors';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 import { getPatientProfileByUserId } from '@/src/features/patient/lib/patientAuth';
+import { cancelAppointment } from '@/src/shared/lib/appointments';
 import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 import type { AppointmentPaymentSummary } from '@/src/shared/lib/payments/appointmentPayments';
 import {
   getAdminAppointmentStatusFilterStatuses,
+  type AdminAppointmentCancellationRequestSummary,
   type AdminAppointmentDetail,
   type AdminAppointmentListItem,
+  type AdminAppointmentRefundStatus,
   type AdminAppointmentStatus,
   type AdminAppointmentStatusFilter,
   type AdminAppointmentSummary,
 } from '@/src/features/admin/lib/adminAppointments';
 import { buildManualPaymentCapturePayload } from '@/src/features/admin/lib/adminManualPayment';
-import { logAdminAction } from '@/src/features/admin/lib/adminPortal';
+import {
+  invalidateAdminWorkspaceCache,
+  logAdminAction,
+} from '@/src/features/admin/lib/adminPortal';
+import {
+  approvePendingAppointmentCancellationRequestForAppointment,
+  countPendingAppointmentCancellationRequests,
+  declineAppointmentCancellationRequest,
+  getAppointmentCancellationRequestDetails,
+  getPendingAppointmentCancellationRequest,
+  getPendingAppointmentCancellationRequestMap,
+  recordAppointmentCancellationRefund,
+  selectPendingCancellationRequestAppointmentIds,
+} from '@/src/shared/lib/appointmentCancellationRequests';
 
 type RawAdminAppointment = {
   id: string;
@@ -31,6 +47,7 @@ type RawAdminAppointment = {
   ends_at: string | null;
   mode: DoctorConsultationMode;
   status: AdminAppointmentStatus;
+  patient_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -63,10 +80,11 @@ const APPOINTMENT_FILTERS: AdminAppointmentStatusFilter[] = [
   'confirmed',
   'completed',
   'cancelled',
+  'cancellation_requests',
 ];
 
 function baseAppointmentSelect(): string {
-  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at';
+  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentSelect(): string {
@@ -81,6 +99,8 @@ function applyAppointmentStatusFilter(query: any, status: AdminAppointmentStatus
 function normalizeRawAppointment(row: RawAdminAppointment): RawAdminAppointment {
   return {
     ...row,
+    patient_cancellation_requested_at:
+      row.patient_cancellation_requested_at ?? null,
     price_amount: row.price_amount ?? null,
     base_price_amount: row.base_price_amount ?? null,
     discount_coupon_code: row.discount_coupon_code ?? null,
@@ -97,6 +117,10 @@ async function selectAppointmentRows(params: {
   page: number;
   limit: number;
 }): Promise<{ rows: RawAdminAppointment[]; total: number }> {
+  if (params.status === 'cancellation_requests') {
+    return selectCancellationRequestAppointmentRows(params);
+  }
+
   const from = (params.page - 1) * params.limit;
   const to = from + params.limit - 1;
 
@@ -143,9 +167,90 @@ async function selectAppointmentRows(params: {
   };
 }
 
+async function selectAppointmentRowsByIds(
+  appointmentIds: string[]
+): Promise<RawAdminAppointment[]> {
+  if (appointmentIds.length === 0) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select(pricingAppointmentSelect())
+        .in('id', appointmentIds))(),
+    8000
+  );
+
+  if (!error) {
+    return sortAppointmentRowsById(
+      ((data ?? []) as unknown as RawAdminAppointment[]).map(
+        normalizeRawAppointment
+      ),
+      appointmentIds
+    );
+  }
+
+  if (!isMissingAppointmentsPricingColumnError(error)) {
+    throw new Error(error.message || 'Failed to load admin appointments.');
+  }
+
+  const fallback = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select(baseAppointmentSelect())
+        .in('id', appointmentIds))(),
+    8000
+  );
+
+  if (fallback.error) {
+    throw new Error(
+      fallback.error.message || 'Failed to load admin appointments.'
+    );
+  }
+
+  return sortAppointmentRowsById(
+    ((fallback.data ?? []) as unknown as RawAdminAppointment[]).map(
+      normalizeRawAppointment
+    ),
+    appointmentIds
+  );
+}
+
+function sortAppointmentRowsById(
+  rows: RawAdminAppointment[],
+  appointmentIds: string[]
+): RawAdminAppointment[] {
+  const order = new Map(appointmentIds.map((appointmentId, index) => [
+    appointmentId,
+    index,
+  ]));
+
+  return [...rows].sort(
+    (left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)
+  );
+}
+
+async function selectCancellationRequestAppointmentRows(params: {
+  page: number;
+  limit: number;
+}): Promise<{ rows: RawAdminAppointment[]; total: number }> {
+  const { appointmentIds, total } =
+    await selectPendingCancellationRequestAppointmentIds(params);
+  const rows = await selectAppointmentRowsByIds(appointmentIds);
+
+  return { rows, total };
+}
+
 async function countAppointmentsForFilter(
   status: AdminAppointmentStatusFilter
 ): Promise<number> {
+  if (status === 'cancellation_requests') {
+    return countPendingAppointmentCancellationRequests();
+  }
+
   let query = supabaseServer
     .from('appointments')
     .select('id', { count: 'exact', head: true });
@@ -176,10 +281,16 @@ async function hydrateAppointmentRows(
 ): Promise<AdminAppointmentListItem[]> {
   const userIds = rows.flatMap((row) => [row.patient_user_id, row.doctor_user_id]);
   const appointmentIds = rows.map((row) => row.id);
-  const [directory, paymentsMap, doctorProfiles] = await Promise.all([
+  const [
+    directory,
+    paymentsMap,
+    doctorProfiles,
+    pendingCancellationRequests,
+  ] = await Promise.all([
     getUserDirectoryEntries(userIds),
     getLatestAppointmentPaymentSummaryMap({ appointmentIds }),
     getDoctorSlugs(rows.map((row) => row.doctor_user_id)),
+    getPendingAppointmentCancellationRequestMap({ appointmentIds }),
   ]);
 
   return rows.map((row) =>
@@ -191,6 +302,8 @@ async function hydrateAppointmentRows(
       doctorName: directory.get(row.doctor_user_id)?.full_name?.trim() || 'Doctor',
       doctorEmail: directory.get(row.doctor_user_id)?.email ?? null,
       doctorSlug: doctorProfiles.get(row.doctor_user_id)?.slug ?? null,
+      pendingCancellationRequest:
+        pendingCancellationRequests.get(row.id) ?? null,
     })
   );
 }
@@ -233,6 +346,7 @@ function buildAppointmentListItem(params: {
   doctorName: string;
   doctorEmail: string | null;
   doctorSlug: string | null;
+  pendingCancellationRequest: AdminAppointmentCancellationRequestSummary | null;
 }): AdminAppointmentListItem {
   return {
     id: params.row.id,
@@ -251,6 +365,8 @@ function buildAppointmentListItem(params: {
     ends_at: params.row.ends_at,
     consultation_mode: params.row.mode,
     status: params.row.status,
+    patient_cancellation_requested_at:
+      params.row.patient_cancellation_requested_at,
     booking_notes: params.row.booking_notes,
     created_at: params.row.created_at,
     updated_at: params.row.updated_at,
@@ -260,6 +376,7 @@ function buildAppointmentListItem(params: {
     discount_coupon_code:
       params.row.discount_coupon_code ?? params.payment?.discount_coupon_code ?? null,
     payment_status: params.payment?.status ?? null,
+    pending_cancellation_request: params.pendingCancellationRequest,
   };
 }
 
@@ -377,18 +494,29 @@ export async function getAdminAppointmentDetail(
     throw new Error('appointment_id was not found.');
   }
 
-  const [directory, doctorDetail, patientProfile, payment, consultationNote, doctorSlugs] =
-    await Promise.all([
-      getUserDirectoryEntries([row.patient_user_id, row.doctor_user_id]),
-      getDoctorAppointmentDetailByUserId(row.doctor_user_id),
-      getPatientProfileByUserId(row.patient_user_id),
-      getLatestAppointmentPaymentSummary({
-        appointmentId: row.id,
-        patientUserId: row.patient_user_id,
-      }),
-      getConsultationNote(row.id),
-      getDoctorSlugs([row.doctor_user_id]),
-    ]);
+  const [
+    directory,
+    doctorDetail,
+    patientProfile,
+    payment,
+    consultationNote,
+    doctorSlugs,
+    cancellationRequests,
+  ] = await Promise.all([
+    getUserDirectoryEntries([row.patient_user_id, row.doctor_user_id]),
+    getDoctorAppointmentDetailByUserId(row.doctor_user_id),
+    getPatientProfileByUserId(row.patient_user_id),
+    getLatestAppointmentPaymentSummary({
+      appointmentId: row.id,
+      patientUserId: row.patient_user_id,
+    }),
+    getConsultationNote(row.id),
+    getDoctorSlugs([row.doctor_user_id]),
+    getAppointmentCancellationRequestDetails(row.id),
+  ]);
+  const pendingCancellationRequest =
+    cancellationRequests.find((request) => request.status === 'pending_review') ??
+    null;
   const listItem = buildAppointmentListItem({
     row,
     payment,
@@ -400,6 +528,7 @@ export async function getAdminAppointmentDetail(
       'Doctor',
     doctorEmail: directory.get(row.doctor_user_id)?.email ?? null,
     doctorSlug: doctorDetail?.slug ?? doctorSlugs.get(row.doctor_user_id)?.slug ?? null,
+    pendingCancellationRequest,
   });
 
   return {
@@ -428,6 +557,7 @@ export async function getAdminAppointmentDetail(
       fee_currency: doctorDetail?.feeCurrency ?? null,
     },
     consultation_note: consultationNote,
+    cancellation_requests: cancellationRequests,
   };
 }
 
@@ -469,4 +599,126 @@ export async function markAdminAppointmentPaymentPaid(params: {
   });
 
   return getAdminAppointmentDetail(captureResult.appointmentId);
+}
+
+export async function approveAdminAppointmentCancellationRequest(params: {
+  adminUserId: string;
+  appointmentId: string;
+  reason: string;
+}): Promise<AdminAppointmentDetail> {
+  const normalizedReason = params.reason.trim();
+
+  if (!normalizedReason) {
+    throw new Error('A reason is required to approve a cancellation request.');
+  }
+
+  const row = await getAppointmentRowById(params.appointmentId);
+
+  if (!row) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  const pendingRequest = await getPendingAppointmentCancellationRequest(row.id);
+
+  if (!pendingRequest) {
+    throw new Error('No pending cancellation request was found for this appointment.');
+  }
+
+  await cancelAppointment({
+    userId: row.patient_user_id,
+    appointmentId: row.id,
+    cancelledByRole: 'admin',
+  });
+  await approvePendingAppointmentCancellationRequestForAppointment({
+    appointmentId: row.id,
+    adminUserId: params.adminUserId,
+    reason: normalizedReason,
+  });
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'appointment_cancellation_request_approved',
+    entityType: 'appointment',
+    entityId: row.id,
+    targetUserId: row.patient_user_id,
+    reason: normalizedReason,
+    metadata: {
+      doctor_user_id: row.doctor_user_id,
+    },
+  });
+  invalidateAdminWorkspaceCache();
+
+  return getAdminAppointmentDetail(row.id);
+}
+
+export async function declineAdminAppointmentCancellationRequest(params: {
+  adminUserId: string;
+  appointmentId: string;
+  requestId: string;
+  reason: string;
+}): Promise<AdminAppointmentDetail> {
+  const normalizedReason = params.reason.trim();
+
+  if (!normalizedReason) {
+    throw new Error('A reason is required to decline a cancellation request.');
+  }
+
+  const request = await declineAppointmentCancellationRequest({
+    appointmentId: params.appointmentId,
+    requestId: params.requestId,
+    adminUserId: params.adminUserId,
+    reason: normalizedReason,
+  });
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'appointment_cancellation_request_declined',
+    entityType: 'appointment',
+    entityId: params.appointmentId,
+    targetUserId: request?.patient_user_id ?? null,
+    reason: normalizedReason,
+    metadata: {
+      request_id: params.requestId,
+    },
+  });
+  invalidateAdminWorkspaceCache();
+
+  return getAdminAppointmentDetail(params.appointmentId);
+}
+
+export async function recordAdminAppointmentCancellationRefund(params: {
+  adminUserId: string;
+  appointmentId: string;
+  requestId: string;
+  refundStatus: AdminAppointmentRefundStatus;
+  amountSubunits: number | null;
+  currency: string | null;
+  providerRefundId: string | null;
+  notes: string | null;
+}): Promise<AdminAppointmentDetail> {
+  await recordAppointmentCancellationRefund({
+    appointmentId: params.appointmentId,
+    requestId: params.requestId,
+    adminUserId: params.adminUserId,
+    refundStatus: params.refundStatus,
+    amountSubunits: params.amountSubunits,
+    currency: params.currency,
+    providerRefundId: params.providerRefundId,
+    adminNotes: params.notes,
+  });
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: `appointment_refund_${params.refundStatus}`,
+    entityType: 'appointment',
+    entityId: params.appointmentId,
+    reason: params.notes,
+    metadata: {
+      request_id: params.requestId,
+      refund_status: params.refundStatus,
+      amount_subunits: params.amountSubunits,
+      currency: params.currency,
+      provider_refund_id: params.providerRefundId,
+    },
+  });
+  invalidateAdminWorkspaceCache();
+
+  return getAdminAppointmentDetail(params.appointmentId);
 }

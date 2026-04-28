@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  cancelAppointment,
   getAppointmentById,
+  requestAppointmentCancellation,
   type AppointmentRecord,
 } from '@/src/shared/lib/appointments';
 import {
@@ -14,7 +14,7 @@ type AppointmentDetailResponse =
   | Awaited<ReturnType<typeof getAppointmentById>>
   | { error: string };
 
-type CancelAppointmentResponse =
+type RequestAppointmentCancellationResponse =
   | {
       appointment: AppointmentRecord;
     }
@@ -30,9 +30,10 @@ function getCancellationStatusCode(error: unknown): number {
   }
 
   if (
-    error.message === 'Only pending, requested, or confirmed consultations can be cancelled.' ||
     error.message ===
-      'This consultation can no longer be cancelled because it has already started.'
+      'Only pending, requested, or confirmed consultations can be requested for cancellation.' ||
+    error.message ===
+      'This consultation can no longer be requested for cancellation because it has already started.'
   ) {
     return 400;
   }
@@ -88,7 +89,7 @@ export async function GET(
 export async function PATCH(
   request: NextRequest,
   context: RouteContext
-): Promise<NextResponse<CancelAppointmentResponse>> {
+): Promise<NextResponse<RequestAppointmentCancellationResponse>> {
   const { appointmentId } = await context.params;
 
   if (!appointmentId?.trim()) {
@@ -97,14 +98,17 @@ export async function PATCH(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const appointment = await cancelAppointment({
+    const appointment = await requestAppointmentCancellation({
       userId: user.id,
       appointmentId: appointmentId.trim(),
     });
 
     return NextResponse.json({ appointment }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while cancelling the consultation:', error);
+    console.error(
+      'Unexpected error while requesting consultation cancellation:',
+      error
+    );
 
     if (error instanceof PatientAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

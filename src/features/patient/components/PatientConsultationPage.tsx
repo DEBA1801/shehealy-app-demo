@@ -10,6 +10,11 @@ import type {
   AppointmentRecord,
 } from "@/src/shared/lib/appointments";
 import {
+  canPatientRequestAppointmentCancellation,
+  getPatientAppointmentStatusMessage,
+  hasPendingPatientCancellationRequest,
+} from "@/src/shared/lib/appointmentCancellation";
+import {
   clientAuthedFetchJson,
   getClientAccessToken,
 } from "@/src/shared/lib/clientSession";
@@ -318,8 +323,18 @@ function getPaymentDetailRows(
   ];
 }
 
-function getStatusMessage(status: string): string {
-  switch (status) {
+function getStatusMessage(appointment: AppointmentRecord): string {
+  const pendingCancellationMessage = getPatientAppointmentStatusMessage({
+    status: appointment.status,
+    patient_cancellation_requested_at:
+      appointment.patient_cancellation_requested_at,
+  });
+
+  if (pendingCancellationMessage) {
+    return pendingCancellationMessage;
+  }
+
+  switch (appointment.status) {
     case "payment_pending":
       return "Your slot is held while Razorpay payment is being completed. It will reopen automatically if payment is not finished in time.";
     case "requested":
@@ -404,18 +419,13 @@ function truncateText(value: string, maxLength: number): string {
   return value.length > maxLength ? `${value.slice(0, maxLength - 3)}...` : value;
 }
 
-function canCancelAppointment(appointment: AppointmentRecord): boolean {
-  if (!["payment_pending", "requested", "confirmed"].includes(appointment.status)) {
-    return false;
-  }
-
-  const startsAt = new Date(appointment.starts_at).getTime();
-
-  if (Number.isNaN(startsAt)) {
-    return false;
-  }
-
-  return startsAt > Date.now();
+function canRequestCancellation(appointment: AppointmentRecord): boolean {
+  return canPatientRequestAppointmentCancellation({
+    status: appointment.status,
+    starts_at: appointment.starts_at,
+    patient_cancellation_requested_at:
+      appointment.patient_cancellation_requested_at,
+  });
 }
 
 export default function PatientConsultationPage({
@@ -537,7 +547,14 @@ export default function PatientConsultationPage({
   }, [consultation]);
 
   const canCancel = consultation
-    ? canCancelAppointment(consultation.appointment)
+    ? canRequestCancellation(consultation.appointment)
+    : false;
+  const hasPendingCancellation = consultation
+    ? hasPendingPatientCancellationRequest({
+        status: consultation.appointment.status,
+        patient_cancellation_requested_at:
+          consultation.appointment.patient_cancellation_requested_at,
+      })
     : false;
   const consultationNote = consultation?.consultation_note ?? null;
   const prescriptionText = consultationNote?.prescription_text?.trim() || null;
@@ -607,7 +624,9 @@ export default function PatientConsultationPage({
 
       if (!response.ok || "error" in data) {
         throw new Error(
-          "error" in data ? data.error : "Failed to cancel your consultation.",
+          "error" in data
+            ? data.error
+            : "Failed to send your cancellation request.",
         );
       }
 
@@ -621,14 +640,14 @@ export default function PatientConsultationPage({
       );
       setIsCancelModalOpen(false);
       setActionNotice(
-        "Your consultation has been cancelled. The reserved slot is available for booking again.",
+        "Your cancellation request has been sent to the admin team. Payment and refund handling will be reviewed before the appointment is cancelled.",
       );
       router.refresh();
     } catch (caughtError) {
       setActionError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Something went wrong while cancelling your consultation.",
+          : "Something went wrong while sending your cancellation request.",
       );
     } finally {
       setIsCancelling(false);
@@ -669,13 +688,16 @@ export default function PatientConsultationPage({
                   }}
                   disabled={isCancelling}
                 >
-                  {isCancelling ? "Cancelling..." : "Cancel booking"}
+                  {isCancelling ? "Sending..." : "Request cancellation"}
                 </button>
               ) : null}
             </div>
 
-            {actionNotice ? (
-              <p className={styles.successMessage}>{actionNotice}</p>
+            {actionNotice || hasPendingCancellation ? (
+              <p className={styles.successMessage}>
+                {actionNotice ??
+                  "Cancellation request sent. The admin team will review payment and refund handling before confirming the cancellation."}
+              </p>
             ) : null}
 
             {actionError ? (
@@ -780,7 +802,7 @@ export default function PatientConsultationPage({
                 <div className={styles.calloutCard}>
                   <p className={styles.calloutLabel}>Appointment Status</p>
                   <p className={styles.calloutText}>
-                    {getStatusMessage(consultation.appointment.status)}
+                    {getStatusMessage(consultation.appointment)}
                   </p>
                 </div>
               </div>
@@ -969,13 +991,14 @@ export default function PatientConsultationPage({
           aria-labelledby="cancel-consultation-title"
         >
           <div className={styles.modalCard}>
-            <p className={styles.kicker}>Cancel consultation</p>
+            <p className={styles.kicker}>Request cancellation</p>
             <h2 id="cancel-consultation-title" className={styles.sectionTitle}>
-              Cancel this consultation?
+              Send a cancellation request?
             </h2>
             <p className={styles.longBody}>
-              The reserved slot will be released for booking again. You can
-              always choose another time later from the doctor’s profile.
+              The admin team will review payment and refund handling before the
+              appointment is cancelled. They will take the final action on this
+              booking.
             </p>
 
             <div className={styles.modalSummary}>
@@ -1018,7 +1041,7 @@ export default function PatientConsultationPage({
                 }}
                 disabled={isCancelling}
               >
-                {isCancelling ? "Cancelling..." : "Yes, cancel booking"}
+                {isCancelling ? "Sending..." : "Yes, send request"}
               </button>
             </div>
           </div>

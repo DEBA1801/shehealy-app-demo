@@ -20,6 +20,7 @@ import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
 
 const STATUS_FILTERS: AdminAppointmentStatusFilter[] = [
   'all',
+  'cancellation_requests',
   'pending',
   'confirmed',
   'completed',
@@ -76,6 +77,8 @@ function AppointmentRow({
   item: AdminAppointmentListItem;
   onOpen: (appointmentId: string) => void;
 }) {
+  const pendingCancellationRequest = item.pending_cancellation_request;
+
   return (
     <tr
       className={styles.tableRow}
@@ -109,13 +112,23 @@ function AppointmentRow({
           >
             {getAdminAppointmentStatusLabel(item.status)}
           </span>
+          {pendingCancellationRequest ? (
+            <span className={styles.neutralBadge}>
+              Patient requested cancellation
+            </span>
+          ) : null}
         </div>
       </td>
       <td data-label="Payment">
         <p className={styles.nameValue}>
           {formatMoney(item.final_price_amount, item.currency)}
         </p>
-        <p className={styles.detailMeta}>{formatPaymentStatus(item.payment_status)}</p>
+        <p className={styles.detailMeta}>
+          {formatPaymentStatus(item.payment_status)}
+          {pendingCancellationRequest
+            ? ` • Requested ${formatAdminDateTime(pendingCancellationRequest.requested_at)}`
+            : ''}
+        </p>
       </td>
     </tr>
   );

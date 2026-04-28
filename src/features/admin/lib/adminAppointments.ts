@@ -19,7 +19,8 @@ export type AdminAppointmentStatusFilter =
   | 'pending'
   | 'confirmed'
   | 'completed'
-  | 'cancelled';
+  | 'cancelled'
+  | 'cancellation_requests';
 
 export type AdminAppointmentParty = {
   user_id: string;
@@ -37,6 +38,7 @@ export type AdminAppointmentListItem = {
   ends_at: string | null;
   consultation_mode: DoctorConsultationMode;
   status: AdminAppointmentStatus;
+  patient_cancellation_requested_at: string | null;
   booking_notes: string | null;
   created_at: string;
   updated_at: string;
@@ -44,7 +46,64 @@ export type AdminAppointmentListItem = {
   currency: string | null;
   discount_coupon_code: string | null;
   payment_status: AppointmentPaymentStatus | null;
+  pending_cancellation_request: AdminAppointmentCancellationRequestSummary | null;
 };
+
+export type AdminAppointmentCancellationRequestStatus =
+  | 'pending_review'
+  | 'approved'
+  | 'declined'
+  | 'withdrawn';
+
+export type AdminAppointmentCancellationActor =
+  | 'patient'
+  | 'doctor'
+  | 'admin'
+  | 'system';
+
+export type AdminAppointmentRefundStatus =
+  | 'not_required'
+  | 'pending'
+  | 'initiated'
+  | 'completed'
+  | 'failed';
+
+export type AdminAppointmentCancellationRequestSummary = {
+  id: string;
+  requested_by_role: Exclude<AdminAppointmentCancellationActor, 'system'>;
+  request_reason: string | null;
+  status: AdminAppointmentCancellationRequestStatus;
+  requested_at: string;
+  reviewed_at: string | null;
+  admin_decision_reason: string | null;
+};
+
+export type AdminAppointmentCancellationRequestEvent = {
+  id: string;
+  actor_role: AdminAppointmentCancellationActor;
+  event_type: string;
+  event_note: string | null;
+  created_at: string;
+};
+
+export type AdminAppointmentRefundRecord = {
+  id: string;
+  refund_status: AdminAppointmentRefundStatus;
+  amount_subunits: number | null;
+  currency: string;
+  provider: string;
+  provider_refund_id: string | null;
+  admin_notes: string | null;
+  processed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AdminAppointmentCancellationRequestDetail =
+  AdminAppointmentCancellationRequestSummary & {
+    events: AdminAppointmentCancellationRequestEvent[];
+    refunds: AdminAppointmentRefundRecord[];
+  };
 
 export type AdminAppointmentDetail = AdminAppointmentListItem & {
   slot_id: string | null;
@@ -79,6 +138,7 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
     follow_up_at: string | null;
     updated_at: string | null;
   } | null;
+  cancellation_requests: AdminAppointmentCancellationRequestDetail[];
 };
 
 export type AdminAppointmentSummary = Record<AdminAppointmentStatusFilter, number>;
@@ -104,6 +164,8 @@ export function normalizeAdminAppointmentStatusFilter(
     case 'completed':
     case 'cancelled':
       return value;
+    case 'cancellation_requests':
+      return value;
     default:
       return 'all';
   }
@@ -125,6 +187,8 @@ export function getAdminAppointmentStatusFilterLabel(
       return 'Completed';
     case 'cancelled':
       return 'Cancelled';
+    case 'cancellation_requests':
+      return 'Cancellation requests';
     case 'all':
     default:
       return 'All';
@@ -143,9 +207,10 @@ export function getAdminAppointmentStatusFilterStatuses(
       return ['completed'];
     case 'cancelled':
       return ['cancelled', 'no_show'];
+    case 'cancellation_requests':
+      return null;
     case 'all':
     default:
       return null;
   }
 }
-

@@ -7,6 +7,7 @@ import {
   normalizeOverdueAppointmentsStatus,
   type AppointmentRecord,
 } from '@/src/shared/lib/appointments';
+import { getPatientCancellationNotificationMessage } from '@/src/shared/lib/appointmentCancellation';
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
@@ -115,6 +116,8 @@ export type PatientDashboardAppointment = {
   booked_at: string | null;
   updated_at: string;
   status: string;
+  cancelled_by_role: AppointmentRecord['cancelled_by_role'];
+  patient_cancellation_requested_at: string | null;
   booking_notes: string | null;
 };
 
@@ -515,6 +518,9 @@ function formatAppointmentListItem(entry: AppointmentRecord): PatientDashboardAp
     booked_at: entry.booked_at,
     updated_at: entry.updated_at,
     status: entry.status,
+    cancelled_by_role: entry.cancelled_by_role,
+    patient_cancellation_requested_at:
+      entry.patient_cancellation_requested_at,
     booking_notes: entry.booking_notes,
   };
 }
@@ -643,7 +649,10 @@ function buildConsultationStatusNotification(
         id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
         kind: 'consultation_status',
         title: 'Consultation updated',
-        message: `${consultationLabel} was cancelled by your doctor.`,
+        message: getPatientCancellationNotificationMessage({
+          cancelledByRole: appointment.cancelled_by_role,
+          consultationLabel,
+        }),
         timestamp: appointment.updated_at,
         href: `/patient/consultations/${appointment.id}`,
       };
@@ -1204,7 +1213,7 @@ export async function getPatientNotifications(params: {
         supabaseServer
           .from('appointments')
           .select(
-            'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at'
+            'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at'
           )
           .eq('patient_user_id', params.userId)
           .in('status', ['confirmed', 'completed', 'cancelled', 'no_show'])
@@ -1228,6 +1237,8 @@ export async function getPatientNotifications(params: {
     ends_at: string | null;
     mode: string;
     status: string;
+    cancelled_by_role: AppointmentRecord['cancelled_by_role'];
+    patient_cancellation_requested_at: string | null;
     booking_notes: string | null;
     booked_at: string | null;
     created_at: string;
@@ -1248,6 +1259,9 @@ export async function getPatientNotifications(params: {
     booked_at: entry.booked_at,
     updated_at: entry.updated_at,
     status: entry.status,
+    cancelled_by_role: entry.cancelled_by_role,
+    patient_cancellation_requested_at:
+      entry.patient_cancellation_requested_at,
     booking_notes: entry.booking_notes,
   }));
 
@@ -1280,6 +1294,8 @@ export async function getPatientNotifications(params: {
         booked_at: null,
         updated_at: note.updated_at,
         status: 'completed',
+        cancelled_by_role: null,
+        patient_cancellation_requested_at: null,
         booking_notes: null,
       } satisfies PatientDashboardAppointment);
 

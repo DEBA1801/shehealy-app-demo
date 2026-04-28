@@ -489,7 +489,8 @@
 .appointmentPeoplePanel,
 .appointmentNotesPanel,
 .appointmentPaymentPanel,
-.appointmentSchedulePanel {
+.appointmentSchedulePanel,
+.cancellationCaseCard {
   border: 1px solid var(--admin-panel-border);
   border-radius: 22px;
   background: var(--admin-panel-bg);
@@ -603,8 +604,150 @@
 .appointmentPeoplePanel,
 .appointmentNotesPanel,
 .appointmentPaymentPanel,
-.appointmentSchedulePanel {
+.appointmentSchedulePanel,
+.cancellationCaseCard {
   padding: 20px;
+}
+
+.cancellationCaseCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-color: rgba(251, 191, 36, 0.24);
+  background:
+    radial-gradient(circle at top left, rgba(251, 191, 36, 0.12), transparent 34%),
+    rgba(12, 7, 21, 0.76);
+}
+
+.cancellationCaseHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.cancellationCaseSummary,
+.cancellationActionReason {
+  margin: 0;
+}
+
+.cancellationCaseSummary {
+  margin-top: 6px;
+  color: var(--admin-text-soft);
+  line-height: 1.55;
+}
+
+.cancellationRefundButton {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.84rem;
+}
+
+.cancellationActionList {
+  overflow: hidden;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.cancellationActionItem + .cancellationActionItem {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cancellationActionRowButton,
+.cancellationActionRowStatic {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.cancellationActionRowButton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.cancellationActionRowButton:hover {
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.cancellationActionRowButton:focus-visible {
+  outline: 3px solid rgba(251, 191, 36, 0.28);
+  outline-offset: -3px;
+}
+
+.cancellationActionRowStatic {
+  display: flex;
+  align-items: center;
+}
+
+.cancellationActionRowSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(168px, auto);
+  gap: 20px;
+  align-items: center;
+  width: 100%;
+}
+
+.cancellationActionRowSummary span {
+  overflow-wrap: anywhere;
+  color: var(--admin-text-strong);
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.cancellationActionRowSummary time {
+  color: var(--admin-text-muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  text-align: right;
+}
+
+.cancellationActionExpandIcon {
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--admin-text-muted);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.cancellationActionRowButton[aria-expanded="true"] .cancellationActionExpandIcon {
+  transform: rotate(225deg);
+}
+
+.cancellationActionReason {
+  margin: -2px 16px 14px;
+  padding: 12px 14px;
+  border-left: 2px solid rgba(251, 191, 36, 0.45);
+  border-radius: 0 12px 12px 0;
+  background: rgba(251, 191, 36, 0.07);
+  color: var(--admin-text-soft);
+  line-height: 1.55;
+}
+
+.cancellationCaseActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  border-radius: 16px;
+  background: rgba(251, 191, 36, 0.08);
 }
 
 .appointmentPeoplePanel {
@@ -803,6 +946,14 @@
   color: rgba(56, 45, 74, 0.68);
   font-size: 0.88rem;
   line-height: 1.55;
+}
+
+.cancellationCaseActions .manualPaymentTitle {
+  color: var(--admin-text-strong);
+}
+
+.cancellationCaseActions .manualPaymentBody {
+  color: var(--admin-text-soft);
 }
 
 .manualPaymentControl .primaryButton {
@@ -2567,6 +2718,15 @@
     grid-template-columns: 1fr;
   }
 
+  .cancellationActionRowSummary {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .cancellationActionRowSummary time {
+    text-align: left;
+  }
+
   .medicationHeaderRow,
   .medicationRow {
     grid-template-columns: 1fr;
@@ -2599,8 +2759,15 @@
   .appointmentNotesPanel,
   .appointmentPaymentPanel,
   .appointmentSchedulePanel,
+  .cancellationCaseCard,
   .modalCard {
     padding: 18px;
+  }
+
+  .cancellationCaseHeader,
+  .cancellationCaseActions {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .adminToastViewport {

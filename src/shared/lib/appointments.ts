@@ -1,11 +1,21 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import {
+  queueAppointmentExceptionOpenedNotification,
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
   queueDoctorAppointmentRequestedNotification,
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
+import {
+  canPatientRequestAppointmentCancellation,
+  hasPendingPatientCancellationRequest,
+  type AppointmentCancellationActor,
+} from '@/src/shared/lib/appointmentCancellation';
+import {
+  createPatientAppointmentCancellationRequest,
+  getPendingAppointmentCancellationRequest,
+} from '@/src/shared/lib/appointmentCancellationRequests';
 import {
   createDoctorProfilePhotoProxyUrl,
   getDoctorAppointmentDetailByUserId,
@@ -65,6 +75,8 @@ export type AppointmentRecord = {
   starts_at: string;
   ends_at: string | null;
   status: AppointmentStatus;
+  cancelled_by_role: AppointmentCancellationActor | null;
+  patient_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -124,6 +136,8 @@ type RawAppointmentRecord = {
   currency: string | null;
   consultation_charge_type: ConsultationChargeType | null;
   status: AppointmentStatus;
+  cancelled_by_role: AppointmentCancellationActor | null;
+  patient_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -197,7 +211,7 @@ type OverdueAppointmentScope = {
 let appointmentsSupportPricingColumns = true;
 
 function baseAppointmentsSelect(): string {
-  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, booked_at, created_at, updated_at';
+  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
@@ -246,6 +260,9 @@ function normalizeRawAppointmentRecord(
     final_price_amount: entry.final_price_amount ?? null,
     currency: entry.currency ?? null,
     consultation_charge_type: entry.consultation_charge_type ?? null,
+    cancelled_by_role: entry.cancelled_by_role ?? null,
+    patient_cancellation_requested_at:
+      entry.patient_cancellation_requested_at ?? null,
   };
 }
 
@@ -875,11 +892,22 @@ async function updateAppointmentStatusRecord(params: {
   appointmentId: string;
   userId: string;
   status: AppointmentStatus;
+  cancelledByRole?: AppointmentCancellationActor | null;
+  patientCancellationRequestedAt?: string | null;
 }): Promise<RawAppointmentRecord> {
-  const updatePayload = {
+  const updatePayload: Record<string, string | null> = {
     status: params.status,
     updated_at: new Date().toISOString(),
   };
+
+  if (params.cancelledByRole !== undefined) {
+    updatePayload.cancelled_by_role = params.cancelledByRole;
+  }
+
+  if (params.patientCancellationRequestedAt !== undefined) {
+    updatePayload.patient_cancellation_requested_at =
+      params.patientCancellationRequestedAt;
+  }
 
   if (appointmentsSupportPricingColumns) {
     const { data, error } = await withTimeout(
@@ -999,6 +1027,9 @@ async function enrichAppointments(
       starts_at: entry.starts_at,
       ends_at: entry.ends_at,
       status: entry.status,
+      cancelled_by_role: entry.cancelled_by_role,
+      patient_cancellation_requested_at:
+        entry.patient_cancellation_requested_at,
       booking_notes: entry.booking_notes,
       booked_at: entry.booked_at,
       created_at: entry.created_at,
@@ -1354,6 +1385,7 @@ export async function createAppointment(params: {
 export async function cancelAppointment(params: {
   userId: string;
   appointmentId: string;
+  cancelledByRole?: AppointmentCancellationActor;
 }): Promise<AppointmentRecord> {
   const appointment = await selectAppointmentById({
     userId: params.userId,
@@ -1376,6 +1408,8 @@ export async function cancelAppointment(params: {
     appointmentId: appointment.id,
     userId: params.userId,
     status: 'cancelled',
+    cancelledByRole: params.cancelledByRole ?? 'patient',
+    patientCancellationRequestedAt: null,
   });
 
   if (appointment.slot_id) {
@@ -1434,4 +1468,105 @@ export async function cancelAppointment(params: {
   }
 
   return cancelledAppointment;
+}
+
+export async function requestAppointmentCancellation(params: {
+  userId: string;
+  appointmentId: string;
+}): Promise<AppointmentRecord> {
+  const appointment = await selectAppointmentById({
+    userId: params.userId,
+    appointmentId: params.appointmentId,
+  });
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (
+    hasPendingPatientCancellationRequest({
+      status: appointment.status,
+      patient_cancellation_requested_at:
+        appointment.patient_cancellation_requested_at,
+    })
+  ) {
+    await createPatientAppointmentCancellationRequest({
+      appointment,
+      requestedAt:
+        appointment.patient_cancellation_requested_at ?? new Date().toISOString(),
+    });
+    const enrichedAppointment = await enrichAppointments([appointment]);
+    return enrichedAppointment[0];
+  }
+
+  const pendingRequest = await getPendingAppointmentCancellationRequest(
+    appointment.id
+  );
+
+  if (pendingRequest) {
+    const updatedAppointment = await updateAppointmentStatusRecord({
+      appointmentId: appointment.id,
+      userId: params.userId,
+      status: appointment.status,
+      patientCancellationRequestedAt: pendingRequest.requested_at,
+    });
+    const enrichedAppointment = await enrichAppointments([updatedAppointment]);
+    return enrichedAppointment[0];
+  }
+
+  if (
+    !canPatientRequestAppointmentCancellation({
+      status: appointment.status,
+      starts_at: appointment.starts_at,
+      patient_cancellation_requested_at:
+        appointment.patient_cancellation_requested_at,
+    })
+  ) {
+    if (
+      !['payment_pending', 'requested', 'confirmed'].includes(appointment.status)
+    ) {
+      throw new Error(
+        'Only pending, requested, or confirmed consultations can be requested for cancellation.'
+      );
+    }
+
+    throw new Error(
+      'This consultation can no longer be requested for cancellation because it has already started.'
+    );
+  }
+
+  const requestTimestamp = new Date().toISOString();
+  const updatedAppointment = await updateAppointmentStatusRecord({
+    appointmentId: appointment.id,
+    userId: params.userId,
+    status: appointment.status,
+    patientCancellationRequestedAt: requestTimestamp,
+  });
+  await createPatientAppointmentCancellationRequest({
+    appointment,
+    requestedAt: requestTimestamp,
+  });
+
+  invalidateAdminWorkspaceCache();
+  const enriched = await enrichAppointments([updatedAppointment]);
+  const requestedAppointment = enriched[0];
+
+  try {
+    await queueAppointmentExceptionOpenedNotification({
+      appointmentId: requestedAppointment.id,
+      caseUpdatedAt: requestTimestamp,
+      summary:
+        'Patient requested cancellation. Review payment and refund handling before cancelling the appointment.',
+    });
+  } catch (notificationError) {
+    console.error('Failed to queue appointment cancellation request alert.', {
+      appointmentId: requestedAppointment.id,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
+
+  return requestedAppointment;
 }

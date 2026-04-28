@@ -5,6 +5,7 @@ import {
   fetchAssessmentAnswersBatch,
 } from '@/src/shared/lib/assessmentSummary';
 import { cancelAppointment, listAppointmentsPageByUserId } from '@/src/shared/lib/appointments';
+import { approvePendingAppointmentCancellationRequestForAppointment } from '@/src/shared/lib/appointmentCancellationRequests';
 import { replayEmailNotificationForAdmin, queueUrgentPatientCaseOpenedNotification } from '@/src/shared/lib/notifications';
 import { getLatestAppointmentPaymentSummaryMap } from '@/src/shared/lib/payments/appointmentPayments';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
@@ -1020,6 +1021,8 @@ export async function getAdminPatientDetail(
       doctor_name: appointment.doctor_name,
       starts_at: appointment.starts_at,
       status: appointment.status,
+      patient_cancellation_requested_at:
+        appointment.patient_cancellation_requested_at,
       consultation_mode: appointment.consultation_mode,
       payment_status: payment?.status ?? null,
       payment_source_label: payment?.payment_source_label ?? null,
@@ -1399,6 +1402,12 @@ export async function mutateAdminPatient(params: {
       await cancelAppointment({
         userId: params.patientUserId,
         appointmentId: params.appointmentId.trim(),
+        cancelledByRole: 'admin',
+      });
+      await approvePendingAppointmentCancellationRequestForAppointment({
+        appointmentId: params.appointmentId.trim(),
+        adminUserId: params.adminUserId,
+        reason: normalizedReason,
       });
       await logAdminAction({
         adminUserId: params.adminUserId,

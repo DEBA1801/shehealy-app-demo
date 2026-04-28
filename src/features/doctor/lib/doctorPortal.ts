@@ -3866,7 +3866,10 @@ export async function saveDoctorConsultationDetail(params: {
     (async () =>
       supabaseServer
         .from("appointments")
-        .update({ status: params.status })
+        .update({
+          status: params.status,
+          cancelled_by_role: params.status === "cancelled" ? "doctor" : null,
+        })
         .eq("id", params.appointmentId)
         .eq("doctor_user_id", params.doctorUserId))(),
     8000,

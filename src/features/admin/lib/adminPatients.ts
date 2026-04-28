@@ -73,6 +73,7 @@ export type AdminPatientConsultationItem = {
   doctor_name: string;
   starts_at: string;
   status: string;
+  patient_cancellation_requested_at: string | null;
   consultation_mode: string;
   payment_status: string | null;
   payment_source_label: string | null;

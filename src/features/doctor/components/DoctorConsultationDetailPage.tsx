@@ -37,6 +37,7 @@ import {
   type FollowUpPresetId,
   type MedicationRow,
 } from "@/src/features/doctor/lib/doctorConsultationDetailHelpers";
+import { getConsultationPrimarySubmitLabel } from "@/src/features/doctor/lib/consultationSaveAction";
 import {
   countPrescriptionMedications,
   getPrescriptionPreviewText,
@@ -508,7 +509,9 @@ export default function DoctorConsultationDetailPage({
 
   async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await persistConsultation();
+    await persistConsultation({
+      markComplete: detail?.appointment.status === "confirmed",
+    });
   }
 
   function handleEditAgain() {
@@ -1454,28 +1457,12 @@ export default function DoctorConsultationDetailPage({
                         type="submit"
                         disabled={saving || prescriptionFormDisabled}
                       >
-                        {saving
-                          ? pendingActionId === "complete-visit"
-                            ? "Saving..."
-                            : "Saving..."
-                          : saveState === "saved"
-                            ? "Saved"
-                            : "Save notes"}
+                        {getConsultationPrimarySubmitLabel({
+                          appointmentStatus: detail.appointment.status,
+                          saveState,
+                          saving,
+                        })}
                       </button>
-                      {detail.appointment.status === "confirmed" ? (
-                        <button
-                          className={styles.secondaryButton}
-                          type="button"
-                          disabled={saving}
-                          onClick={() =>
-                            void persistConsultation({ markComplete: true })
-                          }
-                        >
-                          {pendingActionId === "complete-visit"
-                            ? "Saving..."
-                            : "Save and mark complete"}
-                        </button>
-                      ) : null}
                     </div>
                   </form>
                 )}

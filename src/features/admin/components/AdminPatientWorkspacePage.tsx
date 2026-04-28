@@ -8,6 +8,7 @@ import { useAdminPatientDetail } from "@/src/features/admin/hooks/useAdminPatien
 import type { AdminPatientMutationAction } from "@/src/features/admin/lib/adminPatients";
 import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
 import type { PatientOutreachStatus } from "@/src/features/patient/lib/patientAdminControls";
+import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 type AdminPatientWorkspacePageProps = {
   patientUserId: string;
@@ -278,11 +279,11 @@ function getActionConfig(target: ModalActionTarget): ActionConfig {
       return {
         title: "Cancel consultation",
         helper:
-          "This cancels the selected consultation, reopens the slot, and sends the usual cancellation notifications.",
-        submitLabel: "Cancel consultation",
+          "This is the final admin cancellation step. Use it after reviewing any patient request, payment handling, and refund impact.",
+        submitLabel: "Approve and cancel",
         reasonLabel: "Required reason",
         reasonPlaceholder:
-          "Document why the consultation is being cancelled on the patient’s behalf.",
+          "Document the refund, payment, or operational reason for approving this cancellation.",
         requiresReason: true,
         tone: "danger",
       };
@@ -840,6 +841,11 @@ export default function AdminPatientWorkspacePage({
                       "requested",
                       "confirmed",
                     ].includes(consultation.status);
+                    const hasPendingCancellation = hasPendingPatientCancellationRequest({
+                      status: consultation.status,
+                      patient_cancellation_requested_at:
+                        consultation.patient_cancellation_requested_at,
+                    });
 
                     return (
                       <article
@@ -868,6 +874,16 @@ export default function AdminPatientWorkspacePage({
                               Patient note: {consultation.booking_notes}
                             </p>
                           ) : null}
+                          {hasPendingCancellation ? (
+                            <p className={styles.actionSummaryBody}>
+                              Cancellation requested:{" "}
+                              {formatAdminDateTime(
+                                consultation.patient_cancellation_requested_at,
+                              )}{" "}
+                              • Review payment and refund handling before
+                              cancelling.
+                            </p>
+                          ) : null}
                         </div>
                         <div className={styles.actionRow}>
                           {cancellable ? (
@@ -882,7 +898,9 @@ export default function AdminPatientWorkspacePage({
                                 })
                               }
                             >
-                              Cancel
+                              {hasPendingCancellation
+                                ? "Approve and cancel"
+                                : "Cancel"}
                             </button>
                           ) : null}
                         </div>

@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react';
 
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
-import type { AdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointments';
+import type {
+  AdminAppointmentDetail,
+  AdminAppointmentRefundStatus,
+} from '@/src/features/admin/lib/adminAppointments';
 
 type AdminAppointmentDetailResponse = AdminAppointmentDetail | { error: string };
 type AdminAppointmentMarkPaidResponse =
@@ -129,11 +132,59 @@ export function useAdminAppointmentDetail(
     return data.detail;
   }
 
+  async function mutateCancellationRequest(params: {
+    action:
+      | 'approve_cancellation_request'
+      | 'decline_cancellation_request'
+      | 'record_refund_status';
+    requestId?: string | null;
+    reason?: string | null;
+    refundStatus?: AdminAppointmentRefundStatus | null;
+    amountSubunits?: number | null;
+    currency?: string | null;
+    providerRefundId?: string | null;
+    notes?: string | null;
+  }): Promise<AdminAppointmentDetail> {
+    if (!appointmentId) {
+      throw new Error('appointmentId is required.');
+    }
+
+    setError(null);
+    const data = await adminFetchJson<AdminAppointmentMarkPaidResponse>(
+      `/api/admin/appointments/${encodeURIComponent(appointmentId)}`,
+      {
+        method: 'PATCH',
+        nextPath: `/admin/appointments/${appointmentId}`,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: params.action,
+          request_id: params.requestId ?? null,
+          reason: params.reason ?? null,
+          refund_status: params.refundStatus ?? null,
+          amount_subunits: params.amountSubunits ?? null,
+          currency: params.currency ?? null,
+          provider_refund_id: params.providerRefundId ?? null,
+          notes: params.notes ?? null,
+        }),
+      }
+    );
+
+    if ('error' in data) {
+      throw new Error(data.error || 'Failed to update cancellation request.');
+    }
+
+    setDetail(data.detail);
+    return data.detail;
+  }
+
   return {
     detail,
     loading,
     error,
     reloadDetail,
     markPaymentPaid,
+    mutateCancellationRequest,
   };
 }

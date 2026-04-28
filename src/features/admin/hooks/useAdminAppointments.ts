@@ -50,6 +50,7 @@ const EMPTY_SUMMARY: AdminAppointmentSummary = {
   confirmed: 0,
   completed: 0,
   cancelled: 0,
+  cancellation_requests: 0,
 };
 
 const ADMIN_APPOINTMENTS_CACHE_KEY = 'shehealy:admin-appointments:';
@@ -63,6 +64,7 @@ const PREFETCH_FILTERS: AdminAppointmentStatusFilter[] = [
   'confirmed',
   'completed',
   'cancelled',
+  'cancellation_requests',
 ];
 
 function buildEmptyAppointments(params: UseAdminAppointmentsParams): AppointmentsState {

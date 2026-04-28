@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { getConsultationPrimarySubmitLabel } from "./consultationSaveAction.ts";
 import { getPrescriptionHistoryDisplayTimestamp } from "./prescriptionHistory.ts";
 
 test("getPrescriptionHistoryDisplayTimestamp prefers the last updated timestamp", () => {
@@ -36,5 +37,27 @@ test("getPrescriptionHistoryDisplayTimestamp falls back to the appointment start
       updated_at: "",
     }),
     "2026-04-30T12:00:00.000Z",
+  );
+});
+
+test("getConsultationPrimarySubmitLabel uses a single mark-complete CTA for confirmed appointments", () => {
+  assert.equal(
+    getConsultationPrimarySubmitLabel({
+      appointmentStatus: "confirmed",
+      saveState: "idle",
+      saving: false,
+    }),
+    "Save and mark complete",
+  );
+});
+
+test("getConsultationPrimarySubmitLabel keeps note-saving copy for non-confirmed appointments", () => {
+  assert.equal(
+    getConsultationPrimarySubmitLabel({
+      appointmentStatus: "completed",
+      saveState: "idle",
+      saving: false,
+    }),
+    "Save notes",
   );
 });

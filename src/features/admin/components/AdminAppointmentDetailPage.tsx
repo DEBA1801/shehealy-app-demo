@@ -7,6 +7,8 @@ import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminAppointmentDetail } from "@/src/features/admin/hooks/useAdminAppointmentDetail";
 import {
   getAdminAppointmentStatusLabel,
+  type AdminAppointmentCancellationRequestDetail,
+  type AdminAppointmentRefundStatus,
   type AdminAppointmentStatus,
 } from "@/src/features/admin/lib/adminAppointments";
 import { getManualPaymentConfirmationAvailability } from "@/src/features/admin/lib/adminManualPayment";
@@ -19,6 +21,7 @@ import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/doctor/lib/prescriptions";
+import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 function getAppointmentToneClass(status: AdminAppointmentStatus): string {
   switch (status) {
@@ -110,21 +113,127 @@ function formatModeLabel(mode: string): string {
   return mode.replace(/_/g, " ");
 }
 
+function formatCancellationStatus(status: string): string {
+  return status.replace(/_/g, " ");
+}
+
+function getCancellationStatusCopy(status: string): string {
+  switch (status) {
+    case "pending_review":
+      return "Waiting for admin review";
+    case "approved":
+      return "Cancellation approved";
+    case "declined":
+      return "Cancellation declined";
+    case "withdrawn":
+      return "Patient withdrew the request";
+    default:
+      return formatCancellationStatus(status);
+  }
+}
+
+function getAdminCancellationActionLabel(status: string): string {
+  switch (status) {
+    case "approved":
+      return "Admin approved cancellation";
+    case "declined":
+      return "Admin declined cancellation";
+    case "withdrawn":
+      return "Patient withdrew cancellation";
+    case "pending_review":
+    default:
+      return "Admin reviewed cancellation";
+  }
+}
+
+function getCancellationEventCopy(eventType: string): string {
+  switch (eventType) {
+    case "request_created":
+      return "Patient asked to cancel this appointment.";
+    case "request_updated":
+      return "Cancellation details were updated.";
+    case "admin_viewed":
+      return "Admin reviewed the request.";
+    case "admin_note_added":
+      return "Admin added a note.";
+    case "request_approved":
+      return "Admin approved the cancellation.";
+    case "request_declined":
+      return "Admin declined the cancellation.";
+    case "request_withdrawn":
+      return "Patient withdrew the cancellation request.";
+    case "refund_marked_not_required":
+      return "Admin marked that a refund is not needed.";
+    case "refund_initiated":
+      return "Admin started the refund.";
+    case "refund_completed":
+      return "Refund completed for the patient.";
+    case "refund_failed":
+      return "Refund could not be completed.";
+    case "appointment_cancelled":
+      return "Appointment was cancelled.";
+    case "patient_notified":
+      return "Patient was notified.";
+    case "doctor_notified":
+      return "Doctor was notified.";
+    default:
+      return formatCancellationStatus(eventType);
+  }
+}
+
+function getRefundStatusCopy(status: AdminAppointmentRefundStatus): string {
+  switch (status) {
+    case "not_required":
+      return "Refund not needed";
+    case "pending":
+      return "Refund pending";
+    case "initiated":
+      return "Refund started";
+    case "completed":
+      return "Refund completed";
+    case "failed":
+      return "Refund failed";
+    default:
+      return formatCancellationStatus(status);
+  }
+}
+
+type CancellationActionRow = {
+  id: string;
+  label: string;
+  occurredAt: string | null;
+  reason: string | null;
+};
+
 export default function AdminAppointmentDetailPage({
   appointmentId,
 }: {
   appointmentId: string;
 }) {
-  const { detail, loading, error, markPaymentPaid } =
+  const { detail, loading, error, markPaymentPaid, mutateCancellationRequest } =
     useAdminAppointmentDetail(appointmentId);
   const [isPrescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [isManualPaymentModalOpen, setManualPaymentModalOpen] = useState(false);
+  const [cancellationModalMode, setCancellationModalMode] = useState<
+    "approve" | "decline" | "refund" | null
+  >(null);
   const [manualPaymentReason, setManualPaymentReason] = useState("");
   const [manualPaymentId, setManualPaymentId] = useState("");
   const [manualPaymentError, setManualPaymentError] = useState<string | null>(
     null,
   );
   const [manualPaymentPending, setManualPaymentPending] = useState(false);
+  const [cancellationReason, setCancellationReason] = useState("");
+  const [cancellationError, setCancellationError] = useState<string | null>(null);
+  const [cancellationPending, setCancellationPending] = useState(false);
+  const [expandedCancellationRowId, setExpandedCancellationRowId] = useState<
+    string | null
+  >(null);
+  const [refundStatus, setRefundStatus] =
+    useState<AdminAppointmentRefundStatus>("pending");
+  const [refundAmount, setRefundAmount] = useState("");
+  const [refundCurrency, setRefundCurrency] = useState("INR");
+  const [providerRefundId, setProviderRefundId] = useState("");
 
   const medicationRows = useMemo(
     () =>
@@ -135,7 +244,11 @@ export default function AdminAppointmentDetailPage({
   );
 
   useEffect(() => {
-    if (!isPrescriptionModalOpen && !isManualPaymentModalOpen) {
+    if (
+      !isPrescriptionModalOpen &&
+      !isManualPaymentModalOpen &&
+      !cancellationModalMode
+    ) {
       return;
     }
 
@@ -143,6 +256,7 @@ export default function AdminAppointmentDetailPage({
       if (event.key === "Escape") {
         setPrescriptionModalOpen(false);
         setManualPaymentModalOpen(false);
+        setCancellationModalMode(null);
       }
     }
 
@@ -154,7 +268,7 @@ export default function AdminAppointmentDetailPage({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isPrescriptionModalOpen, isManualPaymentModalOpen]);
+  }, [isPrescriptionModalOpen, isManualPaymentModalOpen, cancellationModalMode]);
 
   async function handleManualPaymentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -177,6 +291,90 @@ export default function AdminAppointmentDetailPage({
       );
     } finally {
       setManualPaymentPending(false);
+    }
+  }
+
+  async function handleCancellationSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!detail || !cancellationModalMode) {
+      return;
+    }
+
+    const pendingRequest =
+      detail.cancellation_requests.find(
+        (request) => request.status === "pending_review",
+      ) ?? null;
+    const latestRequest = detail.cancellation_requests[0] ?? null;
+    const targetRequest =
+      cancellationModalMode === "refund" ? latestRequest : pendingRequest;
+    const trimmedReason = cancellationReason.trim();
+
+    if (!targetRequest) {
+      setCancellationError("No cancellation request is available for this action.");
+      return;
+    }
+
+    if (!trimmedReason) {
+      setCancellationError("Add a reason before saving this action.");
+      return;
+    }
+
+    if (
+      cancellationModalMode === "refund" &&
+      refundAmount.trim() &&
+      (!Number.isFinite(Number(refundAmount)) || Number(refundAmount) < 0)
+    ) {
+      setCancellationError("Enter a valid non-negative refund amount.");
+      return;
+    }
+
+    const amountSubunits =
+      refundAmount.trim() && Number.isFinite(Number(refundAmount))
+        ? Math.round(Number(refundAmount) * 100)
+        : null;
+
+    setCancellationError(null);
+    setCancellationPending(true);
+
+    try {
+      if (cancellationModalMode === "approve") {
+        await mutateCancellationRequest({
+          action: "approve_cancellation_request",
+          requestId: targetRequest.id,
+          reason: trimmedReason,
+        });
+      } else if (cancellationModalMode === "decline") {
+        await mutateCancellationRequest({
+          action: "decline_cancellation_request",
+          requestId: targetRequest.id,
+          reason: trimmedReason,
+        });
+      } else {
+        await mutateCancellationRequest({
+          action: "record_refund_status",
+          requestId: targetRequest.id,
+          refundStatus,
+          amountSubunits,
+          currency: refundCurrency,
+          providerRefundId: providerRefundId.trim() || null,
+          notes: trimmedReason,
+        });
+      }
+
+      setCancellationModalMode(null);
+      setCancellationReason("");
+      setRefundAmount("");
+      setProviderRefundId("");
+      setCancellationError(null);
+    } catch (caughtError) {
+      setCancellationError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while updating the cancellation request.",
+      );
+    } finally {
+      setCancellationPending(false);
     }
   }
 
@@ -243,6 +441,75 @@ export default function AdminAppointmentDetailPage({
     prescriptionText: note?.prescription_text ?? null,
     carePlan: note?.care_plan ?? null,
   });
+  const latestCancellationRequest = detail.cancellation_requests[0] ?? null;
+  const pendingCancellationRequest =
+    detail.cancellation_requests.find(
+      (request) => request.status === "pending_review",
+    ) ?? null;
+  const cancellationCaseRequest =
+    pendingCancellationRequest ?? latestCancellationRequest;
+  const cancellationRequestedAt =
+    cancellationCaseRequest?.requested_at ??
+    detail.patient_cancellation_requested_at;
+  const cancellationEventUpdates =
+    cancellationCaseRequest?.events.filter(
+      (event) =>
+        ![
+          "request_created",
+          "request_approved",
+          "request_declined",
+          "request_withdrawn",
+          "refund_marked_not_required",
+          "refund_initiated",
+          "refund_completed",
+          "refund_failed",
+        ].includes(event.event_type),
+    ) ?? [];
+  const hasPendingCancellationRequest = hasPendingPatientCancellationRequest({
+    status: detail.status,
+    patient_cancellation_requested_at:
+      detail.patient_cancellation_requested_at,
+  }) || Boolean(pendingCancellationRequest);
+  const shouldShowCancellationCase =
+    detail.cancellation_requests.length > 0 || hasPendingCancellationRequest;
+  const cancellationActionRows: CancellationActionRow[] = [
+    {
+      id: `${cancellationCaseRequest?.id ?? detail.id}:patient-requested`,
+      label: "Patient requested cancellation",
+      occurredAt: cancellationRequestedAt,
+      reason: cancellationCaseRequest?.request_reason?.trim() || null,
+    },
+    ...(cancellationCaseRequest &&
+    cancellationCaseRequest.status !== "pending_review"
+      ? [
+          {
+            id: `${cancellationCaseRequest.id}:admin-decision`,
+            label: getAdminCancellationActionLabel(
+              cancellationCaseRequest.status,
+            ),
+            occurredAt:
+              cancellationCaseRequest.reviewed_at ??
+              cancellationCaseRequest.requested_at,
+            reason:
+              cancellationCaseRequest.admin_decision_reason?.trim() || null,
+          },
+        ]
+      : []),
+    ...(latestCancellationRequest?.refunds ?? []).map<CancellationActionRow>((refund) => ({
+      id: refund.id,
+      label: `Admin recorded ${getRefundStatusCopy(
+        refund.refund_status,
+      ).toLowerCase()}`,
+      occurredAt: refund.processed_at ?? refund.updated_at,
+      reason: refund.admin_notes?.trim() || refund.provider_refund_id || null,
+    })),
+    ...cancellationEventUpdates.map((event) => ({
+      id: event.id,
+      label: getCancellationEventCopy(event.event_type),
+      occurredAt: event.created_at,
+      reason: event.event_note?.trim() || null,
+    })),
+  ];
 
   return (
     <div
@@ -315,6 +582,121 @@ export default function AdminAppointmentDetailPage({
 
       <section className={styles.appointmentDetailLayout}>
         <div className={styles.appointmentMainColumn}>
+          {shouldShowCancellationCase ? (
+            <article className={styles.cancellationCaseCard}>
+              <div className={styles.cancellationCaseHeader}>
+                <div>
+                  <p className={styles.sectionEyebrow}>Cancellation case</p>
+                  <h2 className={styles.sectionTitle}>Patient asked to cancel</h2>
+                  <p className={styles.cancellationCaseSummary}>
+                    {cancellationCaseRequest
+                      ? getCancellationStatusCopy(cancellationCaseRequest.status)
+                      : "Waiting for admin review"}
+                    {" · "}
+                    {formatAdminDateTime(cancellationRequestedAt)}
+                  </p>
+                </div>
+                {latestCancellationRequest ? (
+                  <button
+                    type="button"
+                    className={`${styles.secondaryButton} ${styles.cancellationRefundButton}`.trim()}
+                    onClick={() => {
+                      setCancellationReason("");
+                      setCancellationError(null);
+                      setRefundCurrency(
+                        paymentCurrency?.trim().toUpperCase() || "INR",
+                      );
+                      setCancellationModalMode("refund");
+                    }}
+                  >
+                    Record a refund
+                  </button>
+                ) : null}
+              </div>
+
+              <div className={styles.cancellationActionList}>
+                {cancellationActionRows.map((row) => {
+                  const isExpanded = expandedCancellationRowId === row.id;
+                  const rowSummary = (
+                    <span className={styles.cancellationActionRowSummary}>
+                      <span>{row.label}</span>
+                      <time>{formatAdminDateTime(row.occurredAt)}</time>
+                    </span>
+                  );
+
+                  return (
+                    <div key={row.id} className={styles.cancellationActionItem}>
+                      {row.reason ? (
+                        <button
+                          type="button"
+                          className={styles.cancellationActionRowButton}
+                          aria-expanded={isExpanded}
+                          onClick={() =>
+                            setExpandedCancellationRowId(
+                              isExpanded ? null : row.id,
+                            )
+                          }
+                        >
+                          {rowSummary}
+                          <span
+                            className={styles.cancellationActionExpandIcon}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      ) : (
+                        <div className={styles.cancellationActionRowStatic}>
+                          {rowSummary}
+                        </div>
+                      )}
+
+                      {row.reason && isExpanded ? (
+                        <p className={styles.cancellationActionReason}>
+                          {row.reason}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {pendingCancellationRequest ? (
+                <div className={styles.cancellationCaseActions}>
+                  <div>
+                    <p className={styles.manualPaymentTitle}>Admin next step</p>
+                    <p className={styles.manualPaymentBody}>
+                      Review the patient message and payment status before
+                      confirming what happens next.
+                    </p>
+                  </div>
+                  <div className={styles.actionRow}>
+                    <button
+                      type="button"
+                      className={styles.dangerButton}
+                      onClick={() => {
+                        setCancellationReason("");
+                        setCancellationError(null);
+                        setCancellationModalMode("approve");
+                      }}
+                    >
+                      Approve and cancel
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      onClick={() => {
+                        setCancellationReason("");
+                        setCancellationError(null);
+                        setCancellationModalMode("decline");
+                      }}
+                    >
+                      Decline request
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+            </article>
+          ) : null}
+
           <article className={styles.appointmentPeoplePanel}>
             <div className={styles.appointmentPeopleGrid}>
               <section className={styles.appointmentPersonBlock}>
@@ -519,6 +901,161 @@ export default function AdminAppointmentDetailPage({
           </article>
         </aside>
       </section>
+
+      {cancellationModalMode ? (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancellation-request-modal-title"
+          onClick={() => {
+            if (!cancellationPending) {
+              setCancellationModalMode(null);
+            }
+          }}
+        >
+          <form
+            className={`${styles.modalCard} ${styles.panel}`.trim()}
+            onSubmit={handleCancellationSubmit}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className={styles.sectionHeader}>
+              <div>
+                <p className={styles.sectionEyebrow}>Cancellation request</p>
+                <h3
+                  id="cancellation-request-modal-title"
+                  className={styles.sectionTitle}
+                >
+                  {cancellationModalMode === "approve"
+                    ? "Approve and cancel"
+                    : cancellationModalMode === "decline"
+                      ? "Decline request"
+                      : "Record a refund"}
+                </h3>
+                <p className={styles.sectionBody}>
+                  {cancellationModalMode === "approve"
+                    ? "The patient will see that the cancellation was approved."
+                    : cancellationModalMode === "decline"
+                      ? "The patient will see why the appointment is staying active."
+                      : "Add the refund details that should be shared with the patient once email sending is connected."}
+                </p>
+              </div>
+            </div>
+
+            {cancellationModalMode === "refund" ? (
+              <>
+                <label className={styles.modalField}>
+                  <span className={styles.fieldLabel}>Refund details</span>
+                  <select
+                    className={styles.searchInput}
+                    value={refundStatus}
+                    onChange={(event) =>
+                      setRefundStatus(
+                        event.target.value as AdminAppointmentRefundStatus,
+                      )
+                    }
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="not_required">Not required</option>
+                    <option value="initiated">Initiated</option>
+                    <option value="completed">Completed</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </label>
+
+                <label className={styles.modalField}>
+                  <span className={styles.fieldLabel}>Amount</span>
+                  <input
+                    className={styles.searchInput}
+                    inputMode="decimal"
+                    value={refundAmount}
+                    onChange={(event) => setRefundAmount(event.target.value)}
+                    placeholder="Refund amount in rupees"
+                  />
+                </label>
+
+                <label className={styles.modalField}>
+                  <span className={styles.fieldLabel}>Currency</span>
+                  <input
+                    className={styles.searchInput}
+                    value={refundCurrency}
+                    onChange={(event) => setRefundCurrency(event.target.value)}
+                    placeholder="INR"
+                  />
+                </label>
+
+                <label className={styles.modalField}>
+                  <span className={styles.fieldLabel}>Provider refund ID</span>
+                  <input
+                    className={styles.searchInput}
+                    value={providerRefundId}
+                    onChange={(event) => setProviderRefundId(event.target.value)}
+                    placeholder="rfnd_..."
+                  />
+                </label>
+              </>
+            ) : null}
+
+            <label className={styles.modalField}>
+              <span className={styles.fieldLabel}>
+                {cancellationModalMode === "refund"
+                  ? "Message for this update"
+                  : "Required reason"}
+              </span>
+              <textarea
+                className={styles.modalTextArea}
+                value={cancellationReason}
+                onChange={(event) => setCancellationReason(event.target.value)}
+                placeholder={
+                  cancellationModalMode === "approve"
+                    ? "Cancellation approved after reviewing the appointment and payment."
+                    : cancellationModalMode === "decline"
+                      ? "Appointment remains active because..."
+                      : "Refund amount, provider reference, and note for the patient."
+                }
+                required
+              />
+            </label>
+
+            {cancellationError ? (
+              <p className={styles.modalError} role="alert">
+                {cancellationError}
+              </p>
+            ) : null}
+
+            <div className={styles.actionRow}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => {
+                  setCancellationModalMode(null);
+                  setCancellationError(null);
+                }}
+                disabled={cancellationPending}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className={
+                  cancellationModalMode === "approve"
+                    ? styles.dangerButton
+                    : styles.primaryButton
+                }
+                disabled={cancellationPending}
+              >
+                {cancellationPending
+                  ? "Saving..."
+                  : cancellationModalMode === "approve"
+                    ? "Approve and cancel"
+                    : cancellationModalMode === "decline"
+                      ? "Decline request"
+                      : "Record a refund"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       {isManualPaymentModalOpen ? (
         <div
