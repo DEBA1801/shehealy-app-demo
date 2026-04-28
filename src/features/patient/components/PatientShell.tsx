@@ -15,6 +15,12 @@ import {
 import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
 import { getClientSession } from '@/src/shared/lib/clientSession';
 import { markNotificationsReadInBackground } from '@/src/shared/lib/clientNotifications';
+import { useNotificationRealtimeRefresh } from '@/src/shared/hooks/useNotificationRealtimeRefresh';
+import {
+  NOTIFICATION_CAUGHT_UP_MESSAGE,
+  getNotificationRefreshMode,
+  shouldShowNotificationLoadingState,
+} from '@/src/shared/lib/notificationRealtime';
 import styles from '@/src/features/patient/components/PatientShell.module.css';
 
 type NotificationsApiResponse = PatientNotification[] | { error: string };
@@ -152,6 +158,7 @@ function NotificationBell(params: {
   canClearNotifications: boolean;
   clearAllNotifications: () => void;
   notificationsLoading: boolean;
+  hasLoadedNotificationsOnce: boolean;
   notificationsError: string | null;
   notifications: PatientNotification[];
   closeNotifications: () => void;
@@ -219,7 +226,10 @@ function NotificationBell(params: {
           </div>
 
           <div className={styles.notificationList}>
-            {params.notificationsLoading ? (
+            {shouldShowNotificationLoadingState({
+              isLoading: params.notificationsLoading,
+              hasLoadedOnce: params.hasLoadedNotificationsOnce,
+            }) ? (
               <p className={styles.notificationEmpty}>Loading notifications...</p>
             ) : params.notificationsError ? (
               <p className={styles.notificationEmpty}>{params.notificationsError}</p>
@@ -243,7 +253,7 @@ function NotificationBell(params: {
               ))
             ) : (
               <p className={styles.notificationEmpty}>
-                No unread doctor updates right now.
+                {NOTIFICATION_CAUGHT_UP_MESSAGE}
               </p>
             )}
           </div>
@@ -273,6 +283,9 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
   const hasLoadedNotificationsRef = useRef(false);
+  const hasLoadedNotificationsOnceRef = useRef(false);
+  const notificationsLoadingRef = useRef(false);
+  const pendingNotificationsRefreshRef = useRef(false);
   const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -369,6 +382,30 @@ export default function PatientShell({ children }: { children: ReactNode }) {
   }, [notificationsOpen]);
 
   useEffect(() => {
+    notificationsLoadingRef.current = notificationsLoading;
+  }, [notificationsLoading]);
+
+  function requestNotificationsRefresh() {
+    if (getNotificationRefreshMode({ isLoading: notificationsLoadingRef.current }) === 'queue') {
+      pendingNotificationsRefreshRef.current = true;
+      return;
+    }
+
+    hasLoadedNotificationsRef.current = false;
+    setNotificationsReloadKey((reloadKey) => reloadKey + 1);
+  }
+
+  useEffect(() => {
+    if (notificationsLoading || !pendingNotificationsRefreshRef.current) {
+      return;
+    }
+
+    pendingNotificationsRefreshRef.current = false;
+    hasLoadedNotificationsRef.current = false;
+    setNotificationsReloadKey((reloadKey) => reloadKey + 1);
+  }, [notificationsLoading]);
+
+  useEffect(() => {
     if (hidden || !notificationsAccessAllowed) {
       return;
     }
@@ -380,6 +417,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
     let active = true;
 
     async function loadNotifications() {
+      notificationsLoadingRef.current = true;
       setNotificationsLoading(true);
       setNotificationsError(null);
       let requestTimeoutId: number | null = null;
@@ -422,6 +460,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
 
         setNotifications(data);
         hasLoadedNotificationsRef.current = true;
+        hasLoadedNotificationsOnceRef.current = true;
       } catch (caughtError) {
         if (!active) {
           return;
@@ -440,6 +479,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         }
 
         if (active) {
+          notificationsLoadingRef.current = false;
           setNotificationsLoading(false);
         }
       }
@@ -451,6 +491,12 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [hidden, notificationsAccessAllowed, notificationsOpen, notificationsReloadKey]);
+
+  useNotificationRealtimeRefresh({
+    enabled: !hidden && notificationsAccessAllowed,
+    role: 'patient',
+    onRefresh: requestNotificationsRefresh,
+  });
 
   const unreadNotifications = useMemo(
     () => notifications.filter((notification) => !notification.is_read),
@@ -497,13 +543,12 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       return;
     }
 
-    setNotificationsOpen((current) => {
-      const next = !current;
-      if (next) {
-        setNotificationsReloadKey((reloadKey) => reloadKey + 1);
-      }
-      return next;
-    });
+    const nextNotificationsOpen = !notificationsOpen;
+    setNotificationsOpen(nextNotificationsOpen);
+
+    if (nextNotificationsOpen) {
+      requestNotificationsRefresh();
+    }
   }
 
   if (hidden) {
@@ -532,6 +577,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
             canClearNotifications={unreadCount > 0}
             clearAllNotifications={clearAllNotifications}
             notificationsLoading={notificationsLoading}
+            hasLoadedNotificationsOnce={hasLoadedNotificationsOnceRef.current}
             notificationsError={notificationsError}
             notifications={displayedUnreadNotifications}
             closeNotifications={() => setNotificationsOpen(false)}
@@ -601,6 +647,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
                 canClearNotifications={unreadCount > 0}
                 clearAllNotifications={clearAllNotifications}
                 notificationsLoading={notificationsLoading}
+                hasLoadedNotificationsOnce={hasLoadedNotificationsOnceRef.current}
                 notificationsError={notificationsError}
                 notifications={displayedUnreadNotifications}
                 closeNotifications={() => setNotificationsOpen(false)}

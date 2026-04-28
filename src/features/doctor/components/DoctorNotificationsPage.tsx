@@ -14,6 +14,7 @@ import { hasInitialNotificationsData } from "@/src/features/doctor/lib/doctorPor
 import styles from "@/src/shared/components/NotificationsIndexPage.module.css";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { markNotificationsReadInBackground } from "@/src/shared/lib/clientNotifications";
+import { NOTIFICATION_CAUGHT_UP_MESSAGE } from "@/src/shared/lib/notificationRealtime";
 
 const NOTIFICATIONS_PAGE_SIZE = 5;
 const NOTIFICATIONS_REQUEST_LIMIT = NOTIFICATIONS_PAGE_SIZE + 1;
@@ -351,7 +352,7 @@ export default function DoctorNotificationsPage({
                   </button>
                 ) : (
                   <p className={styles.endOfList}>
-                    You&apos;re caught up on loaded alerts.
+                    {NOTIFICATION_CAUGHT_UP_MESSAGE}
                   </p>
                 )}
               </div>

@@ -9,6 +9,10 @@ import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import styles from '@/src/features/patient/components/PatientPortalHeader.module.css';
 import type { PatientNotification } from '@/src/features/patient/lib/patientPortal';
 import { getClientSession } from '@/src/shared/lib/clientSession';
+import {
+  NOTIFICATION_CAUGHT_UP_MESSAGE,
+  shouldShowNotificationLoadingState,
+} from '@/src/shared/lib/notificationRealtime';
 
 type NavItem = {
   href: string;
@@ -92,6 +96,7 @@ function renderNotificationBell(params: {
   canClearNotifications: boolean;
   clearAllNotifications: () => void;
   notificationsLoading: boolean;
+  hasLoadedNotificationsOnce: boolean;
   notificationsError: string | null;
   notifications: PatientNotification[];
   closeNotifications: () => void;
@@ -161,7 +166,10 @@ function renderNotificationBell(params: {
           </div>
 
           <div className={styles.notificationList}>
-            {params.notificationsLoading ? (
+            {shouldShowNotificationLoadingState({
+              isLoading: params.notificationsLoading,
+              hasLoadedOnce: params.hasLoadedNotificationsOnce,
+            }) ? (
               <p className={styles.notificationEmpty}>Loading notifications...</p>
             ) : params.notificationsError ? (
               <p className={styles.notificationEmpty}>{params.notificationsError}</p>
@@ -185,8 +193,7 @@ function renderNotificationBell(params: {
               ))
             ) : (
               <p className={styles.notificationEmpty}>
-                No doctor updates yet. When your doctor confirms, completes, or adds care
-                guidance, it will show up here.
+                {NOTIFICATION_CAUGHT_UP_MESSAGE}
               </p>
             )}
           </div>
@@ -205,6 +212,7 @@ export default function PatientPortalHeader() {
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const hasLoadedNotificationsOnceRef = useRef(false);
   const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(null);
   const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<string | null>(null);
   const [notificationClearedStorageKey, setNotificationClearedStorageKey] = useState<string | null>(null);
@@ -344,6 +352,7 @@ export default function PatientPortalHeader() {
         }
 
         setNotifications(data);
+        hasLoadedNotificationsOnceRef.current = true;
       } catch (caughtError) {
         if (!active) {
           return;
@@ -489,6 +498,7 @@ export default function PatientPortalHeader() {
     canClearNotifications: visibleNotifications.length > 0,
     clearAllNotifications,
     notificationsLoading,
+    hasLoadedNotificationsOnce: hasLoadedNotificationsOnceRef.current,
     notificationsError,
     notifications: visibleNotifications,
     closeNotifications: () => setNotificationsOpen(false),
@@ -504,6 +514,7 @@ export default function PatientPortalHeader() {
     canClearNotifications: visibleNotifications.length > 0,
     clearAllNotifications,
     notificationsLoading,
+    hasLoadedNotificationsOnce: hasLoadedNotificationsOnceRef.current,
     notificationsError,
     notifications: visibleNotifications,
     closeNotifications: () => setNotificationsOpen(false),
