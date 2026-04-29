@@ -260,6 +260,17 @@ type PaymentLookup = {
   created_at: string;
 };
 
+type CapturedPaymentAmountLookup = {
+  amount_subunits: number;
+};
+
+type PaymentPeriodStats = {
+  totalCount: number;
+  capturedCount: number;
+  revenue: number;
+  errors: unknown[];
+};
+
 type SessionLookup = {
   id: string;
 };
@@ -268,11 +279,6 @@ type AdminCaseLookup = {
   id: string;
   priority: 'low' | 'medium' | 'high' | 'urgent';
   status: 'open' | 'in_progress' | 'resolved';
-};
-
-type DoctorCountLookup = {
-  user_id: string;
-  created_at?: string;
 };
 
 function startOfDay(value: Date): Date {
@@ -366,140 +372,6 @@ function calculatePercentChange(current: number, previous: number): number {
   }
 
   return ((current - previous) / previous) * 100;
-}
-
-function formatMonthLabel(dateString: string): string {
-  return new Intl.DateTimeFormat('en-IN', { month: 'short' }).format(
-    new Date(dateString)
-  );
-}
-
-type TrendGranularity = 'twoHour' | 'day' | 'week' | 'month';
-
-function resolveTrendGranularity(range: { start: Date; end: Date }): TrendGranularity {
-  const durationMs = Math.max(range.end.getTime() - range.start.getTime(), 0);
-  const durationDays = durationMs / (24 * 60 * 60 * 1000);
-
-  if (durationDays <= 1) {
-    return 'twoHour';
-  }
-
-  if (durationDays <= 14) {
-    return 'day';
-  }
-
-  if (durationDays <= 62) {
-    return 'week';
-  }
-
-  return 'month';
-}
-
-function formatDayLabel(value: Date): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    month: 'short',
-    day: 'numeric',
-  }).format(value);
-}
-
-function formatHourLabel(value: Date): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    hour: 'numeric',
-  }).format(value);
-}
-
-function formatWeekLabel(start: Date, end: Date): string {
-  return `${formatDayLabel(start)}-${new Intl.DateTimeFormat('en-IN', {
-    month: 'short',
-    day: 'numeric',
-  }).format(end)}`;
-}
-
-function getBucketStart(value: Date, granularity: TrendGranularity): Date {
-  const next = new Date(value);
-
-  if (granularity === 'twoHour') {
-    next.setMinutes(0, 0, 0);
-    next.setHours(Math.floor(next.getHours() / 2) * 2, 0, 0, 0);
-    return next;
-  }
-
-  if (granularity === 'day') {
-    return startOfDay(next);
-  }
-
-  if (granularity === 'week') {
-    return startOfDay(next);
-  }
-
-  next.setDate(1);
-  next.setHours(0, 0, 0, 0);
-  return next;
-}
-
-function advanceBucketStart(value: Date, granularity: TrendGranularity): Date {
-  const next = new Date(value);
-
-  if (granularity === 'twoHour') {
-    next.setHours(next.getHours() + 2);
-    return next;
-  }
-
-  if (granularity === 'day') {
-    next.setDate(next.getDate() + 1);
-    return next;
-  }
-
-  if (granularity === 'week') {
-    next.setDate(next.getDate() + 7);
-    return next;
-  }
-
-  next.setMonth(next.getMonth() + 1, 1);
-  return next;
-}
-
-function resolveRowBucketStart(
-  value: Date,
-  rangeStart: Date,
-  granularity: TrendGranularity
-): Date {
-  if (granularity !== 'week') {
-    return getBucketStart(value, granularity);
-  }
-
-  const anchor = getBucketStart(rangeStart, granularity);
-  const anchoredValue = startOfDay(value);
-  const millisecondsPerDay = 24 * 60 * 60 * 1000;
-  const dayOffset = Math.floor(
-    (anchoredValue.getTime() - anchor.getTime()) / millisecondsPerDay
-  );
-  const weekOffset = Math.floor(dayOffset / 7);
-  const bucketStart = new Date(anchor);
-
-  bucketStart.setDate(anchor.getDate() + weekOffset * 7);
-  return bucketStart;
-}
-
-function formatTrendBucketLabel(
-  bucketStart: Date,
-  bucketEndExclusive: Date,
-  granularity: TrendGranularity
-): string {
-  if (granularity === 'twoHour') {
-    return formatHourLabel(bucketStart);
-  }
-
-  if (granularity === 'day') {
-    return formatDayLabel(bucketStart);
-  }
-
-  if (granularity === 'week') {
-    const inclusiveEnd = new Date(bucketEndExclusive.getTime() - 1);
-    return formatWeekLabel(bucketStart, inclusiveEnd);
-  }
-
-  return formatMonthLabel(bucketStart.toISOString());
 }
 
 function roundRating(value: number | null | undefined): number | null {
@@ -624,61 +496,6 @@ export async function getAdminSystemHealthIssuesPage(params?: {
   });
 }
 
-function buildConsultationTrend(
-  rows: ConsultationLookup[],
-  range: { start: Date; end: Date }
-): DashboardChartPoint[] {
-  const granularity = resolveTrendGranularity(range);
-  const buckets: Array<{
-    key: string;
-    start: Date;
-    endExclusive: Date;
-    label: string;
-  }> = [];
-  const countsByKey = new Map<string, number>();
-  let bucketStart = getBucketStart(range.start, granularity);
-  const rangeEnd = range.end;
-
-  while (bucketStart <= rangeEnd) {
-    const bucketEndExclusive = advanceBucketStart(bucketStart, granularity);
-    const key = bucketStart.toISOString();
-
-    buckets.push({
-      key,
-      start: bucketStart,
-      endExclusive: bucketEndExclusive,
-      label: formatTrendBucketLabel(bucketStart, bucketEndExclusive, granularity),
-    });
-    countsByKey.set(key, 0);
-    bucketStart = bucketEndExclusive;
-  }
-
-  for (const row of rows) {
-    const rowDate = new Date(row.created_at);
-
-    if (!Number.isFinite(rowDate.getTime())) {
-      continue;
-    }
-
-    if (rowDate < range.start || rowDate > range.end) {
-      continue;
-    }
-
-    const key = resolveRowBucketStart(rowDate, range.start, granularity).toISOString();
-
-    if (!countsByKey.has(key)) {
-      continue;
-    }
-
-    countsByKey.set(key, (countsByKey.get(key) ?? 0) + 1);
-  }
-
-  return buckets.map((bucket) => ({
-    label: bucket.label,
-    consultations: countsByKey.get(bucket.key) ?? 0,
-  }));
-}
-
 function normalizeSpecializationName(entry: SpecializationAssignmentLookup | undefined): string | null {
   const specialization = entry?.specialization;
 
@@ -720,6 +537,38 @@ function buildFallbackRevenueFromAppointments(params: {
     const fee = params.doctorProfiles.get(appointment.doctor_user_id)?.fee_amount ?? 0;
     return total + fee;
   }, 0);
+}
+
+async function loadPaymentPeriodStats(range: {
+  start: Date;
+  end: Date;
+}): Promise<PaymentPeriodStats> {
+  const [totalResponse, capturedResponse] = await Promise.all([
+    supabaseServer
+      .from('appointment_payments')
+      .select('id', { count: 'exact', head: true })
+      .gte('created_at', range.start.toISOString())
+      .lte('created_at', range.end.toISOString()),
+    supabaseServer
+      .from('appointment_payments')
+      .select('amount_subunits', { count: 'exact' })
+      .eq('status', 'captured')
+      .gte('created_at', range.start.toISOString())
+      .lte('created_at', range.end.toISOString())
+      .range(0, 4999),
+  ]);
+  const capturedRows =
+    (capturedResponse.data ?? []) as CapturedPaymentAmountLookup[];
+
+  return {
+    totalCount: totalResponse.count ?? 0,
+    capturedCount: capturedResponse.count ?? capturedRows.length,
+    revenue: capturedRows.reduce(
+      (total, payment) => total + payment.amount_subunits / 100,
+      0
+    ),
+    errors: [totalResponse.error, capturedResponse.error].filter(Boolean),
+  };
 }
 
 const DASHBOARD_PATIENT_PROFILE_PAGE_SIZE = 1000;
@@ -904,19 +753,19 @@ export async function getAdminDashboardData(params: {
     loadDashboardPatientAccounts(),
     supabaseServer
       .from('doctor_profiles')
-      .select('*', { count: 'exact', head: true })
+      .select('user_id', { count: 'exact', head: true })
       .eq('verification_status', 'verified')
       .eq('is_accepting_patients', true),
     supabaseServer
       .from('doctor_profiles')
-      .select('*', { count: 'exact', head: true })
+      .select('user_id', { count: 'exact', head: true })
       .eq('verification_status', 'verified')
       .eq('is_accepting_patients', true)
       .gte('created_at', currentRange.start.toISOString())
       .lte('created_at', currentRange.end.toISOString()),
     supabaseServer
       .from('doctor_profiles')
-      .select('*', { count: 'exact', head: true })
+      .select('user_id', { count: 'exact', head: true })
       .eq('verification_status', 'verified')
       .eq('is_accepting_patients', true)
       .gte('created_at', previousRange.start.toISOString())
@@ -1046,29 +895,19 @@ export async function getAdminDashboardData(params: {
   }
 
   let paymentRows: PaymentLookup[] = [];
-  let currentPeriodPaymentRows: PaymentLookup[] = [];
-  let previousPeriodPaymentRows: PaymentLookup[] = [];
 
   if (!recentPaymentsResponse.error) {
     paymentRows = (recentPaymentsResponse.data ?? []) as PaymentLookup[];
   }
 
-  const [currentPaymentsResponse, previousPaymentsResponse] = await Promise.all([
-    supabaseServer
-      .from('appointment_payments')
-      .select('id, patient_user_id, amount_subunits, status, captured_at, created_at')
-      .gte('created_at', currentRange.start.toISOString())
-      .lte('created_at', currentRange.end.toISOString())
-      .range(0, 4999),
-    supabaseServer
-      .from('appointment_payments')
-      .select('id, patient_user_id, amount_subunits, status, captured_at, created_at')
-      .gte('created_at', previousRange.start.toISOString())
-      .lte('created_at', previousRange.end.toISOString())
-      .range(0, 4999),
+  const [currentPaymentStats, previousPaymentStats] = await Promise.all([
+    loadPaymentPeriodStats(currentRange),
+    loadPaymentPeriodStats(previousRange),
   ]);
-
-  const paymentErrors = [currentPaymentsResponse.error, previousPaymentsResponse.error].filter(Boolean);
+  const paymentErrors = [
+    ...currentPaymentStats.errors,
+    ...previousPaymentStats.errors,
+  ];
 
   let doctorProfilesById = new Map<string, DoctorProfileLookup>();
   let profilesById = new Map<string, ProfileLookup>();
@@ -1144,27 +983,18 @@ export async function getAdminDashboardData(params: {
     }
   }
 
-  if (paymentErrors.length === 0) {
-    currentPeriodPaymentRows = (currentPaymentsResponse.data ?? []) as PaymentLookup[];
-    previousPeriodPaymentRows = (previousPaymentsResponse.data ?? []) as PaymentLookup[];
-  }
-
   const currentConsultationCount = currentAppointmentsResponse.count ?? currentAppointments.length;
   const previousConsultationCount = previousAppointmentsResponse.count ?? previousAppointments.length;
   const currentRevenue =
     paymentErrors.length === 0
-      ? currentPeriodPaymentRows
-          .filter((payment) => payment.status === 'captured')
-          .reduce((total, payment) => total + payment.amount_subunits / 100, 0)
+      ? currentPaymentStats.revenue
       : buildFallbackRevenueFromAppointments({
           appointments: currentAppointments,
           doctorProfiles: doctorProfilesById,
         });
   const previousRevenue =
     paymentErrors.length === 0
-      ? previousPeriodPaymentRows
-          .filter((payment) => payment.status === 'captured')
-          .reduce((total, payment) => total + payment.amount_subunits / 100, 0)
+      ? previousPaymentStats.revenue
       : buildFallbackRevenueFromAppointments({
           appointments: previousAppointments,
           doctorProfiles: doctorProfilesById,
@@ -1202,12 +1032,10 @@ export async function getAdminDashboardData(params: {
 
   const pendingReviewCount = (pendingReviewsResponse.data ?? []).length;
   const urgentCases = openCases.filter((entry) => entry.priority === 'urgent').length;
-  const currentCapturedPayments = currentPeriodPaymentRows.filter(
-    (payment) => payment.status === 'captured'
-  ).length;
+  const currentCapturedPayments = currentPaymentStats.capturedCount;
   const currentPaymentCaptureRate =
-    paymentErrors.length === 0 && currentPeriodPaymentRows.length > 0
-      ? Math.round((currentCapturedPayments / currentPeriodPaymentRows.length) * 100)
+    paymentErrors.length === 0 && currentPaymentStats.totalCount > 0
+      ? Math.round((currentCapturedPayments / currentPaymentStats.totalCount) * 100)
       : null;
   const systemHealth = await systemHealthPromise;
 

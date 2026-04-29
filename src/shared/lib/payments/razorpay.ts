@@ -36,6 +36,20 @@ export type RazorpayPayment = {
   error_description?: string | null;
 };
 
+export type RazorpayRefund = {
+  id: string;
+  entity?: "refund";
+  amount: number;
+  currency?: string;
+  payment_id?: string;
+  status?: string;
+  speed_requested?: string | null;
+  speed_processed?: string | null;
+  receipt?: string | null;
+  notes?: Record<string, string> | null;
+  created_at?: number;
+};
+
 type RazorpayOrderRequest = {
   amount: number;
   currency: string;
@@ -43,10 +57,28 @@ type RazorpayOrderRequest = {
   notes?: Record<string, string>;
 };
 
+type RazorpayRefundRequest = {
+  paymentId: string;
+  amount: number | null;
+  idempotencyKey: string;
+};
+
 type RazorpayConfig = {
   keyId: string;
   keySecret: string;
 };
+
+export class RazorpayApiError extends Error {
+  status: number;
+  payload: unknown;
+
+  constructor(message: string, status: number, payload: unknown) {
+    super(message);
+    this.name = "RazorpayApiError";
+    this.status = status;
+    this.payload = payload;
+  }
+}
 
 function getRazorpayConfig(): RazorpayConfig {
   const keyId = process.env.RAZORPAY_KEY_ID;
@@ -65,6 +97,22 @@ export function getRazorpayKeyId(): string {
 
 function buildBasicAuthHeader(config: RazorpayConfig): string {
   return `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64")}`;
+}
+
+function getRazorpayErrorMessage(payload: unknown, fallback: string): string {
+  if (
+    payload &&
+    typeof payload === "object" &&
+    "error" in payload &&
+    payload.error &&
+    typeof payload.error === "object" &&
+    "description" in payload.error &&
+    typeof payload.error.description === "string"
+  ) {
+    return payload.error.description;
+  }
+
+  return fallback;
 }
 
 function createHmacHex(message: string, secret: string): string {
@@ -104,8 +152,10 @@ export async function createRazorpayOrder(
     | null;
 
   if (!response.ok || !payload) {
-    throw new Error(
-      payload?.error?.description || "Failed to create Razorpay order.",
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to create Razorpay order."),
+      response.status,
+      payload,
     );
   }
 
@@ -131,8 +181,78 @@ export async function fetchRazorpayPayment(
     | null;
 
   if (!response.ok || !payload) {
-    throw new Error(
-      payload?.error?.description || "Failed to fetch Razorpay payment.",
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to fetch Razorpay payment."),
+      response.status,
+      payload,
+    );
+  }
+
+  return payload;
+}
+
+export async function fetchRazorpayPaymentRefunds(
+  paymentId: string,
+): Promise<RazorpayRefund[]> {
+  const config = getRazorpayConfig();
+  const response = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: buildBasicAuthHeader(config),
+      },
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | { items?: RazorpayRefund[]; error?: { description?: string } }
+    | RazorpayRefund[]
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to fetch Razorpay refunds."),
+      response.status,
+      payload,
+    );
+  }
+
+  return Array.isArray(payload) ? payload : (payload.items ?? []);
+}
+
+export async function createRazorpayRefund(
+  request: RazorpayRefundRequest,
+): Promise<RazorpayRefund> {
+  const config = getRazorpayConfig();
+  const body =
+    request.amount === null
+      ? {}
+      : {
+          amount: request.amount,
+        };
+  const response = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(request.paymentId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: buildBasicAuthHeader(config),
+        "Content-Type": "application/json",
+        "X-Razorpay-Idempotency-Key": request.idempotencyKey,
+      },
+      body: JSON.stringify(body),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | (RazorpayRefund & { error?: { description?: string } })
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to create Razorpay refund."),
+      response.status,
+      payload,
     );
   }
 

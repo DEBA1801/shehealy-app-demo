@@ -8,7 +8,6 @@ type AdminResetRouteProps = {
 };
 
 export default function AdminResetRoute({
-  nextPath,
   initialWorkspaceData = null,
 }: AdminResetRouteProps) {
   return (

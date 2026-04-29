@@ -429,7 +429,6 @@ export default function DoctorPortalPage({
     dashboard: initialDashboard,
   });
   const [loading, setLoading] = useState(!hasInitialData);
-  const [dashboardLoading, setDashboardLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Extract<
@@ -506,7 +505,6 @@ export default function DoctorPortalPage({
     async function loadDoctorPortalPage() {
       try {
         setLoading(true);
-        setDashboardLoading(true);
         setError(null);
 
         const session = await getClientSession();
@@ -542,10 +540,6 @@ export default function DoctorPortalPage({
             : "Something went wrong while loading the doctor portal.",
         );
         setLoading(false);
-      } finally {
-        if (active) {
-          setDashboardLoading(false);
-        }
       }
     }
 

@@ -507,21 +507,6 @@ export default function DoctorAvailabilityPage({
     return createdSlots;
   }
 
-  async function createSlots(
-    payloads: Array<{
-      starts_at: string;
-      ends_at: string;
-      mode: "video";
-      status?: "available" | "blocked";
-      location_label: string;
-      meeting_provider: null;
-    }>,
-  ): Promise<DoctorAvailabilitySlot[]> {
-    return withDoctorSession((accessToken) =>
-      createSlotsWithAccessToken(accessToken, payloads),
-    );
-  }
-
   async function patchSlotStatus(
     accessToken: string,
     slotId: string,

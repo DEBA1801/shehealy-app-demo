@@ -7,7 +7,6 @@ import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminAppointmentDetail } from "@/src/features/admin/hooks/useAdminAppointmentDetail";
 import {
   getAdminAppointmentStatusLabel,
-  type AdminAppointmentCancellationRequestDetail,
   type AdminAppointmentRefundStatus,
   type AdminAppointmentStatus,
 } from "@/src/features/admin/lib/adminAppointments";

@@ -898,10 +898,7 @@ export async function listAdminDoctorList(params: {
     status: params.status === 'all' ? undefined : params.status,
   });
   const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
-  const [profiles, specializationsByDoctor] = await Promise.all([
-    getUserLookups(doctorUserIds),
-    getDoctorSpecializationNames(doctorUserIds),
-  ]);
+  const profiles = await getUserLookups(doctorUserIds);
 
   const matchingProfiles = doctorProfiles.filter((entry) =>
     [

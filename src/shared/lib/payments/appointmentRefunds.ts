@@ -395,14 +395,19 @@ function formatRazorpayPaymentMethodDiagnostic(
     : `method ${method}`;
 }
 
+function getRazorpayProviderErrorPayload(error: unknown): unknown {
+  if (!(error instanceof RazorpayApiError) || !isRecord(error.payload)) {
+    return null;
+  }
+
+  return isRecord(error.payload.error) ? error.payload.error : null;
+}
+
 export function buildRazorpayRefundFailurePayload(params: {
   error: unknown;
   context: RazorpayRefundFailureContext | null;
 }): Record<string, unknown> {
-  const providerError =
-    params.error instanceof RazorpayApiError
-      ? (params.error.payload?.error ?? null)
-      : null;
+  const providerError = getRazorpayProviderErrorPayload(params.error);
   const providerErrorStatus =
     params.error instanceof RazorpayApiError ? params.error.status : null;
   const context = params.context;
@@ -1059,7 +1064,9 @@ export async function issueAppointmentRefund(params: {
         refundMode: params.refundMode === "partial" ? "partial" : "full",
         amountSubunits: existingByKey.amount_subunits ?? 0,
         reason: existingByKey.admin_notes ?? normalizeReason(params.reason),
-        idempotencyKey: existingByKey.idempotency_key,
+        idempotencyKey:
+          existingByKey.idempotency_key ??
+          normalizeIdempotencyKey(params.idempotencyKey),
       }
     : normalizeAdminRefundRequest({
         refundMode: params.refundMode,

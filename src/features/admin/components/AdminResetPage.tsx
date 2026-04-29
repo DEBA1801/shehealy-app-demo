@@ -40,8 +40,6 @@ export default function AdminResetPage({
           ? "appointments"
           : "dashboard";
   const selectedDoctorUserId = pathDoctorUserId ?? searchParams.get("doctor");
-  const selectedPatientUserId =
-    pathPatientUserId ?? searchParams.get("patient");
 
   return (
     <>

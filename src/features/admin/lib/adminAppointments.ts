@@ -88,11 +88,19 @@ export type AdminAppointmentCancellationRequestEvent = {
 
 export type AdminAppointmentRefundRecord = {
   id: string;
+  request_id: string | null;
+  appointment_id: string;
+  payment_id: string | null;
   refund_status: AdminAppointmentRefundStatus;
   amount_subunits: number | null;
   currency: string;
   provider: string;
+  provider_payment_id: string | null;
+  provider_status: string | null;
   provider_refund_id: string | null;
+  idempotency_key: string | null;
+  speed_requested: string | null;
+  speed_processed: string | null;
   admin_notes: string | null;
   processed_at: string | null;
   created_at: string;

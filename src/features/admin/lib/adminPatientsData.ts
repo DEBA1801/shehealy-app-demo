@@ -20,11 +20,6 @@ import {
   type PatientAdminControlsRecord,
 } from '@/src/features/patient/lib/patientAdminControls';
 import { createPatientProfilePhotoSignedUrl } from '@/src/features/patient/lib/patientPhotos';
-import type {
-  AdminActionLogRecord,
-  AdminEntityType,
-  AdminNoteRecord,
-} from '@/src/features/admin/lib/adminDoctors';
 import {
   parseAdminRosterEmailBlocklist,
   shouldIncludeAdminPatientRosterAccount,
@@ -118,10 +113,19 @@ type AppointmentRosterSummary = {
 
 type AdminPatientRosterCandidate = Omit<
   AdminPatientListItem,
-  'photo_url' | 'last_activity_at' | 'upcoming_appointment_count'
+  | 'photo_url'
+  | 'last_activity_at'
+  | 'active_chat_count'
+  | 'upcoming_appointment_count'
+  | 'failed_notification_count'
 > & {
   photo_path: string | null;
 };
+
+type LatestChatSignal = Pick<
+  RawChatMessage,
+  'risk_level' | 'escalation_recommended'
+>;
 
 const PATIENT_ROSTER_LIMIT_MAX = 50;
 
@@ -362,6 +366,66 @@ async function getLatestChatMessagesMap(
   return result;
 }
 
+async function getLatestChatSignalMap(
+  patientUserIds: string[]
+): Promise<Map<string, LatestChatSignal | null>> {
+  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const result = new Map<string, LatestChatSignal | null>(
+    uniquePatientUserIds.map((patientUserId) => [patientUserId, null])
+  );
+
+  if (uniquePatientUserIds.length === 0) {
+    return result;
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('ai_chat_sessions')
+        .select('id, patient_user_id')
+        .in('patient_user_id', uniquePatientUserIds)
+        .order('last_message_at', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient chat sessions.');
+  }
+
+  const latestSessionIdByPatient = new Map<string, string>();
+
+  for (const row of (data ?? []) as Array<{
+    id: string | null;
+    patient_user_id: string | null;
+  }>) {
+    if (!row.id || !row.patient_user_id || latestSessionIdByPatient.has(row.patient_user_id)) {
+      continue;
+    }
+
+    latestSessionIdByPatient.set(row.patient_user_id, row.id);
+  }
+
+  const latestMessagesBySession = await getLatestChatMessagesMap([
+    ...latestSessionIdByPatient.values(),
+  ]);
+
+  for (const [patientUserId, chatSessionId] of latestSessionIdByPatient) {
+    const message = latestMessagesBySession.get(chatSessionId) ?? null;
+
+    if (!message) {
+      continue;
+    }
+
+    result.set(patientUserId, {
+      risk_level: message.risk_level,
+      escalation_recommended: message.escalation_recommended,
+    });
+  }
+
+  return result;
+}
+
 async function getAppointmentsMap(
   patientUserIds: string[]
 ): Promise<Map<string, Awaited<ReturnType<typeof listAppointmentsPageByUserId>>>> {
@@ -593,10 +657,7 @@ function buildPatientRosterCandidate(params: {
   fullName: string;
   email: string | null;
   controls: PatientAdminControlsRecord;
-  assessmentSessions: RawAssessmentSession[];
-  chatSessions: RawChatSession[];
-  latestChatMessage: RawChatMessage | null;
-  notifications: RawEmailNotification[];
+  latestChatSignal: LatestChatSignal | null;
 }): AdminPatientRosterCandidate {
   const consultationProfile = getPatientConsultationProfileStatus({
     fullName: params.fullName,
@@ -624,29 +685,27 @@ function buildPatientRosterCandidate(params: {
     missing_profile_fields: consultationProfile.missingFields.map(formatMissingField),
     consent_to_ai: params.profile.consent_to_ai,
     consent_to_data_processing: params.profile.consent_to_data_processing,
-    active_chat_count: params.chatSessions.length,
-    failed_notification_count: params.notifications.filter((notification) =>
-      notification.queue_status === 'failed' ||
-      notification.delivery_status === 'bounced' ||
-      notification.delivery_status === 'complained' ||
-      notification.delivery_status === 'suppressed'
-    ).length,
-    latest_chat_severity: params.latestChatMessage?.risk_level ?? null,
-    latest_chat_escalation: Boolean(params.latestChatMessage?.escalation_recommended),
+    latest_chat_severity: params.latestChatSignal?.risk_level ?? null,
+    latest_chat_escalation: Boolean(params.latestChatSignal?.escalation_recommended),
     controls: toControlsSnapshot(params.controls),
   };
 }
 
 async function hydratePagedPatientListItems(
-  candidates: AdminPatientRosterCandidate[],
-  context: {
-    assessmentSessionsMap: Map<string, RawAssessmentSession[]>;
-    chatSessionsMap: Map<string, RawChatSession[]>;
-    notificationsMap: Map<string, RawEmailNotification[]>;
-  }
+  candidates: AdminPatientRosterCandidate[]
 ): Promise<AdminPatientListItem[]> {
   const pagedPatientUserIds = candidates.map((candidate) => candidate.user_id);
-  const appointmentSummaryMap = await getAppointmentRosterSummaryMap(pagedPatientUserIds);
+  const [
+    appointmentSummaryMap,
+    assessmentSessionsMap,
+    chatSessionsMap,
+    notificationsMap,
+  ] = await Promise.all([
+    getAppointmentRosterSummaryMap(pagedPatientUserIds),
+    getAssessmentSessionsMap(pagedPatientUserIds),
+    getChatSessionsMap(pagedPatientUserIds),
+    getPatientNotificationsMap(pagedPatientUserIds),
+  ]);
 
   return Promise.all(
     candidates.map(async (candidate) => {
@@ -663,12 +722,22 @@ async function hydratePagedPatientListItems(
         photo_url: photoUrl,
         last_activity_at: getRosterLastActivityAt({
           profile: candidate,
-          assessmentSessions: context.assessmentSessionsMap.get(candidate.user_id) ?? [],
-          chatSessions: context.chatSessionsMap.get(candidate.user_id) ?? [],
+          assessmentSessions: assessmentSessionsMap.get(candidate.user_id) ?? [],
+          chatSessions: chatSessionsMap.get(candidate.user_id) ?? [],
           appointmentSummary,
-          notifications: context.notificationsMap.get(candidate.user_id) ?? [],
+          notifications: notificationsMap.get(candidate.user_id) ?? [],
         }),
+        active_chat_count: (chatSessionsMap.get(candidate.user_id) ?? []).length,
         upcoming_appointment_count: appointmentSummary.upcoming_count,
+        failed_notification_count: (
+          notificationsMap.get(candidate.user_id) ?? []
+        ).filter(
+          (notification) =>
+            notification.queue_status === 'failed' ||
+            notification.delivery_status === 'bounced' ||
+            notification.delivery_status === 'complained' ||
+            notification.delivery_status === 'suppressed'
+        ).length,
       };
     })
   );
@@ -781,24 +850,10 @@ export async function listAdminPatientList(params: {
     })
   );
   const patientUserIds = rosterProfiles.map((profile) => profile.user_id);
-  const [
-    adminControlsMap,
-    assessmentSessionsMap,
-    chatSessionsMap,
-    notificationsMap,
-  ] = await Promise.all([
+  const [adminControlsMap, latestChatSignalMap] = await Promise.all([
     getPatientAdminControlsMap(patientUserIds),
-    getAssessmentSessionsMap(patientUserIds),
-    getChatSessionsMap(patientUserIds),
-    getPatientNotificationsMap(patientUserIds),
+    getLatestChatSignalMap(patientUserIds),
   ]);
-
-  const latestChatMessagesMap = await getLatestChatMessagesMap(
-    rosterProfiles.flatMap((profile) => {
-      const latestSession = (chatSessionsMap.get(profile.user_id) ?? [])[0];
-      return latestSession?.id ? [latestSession.id] : [];
-    })
-  );
 
   const rosterCandidates = rosterProfiles.map((profile) =>
     buildPatientRosterCandidate({
@@ -809,12 +864,7 @@ export async function listAdminPatientList(params: {
       controls:
         adminControlsMap.get(profile.user_id) ??
         buildDefaultPatientAdminControls(profile.user_id),
-      assessmentSessions: assessmentSessionsMap.get(profile.user_id) ?? [],
-      chatSessions: chatSessionsMap.get(profile.user_id) ?? [],
-      latestChatMessage:
-        latestChatMessagesMap.get((chatSessionsMap.get(profile.user_id) ?? [])[0]?.id ?? '') ??
-        null,
-      notifications: notificationsMap.get(profile.user_id) ?? [],
+      latestChatSignal: latestChatSignalMap.get(profile.user_id) ?? null,
     })
   );
 
@@ -824,11 +874,7 @@ export async function listAdminPatientList(params: {
   );
   const total = filtered.length;
   const pagedCandidates = filtered.slice((page - 1) * limit, page * limit);
-  const pagedItems = await hydratePagedPatientListItems(pagedCandidates, {
-    assessmentSessionsMap,
-    chatSessionsMap,
-    notificationsMap,
-  });
+  const pagedItems = await hydratePagedPatientListItems(pagedCandidates);
 
   return {
     items: pagedItems,

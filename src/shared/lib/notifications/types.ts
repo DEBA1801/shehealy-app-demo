@@ -13,6 +13,7 @@ export type EmailTemplateKey =
   | 'appointment_status_changed'
   | 'doctor_appointment_status_changed'
   | 'appointment_rescheduled'
+  | 'appointment_refund_initiated'
   | 'appointment_reminder'
   | 'consultation_note_available'
   | 'patient_prescription_pdf'
@@ -131,6 +132,16 @@ export type EmailNotificationPayloadMap = {
     previous_starts_at: string;
     next_starts_at: string;
     consultation_mode: string;
+    consultation_url: string;
+  };
+  appointment_refund_initiated: {
+    patient_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    refund_amount_subunits: number;
+    currency: string;
+    refund_status: 'initiated' | 'completed';
+    provider_refund_id: string;
     consultation_url: string;
   };
   appointment_reminder: {

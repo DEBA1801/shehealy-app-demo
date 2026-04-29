@@ -203,6 +203,14 @@ function formatReminderWindowLabel(window: '24h' | '1h'): string {
   return window === '24h' ? 'tomorrow' : 'in about an hour';
 }
 
+function formatRefundAmount(amountSubunits: number, currency: string): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: currency || 'INR',
+    maximumFractionDigits: 2,
+  }).format(Math.max(0, amountSubunits) / 100);
+}
+
 function formatMedicationSummaryItem(item: {
   medicine: string;
   dosage: string;
@@ -624,6 +632,47 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               typedPayload.audience === 'patient'
                 ? 'Open the consultation page to review the updated schedule and stay aligned with your doctor.'
                 : 'Open the consultation record to confirm the new schedule and prepare for the updated visit.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_refund_initiated': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['appointment_refund_initiated'];
+      const refundAmount = formatRefundAmount(
+        typedPayload.refund_amount_subunits,
+        typedPayload.currency
+      );
+      const statusLabel =
+        typedPayload.refund_status === 'completed' ? 'completed' : 'initiated';
+
+      return {
+        templateKey,
+        subject: `Your SheHealy refund was ${statusLabel}`,
+        textFallback: `Hi ${typedPayload.patient_name}, your refund of ${refundAmount} was ${statusLabel}. Reference: ${typedPayload.provider_refund_id}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your refund of ${refundAmount} was ${statusLabel}.`}
+            eyebrow="Patient consultation"
+            heading={`Your refund was ${statusLabel}`}
+            intro={`Hi ${typedPayload.patient_name}, we have updated the refund status for your SheHealy consultation.`}
+            ctaLabel="View consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Refund details',
+              detailList([
+                { label: 'Amount', value: refundAmount },
+                { label: 'Status', value: statusLabel },
+                { label: 'Provider reference', value: typedPayload.provider_refund_id },
+                { label: 'Consultation time', value: formatNotificationDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              typedPayload.refund_status === 'completed' ? 'soft' : 'default'
+            )}
+            {actionReminder(
+              'Open your consultation record if you want to review the cancellation and refund context.'
             )}
           </EmailLayout>
         ),

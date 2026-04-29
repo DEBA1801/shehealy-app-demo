@@ -1663,6 +1663,42 @@ export async function queueAppointmentRescheduledNotifications(params: {
   return results;
 }
 
+export async function queueAppointmentRefundInitiatedNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  doctorUserId: string;
+  startsAt: string;
+  consultationMode: string;
+  refundAmountSubunits: number;
+  currency: string;
+  refundStatus: 'initiated' | 'completed';
+  providerRefundId: string;
+}): Promise<QueueEmailNotificationResult | null> {
+  const patient = await getAuthUserContact(params.patientUserId);
+
+  if (!patient?.email) {
+    return null;
+  }
+
+  return queueEmailNotification({
+    templateKey: 'appointment_refund_initiated',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: patient.email,
+    payload: {
+      patient_name: patient.full_name ?? 'SheHealy patient',
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      refund_amount_subunits: params.refundAmountSubunits,
+      currency: params.currency,
+      refund_status: params.refundStatus,
+      provider_refund_id: params.providerRefundId,
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `appointment_refund_initiated:${params.appointmentId}:${params.providerRefundId}:${params.refundStatus}`,
+  });
+}
+
 export async function queueConsultationNoteAvailableNotification(params: {
   appointmentId: string;
   patientUserId: string;
