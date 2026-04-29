@@ -126,6 +126,7 @@
   background: var(--color-shehealy-surface-card);
   box-shadow: 0 20px 48px var(--color-shehealy-shadow-soft);
   pointer-events: auto;
+  animation: doctorPortalToastIn 280ms ease-out;
 }
 
 .successToast {
@@ -172,7 +173,7 @@
 .toastTitle {
   color: var(--color-shehealy-ink);
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .toastBody {
@@ -227,7 +228,7 @@
 .statusNoticeTitle {
   color: var(--color-shehealy-ink);
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .statusNoticeBody {
@@ -659,7 +660,7 @@
 .statusNoticeMeta {
   color: var(--color-shehealy-muted);
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1269,7 +1270,7 @@
   padding: 0 12px;
   border-radius: 10px;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 
@@ -1442,7 +1443,7 @@
   background: var(--color-shehealy-surface-card-strong);
   color: var(--color-shehealy-ink);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   text-align: center;
   white-space: nowrap;
@@ -1531,7 +1532,7 @@
 .utilityLabel {
   color: var(--color-shehealy-muted);
   font-size: 0.76rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1539,7 +1540,7 @@
 .utilityValue {
   color: var(--color-shehealy-ink);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .utilityMeta {
@@ -1624,7 +1625,7 @@
   );
   color: var(--color-shehealy-lilac-500);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.05em;
 }
 
@@ -1671,7 +1672,7 @@
   border: 1px solid transparent;
   border-radius: 999px;
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1882,7 +1883,7 @@
   color: var(--color-shehealy-ink);
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition:
     background-color 160ms ease,
@@ -1987,7 +1988,7 @@
 .profileViewName {
   color: var(--color-shehealy-ink);
   font-size: clamp(1.35rem, 2.6vw, 2rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.04em;
 }
@@ -2000,7 +2001,7 @@
   padding: 0 10px;
   border-radius: 8px;
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
@@ -2102,6 +2103,8 @@
 }
 
 .calendarCard {
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -2109,6 +2112,60 @@
   border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
   background: var(--color-shehealy-surface-card);
+  animation: doctorPortalCardIn 360ms ease-out;
+}
+
+.calendarCard > * {
+  position: relative;
+  z-index: 1;
+}
+
+.calendarCard .profileDetailTitle,
+.calendarCard .inputLabel,
+.calendarCard .profileEditButton {
+  font-weight: 600;
+}
+
+.calendarCard .settingsSummaryChip {
+  font-weight: 500;
+}
+
+.calendarConnectedStatusPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(70, 113, 87, 0.34);
+  border-radius: 999px;
+  background: rgba(239, 249, 243, 0.98);
+  color: var(--color-shehealy-success-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.calendarConnectedStatusPill svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.calendarMetaChip {
+  color: var(--color-shehealy-muted);
+}
+
+.calendarToggleRow:has(input:checked) {
+  color: var(--color-shehealy-success-text);
+}
+
+.calendarToggleRow:has(input:checked) input {
+  accent-color: var(--color-shehealy-success-text);
 }
 
 .calendarSettingsGrid {
@@ -2124,7 +2181,7 @@
   gap: 10px;
   min-height: 46px;
   color: var(--color-shehealy-ink);
-  font-weight: 800;
+  font-weight: 500;
 }
 
 .calendarToggleRow input {
@@ -2144,6 +2201,7 @@
 .calendarStatusSuccess,
 .calendarStatusMuted {
   margin: 0;
+  font-weight: 400;
   line-height: 1.55;
 }
 
@@ -2173,7 +2231,7 @@
   background: var(--color-shehealy-surface-card-strong);
   color: var(--color-shehealy-ink);
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.03em;
   cursor: pointer;
   transition:
@@ -2306,7 +2364,7 @@
   background: var(--color-shehealy-surface-card-strong);
   color: var(--color-shehealy-ink);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -2495,7 +2553,7 @@
   margin: 2px 0 0;
   color: var(--color-shehealy-ink);
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .dateWarningPopupClose {
@@ -2575,7 +2633,7 @@
   margin: 0;
   color: var(--color-shehealy-lilac-500);
   font-size: 0.82rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
 }
@@ -2787,7 +2845,7 @@
   border: 1px solid var(--color-shehealy-line-strong);
   color: var(--color-shehealy-ink);
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .rosterList {
@@ -3092,6 +3150,37 @@
 @keyframes doctorPortalSpin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes doctorPortalCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes doctorPortalToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .calendarCard {
+    animation: none;
   }
 }
 

@@ -19,6 +19,7 @@ import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
 const PROFILE_SAVE_SUCCESS_VISIBLE_MS = 2000;
+const CALENDAR_TOAST_VISIBLE_MS = 4500;
 
 type DoctorMeResponse =
   | {
@@ -121,6 +122,11 @@ type GoogleCalendarResyncResponse =
       };
     }
   | { error: string };
+
+type CalendarToast = {
+  title: string;
+  body: string;
+};
 
 function mapProfileToFormValue(
   profile: Extract<DoctorMeResponse, { authenticated: true }>["profile"],
@@ -330,6 +336,9 @@ export default function DoctorProfilePage() {
   const saveSucceededTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const calendarToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [doctor, setDoctor] = useState<Extract<
     DoctorMeResponse,
     { authenticated: true }
@@ -347,6 +356,7 @@ export default function DoctorProfilePage() {
   const [calendarSaving, setCalendarSaving] = useState(false);
   const [calendarMessage, setCalendarMessage] = useState<string | null>(null);
   const [calendarError, setCalendarError] = useState<string | null>(null);
+  const [calendarToast, setCalendarToast] = useState<CalendarToast | null>(null);
   const [selectedCalendarId, setSelectedCalendarId] = useState("");
   const [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false);
 
@@ -355,6 +365,22 @@ export default function DoctorProfilePage() {
       clearTimeout(saveSucceededTimeoutRef.current);
       saveSucceededTimeoutRef.current = null;
     }
+  }
+
+  function clearCalendarToastTimeout() {
+    if (calendarToastTimeoutRef.current) {
+      clearTimeout(calendarToastTimeoutRef.current);
+      calendarToastTimeoutRef.current = null;
+    }
+  }
+
+  function showCalendarToast(toast: CalendarToast) {
+    clearCalendarToastTimeout();
+    setCalendarToast(toast);
+    calendarToastTimeoutRef.current = setTimeout(() => {
+      setCalendarToast(null);
+      calendarToastTimeoutRef.current = null;
+    }, CALENDAR_TOAST_VISIBLE_MS);
   }
 
   useEffect(() => {
@@ -486,7 +512,11 @@ export default function DoctorProfilePage() {
     const reason = searchParams.get("reason");
 
     if (calendarStatus === "connected") {
-      setCalendarMessage("Google Calendar connected successfully!");
+      setCalendarMessage(null);
+      showCalendarToast({
+        title: "Google Calendar connected",
+        body: "Confirmed appointments can now sync to the selected calendar.",
+      });
       // Clean up URL params
       router.replace("/doctor/profile");
     } else if (calendarStatus === "error") {
@@ -618,6 +648,7 @@ export default function DoctorProfilePage() {
       if (saveSucceededTimeoutRef.current) {
         clearTimeout(saveSucceededTimeoutRef.current);
       }
+      clearCalendarToastTimeout();
     },
     [],
   );
@@ -919,22 +950,58 @@ export default function DoctorProfilePage() {
 
   const calendarConnection = calendarState?.connection ?? null;
   const calendarConnected = Boolean(calendarConnection?.connected);
-  const calendarStatusLabel = calendarLoading
-    ? "Loading"
-    : calendarConnected
-      ? calendarConnection?.sync_enabled
-        ? "Sync on"
-        : "Connected"
-      : "Not connected";
-  const selectedCalendarName =
-    calendarState?.calendars.find(
-      (calendar) => calendar.id === selectedCalendarId,
-    )?.summary ??
-    calendarConnection?.selected_calendar_summary ??
-    null;
+  const calendarStatusLabel = calendarConnection?.sync_enabled
+    ? "Sync on"
+    : "Connected";
+  const selectedCalendarName = calendarConnected
+    ? (calendarState?.calendars.find(
+        (calendar) => calendar.id === selectedCalendarId,
+      )?.summary ??
+      calendarConnection?.selected_calendar_summary ??
+      null)
+    : null;
+  const googleCalendarAccountEmail =
+    calendarConnection?.google_account_email?.trim() || null;
+  const showGoogleCalendarAccountEmail =
+    calendarConnected &&
+    Boolean(googleCalendarAccountEmail) &&
+    googleCalendarAccountEmail?.toLowerCase() !==
+      selectedCalendarName?.trim().toLowerCase();
 
   return (
     <main className={styles.shell}>
+      {calendarToast ? (
+        <div
+          className={styles.toastViewport}
+          role="status"
+          aria-live="polite"
+        >
+          <div className={`${styles.toast} ${styles.successToast}`}>
+            <span className={styles.toastIcon} aria-hidden="true">
+              <svg viewBox="0 0 20 20" focusable="false">
+                <path d="m5.8 10.4 2.6 2.6 5.8-6" />
+              </svg>
+            </span>
+            <div className={styles.toastCopy}>
+              <p className={styles.toastTitle}>{calendarToast.title}</p>
+              <p className={styles.toastBody}>{calendarToast.body}</p>
+            </div>
+            <button
+              type="button"
+              className={styles.toastDismiss}
+              onClick={() => {
+                clearCalendarToastTimeout();
+                setCalendarToast(null);
+              }}
+              aria-label="Dismiss Google Calendar success message"
+            >
+              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                <path d="M6 6l8 8M14 6l-8 8" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className={styles.layout}>
         {loading ? (
           <DoctorPortalLoadingState
@@ -1190,32 +1257,50 @@ export default function DoctorProfilePage() {
                           </span>
                           <span>Google Calendar sync</span>
                         </p>
-                        <div className={styles.settingsSummaryRow}>
-                          <span className={styles.settingsSummaryChip}>
-                            {calendarStatusLabel}
-                          </span>
-                          {selectedCalendarName ? (
-                            <span className={styles.settingsSummaryChip}>
-                              {selectedCalendarName}
-                            </span>
-                          ) : null}
-                          {calendarConnection?.google_account_email ? (
-                            <span className={styles.settingsSummaryChip}>
-                              {calendarConnection.google_account_email}
-                            </span>
-                          ) : null}
-                        </div>
+                        {selectedCalendarName ||
+                        showGoogleCalendarAccountEmail ? (
+                          <div className={styles.settingsSummaryRow}>
+                            {selectedCalendarName ? (
+                              <span
+                                className={`${styles.settingsSummaryChip} ${styles.calendarMetaChip}`}
+                              >
+                                Calendar: {selectedCalendarName}
+                              </span>
+                            ) : null}
+                            {showGoogleCalendarAccountEmail ? (
+                              <span
+                                className={`${styles.settingsSummaryChip} ${styles.calendarMetaChip}`}
+                              >
+                                Account: {googleCalendarAccountEmail}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
-                      {!calendarConnected ? (
+                      {calendarConnected ? (
+                        <span
+                          className={styles.calendarConnectedStatusPill}
+                          aria-label="Google Calendar connected"
+                        >
+                          <svg
+                            viewBox="0 0 20 20"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
+                            <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
+                          </svg>
+                          <span>{calendarStatusLabel}</span>
+                        </span>
+                      ) : (
                         <button
                           type="button"
                           className={styles.profileEditButton}
                           onClick={handleConnectGoogleCalendar}
                           disabled={calendarLoading || calendarSaving}
                         >
-                          <span>Connect Google</span>
+                          <span>Connect Calendar</span>
                         </button>
-                      ) : null}
+                      )}
                     </div>
 
                     {calendarError ? (

@@ -84,7 +84,7 @@
   color: var(--color-shehealy-ink);
   text-decoration: none;
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 
@@ -148,7 +148,7 @@
   background: var(--color-shehealy-ink);
   color: white;
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 20px;
   text-align: center;
 }

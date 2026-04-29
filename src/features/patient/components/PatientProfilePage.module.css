@@ -355,7 +355,7 @@
   color: var(--color-shehealy-ink);
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition:
     background-color 160ms ease,
