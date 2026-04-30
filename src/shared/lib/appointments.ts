@@ -35,6 +35,14 @@ import {
   type AppointmentPaymentCheckout,
 } from '@/src/shared/lib/payments/appointmentPayments';
 import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
+import {
+  ensureAppointmentVideoRoom,
+  getConsultationUrlPathForAppointment,
+  getVideoAccessStateForAppointment,
+  shouldAttemptVideoRoomCreationForAppointment,
+  type AppointmentVideoAccessState,
+  type VideoConsultationAppointment,
+} from '@/src/shared/lib/videoConsultations';
 
 export type AppointmentStatus =
   | 'payment_pending'
@@ -92,6 +100,7 @@ export type CreateAppointmentResult = {
 export type AppointmentDetail = {
   appointment: AppointmentRecord;
   payment: AppointmentPaymentSummary | null;
+  video_access: AppointmentVideoAccessState;
   doctor: {
     user_id: string;
     slug: string | null;
@@ -264,6 +273,20 @@ function normalizeRawAppointmentRecord(
     cancelled_by_role: entry.cancelled_by_role ?? null,
     patient_cancellation_requested_at:
       entry.patient_cancellation_requested_at ?? null,
+  };
+}
+
+function appointmentRecordToVideoConsultationAppointment(
+  appointment: AppointmentRecord
+): VideoConsultationAppointment {
+  return {
+    id: appointment.id,
+    patient_user_id: appointment.patient_user_id,
+    doctor_user_id: appointment.doctor_user_id,
+    mode: appointment.consultation_mode,
+    status: appointment.status,
+    starts_at: appointment.starts_at,
+    ends_at: appointment.ends_at,
   };
 }
 
@@ -1091,6 +1114,10 @@ export async function getAppointmentById(params: {
   return {
     appointment,
     payment,
+    video_access: getVideoAccessStateForAppointment({
+      appointment: appointmentRecordToVideoConsultationAppointment(appointment),
+      role: 'patient',
+    }),
     doctor: {
       user_id: appointment.doctor_user_id,
       slug: doctor?.slug ?? appointment.doctor_slug,
@@ -1350,31 +1377,62 @@ export async function createAppointment(params: {
     }
   }
 
-  try {
-    await queueAppointmentRequestedNotification({
-      appointmentId: createdAppointment.id,
-      patientUserId: createdAppointment.patient_user_id,
-      doctorName: createdAppointment.doctor_name,
-      startsAt: createdAppointment.starts_at,
-      consultationMode: createdAppointment.consultation_mode,
-    });
-    await queueDoctorAppointmentRequestedNotification({
-      appointmentId: createdAppointment.id,
-      doctorUserId: createdAppointment.doctor_user_id,
-      patientUserId: createdAppointment.patient_user_id,
-      doctorName: createdAppointment.doctor_name,
-      patientName: null,
-      startsAt: createdAppointment.starts_at,
-      consultationMode: createdAppointment.consultation_mode,
-    });
-  } catch (notificationError) {
-    console.error('Failed to queue appointment requested notification.', {
-      appointmentId: createdAppointment.id,
-      error:
-        notificationError instanceof Error
-          ? notificationError.message
-          : 'Unknown notification error.',
-    });
+  const videoAppointment = appointmentRecordToVideoConsultationAppointment(
+    createdAppointment
+  );
+
+  if (shouldAttemptVideoRoomCreationForAppointment(videoAppointment)) {
+    try {
+      await ensureAppointmentVideoRoom(createdAppointment.id);
+    } catch (videoRoomError) {
+      console.error('Failed to prepare appointment video room.', {
+        appointmentId: createdAppointment.id,
+        error:
+          videoRoomError instanceof Error
+            ? videoRoomError.message
+            : 'Unknown video room error.',
+      });
+    }
+  }
+
+  if (createdAppointment.status !== 'payment_pending') {
+    try {
+      await queueAppointmentRequestedNotification({
+        appointmentId: createdAppointment.id,
+        patientUserId: createdAppointment.patient_user_id,
+        doctorUserId: createdAppointment.doctor_user_id,
+        doctorName: createdAppointment.doctor_name,
+        startsAt: createdAppointment.starts_at,
+        consultationMode: createdAppointment.consultation_mode,
+        appointmentStatus: createdAppointment.status,
+        consultationUrlPath: getConsultationUrlPathForAppointment({
+          appointment: videoAppointment,
+          role: 'patient',
+        }),
+      });
+      await queueDoctorAppointmentRequestedNotification({
+        appointmentId: createdAppointment.id,
+        doctorUserId: createdAppointment.doctor_user_id,
+        patientUserId: createdAppointment.patient_user_id,
+        doctorName: createdAppointment.doctor_name,
+        patientName: null,
+        startsAt: createdAppointment.starts_at,
+        consultationMode: createdAppointment.consultation_mode,
+        appointmentStatus: createdAppointment.status,
+        consultationUrlPath: getConsultationUrlPathForAppointment({
+          appointment: videoAppointment,
+          role: 'doctor',
+        }),
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue appointment requested notification.', {
+        appointmentId: createdAppointment.id,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
   }
 
   return {

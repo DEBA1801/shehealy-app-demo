@@ -16,6 +16,12 @@ import {
   buildPrescriptionPdfBuffer,
   buildPrescriptionPdfFilename,
 } from '@/src/shared/lib/notifications/prescriptionPdf';
+import {
+  getConsultationUrlPathForAppointment,
+  type AppointmentVideoMode,
+  type AppointmentVideoRole,
+  type AppointmentVideoStatus,
+} from '@/src/shared/lib/videoConsultations';
 import { getUserDirectoryEntry } from '@/src/shared/lib/userDirectory';
 import { renderEmailTemplate } from '@/src/shared/lib/notifications/templates';
 import type {
@@ -216,6 +222,30 @@ function getTimestampMs(value: string | null | undefined): number {
 
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp) ? timestamp : Number.NaN;
+}
+
+function buildAppointmentConsultationUrl(params: {
+  appointmentId: string;
+  role: AppointmentVideoRole;
+  consultationMode: string;
+  appointmentStatus: string;
+  startsAt?: string | null;
+  endsAt?: string | null;
+}): string {
+  return buildAppUrl(
+    getConsultationUrlPathForAppointment({
+      appointment: {
+        id: params.appointmentId,
+        patient_user_id: '',
+        doctor_user_id: '',
+        mode: params.consultationMode as AppointmentVideoMode,
+        status: params.appointmentStatus as AppointmentVideoStatus,
+        starts_at: params.startsAt ?? '',
+        ends_at: params.endsAt ?? null,
+      },
+      role: params.role,
+    })
+  );
 }
 
 function isReminderWindowDue(
@@ -1457,9 +1487,13 @@ export async function queueDoctorReviewOutcomeNotification(params: {
 export async function queueAppointmentRequestedNotification(params: {
   appointmentId: string;
   patientUserId: string;
-  doctorName: string;
+  doctorUserId?: string;
+  doctorName?: string | null;
   startsAt: string;
   consultationMode: string;
+  appointmentStatus?: string;
+  consultationUrlPath?: string;
+  idempotencyKey?: string;
 }): Promise<void> {
   const patient = await getAuthUserContact(params.patientUserId);
 
@@ -1474,12 +1508,25 @@ export async function queueAppointmentRequestedNotification(params: {
     toEmail: patient.email,
     payload: {
       patient_name: patient.full_name ?? 'SheHealy patient',
-      doctor_name: params.doctorName,
+      doctor_name:
+        params.doctorName?.trim() ||
+        (params.doctorUserId
+          ? await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')
+          : 'SheHealy doctor'),
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: params.consultationUrlPath
+        ? buildAppUrl(params.consultationUrlPath)
+        : buildAppointmentConsultationUrl({
+            appointmentId: params.appointmentId,
+            role: 'patient',
+            consultationMode: params.consultationMode,
+            appointmentStatus: params.appointmentStatus ?? 'requested',
+            startsAt: params.startsAt,
+          }),
     },
-    idempotencyKey: `appointment_requested:${params.appointmentId}`,
+    idempotencyKey:
+      params.idempotencyKey ?? `appointment_requested:${params.appointmentId}`,
   });
 }
 
@@ -1487,10 +1534,13 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
   appointmentId: string;
   doctorUserId: string;
   patientUserId: string;
-  doctorName: string;
+  doctorName?: string | null;
   patientName?: string | null;
   startsAt: string;
   consultationMode: string;
+  appointmentStatus?: string;
+  consultationUrlPath?: string;
+  idempotencyKey?: string;
 }): Promise<void> {
   const doctor = await getAuthUserContact(params.doctorUserId);
 
@@ -1504,15 +1554,27 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
     recipientUserId: params.doctorUserId,
     toEmail: doctor.email,
     payload: {
-      doctor_name: params.doctorName,
+      doctor_name:
+        params.doctorName?.trim() ||
+        (await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')),
       patient_name:
         params.patientName?.trim() ||
         (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient')),
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
-      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+      consultation_url: params.consultationUrlPath
+        ? buildAppUrl(params.consultationUrlPath)
+        : buildAppointmentConsultationUrl({
+            appointmentId: params.appointmentId,
+            role: 'doctor',
+            consultationMode: params.consultationMode,
+            appointmentStatus: params.appointmentStatus ?? 'requested',
+            startsAt: params.startsAt,
+          }),
     },
-    idempotencyKey: `doctor_appointment_requested:${params.appointmentId}`,
+    idempotencyKey:
+      params.idempotencyKey ??
+      `doctor_appointment_requested:${params.appointmentId}`,
   });
 }
 
@@ -1550,7 +1612,13 @@ export async function queueAppointmentStatusChangedNotification(params: {
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       status: params.nextStatus as AppointmentStatusEmailValue,
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: buildAppointmentConsultationUrl({
+        appointmentId: params.appointmentId,
+        role: 'patient',
+        consultationMode: params.consultationMode,
+        appointmentStatus: params.nextStatus,
+        startsAt: params.startsAt,
+      }),
     },
     idempotencyKey: `appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
   });
@@ -1594,7 +1662,13 @@ export async function queueDoctorAppointmentStatusChangedNotification(params: {
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       status: params.nextStatus as AppointmentStatusEmailValue,
-      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+      consultation_url: buildAppointmentConsultationUrl({
+        appointmentId: params.appointmentId,
+        role: 'doctor',
+        consultationMode: params.consultationMode,
+        appointmentStatus: params.nextStatus,
+        startsAt: params.startsAt,
+      }),
     },
     idempotencyKey: `doctor_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
   });
@@ -1632,7 +1706,13 @@ export async function queueAppointmentRescheduledNotifications(params: {
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
           consultation_mode: params.consultationMode,
-          consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+          consultation_url: buildAppointmentConsultationUrl({
+            appointmentId: params.appointmentId,
+            role: 'patient',
+            consultationMode: params.consultationMode,
+            appointmentStatus: 'confirmed',
+            startsAt: params.nextStartsAt,
+          }),
         },
         idempotencyKey: `appointment_rescheduled:${params.appointmentId}:patient:${params.doctorUserId}:${params.nextStartsAt}`,
       })
@@ -1653,7 +1733,13 @@ export async function queueAppointmentRescheduledNotifications(params: {
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
           consultation_mode: params.consultationMode,
-          consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+          consultation_url: buildAppointmentConsultationUrl({
+            appointmentId: params.appointmentId,
+            role: 'doctor',
+            consultationMode: params.consultationMode,
+            appointmentStatus: 'confirmed',
+            startsAt: params.nextStartsAt,
+          }),
         },
         idempotencyKey: `appointment_rescheduled:${params.appointmentId}:doctor:${params.doctorUserId}:${params.nextStartsAt}`,
       })
@@ -1896,7 +1982,13 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
             reminder_window: window.key,
-            consultation_url: buildAppUrl(`/patient/consultations/${appointment.id}`),
+            consultation_url: buildAppointmentConsultationUrl({
+              appointmentId: appointment.id,
+              role: 'patient',
+              consultationMode: appointment.mode,
+              appointmentStatus: appointment.status,
+              startsAt: appointment.starts_at,
+            }),
           },
           idempotencyKey: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
         });
@@ -1915,7 +2007,13 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
             reminder_window: window.key,
-            consultation_url: buildAppUrl(`/doctor/consultations/${appointment.id}`),
+            consultation_url: buildAppointmentConsultationUrl({
+              appointmentId: appointment.id,
+              role: 'doctor',
+              consultationMode: appointment.mode,
+              appointmentStatus: appointment.status,
+              startsAt: appointment.starts_at,
+            }),
           },
           idempotencyKey: `appointment_reminder:${appointment.id}:doctor:${window.key}:${appointment.starts_at}`,
         });

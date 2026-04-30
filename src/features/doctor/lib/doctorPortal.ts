@@ -80,6 +80,12 @@ import {
   enqueueAppointmentGoogleCalendarSyncFromStatusChange,
   queueAppointmentGoogleCalendarSyncJob,
 } from "@/src/shared/lib/googleCalendarSync";
+import {
+  getVideoAccessStateForAppointment,
+  type AppointmentVideoAccessState,
+  type AppointmentVideoMode,
+  type AppointmentVideoStatus,
+} from "@/src/shared/lib/videoConsultations";
 
 export type DoctorAvailabilitySlot = {
   id: string;
@@ -232,6 +238,7 @@ export type DoctorConsultationDetail = {
     meeting_provider: string | null;
     booking_notes: string | null;
   };
+  video_access: AppointmentVideoAccessState;
   latest_assessment_summary: string | null;
   latest_assessment_at: string | null;
   doctor_brief: DoctorPatientBrief;
@@ -3627,6 +3634,18 @@ export async function getDoctorConsultationDetail(params: {
       meeting_provider: currentSlot?.meeting_provider?.trim() || null,
       booking_notes: data.booking_notes,
     },
+    video_access: getVideoAccessStateForAppointment({
+      appointment: {
+        id: data.id,
+        patient_user_id: data.patient_user_id,
+        doctor_user_id: params.doctorUserId,
+        mode: data.mode as AppointmentVideoMode,
+        status: data.status as AppointmentVideoStatus,
+        starts_at: data.starts_at,
+        ends_at: data.ends_at,
+      },
+      role: 'doctor',
+    }),
     latest_assessment_summary: assessment?.latest_summary ?? null,
     latest_assessment_at: assessment?.latest_timestamp ?? null,
     doctor_brief: doctorBrief,

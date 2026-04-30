@@ -356,6 +356,36 @@ function getStatusMessage(appointment: AppointmentRecord): string {
   }
 }
 
+function getVideoAccessMessage(consultation: AppointmentDetail): string | null {
+  if (consultation.appointment.consultation_mode !== "video") {
+    return null;
+  }
+
+  if (consultation.video_access.can_join) {
+    return null;
+  }
+
+  switch (consultation.video_access.blocked_reason) {
+    case "payment_pending":
+      return "Video access opens after payment is verified for this appointment.";
+    case "payment_failed":
+      return "Video access is unavailable because payment failed.";
+    case "payment_expired":
+      return "Video access is unavailable because the payment window expired.";
+    case "appointment_cancelled":
+      return "Video access is closed because this appointment was cancelled.";
+    case "appointment_missed":
+      return "Video access is closed because this appointment was marked missed.";
+    case "appointment_ended":
+      return "Video access is closed because the consultation has ended.";
+    case "appointment_not_ready":
+      return "Video access opens once this appointment is ready for consultation.";
+    case "not_video_appointment":
+    default:
+      return null;
+  }
+}
+
 function hasVisibleCarePlan(consultation: AppointmentDetail): boolean {
   const note = consultation.consultation_note;
 
@@ -588,6 +618,13 @@ export default function PatientConsultationPage({
     consultation && paymentStatusMeta
       ? getPaymentDetailRows(consultation, paymentStatusMeta)
       : [];
+  const videoJoinHref =
+    consultation?.video_access.can_join && consultation.video_access.join_path
+      ? consultation.video_access.join_path
+      : null;
+  const videoAccessMessage = consultation
+    ? getVideoAccessMessage(consultation)
+    : null;
 
   async function handleCancelAppointment() {
     if (!consultation || !canCancel || isCancelling) {
@@ -672,8 +709,15 @@ export default function PatientConsultationPage({
               <Link className={styles.secondaryAction} href="/patient">
                 Back to portal
               </Link>
+              {videoJoinHref ? (
+                <Link className={styles.primaryAction} href={videoJoinHref}>
+                  Join video
+                </Link>
+              ) : null}
               <Link
-                className={styles.primaryAction}
+                className={
+                  videoJoinHref ? styles.secondaryAction : styles.primaryAction
+                }
                 scroll
                 href={doctorProfileHref}
               >
@@ -698,6 +742,10 @@ export default function PatientConsultationPage({
                 {actionNotice ??
                   "Cancellation request sent. The admin team will review payment and refund handling before confirming the cancellation."}
               </p>
+            ) : null}
+
+            {videoAccessMessage ? (
+              <p className={styles.videoAccessMessage}>{videoAccessMessage}</p>
             ) : null}
 
             {actionError ? (

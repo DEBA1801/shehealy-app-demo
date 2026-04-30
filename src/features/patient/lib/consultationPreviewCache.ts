@@ -62,6 +62,16 @@ export function buildPatientConsultationPreview(params: {
       status: params.status ?? params.appointment.status,
     },
     payment: null,
+    video_access: {
+      available: false,
+      can_join: false,
+      blocked_reason:
+        params.appointment.consultation_mode === 'video'
+          ? 'appointment_not_ready'
+          : 'not_video_appointment',
+      join_path: null,
+      room_name: null,
+    },
     doctor: {
       user_id: params.doctor.userId,
       slug: params.doctor.slug ?? params.appointment.doctor_slug,

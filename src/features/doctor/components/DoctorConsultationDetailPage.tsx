@@ -97,6 +97,38 @@ function getPaymentBadgeClassName(
   }
 }
 
+function getDoctorVideoAccessMessage(
+  detail: DoctorConsultationDetail,
+): string | null {
+  if (detail.appointment.mode !== "video") {
+    return null;
+  }
+
+  if (detail.video_access.can_join) {
+    return null;
+  }
+
+  switch (detail.video_access.blocked_reason) {
+    case "payment_pending":
+      return "Video access opens after patient payment is verified.";
+    case "payment_failed":
+      return "Video access is unavailable because payment failed.";
+    case "payment_expired":
+      return "Video access is unavailable because the payment window expired.";
+    case "appointment_cancelled":
+      return "Video access is closed because this appointment was cancelled.";
+    case "appointment_missed":
+      return "Video access is closed because this appointment was marked missed.";
+    case "appointment_ended":
+      return "Video access is closed because the consultation has ended.";
+    case "appointment_not_ready":
+      return "Video access opens once this appointment is ready for consultation.";
+    case "not_video_appointment":
+    default:
+      return null;
+  }
+}
+
 export default function DoctorConsultationDetailPage({
   appointmentId,
   initialDetail = null,
@@ -314,6 +346,11 @@ export default function DoctorConsultationDetailPage({
   const prescriptionFormLocked = detail?.appointment.status === "no_show";
   const prescriptionFormDisabled =
     !detail?.notes_available || prescriptionFormLocked;
+  const videoJoinHref =
+    detail?.video_access.can_join && detail.video_access.join_path
+      ? detail.video_access.join_path
+      : null;
+  const videoAccessMessage = detail ? getDoctorVideoAccessMessage(detail) : null;
 
   useEffect(() => {
     if (!selectedPrescriptionId && !pendingStatusConfirmation) {
@@ -543,6 +580,18 @@ export default function DoctorConsultationDetailPage({
         </div>
 
         <div className={detailStyles.headerActions}>
+          {videoJoinHref ? (
+            <Link
+              className={`${detailStyles.headerAction} ${detailStyles.videoHeaderAction}`}
+              href={videoJoinHref}
+            >
+              <svg viewBox="0 0 20 20" focusable="false">
+                <rect x="3" y="5.5" width="10" height="9" rx="2" />
+                <path d="m13 8 4-2.25v8.5L13 12" />
+              </svg>
+              <span>Join video</span>
+            </Link>
+          ) : null}
           {detail?.appointment.can_reschedule ? (
             <Link
               className={detailStyles.headerAction}
@@ -554,6 +603,9 @@ export default function DoctorConsultationDetailPage({
               </svg>
               <span>Reschedule</span>
             </Link>
+          ) : null}
+          {videoAccessMessage ? (
+            <p className={detailStyles.headerNotice}>{videoAccessMessage}</p>
           ) : null}
         </div>
       </header>

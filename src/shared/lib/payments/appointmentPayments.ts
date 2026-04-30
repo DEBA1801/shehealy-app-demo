@@ -3,10 +3,18 @@ import { withTimeout } from '@/lib/withTimeout';
 import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorWorkspaceCache';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
 import {
+  queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
+  queueDoctorAppointmentRequestedNotification,
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
+import {
+  ensureAppointmentVideoRoom,
+  getConsultationUrlPathForAppointment,
+  shouldAttemptVideoRoomCreationForAppointment,
+  type VideoConsultationAppointment,
+} from '@/src/shared/lib/videoConsultations';
 import {
   createRazorpayOrder,
   fetchRazorpayPayment,
@@ -86,6 +94,7 @@ type PaymentAppointmentRecord = {
   doctor_user_id: string;
   slot_id: string | null;
   starts_at: string;
+  ends_at: string | null;
   mode: string;
   status: string;
   price_amount: number | null;
@@ -152,6 +161,20 @@ function buildReceipt(appointmentId: string): string {
 
 function normalizeCurrency(currency: string | null | undefined): string {
   return currency?.trim().toUpperCase() || 'INR';
+}
+
+function paymentAppointmentToVideoConsultationAppointment(
+  appointment: PaymentAppointmentRecord
+): VideoConsultationAppointment {
+  return {
+    id: appointment.id,
+    patient_user_id: appointment.patient_user_id,
+    doctor_user_id: appointment.doctor_user_id,
+    mode: appointment.mode as VideoConsultationAppointment['mode'],
+    status: appointment.status as VideoConsultationAppointment['status'],
+    starts_at: appointment.starts_at,
+    ends_at: appointment.ends_at,
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -829,6 +852,65 @@ export async function verifyAppointmentCheckoutPayment(params: {
     }
   }
 
+  if (appointment) {
+    const videoAppointment =
+      paymentAppointmentToVideoConsultationAppointment(appointment);
+
+    if (shouldAttemptVideoRoomCreationForAppointment(videoAppointment)) {
+      try {
+        await ensureAppointmentVideoRoom(appointment.id);
+      } catch (videoRoomError) {
+        console.error('Failed to prepare paid appointment video room.', {
+          appointmentId: appointment.id,
+          error:
+            videoRoomError instanceof Error
+              ? videoRoomError.message
+              : 'Unknown video room error.',
+        });
+      }
+    }
+
+    try {
+      await queueAppointmentRequestedNotification({
+        appointmentId: appointment.id,
+        patientUserId: appointment.patient_user_id,
+        doctorUserId: appointment.doctor_user_id,
+        doctorName: null,
+        startsAt: appointment.starts_at,
+        consultationMode: appointment.mode,
+        appointmentStatus: appointment.status,
+        consultationUrlPath: getConsultationUrlPathForAppointment({
+          appointment: videoAppointment,
+          role: 'patient',
+        }),
+        idempotencyKey: `appointment_requested:${appointment.id}:payment_verified`,
+      });
+      await queueDoctorAppointmentRequestedNotification({
+        appointmentId: appointment.id,
+        doctorUserId: appointment.doctor_user_id,
+        patientUserId: appointment.patient_user_id,
+        doctorName: null,
+        patientName: null,
+        startsAt: appointment.starts_at,
+        consultationMode: appointment.mode,
+        appointmentStatus: appointment.status,
+        consultationUrlPath: getConsultationUrlPathForAppointment({
+          appointment: videoAppointment,
+          role: 'doctor',
+        }),
+        idempotencyKey: `doctor_appointment_requested:${appointment.id}:payment_verified`,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue paid appointment requested notification.', {
+        appointmentId: appointment.id,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  }
+
   invalidateDoctorWorkspaceCache(payment.doctor_user_id);
 }
 
@@ -840,7 +922,7 @@ async function loadPaymentAppointment(
       supabaseServer
         .from('appointments')
         .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
+          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
         )
         .eq('id', appointmentId)
         .maybeSingle<PaymentAppointmentRecord>())(),

@@ -1,0 +1,577 @@
+export type AppointmentVideoRole = 'patient' | 'doctor';
+
+export type AppointmentVideoStatus =
+  | 'payment_pending'
+  | 'requested'
+  | 'confirmed'
+  | 'completed'
+  | 'cancelled'
+  | 'no_show'
+  | 'payment_failed'
+  | 'payment_expired';
+
+export type AppointmentVideoMode = 'chat' | 'voice' | 'video' | 'in_person';
+
+export type AppointmentVideoBlockedReason =
+  | 'not_video_appointment'
+  | 'payment_pending'
+  | 'payment_failed'
+  | 'payment_expired'
+  | 'appointment_cancelled'
+  | 'appointment_missed'
+  | 'appointment_ended'
+  | 'appointment_not_ready';
+
+export type VideoConsultationAppointment = {
+  id: string;
+  patient_user_id: string;
+  doctor_user_id: string;
+  mode: AppointmentVideoMode;
+  status: AppointmentVideoStatus;
+  starts_at: string;
+  ends_at: string | null;
+};
+
+export type AppointmentVideoAccessState = {
+  available: boolean;
+  can_join: boolean;
+  blocked_reason: AppointmentVideoBlockedReason | null;
+  join_path: string | null;
+  room_name: string | null;
+};
+
+export type AppointmentVideoRoomStatus = 'pending' | 'created' | 'failed' | 'closed';
+
+export type AppointmentVideoRoomRecord = {
+  id: string;
+  appointment_id: string;
+  patient_user_id: string;
+  doctor_user_id: string;
+  provider: 'twilio';
+  room_name: string;
+  room_sid: string | null;
+  room_status: AppointmentVideoRoomStatus;
+  created_for_status: string;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AppointmentVideoTokenResult = {
+  token: string;
+  room_name: string;
+  expires_at: string;
+};
+
+type JoinabilityResult =
+  | {
+      joinable: true;
+    }
+  | {
+      joinable: false;
+      reason: AppointmentVideoBlockedReason;
+    };
+
+type EnvMap = Partial<
+  Record<'TWILIO_ACCOUNT_SID' | 'TWILIO_API_KEY_SID' | 'TWILIO_API_KEY_SECRET', string>
+>;
+
+type TwilioAccessTokenInstance = {
+  addGrant: (grant: unknown) => void;
+  toJwt: () => string;
+};
+
+type TwilioAccessTokenConstructor = {
+  new (
+    accountSid: string,
+    apiKeySid: string,
+    apiKeySecret: string,
+    options: { identity: string; ttl: number }
+  ): TwilioAccessTokenInstance;
+  VideoGrant: new (params: { room: string }) => unknown;
+};
+
+const TWILIO_MAX_TOKEN_TTL_SECONDS = 24 * 60 * 60;
+
+function getTimestampMs(value: string | null | undefined): number {
+  if (!value) {
+    return Number.NaN;
+  }
+
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : Number.NaN;
+}
+
+function getSafeErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Unknown Twilio Video error.';
+}
+
+function normalizeAppointmentId(appointmentId: string): string {
+  return appointmentId.trim();
+}
+
+function hasAppointmentEndTimePassed(params: {
+  appointment: Pick<VideoConsultationAppointment, 'ends_at'>;
+  nowMs?: number;
+}): boolean {
+  const endsAtMs = getTimestampMs(params.appointment.ends_at);
+
+  return (
+    Number.isFinite(endsAtMs) && (params.nowMs ?? Date.now()) > endsAtMs
+  );
+}
+
+export function buildAppointmentVideoRoomName(appointmentId: string): string {
+  return `shehealy-appt-${normalizeAppointmentId(appointmentId)}`;
+}
+
+export function getAppointmentVideoJoinPath(params: {
+  appointmentId: string;
+  role: AppointmentVideoRole;
+}): string {
+  const basePath =
+    params.role === 'doctor' ? '/doctor/consultations' : '/patient/consultations';
+
+  return `${basePath}/${encodeURIComponent(normalizeAppointmentId(params.appointmentId))}/video`;
+}
+
+export function isAppointmentVideoJoinable(params: {
+  appointment: VideoConsultationAppointment;
+  nowMs?: number;
+}): JoinabilityResult {
+  const { appointment } = params;
+
+  if (appointment.mode !== 'video') {
+    return {
+      joinable: false,
+      reason: 'not_video_appointment',
+    };
+  }
+
+  switch (appointment.status) {
+    case 'requested':
+    case 'confirmed':
+      if (
+        hasAppointmentEndTimePassed({
+          appointment,
+          nowMs: params.nowMs,
+        })
+      ) {
+        return {
+          joinable: false,
+          reason: 'appointment_ended',
+        };
+      }
+
+      return { joinable: true };
+    case 'completed': {
+      if (
+        !hasAppointmentEndTimePassed({
+          appointment,
+          nowMs: params.nowMs,
+        })
+      ) {
+        return { joinable: true };
+      }
+
+      return {
+        joinable: false,
+        reason: 'appointment_ended',
+      };
+    }
+    case 'payment_pending':
+      return {
+        joinable: false,
+        reason: 'payment_pending',
+      };
+    case 'payment_failed':
+      return {
+        joinable: false,
+        reason: 'payment_failed',
+      };
+    case 'payment_expired':
+      return {
+        joinable: false,
+        reason: 'payment_expired',
+      };
+    case 'cancelled':
+      return {
+        joinable: false,
+        reason: 'appointment_cancelled',
+      };
+    case 'no_show':
+      return {
+        joinable: false,
+        reason: 'appointment_missed',
+      };
+    default:
+      return {
+        joinable: false,
+        reason: 'appointment_not_ready',
+      };
+  }
+}
+
+export function getVideoAccessStateForAppointment(params: {
+  appointment: VideoConsultationAppointment;
+  role: AppointmentVideoRole;
+  nowMs?: number;
+}): AppointmentVideoAccessState {
+  const joinability = isAppointmentVideoJoinable({
+    appointment: params.appointment,
+    nowMs: params.nowMs,
+  });
+
+  if (!joinability.joinable) {
+    return {
+      available: false,
+      can_join: false,
+      blocked_reason: joinability.reason,
+      join_path: null,
+      room_name: null,
+    };
+  }
+
+  return {
+    available: true,
+    can_join: true,
+    blocked_reason: null,
+    join_path: getAppointmentVideoJoinPath({
+      appointmentId: params.appointment.id,
+      role: params.role,
+    }),
+    room_name: buildAppointmentVideoRoomName(params.appointment.id),
+  };
+}
+
+export function getVideoTokenTtlSeconds(params: {
+  appointment: Pick<VideoConsultationAppointment, 'ends_at' | 'starts_at'>;
+  nowMs?: number;
+}): number {
+  const nowMs = params.nowMs ?? Date.now();
+  const endsAtMs = getTimestampMs(params.appointment.ends_at);
+  const startsAtMs = getTimestampMs(params.appointment.starts_at);
+  const fallbackEndMs = Number.isFinite(startsAtMs)
+    ? startsAtMs + 60 * 60_000
+    : nowMs;
+  const endMs = Number.isFinite(endsAtMs) ? endsAtMs : fallbackEndMs;
+  const ttlSeconds = Math.max(1, Math.ceil((endMs - nowMs) / 1000));
+
+  return Math.min(TWILIO_MAX_TOKEN_TTL_SECONDS, ttlSeconds);
+}
+
+export function shouldAttemptVideoRoomCreationForAppointment(
+  appointment: VideoConsultationAppointment
+): boolean {
+  return isAppointmentVideoJoinable({ appointment }).joinable;
+}
+
+export function getConsultationUrlPathForAppointment(params: {
+  appointment: VideoConsultationAppointment;
+  role: AppointmentVideoRole;
+}): string {
+  const basePath =
+    params.role === 'doctor' ? '/doctor/consultations' : '/patient/consultations';
+  const appointmentPath = `${basePath}/${encodeURIComponent(params.appointment.id)}`;
+
+  return shouldAttemptVideoRoomCreationForAppointment(params.appointment)
+    ? `${appointmentPath}/video`
+    : appointmentPath;
+}
+
+export function assertTwilioVideoConfiguration(
+  env: EnvMap | NodeJS.ProcessEnv = process.env
+): {
+  accountSid: string;
+  apiKeySid: string;
+  apiKeySecret: string;
+} {
+  const accountSid = env.TWILIO_ACCOUNT_SID?.trim();
+  const apiKeySid = env.TWILIO_API_KEY_SID?.trim();
+  const apiKeySecret = env.TWILIO_API_KEY_SECRET?.trim();
+
+  if (!accountSid) {
+    throw new Error('Missing env var: TWILIO_ACCOUNT_SID');
+  }
+
+  if (!apiKeySid) {
+    throw new Error('Missing env var: TWILIO_API_KEY_SID');
+  }
+
+  if (!apiKeySecret) {
+    throw new Error('Missing env var: TWILIO_API_KEY_SECRET');
+  }
+
+  return {
+    accountSid,
+    apiKeySid,
+    apiKeySecret,
+  };
+}
+
+async function getServerDependencies() {
+  const [{ supabaseServer }, { withTimeout }] = await Promise.all([
+    import('@/lib/supabase-server'),
+    import('@/lib/withTimeout'),
+  ]);
+
+  return {
+    supabaseServer,
+    withTimeout,
+  };
+}
+
+async function loadVideoConsultationAppointment(
+  appointmentId: string
+): Promise<VideoConsultationAppointment | null> {
+  const { supabaseServer, withTimeout } = await getServerDependencies();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id, patient_user_id, doctor_user_id, starts_at, ends_at, mode, status')
+        .eq('id', appointmentId)
+        .maybeSingle<VideoConsultationAppointment>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load appointment video access.');
+  }
+
+  return data ?? null;
+}
+
+async function getAppointmentVideoRoomByAppointmentId(
+  appointmentId: string
+): Promise<AppointmentVideoRoomRecord | null> {
+  const { supabaseServer, withTimeout } = await getServerDependencies();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointment_video_rooms')
+        .select(
+          'id, appointment_id, patient_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
+        )
+        .eq('appointment_id', appointmentId)
+        .maybeSingle<AppointmentVideoRoomRecord>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load appointment video room.');
+  }
+
+  return data ?? null;
+}
+
+async function createTwilioRoom(roomName: string): Promise<{ sid: string | null }> {
+  const config = assertTwilioVideoConfiguration();
+  const twilioModule = (await import('twilio')) as {
+    default?: (
+      username: string,
+      password: string,
+      options: { accountSid: string }
+    ) => {
+      video: {
+        v1: {
+          rooms: {
+            create: (params: Record<string, unknown>) => Promise<{ sid?: string }>;
+          };
+        };
+      };
+    };
+  };
+  const createClient = twilioModule.default;
+
+  if (!createClient) {
+    throw new Error('Twilio SDK is not available.');
+  }
+
+  const client = createClient(config.apiKeySid, config.apiKeySecret, {
+    accountSid: config.accountSid,
+  });
+  const room = await client.video.v1.rooms.create({
+    uniqueName: roomName,
+    type: 'group',
+    maxParticipants: 2,
+    recordParticipantsOnConnect: false,
+  });
+
+  return {
+    sid: room.sid ?? null,
+  };
+}
+
+async function upsertAppointmentVideoRoom(params: {
+  appointment: VideoConsultationAppointment;
+  roomName: string;
+  roomSid: string | null;
+  roomStatus: AppointmentVideoRoomStatus;
+  lastError?: string | null;
+}): Promise<AppointmentVideoRoomRecord> {
+  const { supabaseServer, withTimeout } = await getServerDependencies();
+  const nowIso = new Date().toISOString();
+  const payload = {
+    appointment_id: params.appointment.id,
+    patient_user_id: params.appointment.patient_user_id,
+    doctor_user_id: params.appointment.doctor_user_id,
+    provider: 'twilio',
+    room_name: params.roomName,
+    room_sid: params.roomSid,
+    room_status: params.roomStatus,
+    created_for_status: params.appointment.status,
+    last_error: params.lastError ?? null,
+    updated_at: nowIso,
+  };
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointment_video_rooms')
+        .upsert(payload, { onConflict: 'appointment_id' })
+        .select(
+          'id, appointment_id, patient_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
+        )
+        .single<AppointmentVideoRoomRecord>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to save appointment video room.');
+  }
+
+  return data;
+}
+
+export async function ensureAppointmentVideoRoom(
+  appointmentId: string
+): Promise<AppointmentVideoRoomRecord> {
+  const normalizedAppointmentId = normalizeAppointmentId(appointmentId);
+  const appointment = await loadVideoConsultationAppointment(normalizedAppointmentId);
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (!shouldAttemptVideoRoomCreationForAppointment(appointment)) {
+    throw new Error('This appointment is not eligible for video access.');
+  }
+
+  const existingRoom = await getAppointmentVideoRoomByAppointmentId(appointment.id);
+
+  if (existingRoom?.room_status === 'created') {
+    return existingRoom;
+  }
+
+  const roomName = existingRoom?.room_name ?? buildAppointmentVideoRoomName(appointment.id);
+
+  try {
+    const twilioRoom = await createTwilioRoom(roomName);
+    return await upsertAppointmentVideoRoom({
+      appointment,
+      roomName,
+      roomSid: twilioRoom.sid,
+      roomStatus: 'created',
+      lastError: null,
+    });
+  } catch (error) {
+    return upsertAppointmentVideoRoom({
+      appointment,
+      roomName,
+      roomSid: existingRoom?.room_sid ?? null,
+      roomStatus: 'failed',
+      lastError: getSafeErrorMessage(error),
+    });
+  }
+}
+
+export async function getAppointmentVideoAccessForUser(params: {
+  appointmentId: string;
+  userId: string;
+  role: AppointmentVideoRole;
+}): Promise<AppointmentVideoAccessState> {
+  const appointment = await loadVideoConsultationAppointment(params.appointmentId);
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (params.role === 'patient' && appointment.patient_user_id !== params.userId) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (params.role === 'doctor' && appointment.doctor_user_id !== params.userId) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  return getVideoAccessStateForAppointment({
+    appointment,
+    role: params.role,
+  });
+}
+
+export async function createAppointmentVideoToken(params: {
+  appointmentId: string;
+  userId: string;
+  role: AppointmentVideoRole;
+}): Promise<AppointmentVideoTokenResult> {
+  const appointment = await loadVideoConsultationAppointment(params.appointmentId);
+
+  if (!appointment) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (params.role === 'patient' && appointment.patient_user_id !== params.userId) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (params.role === 'doctor' && appointment.doctor_user_id !== params.userId) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  const joinability = isAppointmentVideoJoinable({ appointment });
+
+  if (!joinability.joinable) {
+    throw new Error(`Video access is not available: ${joinability.reason}`);
+  }
+
+  const room = await ensureAppointmentVideoRoom(appointment.id);
+  const config = assertTwilioVideoConfiguration();
+  const ttlSeconds = getVideoTokenTtlSeconds({ appointment });
+  const twilioModule = (await import('twilio')) as {
+    jwt?: {
+      AccessToken?: TwilioAccessTokenConstructor;
+    };
+    default?: {
+      jwt?: {
+        AccessToken?: TwilioAccessTokenConstructor;
+      };
+    };
+  };
+  const AccessToken =
+    twilioModule.jwt?.AccessToken ?? twilioModule.default?.jwt?.AccessToken;
+  const VideoGrant = AccessToken?.VideoGrant;
+
+  if (!AccessToken || !VideoGrant) {
+    throw new Error('Twilio Video token support is not available.');
+  }
+
+  const identity = `${params.role}:${params.userId}`;
+  const token = new AccessToken(
+    config.accountSid,
+    config.apiKeySid,
+    config.apiKeySecret,
+    {
+      identity,
+      ttl: ttlSeconds,
+    }
+  );
+
+  token.addGrant(new VideoGrant({ room: room.room_name }));
+
+  return {
+    token: token.toJwt(),
+    room_name: room.room_name,
+    expires_at: new Date(Date.now() + ttlSeconds * 1000).toISOString(),
+  };
+}

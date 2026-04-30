@@ -160,7 +160,8 @@
 }
 
 .successMessage,
-.errorMessage {
+.errorMessage,
+.videoAccessMessage {
   margin: 0;
   padding: 10px 12px;
   border-radius: 8px;
@@ -179,6 +180,12 @@
   background: var(--color-shehealy-rose-soft);
   border-color: var(--color-shehealy-rose-border);
   color: var(--color-shehealy-rose-text);
+}
+
+.videoAccessMessage {
+  background: var(--color-shehealy-accent-soft);
+  border-color: var(--color-shehealy-line);
+  color: var(--color-shehealy-ink);
 }
 
 .errorCard {

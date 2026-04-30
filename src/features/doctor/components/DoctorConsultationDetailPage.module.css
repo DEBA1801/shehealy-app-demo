@@ -247,6 +247,25 @@
   color: var(--color-shehealy-ink);
 }
 
+.videoHeaderAction {
+  border-color: color-mix(in srgb, var(--color-shehealy-ink) 78%, transparent);
+  background: var(--color-shehealy-ink);
+  color: #fff;
+}
+
+.headerNotice {
+  flex-basis: 100%;
+  max-width: 360px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .headerAction:hover,
 .sideCta:hover {
   transform: translateY(-1px);
