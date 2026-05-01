@@ -585,11 +585,10 @@ export default function DoctorConsultationDetailPage({
               className={`${detailStyles.headerAction} ${detailStyles.videoHeaderAction}`}
               href={videoJoinHref}
             >
-              <svg viewBox="0 0 20 20" focusable="false">
-                <rect x="3" y="5.5" width="10" height="9" rx="2" />
-                <path d="m13 8 4-2.25v8.5L13 12" />
+              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                <path d="M7 4.75v10.5L15.25 10 7 4.75Z" />
               </svg>
-              <span>Join video</span>
+              <span>Join Consultation</span>
             </Link>
           ) : null}
           {detail?.appointment.can_reschedule ? (

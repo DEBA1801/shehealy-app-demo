@@ -695,7 +695,7 @@ export default function PatientConsultationPage({
     <main className={styles.shell}>
       <div className={styles.layout}>
         <section className={styles.hero}>
-          <div>
+          <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Consultation</p>
             <h1 className={styles.title}>Your consultation details</h1>
             <p className={styles.body}>
@@ -705,35 +705,44 @@ export default function PatientConsultationPage({
           </div>
 
           <div className={styles.heroActionGroup}>
-            <div className={styles.heroActions}>
-              <Link className={styles.secondaryAction} href="/patient">
-                Back to portal
-              </Link>
-              {videoJoinHref ? (
-                <Link className={styles.primaryAction} href={videoJoinHref}>
-                  Join video
+            <div className={styles.heroActionRow}>
+              <div className={styles.heroActions}>
+                <Link className={styles.secondaryAction} href="/patient">
+                  Back to portal
                 </Link>
-              ) : null}
-              <Link
-                className={
-                  videoJoinHref ? styles.secondaryAction : styles.primaryAction
-                }
-                scroll
-                href={doctorProfileHref}
-              >
-                View doctor
-              </Link>
-              {canCancel ? (
-                <button
-                  className={styles.dangerAction}
-                  type="button"
-                  onClick={() => {
-                    setIsCancelModalOpen(true);
-                  }}
-                  disabled={isCancelling}
+                <Link
+                  className={
+                    videoJoinHref ? styles.secondaryAction : styles.primaryAction
+                  }
+                  scroll
+                  href={doctorProfileHref}
                 >
-                  {isCancelling ? "Sending..." : "Request cancellation"}
-                </button>
+                  View doctor
+                </Link>
+                {canCancel ? (
+                  <button
+                    className={styles.dangerAction}
+                    type="button"
+                    onClick={() => {
+                      setIsCancelModalOpen(true);
+                    }}
+                    disabled={isCancelling}
+                  >
+                    {isCancelling ? "Sending..." : "Request cancellation"}
+                  </button>
+                ) : null}
+              </div>
+
+              {videoJoinHref ? (
+                <Link
+                  className={`${styles.primaryAction} ${styles.videoJoinAction}`}
+                  href={videoJoinHref}
+                >
+                  <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                    <path d="M7 4.75v10.5L15.25 10 7 4.75Z" />
+                  </svg>
+                  <span>Join Consultation</span>
+                </Link>
               ) : null}
             </div>
 
