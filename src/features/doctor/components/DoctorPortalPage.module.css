@@ -1291,6 +1291,12 @@
   font-weight: 700;
 }
 
+.inputHint {
+  color: var(--color-shehealy-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .stack,
 .formStack {
   display: flex;
@@ -2779,6 +2785,100 @@
   color: white;
 }
 
+.primaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+}
+
+.primaryAction:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+}
+
+.primaryAction:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.earningsTableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.earningsTable {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+}
+
+.earningsTable th,
+.earningsTable td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  color: var(--color-shehealy-ink);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.earningsTable th {
+  color: var(--color-shehealy-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.earningsTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.earningsEmptyCell {
+  color: var(--color-shehealy-muted);
+  text-align: center;
+}
+
+.bankAccountSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.bankAccountForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.formActionRow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
 .rosterToolbarRow {
   display: flex;
   flex-wrap: wrap;
@@ -2987,7 +3087,8 @@
   .loadingMetricBand,
   .loadingPanelGrid,
   .patientDetailsGrid,
-  .consultationUtilityStrip {
+  .consultationUtilityStrip,
+  .bankAccountForm {
     grid-template-columns: 1fr;
   }
 

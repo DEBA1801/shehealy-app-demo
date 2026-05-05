@@ -1,0 +1,490 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from 'node:crypto';
+
+import { supabaseServer } from '../../../../lib/supabase-server.ts';
+import { withTimeout } from '../../../../lib/withTimeout.ts';
+
+export type DoctorEarningsRange = '7d' | '1m' | '3m' | '1y';
+
+export const DOCTOR_EARNINGS_RANGES: DoctorEarningsRange[] = ['7d', '1m', '3m', '1y'];
+
+const BANK_ACCOUNT_ENCRYPTION_VERSION = 'v1';
+const DEFAULT_EARNINGS_CURRENCY = 'INR';
+
+export type DoctorEarningsWindow = {
+  range: DoctorEarningsRange;
+  from: string;
+  to: string;
+};
+
+export type DoctorEarningsSummary = {
+  gross_earnings_subunits: number;
+  captured_consultation_count: number;
+  average_consultation_subunits: number;
+  currency: string;
+};
+
+export type DoctorEarningsConsultation = {
+  appointment_id: string;
+  patient_name: string;
+  starts_at: string;
+  ends_at: string | null;
+  consultation_mode: string;
+  payment_id: string;
+  payment_status: 'captured';
+  captured_at: string;
+  amount_subunits: number;
+  currency: string;
+};
+
+export type DoctorEarningsResponse = DoctorEarningsWindow & {
+  currency: string;
+  summary: DoctorEarningsSummary;
+  consultations: DoctorEarningsConsultation[];
+};
+
+export type DoctorBankAccountInput = {
+  account_holder_name?: unknown;
+  account_number?: unknown;
+  ifsc_code?: unknown;
+  bank_name?: unknown;
+  account_type?: unknown;
+};
+
+export type NormalizedDoctorBankAccountInput = {
+  account_holder_name: string;
+  account_number: string;
+  ifsc_code: string;
+  bank_name: string;
+  account_type: 'savings' | 'current';
+};
+
+export type DoctorBankAccountSummary =
+  | { saved: false }
+  | {
+      saved: true;
+      account_holder_name: string;
+      account_number_masked: string;
+      account_number_last4: string;
+      ifsc_code: string;
+      bank_name: string;
+      account_type: 'savings' | 'current';
+      updated_at: string;
+    };
+
+type EarningsPaymentRow = {
+  id: string;
+  appointment_id: string;
+  patient_user_id: string;
+  status: 'captured';
+  amount_subunits: number;
+  currency: string;
+  captured_at: string;
+};
+
+type EarningsAppointmentRow = {
+  id: string;
+  patient_user_id: string;
+  starts_at: string;
+  ends_at: string | null;
+  mode: string;
+};
+
+type ProfileRow = {
+  id: string;
+  full_name: string | null;
+};
+
+type DoctorBankAccountRow = {
+  doctor_user_id: string;
+  account_holder_name: string;
+  account_number_encrypted: string;
+  account_number_last4: string;
+  ifsc_code: string;
+  bank_name: string;
+  account_type: 'savings' | 'current';
+  updated_at: string;
+};
+
+export function normalizeDoctorEarningsRange(
+  value: string | null | undefined
+): DoctorEarningsRange {
+  return DOCTOR_EARNINGS_RANGES.includes(value as DoctorEarningsRange)
+    ? (value as DoctorEarningsRange)
+    : '7d';
+}
+
+export function resolveDoctorEarningsRangeWindow(
+  rangeInput: string | null | undefined,
+  now = new Date()
+): DoctorEarningsWindow {
+  const range = normalizeDoctorEarningsRange(rangeInput);
+  const from = new Date(now.getTime());
+
+  switch (range) {
+    case '1m':
+      from.setMonth(from.getMonth() - 1);
+      break;
+    case '3m':
+      from.setMonth(from.getMonth() - 3);
+      break;
+    case '1y':
+      from.setFullYear(from.getFullYear() - 1);
+      break;
+    case '7d':
+    default:
+      from.setDate(from.getDate() - 7);
+      break;
+  }
+
+  return {
+    range,
+    from: from.toISOString(),
+    to: now.toISOString(),
+  };
+}
+
+export function buildDoctorEarningsSummary(
+  rows: Array<Pick<EarningsPaymentRow, 'amount_subunits' | 'currency'>>
+): DoctorEarningsSummary {
+  const inrRows = rows.filter((row) => normalizeCurrency(row.currency) === DEFAULT_EARNINGS_CURRENCY);
+  const total = inrRows.reduce(
+    (sum, row) => sum + Math.max(0, Math.trunc(row.amount_subunits)),
+    0
+  );
+  const count = inrRows.length;
+
+  return {
+    gross_earnings_subunits: total,
+    captured_consultation_count: count,
+    average_consultation_subunits: count > 0 ? Math.round(total / count) : 0,
+    currency: DEFAULT_EARNINGS_CURRENCY,
+  };
+}
+
+export function normalizeDoctorBankAccountInput(
+  input: DoctorBankAccountInput
+): NormalizedDoctorBankAccountInput {
+  const accountHolderName = getTrimmedString(input.account_holder_name);
+  const accountNumber = getTrimmedString(input.account_number).replace(/\s+/g, '');
+  const ifscCode = getTrimmedString(input.ifsc_code).toUpperCase();
+  const bankName = getTrimmedString(input.bank_name);
+  const accountType = getTrimmedString(input.account_type).toLowerCase();
+
+  if (!accountHolderName) {
+    throw new Error('Account holder name is required.');
+  }
+
+  if (!/^\d{9,18}$/.test(accountNumber)) {
+    throw new Error('Bank account number must be 9 to 18 digits.');
+  }
+
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+    throw new Error('IFSC code must use the Indian bank format, such as HDFC0001234.');
+  }
+
+  if (!bankName) {
+    throw new Error('Bank name is required.');
+  }
+
+  if (accountType !== 'savings' && accountType !== 'current') {
+    throw new Error('Account type must be savings or current.');
+  }
+
+  return {
+    account_holder_name: accountHolderName,
+    account_number: accountNumber,
+    ifsc_code: ifscCode,
+    bank_name: bankName,
+    account_type: accountType,
+  };
+}
+
+export function maskDoctorBankAccountNumber(accountNumber: string): string {
+  const normalized = accountNumber.replace(/\D/g, '');
+  const last4 = normalized.slice(-4);
+  return `${'x'.repeat(Math.max(0, normalized.length - 4))}${last4}`;
+}
+
+export function encryptDoctorBankAccountNumber(value: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', getBankAccountEncryptionKeyBuffer(), iv);
+  const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+
+  return [
+    BANK_ACCOUNT_ENCRYPTION_VERSION,
+    encodeBase64Url(iv),
+    encodeBase64Url(tag),
+    encodeBase64Url(encrypted),
+  ].join(':');
+}
+
+export function decryptDoctorBankAccountNumber(value: string): string {
+  const [version, ivValue, tagValue, encryptedValue] = value.split(':');
+
+  if (
+    version !== BANK_ACCOUNT_ENCRYPTION_VERSION ||
+    !ivValue ||
+    !tagValue ||
+    !encryptedValue
+  ) {
+    throw new Error('Stored doctor bank account uses an unsupported format.');
+  }
+
+  const decipher = createDecipheriv(
+    'aes-256-gcm',
+    getBankAccountEncryptionKeyBuffer(),
+    decodeBase64Url(ivValue)
+  );
+  decipher.setAuthTag(decodeBase64Url(tagValue));
+
+  return Buffer.concat([
+    decipher.update(decodeBase64Url(encryptedValue)),
+    decipher.final(),
+  ]).toString('utf8');
+}
+
+export async function getDoctorEarningsData(params: {
+  doctorUserId: string;
+  range?: string | null;
+  now?: Date;
+}): Promise<DoctorEarningsResponse> {
+  const window = resolveDoctorEarningsRangeWindow(params.range, params.now);
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointment_payments')
+        .select('id, appointment_id, patient_user_id, status, amount_subunits, currency, captured_at')
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('status', 'captured')
+        .eq('currency', DEFAULT_EARNINGS_CURRENCY)
+        .gte('captured_at', window.from)
+        .lt('captured_at', window.to)
+        .order('captured_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'appointment_payments')) {
+      return emptyDoctorEarningsResponse(window);
+    }
+
+    throw new Error(error.message || 'Failed to load doctor earnings.');
+  }
+
+  const payments = ((data ?? []) as EarningsPaymentRow[]).filter(
+    (payment) => payment.captured_at
+  );
+  const [appointmentsById, profilesById] = await Promise.all([
+    getEarningsAppointmentsById(payments.map((payment) => payment.appointment_id)),
+    getEarningsProfilesById(payments.map((payment) => payment.patient_user_id)),
+  ]);
+
+  const consultations = payments.map<DoctorEarningsConsultation>((payment) => {
+    const appointment = appointmentsById.get(payment.appointment_id);
+    const patientName =
+      profilesById.get(payment.patient_user_id)?.full_name?.trim() || 'SheHealy patient';
+
+    return {
+      appointment_id: payment.appointment_id,
+      patient_name: patientName,
+      starts_at: appointment?.starts_at ?? payment.captured_at,
+      ends_at: appointment?.ends_at ?? null,
+      consultation_mode: appointment?.mode ?? 'consultation',
+      payment_id: payment.id,
+      payment_status: 'captured',
+      captured_at: payment.captured_at,
+      amount_subunits: payment.amount_subunits,
+      currency: normalizeCurrency(payment.currency),
+    };
+  });
+
+  return {
+    ...window,
+    currency: DEFAULT_EARNINGS_CURRENCY,
+    summary: buildDoctorEarningsSummary(payments),
+    consultations,
+  };
+}
+
+export async function getDoctorBankAccount(
+  doctorUserId: string
+): Promise<DoctorBankAccountSummary> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .select(
+          'doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, updated_at'
+        )
+        .eq('doctor_user_id', doctorUserId)
+        .maybeSingle<DoctorBankAccountRow>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_bank_accounts')) {
+      return { saved: false };
+    }
+
+    throw new Error(error.message || 'Failed to load doctor bank account.');
+  }
+
+  return data ? buildDoctorBankAccountSummary(data) : { saved: false };
+}
+
+export async function saveDoctorBankAccount(params: {
+  doctorUserId: string;
+  input: DoctorBankAccountInput;
+}): Promise<DoctorBankAccountSummary> {
+  const normalized = normalizeDoctorBankAccountInput(params.input);
+  const encryptedAccountNumber = encryptDoctorBankAccountNumber(normalized.account_number);
+  const last4 = normalized.account_number.slice(-4);
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .upsert(
+          {
+            doctor_user_id: params.doctorUserId,
+            account_holder_name: normalized.account_holder_name,
+            account_number_encrypted: encryptedAccountNumber,
+            account_number_last4: last4,
+            ifsc_code: normalized.ifsc_code,
+            bank_name: normalized.bank_name,
+            account_type: normalized.account_type,
+            updated_at: nowIso,
+          },
+          { onConflict: 'doctor_user_id' }
+        )
+        .select(
+          'doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, updated_at'
+        )
+        .single<DoctorBankAccountRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to save doctor bank account.');
+  }
+
+  return buildDoctorBankAccountSummary(data);
+}
+
+async function getEarningsAppointmentsById(
+  appointmentIds: string[]
+): Promise<Map<string, EarningsAppointmentRow>> {
+  const uniqueAppointmentIds = [...new Set(appointmentIds)].filter(Boolean);
+
+  if (uniqueAppointmentIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .select('id, patient_user_id, starts_at, ends_at, mode')
+        .in('id', uniqueAppointmentIds))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load earnings appointments.');
+  }
+
+  return new Map(
+    ((data ?? []) as EarningsAppointmentRow[]).map((appointment) => [
+      appointment.id,
+      appointment,
+    ])
+  );
+}
+
+async function getEarningsProfilesById(userIds: string[]): Promise<Map<string, ProfileRow>> {
+  const uniqueUserIds = [...new Set(userIds)].filter(Boolean);
+
+  if (uniqueUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer.from('profiles').select('id, full_name').in('id', uniqueUserIds))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load earnings patient profiles.');
+  }
+
+  return new Map(((data ?? []) as ProfileRow[]).map((profile) => [profile.id, profile]));
+}
+
+function buildDoctorBankAccountSummary(row: DoctorBankAccountRow): DoctorBankAccountSummary {
+  const decryptedAccountNumber = decryptDoctorBankAccountNumber(row.account_number_encrypted);
+
+  return {
+    saved: true,
+    account_holder_name: row.account_holder_name,
+    account_number_masked: maskDoctorBankAccountNumber(decryptedAccountNumber),
+    account_number_last4: row.account_number_last4,
+    ifsc_code: row.ifsc_code,
+    bank_name: row.bank_name,
+    account_type: row.account_type,
+    updated_at: row.updated_at,
+  };
+}
+
+function emptyDoctorEarningsResponse(window: DoctorEarningsWindow): DoctorEarningsResponse {
+  return {
+    ...window,
+    currency: DEFAULT_EARNINGS_CURRENCY,
+    summary: buildDoctorEarningsSummary([]),
+    consultations: [],
+  };
+}
+
+function getTrimmedString(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function normalizeCurrency(value: string | null | undefined): string {
+  return value?.trim().toUpperCase() || DEFAULT_EARNINGS_CURRENCY;
+}
+
+function getBankAccountEncryptionKeyBuffer(): Buffer {
+  const key = process.env.DOCTOR_BANK_ACCOUNT_ENCRYPTION_KEY?.trim();
+
+  if (!key) {
+    throw new Error('Missing env var: DOCTOR_BANK_ACCOUNT_ENCRYPTION_KEY');
+  }
+
+  return createHash('sha256').update(key).digest();
+}
+
+function encodeBase64Url(input: Buffer | string): string {
+  return Buffer.from(input).toString('base64url');
+}
+
+function decodeBase64Url(input: string): Buffer {
+  return Buffer.from(input, 'base64url');
+}
+
+function isMissingNamedTableError(
+  error: { message?: string | null; details?: string | null } | null | undefined,
+  tableName: string
+): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+  return (
+    combinedMessage.includes(tableName.toLowerCase()) ||
+    combinedMessage.includes('schema cache')
+  );
+}

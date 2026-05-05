@@ -82,6 +82,14 @@ function DoctorNavIcon({ icon }: Pick<DoctorNavItem, 'icon'>) {
           <path d="M10 15c.2-1.5 1.2-2.5 2.8-2.5 1.5 0 2.5.9 2.7 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
+    case 'earnings':
+      return (
+        <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="2.5" y="3" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M5.5 7h7M5.5 10h7M5.5 13h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M11.8 5.2c1 .35 1.7 1.1 1.7 2 0 1.3-1.3 2.2-3.1 2.2h-1l3.8 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     case 'profile':
       return (
         <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
