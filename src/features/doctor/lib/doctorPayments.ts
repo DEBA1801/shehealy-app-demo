@@ -7,6 +7,10 @@ import {
 
 import { supabaseServer } from '../../../../lib/supabase-server.ts';
 import { withTimeout } from '../../../../lib/withTimeout.ts';
+import {
+  calculateDoctorEarningsSplit,
+  DOCTOR_SERVICE_CHARGE_RATE_BPS,
+} from '../../../shared/lib/payments/earningsSplit.ts';
 
 export type DoctorEarningsRange = '7d' | '1m' | '3m' | '1y';
 
@@ -23,6 +27,9 @@ export type DoctorEarningsWindow = {
 
 export type DoctorEarningsSummary = {
   gross_earnings_subunits: number;
+  service_charge_rate_bps: number;
+  service_charge_subunits: number;
+  doctor_share_subunits: number;
   captured_consultation_count: number;
   average_consultation_subunits: number;
   currency: string;
@@ -38,6 +45,8 @@ export type DoctorEarningsConsultation = {
   payment_status: 'captured';
   captured_at: string;
   amount_subunits: number;
+  service_charge_subunits: number;
+  doctor_share_subunits: number;
   currency: string;
 };
 
@@ -82,6 +91,8 @@ type EarningsPaymentRow = {
   patient_user_id: string;
   status: 'captured';
   amount_subunits: number;
+  service_charge_subunits: number | null;
+  doctor_share_subunits: number | null;
   currency: string;
   captured_at: string;
 };
@@ -149,17 +160,33 @@ export function resolveDoctorEarningsRangeWindow(
 }
 
 export function buildDoctorEarningsSummary(
-  rows: Array<Pick<EarningsPaymentRow, 'amount_subunits' | 'currency'>>
+  rows: Array<
+    Pick<
+      EarningsPaymentRow,
+      'amount_subunits' | 'currency' | 'service_charge_subunits' | 'doctor_share_subunits'
+    >
+  >
 ): DoctorEarningsSummary {
   const inrRows = rows.filter((row) => normalizeCurrency(row.currency) === DEFAULT_EARNINGS_CURRENCY);
   const total = inrRows.reduce(
     (sum, row) => sum + Math.max(0, Math.trunc(row.amount_subunits)),
     0
   );
+  const serviceChargeTotal = inrRows.reduce(
+    (sum, row) => sum + getDoctorEarningsSplitForPayment(row).service_charge_subunits,
+    0
+  );
+  const doctorShareTotal = inrRows.reduce(
+    (sum, row) => sum + getDoctorEarningsSplitForPayment(row).doctor_share_subunits,
+    0
+  );
   const count = inrRows.length;
 
   return {
     gross_earnings_subunits: total,
+    service_charge_rate_bps: DOCTOR_SERVICE_CHARGE_RATE_BPS,
+    service_charge_subunits: serviceChargeTotal,
+    doctor_share_subunits: doctorShareTotal,
     captured_consultation_count: count,
     average_consultation_subunits: count > 0 ? Math.round(total / count) : 0,
     currency: DEFAULT_EARNINGS_CURRENCY,
@@ -259,7 +286,9 @@ export async function getDoctorEarningsData(params: {
     (async () =>
       supabaseServer
         .from('appointment_payments')
-        .select('id, appointment_id, patient_user_id, status, amount_subunits, currency, captured_at')
+        .select(
+          'id, appointment_id, patient_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+        )
         .eq('doctor_user_id', params.doctorUserId)
         .eq('status', 'captured')
         .eq('currency', DEFAULT_EARNINGS_CURRENCY)
@@ -289,6 +318,7 @@ export async function getDoctorEarningsData(params: {
     const appointment = appointmentsById.get(payment.appointment_id);
     const patientName =
       profilesById.get(payment.patient_user_id)?.full_name?.trim() || 'SheHealy patient';
+    const split = getDoctorEarningsSplitForPayment(payment);
 
     return {
       appointment_id: payment.appointment_id,
@@ -300,6 +330,8 @@ export async function getDoctorEarningsData(params: {
       payment_status: 'captured',
       captured_at: payment.captured_at,
       amount_subunits: payment.amount_subunits,
+      service_charge_subunits: split.service_charge_subunits,
+      doctor_share_subunits: split.doctor_share_subunits,
       currency: normalizeCurrency(payment.currency),
     };
   });
@@ -449,6 +481,30 @@ function emptyDoctorEarningsResponse(window: DoctorEarningsWindow): DoctorEarnin
     currency: DEFAULT_EARNINGS_CURRENCY,
     summary: buildDoctorEarningsSummary([]),
     consultations: [],
+  };
+}
+
+function getDoctorEarningsSplitForPayment(
+  payment: Pick<
+    EarningsPaymentRow,
+    'amount_subunits' | 'service_charge_subunits' | 'doctor_share_subunits'
+  >
+) {
+  if (
+    Number.isInteger(payment.service_charge_subunits) &&
+    Number.isInteger(payment.doctor_share_subunits)
+  ) {
+    return {
+      service_charge_subunits: Math.max(0, payment.service_charge_subunits ?? 0),
+      doctor_share_subunits: Math.max(0, payment.doctor_share_subunits ?? 0),
+    };
+  }
+
+  const split = calculateDoctorEarningsSplit(payment.amount_subunits);
+
+  return {
+    service_charge_subunits: split.service_charge_subunits,
+    doctor_share_subunits: split.doctor_share_subunits,
   };
 }
 

@@ -256,6 +256,10 @@
   gap: 16px;
 }
 
+.earningsSummaryGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .dashboardHero {
   position: relative;
   padding: 28px;
@@ -1295,6 +1299,13 @@
   color: var(--color-shehealy-muted);
   font-size: 0.82rem;
   line-height: 1.45;
+}
+
+.heroFilterField {
+  display: flex;
+  min-width: min(240px, 100%);
+  flex-direction: column;
+  gap: 8px;
 }
 
 .stack,
@@ -2814,6 +2825,10 @@
   opacity: 0.62;
 }
 
+.bankEditAction {
+  font-weight: 500;
+}
+
 .earningsTableWrap {
   overflow-x: auto;
   border: 1px solid var(--color-shehealy-line-soft);
@@ -2823,7 +2838,7 @@
 
 .earningsTable {
   width: 100%;
-  min-width: 860px;
+  min-width: 1040px;
   border-collapse: collapse;
 }
 
@@ -3056,6 +3071,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .earningsSummaryGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .loadingPanelGrid {
     grid-template-columns: 1fr;
   }
@@ -3089,6 +3108,10 @@
   .patientDetailsGrid,
   .consultationUtilityStrip,
   .bankAccountForm {
+    grid-template-columns: 1fr;
+  }
+
+  .earningsSummaryGrid {
     grid-template-columns: 1fr;
   }
 

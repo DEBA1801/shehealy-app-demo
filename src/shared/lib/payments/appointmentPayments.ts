@@ -24,6 +24,7 @@ import {
   type RazorpayOrder,
   type RazorpayPayment,
 } from '@/src/shared/lib/payments/razorpay';
+import { calculateDoctorEarningsSplit } from '@/src/shared/lib/payments/earningsSplit';
 
 export const PAYMENT_HOLD_MINUTES = 15;
 
@@ -87,6 +88,13 @@ type PaymentRecord = {
   payment_payload?: Record<string, unknown> | null;
   expires_at: string;
 };
+
+function buildEarningsSplitSnapshot(amountSubunits: number, calculatedAt: string) {
+  return {
+    ...calculateDoctorEarningsSplit(amountSubunits),
+    earnings_split_calculated_at: calculatedAt,
+  };
+}
 
 type PaymentAppointmentRecord = {
   id: string;
@@ -535,6 +543,7 @@ export async function captureAppointmentPaymentManually(params: {
           razorpay_payment_id: capturedPaymentId,
           payment_payload: paymentPayload,
           captured_at: nowIso,
+          ...buildEarningsSplitSnapshot(payment.amount_subunits, nowIso),
           updated_at: nowIso,
         })
         .eq('id', payment.id))(),
@@ -1017,6 +1026,7 @@ async function markPaymentCaptured(params: {
           payment_payload: params.paymentEntity ?? {},
           order_payload: params.orderEntity ?? {},
           captured_at: nowIso,
+          ...buildEarningsSplitSnapshot(params.payment.amount_subunits, nowIso),
           updated_at: nowIso,
         })
         .eq('id', params.payment.id))(),

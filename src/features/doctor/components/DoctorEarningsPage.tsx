@@ -191,26 +191,26 @@ export default function DoctorEarningsPage({
           <p className={styles.eyebrow}>Doctor earnings</p>
           <h1 className={styles.title}>Payments and bank details</h1>
           <p className={styles.body}>
-            Review gross captured consultation payments and keep your payout bank
-            account ready for admin processing.
+            Review captured consultation payments, SheHealy service charges, and
+            your estimated payout details.
           </p>
         </div>
 
-        <div className={styles.filterChipRow} aria-label="Earnings timeframe">
-          {RANGE_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className={`${styles.filterChip} ${
-                range === option.id ? styles.filterChipActive : ''
-              }`.trim()}
-              onClick={() => setRange(option.id)}
-              disabled={earningsLoading}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <label className={styles.heroFilterField}>
+          <span className={styles.inputLabel}>Earnings timeframe</span>
+          <select
+            className={styles.input}
+            value={range}
+            onChange={(event) => setRange(event.target.value as DoctorEarningsRange)}
+            disabled={earningsLoading}
+          >
+            {RANGE_OPTIONS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
 
       {earningsError ? (
@@ -224,20 +224,38 @@ export default function DoctorEarningsPage({
         <DoctorPortalLoadingState
           title="Loading earnings"
           body="Fetching captured consultation payments for this timeframe."
-          metricCount={3}
+          metricCount={4}
           panelCount={1}
         />
       ) : (
         <>
-          <section className={styles.summaryGrid}>
+          <section className={`${styles.summaryGrid} ${styles.earningsSummaryGrid}`.trim()}>
             <article className={styles.summaryCard}>
-              <p className={styles.summaryLabel}>Gross earnings</p>
+              <p className={styles.summaryLabel}>Gross collected</p>
               <p className={styles.summaryValue}>
                 {formatMoney(summary.gross_earnings_subunits, summary.currency)}
               </p>
               <p className={styles.sectionBody}>
-                Captured payments from {formatDateTime(earnings.from)} to{' '}
-                {formatDateTime(earnings.to)}.
+                Total captured payments from patients in this timeframe.
+              </p>
+            </article>
+            <article className={styles.summaryCard}>
+              <p className={styles.summaryLabel}>Your payout</p>
+              <p className={styles.summaryValue}>
+                {formatMoney(summary.doctor_share_subunits, summary.currency)}
+              </p>
+              <p className={styles.sectionBody}>
+                This is the amount you will receive in your bank account.
+              </p>
+            </article>
+            <article className={styles.summaryCard}>
+              <p className={styles.summaryLabel}>SheHealy platform charges</p>
+              <p className={styles.summaryValue}>
+                {formatMoney(summary.service_charge_subunits, summary.currency)}
+              </p>
+              <p className={styles.sectionBody}>
+                These charges includes our commission and other platform operational
+                charges.
               </p>
             </article>
             <article className={styles.summaryCard}>
@@ -247,13 +265,6 @@ export default function DoctorEarningsPage({
               </p>
               <p className={styles.sectionBody}>Captured consultation payments.</p>
             </article>
-            <article className={styles.summaryCard}>
-              <p className={styles.summaryLabel}>Average value</p>
-              <p className={styles.summaryValue}>
-                {formatMoney(summary.average_consultation_subunits, summary.currency)}
-              </p>
-              <p className={styles.sectionBody}>Average captured payment value.</p>
-            </article>
           </section>
 
           <section className={styles.panel}>
@@ -261,8 +272,8 @@ export default function DoctorEarningsPage({
               <p className={styles.eyebrow}>Reconciliation</p>
               <h2 className={styles.sectionTitle}>Captured consultations</h2>
               <p className={styles.sectionBody}>
-                This table is arranged for manual payout review and future admin
-                reconciliation.
+                Use this view to understand each captured payment and the payout
+                amount available for admin reconciliation.
               </p>
             </div>
 
@@ -275,13 +286,15 @@ export default function DoctorEarningsPage({
                     <th>Captured</th>
                     <th>Mode</th>
                     <th>Status</th>
-                    <th>Amount</th>
+                    <th>Collected</th>
+                    <th>SheHealy service charge</th>
+                    <th>Your share</th>
                   </tr>
                 </thead>
                 <tbody>
                   {earnings.consultations.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className={styles.earningsEmptyCell}>
+                      <td colSpan={8} className={styles.earningsEmptyCell}>
                         No captured consultation payments in this timeframe.
                       </td>
                     </tr>
@@ -300,6 +313,18 @@ export default function DoctorEarningsPage({
                         <td>
                           {formatMoney(
                             consultation.amount_subunits,
+                            consultation.currency
+                          )}
+                        </td>
+                        <td>
+                          {formatMoney(
+                            consultation.service_charge_subunits,
+                            consultation.currency
+                          )}
+                        </td>
+                        <td>
+                          {formatMoney(
+                            consultation.doctor_share_subunits,
                             consultation.currency
                           )}
                         </td>
@@ -348,14 +373,14 @@ export default function DoctorEarningsPage({
             </div>
             <button
               type="button"
-              className={styles.secondaryAction}
+              className={`${styles.secondaryAction} ${styles.bankEditAction}`.trim()}
               onClick={() => {
                 setEditingBankAccount(true);
                 setBankMessage(null);
                 setBankError(null);
               }}
             >
-              Replace details
+              Edit details
             </button>
           </div>
         ) : (

@@ -40,12 +40,30 @@ test('resolveDoctorEarningsRangeWindow uses captured payment date windows', () =
 test('buildDoctorEarningsSummary sums captured consultation payment rows', () => {
   assert.deepEqual(
     buildDoctorEarningsSummary([
-      { amount_subunits: 120000, currency: 'INR' },
-      { amount_subunits: 80000, currency: 'INR' },
-      { amount_subunits: 100000, currency: 'USD' },
+      {
+        amount_subunits: 120000,
+        currency: 'INR',
+        service_charge_subunits: 36000,
+        doctor_share_subunits: 84000,
+      },
+      {
+        amount_subunits: 80000,
+        currency: 'INR',
+        service_charge_subunits: 24000,
+        doctor_share_subunits: 56000,
+      },
+      {
+        amount_subunits: 100000,
+        currency: 'USD',
+        service_charge_subunits: 30000,
+        doctor_share_subunits: 70000,
+      },
     ]),
     {
       gross_earnings_subunits: 200000,
+      service_charge_rate_bps: 3000,
+      service_charge_subunits: 60000,
+      doctor_share_subunits: 140000,
       captured_consultation_count: 2,
       average_consultation_subunits: 100000,
       currency: 'INR',
