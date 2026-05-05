@@ -3,6 +3,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { prefetchAdminPatientDetail } from '@/src/features/admin/hooks/useAdminPatientDetail';
 import { useAdminPatients } from '@/src/features/admin/hooks/useAdminPatients';
@@ -246,6 +247,14 @@ export default function AdminPatientDirectoryPage({
               </tr>
             </thead>
             <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className={styles.emptyCell}>
+                    <AdminInlineLoader label="Loading patients" />
+                  </td>
+                </tr>
+              ) : null}
+
               {roster.items.length === 0 && !loading ? (
                 <tr>
                   <td colSpan={5} className={styles.emptyCell}>
@@ -254,110 +263,116 @@ export default function AdminPatientDirectoryPage({
                 </tr>
               ) : null}
 
-              {roster.items.map((item) => (
-                <tr
-                  key={item.user_id}
-                  className={styles.tableRow}
-                  onMouseEnter={() => warmPatientWorkspace(item.user_id)}
-                  onPointerDown={() => warmPatientWorkspace(item.user_id)}
-                  onClick={() => {
-                    warmPatientWorkspace(item.user_id);
-                    router.push(`/admin/patients/${item.user_id}`);
-                  }}
-                >
-                  <td>
-                    <div className={styles.nameCell}>
-                      <div className={styles.avatarCell}>
-                        {item.photo_url ? (
-                          <img
-                            src={item.photo_url}
-                            alt={item.full_name}
-                            className={styles.avatar}
-                          />
-                        ) : (
-                          <span className={styles.avatarFallback}>
-                            {getInitials(item.full_name)}
+              {!loading
+                ? roster.items.map((item) => (
+                    <tr
+                      key={item.user_id}
+                      className={styles.tableRow}
+                      onMouseEnter={() => warmPatientWorkspace(item.user_id)}
+                      onPointerDown={() => warmPatientWorkspace(item.user_id)}
+                      onClick={() => {
+                        warmPatientWorkspace(item.user_id);
+                        router.push(`/admin/patients/${item.user_id}`);
+                      }}
+                    >
+                      <td>
+                        <div className={styles.nameCell}>
+                          <div className={styles.avatarCell}>
+                            {item.photo_url ? (
+                              <img
+                                src={item.photo_url}
+                                alt={item.full_name}
+                                className={styles.avatar}
+                              />
+                            ) : (
+                              <span className={styles.avatarFallback}>
+                                {getInitials(item.full_name)}
+                              </span>
+                            )}
+                          </div>
+                          <div className={styles.nameCell}>
+                            <p className={styles.nameValue}>{item.full_name}</p>
+                            <p className={styles.detailMeta}>
+                              {item.email ?? 'Email unavailable'}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <p className={styles.nameValue}>
+                          {formatActivity(item.last_activity_at)}
+                        </p>
+                        <p className={styles.detailMeta}>
+                          Created {formatActivity(item.created_at)}
+                        </p>
+                      </td>
+                      <td>
+                        <div className={styles.statusCell}>
+                          <span
+                            className={`${styles.statusBadge} ${
+                              item.consultation_profile_complete
+                                ? styles.statusVerified
+                                : styles.statusPending
+                            }`.trim()}
+                          >
+                            {item.consultation_profile_complete
+                              ? 'Complete'
+                              : 'Needs details'}
                           </span>
-                        )}
-                      </div>
-                      <div className={styles.nameCell}>
-                        <p className={styles.nameValue}>{item.full_name}</p>
-                        <p className={styles.detailMeta}>{item.email ?? 'Email unavailable'}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <p className={styles.nameValue}>{formatActivity(item.last_activity_at)}</p>
-                    <p className={styles.detailMeta}>
-                      Created {formatActivity(item.created_at)}
-                    </p>
-                  </td>
-                  <td>
-                    <div className={styles.statusCell}>
-                      <span
-                        className={`${styles.statusBadge} ${
-                          item.consultation_profile_complete
-                            ? styles.statusVerified
-                            : styles.statusPending
-                        }`.trim()}
-                      >
-                        {item.consultation_profile_complete
-                          ? 'Complete'
-                          : 'Needs details'}
-                      </span>
-                    </div>
-                    <p className={styles.detailMeta}>
-                      {item.consultation_profile_complete
-                        ? 'Ready for booking support.'
-                        : item.missing_profile_fields.join(', ')}
-                    </p>
-                  </td>
-                  <td>
-                    <div className={styles.statusCell}>
-                      <span
-                        className={`${styles.statusBadge} ${getSafetyToneClass(
-                          {
-                            riskStatus: item.controls.risk_status,
-                            manualReviewRequired: item.controls.manual_review_required,
-                          },
-                          styles
-                        )}`.trim()}
-                      >
-                        {getSafetyLabel({
-                          riskStatus: item.controls.risk_status,
-                          manualReviewRequired: item.controls.manual_review_required,
-                        })}
-                      </span>
-                    </div>
-                    <p className={styles.detailMeta}>
-                      {item.latest_chat_escalation
-                        ? 'Recent Saheli activity suggested escalation.'
-                        : item.latest_chat_severity
-                          ? `Latest chat severity: ${item.latest_chat_severity}.`
-                          : 'No active safety signal on the latest chat.'}
-                    </p>
-                  </td>
-                  <td>
-                    <div className={styles.statusCell}>
-                      <span
-                        className={`${styles.statusBadge} ${getAccessToneClass(
-                          item.controls.access_status,
-                          styles
-                        )}`.trim()}
-                      >
-                        {item.controls.access_status === 'suspended'
-                          ? 'Access paused'
-                          : 'Active'}
-                      </span>
-                    </div>
-                    <p className={styles.detailMeta}>
-                      {item.failed_notification_count > 0
-                        ? `${item.failed_notification_count} failed notification${item.failed_notification_count === 1 ? '' : 's'}`
-                        : `${item.upcoming_appointment_count} upcoming consultation${item.upcoming_appointment_count === 1 ? '' : 's'}`}
-                    </p>
-                  </td>
-                </tr>
-              ))}
+                        </div>
+                        <p className={styles.detailMeta}>
+                          {item.consultation_profile_complete
+                            ? 'Ready for booking support.'
+                            : item.missing_profile_fields.join(', ')}
+                        </p>
+                      </td>
+                      <td>
+                        <div className={styles.statusCell}>
+                          <span
+                            className={`${styles.statusBadge} ${getSafetyToneClass(
+                              {
+                                riskStatus: item.controls.risk_status,
+                                manualReviewRequired: item.controls.manual_review_required,
+                              },
+                              styles
+                            )}`.trim()}
+                          >
+                            {getSafetyLabel({
+                              riskStatus: item.controls.risk_status,
+                              manualReviewRequired: item.controls.manual_review_required,
+                            })}
+                          </span>
+                        </div>
+                        <p className={styles.detailMeta}>
+                          {item.latest_chat_escalation
+                            ? 'Recent Saheli activity suggested escalation.'
+                            : item.latest_chat_severity
+                              ? `Latest chat severity: ${item.latest_chat_severity}.`
+                              : 'No active safety signal on the latest chat.'}
+                        </p>
+                      </td>
+                      <td>
+                        <div className={styles.statusCell}>
+                          <span
+                            className={`${styles.statusBadge} ${getAccessToneClass(
+                              item.controls.access_status,
+                              styles
+                            )}`.trim()}
+                          >
+                            {item.controls.access_status === 'suspended'
+                              ? 'Access paused'
+                              : 'Active'}
+                          </span>
+                        </div>
+                        <p className={styles.detailMeta}>
+                          {item.failed_notification_count > 0
+                            ? `${item.failed_notification_count} failed notification${item.failed_notification_count === 1 ? '' : 's'}`
+                            : `${item.upcoming_appointment_count} upcoming consultation${item.upcoming_appointment_count === 1 ? '' : 's'}`}
+                        </p>
+                      </td>
+                    </tr>
+                  ))
+                : null}
             </tbody>
           </table>
         </div>

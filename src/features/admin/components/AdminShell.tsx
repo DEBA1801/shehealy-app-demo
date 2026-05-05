@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
 import {
   buildAdminAuthHref,
+  hasRememberedAdminSession,
   verifyAdminSession,
 } from "@/src/shared/lib/authRouting";
 import { getClientSession } from "@/src/shared/lib/clientSession";
@@ -19,6 +20,7 @@ import {
 import {
   shouldBypassAdminShell,
   shouldRenderAdminShellChrome,
+  shouldVerifyAdminShellAccess,
 } from "@/src/features/admin/lib/adminShellVisibility";
 import styles from "@/src/features/admin/components/AdminShell.module.css";
 
@@ -272,10 +274,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const adminRouteKey = `${pathname ?? ""}?${searchParams.toString()}`;
-  const [verifiedAdminRouteKey, setVerifiedAdminRouteKey] = useState<
-    string | null
-  >(null);
+  const [hasVerifiedAdminSession, setHasVerifiedAdminSession] = useState(() =>
+    hasRememberedAdminSession()
+  );
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
@@ -296,12 +297,20 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (shouldBypassAdminShell(pathname)) {
-      setVerifiedAdminRouteKey(null);
+      setHasVerifiedAdminSession(false);
+      return;
+    }
+
+    if (
+      !shouldVerifyAdminShellAccess({
+        pathname,
+        hasVerifiedAdminSession,
+      })
+    ) {
       return;
     }
 
     let active = true;
-    setVerifiedAdminRouteKey(null);
 
     async function verifyShellAccess() {
       const session = await getClientSession({ forceRefresh: true });
@@ -326,7 +335,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         return;
       }
 
-      setVerifiedAdminRouteKey(adminRouteKey);
+      setHasVerifiedAdminSession(true);
     }
 
     void verifyShellAccess();
@@ -334,7 +343,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [adminRouteKey, pathname, router]);
+  }, [hasVerifiedAdminSession, pathname, router]);
 
   if (shouldBypassAdminShell(pathname)) {
     return <>{children}</>;
@@ -342,7 +351,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   const renderChrome = shouldRenderAdminShellChrome({
     pathname,
-    hasVerifiedAdminSession: verifiedAdminRouteKey === adminRouteKey,
+    hasVerifiedAdminSession,
   });
 
   if (!renderChrome) {

@@ -26,5 +26,16 @@ export function shouldRenderAdminShellChrome(params: {
     return false;
   }
 
-  return true;
+  return params.hasVerifiedAdminSession;
+}
+
+export function shouldVerifyAdminShellAccess(params: {
+  pathname: string | null | undefined;
+  hasVerifiedAdminSession: boolean;
+}): boolean {
+  if (shouldBypassAdminShell(params.pathname)) {
+    return false;
+  }
+
+  return !params.hasVerifiedAdminSession;
 }

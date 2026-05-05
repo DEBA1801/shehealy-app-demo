@@ -56,14 +56,7 @@ test('getAppointmentVideoJoinPath returns role-specific portal video paths', () 
   );
 });
 
-test('isAppointmentVideoJoinable allows requested and confirmed video appointments', () => {
-  assert.equal(
-    isAppointmentVideoJoinable({
-      appointment: appointment({ status: 'requested' }),
-      nowMs: Date.parse('2099-05-01T09:30:00.000Z'),
-    }).joinable,
-    true
-  );
+test('isAppointmentVideoJoinable allows confirmed video appointments', () => {
   assert.equal(
     isAppointmentVideoJoinable({
       appointment: appointment({ status: 'confirmed' }),
@@ -73,33 +66,26 @@ test('isAppointmentVideoJoinable allows requested and confirmed video appointmen
   );
 });
 
-test('isAppointmentVideoJoinable expires requested and confirmed video appointments after the end time', () => {
-  for (const status of ['requested', 'confirmed'] as const) {
-    assert.deepEqual(
-      isAppointmentVideoJoinable({
-        appointment: appointment({
-          status,
-          ends_at: '2099-05-01T10:45:00.000Z',
-        }),
-        nowMs: Date.parse('2099-05-01T10:45:01.000Z'),
-      }),
-      {
-        joinable: false,
-        reason: 'appointment_ended',
-      }
-    );
-  }
-});
-
-test('isAppointmentVideoJoinable expires completed video appointments after the end time', () => {
-  const completedAppointment = appointment({
-    status: 'completed',
-    ends_at: '2099-05-01T10:45:00.000Z',
-  });
-
+test('isAppointmentVideoJoinable blocks requested video appointments until confirmed', () => {
   assert.deepEqual(
     isAppointmentVideoJoinable({
-      appointment: completedAppointment,
+      appointment: appointment({ status: 'requested' }),
+      nowMs: Date.parse('2099-05-01T09:30:00.000Z'),
+    }),
+    {
+      joinable: false,
+      reason: 'appointment_not_ready',
+    }
+  );
+});
+
+test('isAppointmentVideoJoinable expires confirmed video appointments after the end time', () => {
+  assert.deepEqual(
+    isAppointmentVideoJoinable({
+      appointment: appointment({
+        status: 'confirmed',
+        ends_at: '2099-05-01T10:45:00.000Z',
+      }),
       nowMs: Date.parse('2099-05-01T10:45:01.000Z'),
     }),
     {
@@ -119,6 +105,7 @@ test('isAppointmentVideoJoinable blocks non-video and inactive appointment state
     { status: 'payment_pending', reason: 'payment_pending' },
     { status: 'payment_failed', reason: 'payment_failed' },
     { status: 'payment_expired', reason: 'payment_expired' },
+    { status: 'completed', reason: 'appointment_ended' },
     { status: 'cancelled', reason: 'appointment_cancelled' },
     { status: 'no_show', reason: 'appointment_missed' },
   ];
@@ -207,6 +194,10 @@ test('getVideoTokenTtlSeconds expires tokens at the appointment end time with ca
 test('shouldAttemptVideoRoomCreationForAppointment follows video eligibility', () => {
   assert.equal(
     shouldAttemptVideoRoomCreationForAppointment(appointment({ status: 'requested' })),
+    false
+  );
+  assert.equal(
+    shouldAttemptVideoRoomCreationForAppointment(appointment({ status: 'confirmed' })),
     true
   );
   assert.equal(
@@ -227,6 +218,13 @@ test('getConsultationUrlPathForAppointment chooses video paths only for eligible
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'requested' }),
+      role: 'patient',
+    }),
+    `/patient/consultations/${baseAppointment.id}`
+  );
+  assert.equal(
+    getConsultationUrlPathForAppointment({
+      appointment: appointment({ status: 'confirmed' }),
       role: 'patient',
     }),
     `/patient/consultations/${baseAppointment.id}/video`

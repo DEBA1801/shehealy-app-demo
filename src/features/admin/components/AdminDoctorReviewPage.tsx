@@ -3,6 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
 import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminDoctorDetail } from "@/src/features/admin/hooks/useAdminDoctorDetail";
@@ -281,54 +282,6 @@ function MetricSkeletonCard() {
       />
     </article>
   );
-}
-
-function AdminDoctorsTableSkeleton({ rowCount = 6 }: { rowCount?: number }) {
-  return Array.from({ length: rowCount }, (_, index) => (
-    <tr key={index} className={styles.tableRowSkeleton} aria-hidden="true">
-      <td>
-        <div className={styles.avatarCell}>
-          <div
-            className={`${styles.skeletonAvatar} ${styles.skeletonShimmer}`.trim()}
-          />
-        </div>
-      </td>
-      <td>
-        <div className={styles.nameCell}>
-          <div
-            className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()}
-          />
-        </div>
-      </td>
-      <td>
-        <div
-          className={`${styles.skeletonLineMedium} ${styles.skeletonShimmer}`.trim()}
-        />
-      </td>
-      <td>
-        <div
-          className={`${styles.skeletonBadge} ${styles.skeletonShimmer}`.trim()}
-        />
-      </td>
-      <td>
-        <div
-          className={`${styles.skeletonLineShort} ${styles.skeletonShimmer}`.trim()}
-        />
-      </td>
-      <td>
-        <div
-          className={`${styles.skeletonLineWide} ${styles.skeletonShimmer}`.trim()}
-        />
-      </td>
-      <td className={styles.actionsColumn}>
-        <div className={styles.actionsSkeletonWrap}>
-          <div
-            className={`${styles.skeletonIconButton} ${styles.skeletonShimmer}`.trim()}
-          />
-        </div>
-      </td>
-    </tr>
-  ));
 }
 
 function DoctorDetailSkeleton() {
@@ -1368,7 +1321,13 @@ export default function AdminDoctorReviewPage({
                 </tr>
               </thead>
               <tbody>
-                {showBlockingSkeleton ? <AdminDoctorsTableSkeleton /> : null}
+                {showBlockingSkeleton ? (
+                  <tr>
+                    <td colSpan={7} className={styles.emptyCell}>
+                      <AdminInlineLoader label="Loading doctors" />
+                    </td>
+                  </tr>
+                ) : null}
 
                 {!showBlockingSkeleton && roster.items.length === 0 ? (
                   <tr>

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import {
@@ -216,7 +217,7 @@ export default function AdminCouponsPage() {
               {loading ? (
                 <tr>
                   <td colSpan={6} className={styles.emptyCell}>
-                    Loading coupons...
+                    <AdminInlineLoader label="Loading coupons" />
                   </td>
                 </tr>
               ) : null}

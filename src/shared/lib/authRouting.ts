@@ -96,6 +96,7 @@ const profileCompletionPromiseCache = new Map<
   string,
   Promise<boolean | null>
 >();
+let rememberedAdminSession = false;
 
 function getCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
   const entry = cache.get(key);
@@ -129,6 +130,10 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
   const cached = getCacheValue(adminSessionCache, accessToken);
 
   if (cached !== undefined) {
+    if (cached) {
+      rememberedAdminSession = true;
+    }
+
     return cached;
   }
 
@@ -145,11 +150,14 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
   })
     .then(async (response) => {
       if (!response.ok) {
+        rememberedAdminSession = false;
         return setCacheValue(adminSessionCache, accessToken, false);
       }
 
       const data = (await response.json()) as { authenticated?: boolean };
-      return setCacheValue(adminSessionCache, accessToken, data.authenticated === true);
+      const isAuthenticated = data.authenticated === true;
+      rememberedAdminSession = isAuthenticated;
+      return setCacheValue(adminSessionCache, accessToken, isAuthenticated);
     })
     .finally(() => {
       adminSessionPromiseCache.delete(accessToken);
@@ -161,6 +169,16 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
 
 export async function verifyAdminSession(accessToken: string): Promise<boolean> {
   return isAdminSession(accessToken);
+}
+
+export function hasRememberedAdminSession(): boolean {
+  return rememberedAdminSession;
+}
+
+export function clearRememberedAdminSession(): void {
+  rememberedAdminSession = false;
+  adminSessionCache.clear();
+  adminSessionPromiseCache.clear();
 }
 
 export function buildAuthHref(params?: {

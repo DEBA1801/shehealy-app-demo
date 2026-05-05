@@ -2206,6 +2206,40 @@
   text-align: center !important;
 }
 
+.loaderPage,
+.loaderInline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--admin-text-muted);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.loaderPage {
+  min-height: 52vh;
+}
+
+.loaderInline {
+  min-height: 92px;
+}
+
+.loaderSpinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #ffffff;
+  border-radius: 999px;
+  animation: adminLoaderSpin 780ms linear infinite;
+}
+
+@keyframes adminLoaderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .metricSkeleton {
   gap: 12px;
 }

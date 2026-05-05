@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import {
   prefetchAdminAppointments,
@@ -239,7 +240,7 @@ export default function AdminAppointmentsPage({
               {loading ? (
                 <tr>
                   <td colSpan={5} className={styles.emptyCell}>
-                    Loading appointments...
+                    <AdminInlineLoader label="Loading appointments" />
                   </td>
                 </tr>
               ) : null}

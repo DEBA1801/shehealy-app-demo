@@ -26,20 +26,20 @@ test("shouldBypassAdminShell removes the shell wrapper on admin login routes", (
   assert.equal(shouldBypassAdminShell("/admin"), false);
 });
 
-test("shouldRenderAdminShellChrome keeps protected admin chrome mounted during verification", () => {
+test("shouldRenderAdminShellChrome hides protected admin chrome until verification completes", () => {
   assert.equal(
     shouldRenderAdminShellChrome({
       pathname: "/admin",
       hasVerifiedAdminSession: false,
     }),
-    true,
+    false,
   );
   assert.equal(
     shouldRenderAdminShellChrome({
       pathname: "/admin/patients",
       hasVerifiedAdminSession: false,
     }),
-    true,
+    false,
   );
   assert.equal(
     shouldRenderAdminShellChrome({
@@ -55,6 +55,37 @@ test("shouldRenderAdminShellChrome never renders chrome on admin login routes", 
     shouldRenderAdminShellChrome({
       pathname: "/admin/login",
       hasVerifiedAdminSession: true,
+    }),
+    false,
+  );
+});
+
+test("admin shell session verification is skipped after an admin session is verified", async () => {
+  const visibility = (await import("./adminShellVisibility.ts")) as typeof import("./adminShellVisibility.ts") & {
+    shouldVerifyAdminShellAccess?: (params: {
+      pathname: string | null | undefined;
+      hasVerifiedAdminSession: boolean;
+    }) => boolean;
+  };
+
+  assert.equal(
+    visibility.shouldVerifyAdminShellAccess?.({
+      pathname: "/admin",
+      hasVerifiedAdminSession: false,
+    }),
+    true,
+  );
+  assert.equal(
+    visibility.shouldVerifyAdminShellAccess?.({
+      pathname: "/admin/patients",
+      hasVerifiedAdminSession: true,
+    }),
+    false,
+  );
+  assert.equal(
+    visibility.shouldVerifyAdminShellAccess?.({
+      pathname: "/admin/login",
+      hasVerifiedAdminSession: false,
     }),
     false,
   );

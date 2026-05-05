@@ -149,7 +149,6 @@ export function isAppointmentVideoJoinable(params: {
   }
 
   switch (appointment.status) {
-    case 'requested':
     case 'confirmed':
       if (
         hasAppointmentEndTimePassed({
@@ -164,21 +163,16 @@ export function isAppointmentVideoJoinable(params: {
       }
 
       return { joinable: true };
-    case 'completed': {
-      if (
-        !hasAppointmentEndTimePassed({
-          appointment,
-          nowMs: params.nowMs,
-        })
-      ) {
-        return { joinable: true };
-      }
-
+    case 'completed':
       return {
         joinable: false,
         reason: 'appointment_ended',
       };
-    }
+    case 'requested':
+      return {
+        joinable: false,
+        reason: 'appointment_not_ready',
+      };
     case 'payment_pending':
       return {
         joinable: false,

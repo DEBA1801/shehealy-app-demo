@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
 import styles from "@/src/features/admin/components/AdminSurface.module.css";
 import {
   useDashboardData,
@@ -479,6 +480,10 @@ export default function AdminDashboardEnhanced({
     ],
     [metrics, periodReference],
   );
+
+  if (showDashboardSkeleton) {
+    return <AdminInlineLoader fullPage label="Loading dashboard" />;
+  }
 
   const consultationChart = showDashboardSkeleton ? (
     <DashboardChartSkeleton />

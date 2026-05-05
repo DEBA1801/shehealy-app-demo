@@ -1,7 +1,12 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { resolveAuthenticatedDestination } from './authRouting.ts';
+import {
+  clearRememberedAdminSession,
+  hasRememberedAdminSession,
+  resolveAuthenticatedDestination,
+  verifyAdminSession,
+} from './authRouting.ts';
 
 function jsonResponse(body: unknown, ok = true): Response {
   return {
@@ -61,5 +66,26 @@ test('untyped legacy sign-ins prefer an existing patient account over the select
     assert.equal(destination, '/patient');
   } finally {
     fetchMock.mock.restore();
+  }
+});
+
+test('admin session verification is remembered for the current browser session', async () => {
+  clearRememberedAdminSession();
+  assert.equal(hasRememberedAdminSession(), false);
+
+  const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    assert.equal(String(input), '/api/admin/me');
+    return jsonResponse({ authenticated: true });
+  });
+
+  try {
+    assert.equal(await verifyAdminSession('admin-access-token'), true);
+    assert.equal(hasRememberedAdminSession(), true);
+
+    clearRememberedAdminSession();
+    assert.equal(hasRememberedAdminSession(), false);
+  } finally {
+    fetchMock.mock.restore();
+    clearRememberedAdminSession();
   }
 });

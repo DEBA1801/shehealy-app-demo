@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import AdminPortalLoadingState from '@/src/features/admin/components/AdminPortalLoadingState';
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import {
   buildAdminAuthHref,
+  hasRememberedAdminSession,
   verifyAdminSession,
 } from '@/src/shared/lib/authRouting';
 import { getClientSession } from '@/src/shared/lib/clientSession';
@@ -22,7 +23,7 @@ export default function RequireAdminSession({
   fallback,
 }: RequireAdminSessionProps) {
   const router = useRouter();
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => hasRememberedAdminSession());
 
   useEffect(() => {
     let active = true;
@@ -64,10 +65,7 @@ export default function RequireAdminSession({
     return (
       <>
         {fallback ?? (
-          <AdminPortalLoadingState
-            title="Checking admin access"
-            body="Verifying your SheHealy admin session before loading the workspace."
-          />
+          <AdminInlineLoader fullPage />
         )}
       </>
     );

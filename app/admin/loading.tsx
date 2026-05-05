@@ -1,5 +1,5 @@
-import AdminPortalLoadingState from '@/src/features/admin/components/AdminPortalLoadingState';
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 
 export default function AdminLoading() {
-  return <AdminPortalLoadingState />;
+  return <AdminInlineLoader fullPage />;
 }
