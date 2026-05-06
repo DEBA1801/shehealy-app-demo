@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import styles from "@/src/features/patient/components/PatientProfilePage.module.css";
@@ -72,6 +72,7 @@ type PatientProfilePageProps = {
 };
 
 type PatientProfileFormState = {
+  userId: string;
   email: string;
   fullName: string;
   photoPath: string | null;
@@ -81,6 +82,8 @@ type PatientProfileFormState = {
   genderSelfDescribe: string;
   phoneNumber: string;
 };
+
+const USER_ID_COPY_SUCCESS_VISIBLE_MS = 2000;
 
 function normalizeNextPath(nextPath?: string): string {
   if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
@@ -183,6 +186,7 @@ function buildPatientProfileState(
   data: Extract<PatientMeResponse, { authenticated: true }> | InitialPatientMeData,
 ): PatientProfileFormState {
   return {
+    userId: data.user?.id ?? "",
     email: data.user?.email ?? "",
     fullName: data.user?.full_name ?? "",
     photoPath: data.profile?.photo_path ?? null,
@@ -199,6 +203,9 @@ export default function PatientProfilePage({
   initialPatientMe = null,
 }: PatientProfilePageProps) {
   const router = useRouter();
+  const userIdCopyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const resolvedNextPath = useMemo(
     () => normalizeNextPath(nextPath),
     [nextPath],
@@ -236,6 +243,8 @@ export default function PatientProfilePage({
   );
   const [savedProfile, setSavedProfile] =
     useState<PatientProfileFormState | null>(initialProfileState);
+  const [userId, setUserId] = useState(initialProfileState?.userId ?? "");
+  const [userIdCopied, setUserIdCopied] = useState(false);
   const [email, setEmail] = useState(initialProfileState?.email ?? "");
   const [fullName, setFullName] = useState(
     initialProfileState?.fullName ?? "",
@@ -262,8 +271,16 @@ export default function PatientProfilePage({
     initialProfileState?.phoneNumber ?? "",
   );
 
+  function clearUserIdCopyTimeout() {
+    if (userIdCopyTimeoutRef.current) {
+      clearTimeout(userIdCopyTimeoutRef.current);
+      userIdCopyTimeoutRef.current = null;
+    }
+  }
+
   useEffect(() => {
     if (initialProfileState && hasInitialPatientMeData(initialPatientMe)) {
+      setUserId(initialProfileState.userId);
       setEmail(initialProfileState.email);
       setFullName(initialProfileState.fullName);
       setPhotoPath(initialProfileState.photoPath);
@@ -316,6 +333,7 @@ export default function PatientProfilePage({
 
         const nextProfile = buildPatientProfileState(data);
 
+        setUserId(nextProfile.userId);
         setFullName(nextProfile.fullName);
         setEmail(nextProfile.email);
         setPhotoPath(nextProfile.photoPath);
@@ -363,6 +381,31 @@ export default function PatientProfilePage({
     resolvedNextPath,
     router,
   ]);
+
+  useEffect(
+    () => () => {
+      clearUserIdCopyTimeout();
+    },
+    [],
+  );
+
+  async function handleCopyUserId() {
+    if (!userId) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(userId);
+      clearUserIdCopyTimeout();
+      setUserIdCopied(true);
+      userIdCopyTimeoutRef.current = setTimeout(() => {
+        setUserIdCopied(false);
+        userIdCopyTimeoutRef.current = null;
+      }, USER_ID_COPY_SUCCESS_VISIBLE_MS);
+    } catch {
+      setUserIdCopied(false);
+    }
+  }
 
   const patientDisplayName = fullName.trim() || "Your patient profile";
   const age = computeAgeFromDateOfBirth(dateOfBirth);
@@ -413,6 +456,7 @@ export default function PatientProfilePage({
       return;
     }
 
+    setUserId(savedProfile.userId);
     setEmail(savedProfile.email);
     setFullName(savedProfile.fullName);
     setPhotoPath(savedProfile.photoPath);
@@ -521,6 +565,7 @@ export default function PatientProfilePage({
       }
 
       setSavedProfile({
+        userId,
         email,
         fullName: fullName.trim(),
         photoPath,
@@ -821,6 +866,50 @@ export default function PatientProfilePage({
                   <h3 className={styles.profileViewName}>
                     {patientDisplayName}
                   </h3>
+                  {userId ? (
+                    <p className={styles.profileViewUserId}>
+                      <span className={styles.profileViewUserIdText}>
+                        <span className={styles.profileViewUserIdLabel}>
+                          User ID:
+                        </span>{" "}
+                        <span>{userId}</span>
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.profileViewUserIdCopyButton}
+                        onClick={handleCopyUserId}
+                        aria-label={
+                          userIdCopied ? "User ID copied" : "Copy user ID"
+                        }
+                        title={userIdCopied ? "Copied" : "Copy user ID"}
+                      >
+                        {userIdCopied ? (
+                          <svg
+                            viewBox="0 0 20 20"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
+                            <path d="m5.3 10.5 2.9 2.9 6.5-6.8" />
+                          </svg>
+                        ) : (
+                          <svg
+                            viewBox="0 0 20 20"
+                            focusable="false"
+                            aria-hidden="true"
+                          >
+                            <rect
+                              x="7"
+                              y="5"
+                              width="8.5"
+                              height="10.5"
+                              rx="1.8"
+                            />
+                            <path d="M5 13V4.8A1.8 1.8 0 0 1 6.8 3h6.2" />
+                          </svg>
+                        )}
+                      </button>
+                    </p>
+                  ) : null}
                   {email ? (
                     <p className={styles.profileEmail}>
                       <span

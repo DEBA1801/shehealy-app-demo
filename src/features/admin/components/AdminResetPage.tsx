@@ -7,6 +7,7 @@ import AdminAppointmentDetailPage from "@/src/features/admin/components/AdminApp
 import AdminAppointmentsPage from "@/src/features/admin/components/AdminAppointmentsPage";
 import AdminPatientDirectoryPage from "@/src/features/admin/components/AdminPatientDirectoryPage";
 import AdminPatientWorkspacePage from "@/src/features/admin/components/AdminPatientWorkspacePage";
+import AdminPaymentsPage from "@/src/features/admin/components/AdminPaymentsPage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
 import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
 import type { AdminInitialWorkspaceData } from "@/src/features/admin/lib/adminInitialWorkspaceData";
@@ -38,7 +39,9 @@ export default function AdminResetPage({
         ? "patients"
         : pathSegments[1] === "appointments" || workspaceParam === "appointments"
           ? "appointments"
-          : "dashboard";
+          : pathSegments[1] === "payments" || workspaceParam === "payments"
+            ? "payments"
+            : "dashboard";
   const selectedDoctorUserId = pathDoctorUserId ?? searchParams.get("doctor");
 
   return (
@@ -108,6 +111,14 @@ export default function AdminResetPage({
               }
             />
           )
+        ) : activeWorkspace === "payments" ? (
+          <AdminPaymentsPage
+            initialPayouts={
+              initialWorkspaceData?.workspace === "payments"
+                ? initialWorkspaceData.payments
+                : null
+            }
+          />
         ) : isSystemHealthIssuesRoute ? (
           <AdminSystemHealthIssuesPage
             initialIssuesPage={

@@ -10,6 +10,7 @@ export default async function PatientRoute() {
     email: user.email ?? null,
     fullName,
     profileComplete: true,
+    options: { normalizeStatuses: false },
   });
 
   return (

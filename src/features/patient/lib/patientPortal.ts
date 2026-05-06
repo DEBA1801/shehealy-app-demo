@@ -19,6 +19,10 @@ import {
   type UserNotificationDraft,
 } from '@/src/shared/lib/userNotifications';
 import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
+import {
+  shouldNormalizePatientDashboardStatuses,
+  type PatientDashboardLoadOptions,
+} from '@/src/features/patient/lib/patientDashboardOptions';
 import { mentalFlow } from '@/src/features/patient/lib/mentalFlow';
 
 type AssessmentSessionListRecord = {
@@ -1055,8 +1059,11 @@ export async function getPatientDashboardData(params: {
   email: string | null;
   fullName: string | null;
   profileComplete: boolean;
+  options?: PatientDashboardLoadOptions;
 }): Promise<PatientDashboardData> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  if (shouldNormalizePatientDashboardStatuses(params.options)) {
+    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  }
 
   const appointmentsPromise = Promise.all([
     listAppointmentsPageByUserId({

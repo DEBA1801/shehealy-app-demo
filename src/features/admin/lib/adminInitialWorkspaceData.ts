@@ -2,6 +2,10 @@ import type { AdminAppointmentsResponse } from './adminAppointments.ts';
 import type { AdminDoctorsResponse } from './adminDoctors.ts';
 import type { AdminPatientsResponse } from './adminPatients.ts';
 import type {
+  AdminDoctorPayoutListResponse,
+  AdminDoctorPayoutListStatus,
+} from './adminDoctorPayouts.ts';
+import type {
   AdminDashboardData,
   PaginatedSystemHealthIssueResponse,
 } from './dashboard.ts';
@@ -26,6 +30,11 @@ export type AdminInitialWorkspaceData =
   | {
       workspace: 'appointments';
       appointments: Extract<AdminAppointmentsResponse, { items: unknown[] }> | null;
+      error: string | null;
+    }
+  | {
+      workspace: 'payments';
+      payments: AdminDoctorPayoutListResponse | null;
       error: string | null;
     }
   | {
@@ -104,6 +113,22 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
+    if (route.workspace === 'payments') {
+      const { listAdminDoctorPayouts } = await import('./adminDoctorPayouts.ts');
+      return {
+        workspace: 'payments',
+        payments: await listAdminDoctorPayouts({
+          status: 'all' as AdminDoctorPayoutListStatus,
+          doctorUserId: null,
+          from: null,
+          to: null,
+          page: 1,
+          limit: 20,
+        }),
+        error: null,
+      };
+    }
+
     const { getAdminSystemHealthIssuesPage } = await import('./dashboard.ts');
     return {
       workspace: 'system_health_issues',
@@ -143,6 +168,14 @@ export async function loadAdminInitialWorkspaceData(
         workspace: 'appointments',
         appointments: null,
         error: getErrorMessage(error, 'Failed to load admin appointments.'),
+      };
+    }
+
+    if (route.workspace === 'payments') {
+      return {
+        workspace: 'payments',
+        payments: null,
+        error: getErrorMessage(error, 'Failed to load admin payments.'),
       };
     }
 

@@ -1,6 +1,15 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 
 import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
@@ -50,6 +59,16 @@ type ReviewActionConfig = {
   requiresReason: boolean;
   tone: "default" | "danger";
 };
+
+type ActionMenuPosition = {
+  top: number;
+  left: number;
+};
+
+const ACTION_MENU_WIDTH = 220;
+const ACTION_MENU_ESTIMATED_HEIGHT = 112;
+const ACTION_MENU_GAP = 8;
+const ACTION_MENU_VIEWPORT_PADDING = 16;
 
 function FilterIcon() {
   return (
@@ -382,7 +401,10 @@ export default function AdminDoctorReviewPage({
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuPopupRef = useRef<HTMLDivElement | null>(null);
   const tableSectionRef = useRef<HTMLElement | null>(null);
+  const [actionMenuPosition, setActionMenuPosition] =
+    useState<ActionMenuPosition | null>(null);
 
   const { loading, refreshing, error, roster, terminateDoctor } =
     useAdminDoctors(
@@ -471,6 +493,53 @@ export default function AdminDoctorReviewPage({
     reviewActions[0] ??
     null;
 
+  const updateActionMenuPosition = useCallback(() => {
+    const trigger = actionMenuRef.current;
+
+    if (!trigger) {
+      setActionMenuPosition(null);
+      return;
+    }
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuWidth =
+      actionMenuPopupRef.current?.offsetWidth ?? ACTION_MENU_WIDTH;
+    const menuHeight =
+      actionMenuPopupRef.current?.offsetHeight ?? ACTION_MENU_ESTIMATED_HEIGHT;
+    const maxLeft =
+      window.innerWidth - menuWidth - ACTION_MENU_VIEWPORT_PADDING;
+    const maxTop =
+      window.innerHeight - menuHeight - ACTION_MENU_VIEWPORT_PADDING;
+    const belowTop = triggerRect.bottom + ACTION_MENU_GAP;
+    const aboveTop = triggerRect.top - menuHeight - ACTION_MENU_GAP;
+    const shouldOpenAbove =
+      belowTop + menuHeight >
+        window.innerHeight - ACTION_MENU_VIEWPORT_PADDING &&
+      aboveTop >= ACTION_MENU_VIEWPORT_PADDING;
+    const nextPosition = {
+      top: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(shouldOpenAbove ? aboveTop : belowTop, maxTop),
+      ),
+      left: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(triggerRect.right - menuWidth, maxLeft),
+      ),
+    };
+
+    setActionMenuPosition((current) => {
+      if (
+        current &&
+        current.top === nextPosition.top &&
+        current.left === nextPosition.left
+      ) {
+        return current;
+      }
+
+      return nextPosition;
+    });
+  }, []);
+
   useEffect(() => {
     setPage(1);
   }, [activeView, deferredSearchQuery]);
@@ -483,7 +552,11 @@ export default function AdminDoctorReviewPage({
         setFilterMenuOpen(false);
       }
 
-      if (actionMenuRef.current && !actionMenuRef.current.contains(target)) {
+      if (
+        actionMenuRef.current &&
+        !actionMenuRef.current.contains(target) &&
+        !actionMenuPopupRef.current?.contains(target)
+      ) {
         setActionMenuDoctorId(null);
       }
     }
@@ -491,6 +564,38 @@ export default function AdminDoctorReviewPage({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!actionMenuDoctorId) {
+      setActionMenuPosition(null);
+      return;
+    }
+
+    updateActionMenuPosition();
+  }, [actionMenuDoctorId, updateActionMenuPosition]);
+
+  useEffect(() => {
+    if (!actionMenuDoctorId) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setActionMenuDoctorId(null);
+      }
+    }
+
+    updateActionMenuPosition();
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updateActionMenuPosition);
+    window.addEventListener("scroll", updateActionMenuPosition, true);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updateActionMenuPosition);
+      window.removeEventListener("scroll", updateActionMenuPosition, true);
+    };
+  }, [actionMenuDoctorId, updateActionMenuPosition]);
 
   useEffect(() => {
     setReviewError(null);
@@ -1438,42 +1543,53 @@ export default function AdminDoctorReviewPage({
                                 <MoreIcon />
                               </button>
 
-                              {actionMenuDoctorId === doctor.user_id ? (
-                                <div
-                                  className={styles.popupMenu}
-                                  role="menu"
-                                  aria-label={`Doctor actions for ${formatDoctorDisplayName(
-                                    doctor.full_name,
-                                  )}`}
-                                >
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className={styles.popupMenuItem}
-                                    onClick={() => {
-                                      setActionMenuDoctorId(null);
-                                      openDoctorProfile(doctor.user_id);
-                                    }}
-                                  >
-                                    Open review workspace
-                                  </button>
-                                  {!doctor.terminated ? (
-                                    <button
-                                      type="button"
-                                      role="menuitem"
-                                      className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
-                                      onClick={() => {
-                                        setTerminateTarget(doctor);
-                                        setTerminateReason("");
-                                        setTerminateError(null);
-                                        setActionMenuDoctorId(null);
+                              {actionMenuDoctorId === doctor.user_id
+                                ? createPortal(
+                                    <div
+                                      ref={actionMenuPopupRef}
+                                      className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
+                                      role="menu"
+                                      aria-label={`Doctor actions for ${formatDoctorDisplayName(
+                                        doctor.full_name,
+                                      )}`}
+                                      style={{
+                                        top: actionMenuPosition?.top ?? 0,
+                                        left: actionMenuPosition?.left ?? 0,
+                                        visibility: actionMenuPosition
+                                          ? "visible"
+                                          : "hidden",
                                       }}
                                     >
-                                      Terminate Doctor
-                                    </button>
-                                  ) : null}
-                                </div>
-                              ) : null}
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        className={styles.popupMenuItem}
+                                        onClick={() => {
+                                          setActionMenuDoctorId(null);
+                                          openDoctorProfile(doctor.user_id);
+                                        }}
+                                      >
+                                        Open review workspace
+                                      </button>
+                                      {!doctor.terminated ? (
+                                        <button
+                                          type="button"
+                                          role="menuitem"
+                                          className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
+                                          onClick={() => {
+                                            setTerminateTarget(doctor);
+                                            setTerminateReason("");
+                                            setTerminateError(null);
+                                            setActionMenuDoctorId(null);
+                                          }}
+                                        >
+                                          Terminate Doctor
+                                        </button>
+                                      ) : null}
+                                    </div>,
+                                    document.body,
+                                  )
+                                : null}
                             </div>
                           </td>
                         </tr>

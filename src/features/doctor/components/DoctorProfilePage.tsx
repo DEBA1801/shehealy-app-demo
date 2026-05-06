@@ -20,6 +20,7 @@ import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
 const PROFILE_SAVE_SUCCESS_VISIBLE_MS = 2000;
 const CALENDAR_TOAST_VISIBLE_MS = 4500;
+const USER_ID_COPY_SUCCESS_VISIBLE_MS = 2000;
 
 type DoctorMeResponse =
   | {
@@ -339,6 +340,9 @@ export default function DoctorProfilePage() {
   const calendarToastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const userIdCopyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [doctor, setDoctor] = useState<Extract<
     DoctorMeResponse,
     { authenticated: true }
@@ -359,6 +363,7 @@ export default function DoctorProfilePage() {
   const [calendarToast, setCalendarToast] = useState<CalendarToast | null>(null);
   const [selectedCalendarId, setSelectedCalendarId] = useState("");
   const [calendarSyncEnabled, setCalendarSyncEnabled] = useState(false);
+  const [userIdCopied, setUserIdCopied] = useState(false);
 
   function clearSaveSucceededTimeout() {
     if (saveSucceededTimeoutRef.current) {
@@ -371,6 +376,13 @@ export default function DoctorProfilePage() {
     if (calendarToastTimeoutRef.current) {
       clearTimeout(calendarToastTimeoutRef.current);
       calendarToastTimeoutRef.current = null;
+    }
+  }
+
+  function clearUserIdCopyTimeout() {
+    if (userIdCopyTimeoutRef.current) {
+      clearTimeout(userIdCopyTimeoutRef.current);
+      userIdCopyTimeoutRef.current = null;
     }
   }
 
@@ -649,9 +661,30 @@ export default function DoctorProfilePage() {
         clearTimeout(saveSucceededTimeoutRef.current);
       }
       clearCalendarToastTimeout();
+      clearUserIdCopyTimeout();
     },
     [],
   );
+
+  async function handleCopyUserId() {
+    const userId = doctor?.user.id;
+
+    if (!userId) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(userId);
+      clearUserIdCopyTimeout();
+      setUserIdCopied(true);
+      userIdCopyTimeoutRef.current = setTimeout(() => {
+        setUserIdCopied(false);
+        userIdCopyTimeoutRef.current = null;
+      }, USER_ID_COPY_SUCCESS_VISIBLE_MS);
+    } catch {
+      setUserIdCopied(false);
+    }
+  }
 
   async function handleProfileSubmit(value: DoctorProfileFormValue) {
     setSaving(true);
@@ -1139,6 +1172,48 @@ export default function DoctorProfilePage() {
                           <span>{verificationStatusLabel}</span>
                         </span>
                       </div>
+                      <p className={styles.profileViewUserId}>
+                        <span className={styles.profileViewUserIdText}>
+                          <span className={styles.profileViewUserIdLabel}>
+                            User ID:
+                          </span>{" "}
+                          <span>{doctor.user.id}</span>
+                        </span>
+                        <button
+                          type="button"
+                          className={styles.profileViewUserIdCopyButton}
+                          onClick={handleCopyUserId}
+                          aria-label={
+                            userIdCopied ? "User ID copied" : "Copy user ID"
+                          }
+                          title={userIdCopied ? "Copied" : "Copy user ID"}
+                        >
+                          {userIdCopied ? (
+                            <svg
+                              viewBox="0 0 20 20"
+                              focusable="false"
+                              aria-hidden="true"
+                            >
+                              <path d="m5.3 10.5 2.9 2.9 6.5-6.8" />
+                            </svg>
+                          ) : (
+                            <svg
+                              viewBox="0 0 20 20"
+                              focusable="false"
+                              aria-hidden="true"
+                            >
+                              <rect
+                                x="7"
+                                y="5"
+                                width="8.5"
+                                height="10.5"
+                                rx="1.8"
+                              />
+                              <path d="M5 13V4.8A1.8 1.8 0 0 1 6.8 3h6.2" />
+                            </svg>
+                          )}
+                        </button>
+                      </p>
                       {doctor.user.email ? (
                         <p className={styles.profileViewEmail}>
                           <span

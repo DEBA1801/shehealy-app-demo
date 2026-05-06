@@ -433,6 +433,66 @@
   letter-spacing: -0.04em;
 }
 
+.profileViewUserId {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.profileViewUserIdText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profileViewUserIdLabel {
+  color: var(--color-shehealy-ink);
+  font-weight: 700;
+}
+
+.profileViewUserIdCopyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.profileViewUserIdCopyButton:hover {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
+.profileViewUserIdCopyButton:focus-visible {
+  outline: 3px solid var(--color-shehealy-accent-border);
+  outline-offset: 2px;
+}
+
+.profileViewUserIdCopyButton svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .summaryChipRow {
   display: flex;
   flex-wrap: wrap;

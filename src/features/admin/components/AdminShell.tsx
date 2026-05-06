@@ -49,6 +49,10 @@ function isActive(
     );
   }
 
+  if (href === "/admin?workspace=payments") {
+    return pathname === "/admin" && searchParams.get("workspace") === "payments";
+  }
+
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -225,6 +229,31 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
+    case "payments":
+      return (
+        <svg
+          className={styles.navIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <rect
+            x="2.75"
+            y="4.25"
+            width="12.5"
+            height="9.5"
+            rx="2"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M3.25 7.25h11.5M6 11h2.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
     default:
       return null;
   }
@@ -287,6 +316,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     appointments:
       pathname.startsWith("/admin/appointments") ||
       searchParams.get("workspace") === "appointments",
+    payments:
+      pathname.startsWith("/admin/payments") ||
+      searchParams.get("workspace") === "payments",
   });
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
@@ -389,6 +421,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       pathname === "/admin/appointments"
     ) {
       return { label: "Appointments", current: "Appointment roster" };
+    }
+    if (
+      searchParams.get("workspace") === "payments" ||
+      pathname === "/admin/payments"
+    ) {
+      return { label: "Payments", current: "Doctor payouts" };
     }
     if (pathname === "/admin/coupons") {
       return { label: "Coupons", current: "Discount coupons" };

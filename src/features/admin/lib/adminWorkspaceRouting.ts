@@ -3,6 +3,7 @@ export type AdminWorkspaceKey =
   | 'doctors'
   | 'patients'
   | 'appointments'
+  | 'payments'
   | 'system_health_issues';
 
 export type AdminWorkspaceRoute = {
@@ -50,6 +51,13 @@ export function resolveAdminWorkspaceRoute(input: {
   if (pathSegments[1] === 'appointments' || workspaceParam === 'appointments') {
     return {
       workspace: 'appointments',
+      nextPath,
+    };
+  }
+
+  if (pathSegments[1] === 'payments' || workspaceParam === 'payments') {
+    return {
+      workspace: 'payments',
       nextPath,
     };
   }
