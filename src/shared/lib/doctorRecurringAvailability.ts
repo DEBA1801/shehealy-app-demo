@@ -1,8 +1,9 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorConsultationModes';
+import { BOOKABLE_SLOT_WINDOW_DAYS } from '@/src/shared/lib/doctorSlotWindow';
 
-export const RECURRING_AVAILABILITY_HORIZON_DAYS = 90;
+export const RECURRING_AVAILABILITY_HORIZON_DAYS = BOOKABLE_SLOT_WINDOW_DAYS;
 export const DEFAULT_RECURRING_AVAILABILITY_TIME_ZONE = 'Asia/Kolkata';
 export const DEFAULT_RECURRING_SLOT_DURATION_MINUTES = 60;
 

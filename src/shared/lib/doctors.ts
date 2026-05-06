@@ -6,6 +6,10 @@ import type { DoctorConsultationMode } from '@/src/features/doctor/lib/doctorCon
 import { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
 import { ensureRecurringAvailabilitySlots } from '@/src/shared/lib/doctorRecurringAvailability';
 import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import {
+  getBookableSlotWindow,
+  isWithinBookableSlotWindow,
+} from '@/src/shared/lib/doctorSlotWindow';
 import { expirePendingPaymentHolds } from '@/src/shared/lib/payments/appointmentPayments';
 
 export { createDoctorProfilePhotoProxyUrl } from '@/src/shared/lib/doctorPhotos';
@@ -118,12 +122,6 @@ type DoctorContent = {
   sessionOverview: string;
   title?: string;
 };
-
-function isFutureAvailableSlot(slot: Pick<SlotRecord, 'starts_at'>, nowMs: number): boolean {
-  const slotStartMs = Date.parse(slot.starts_at);
-
-  return Number.isFinite(slotStartMs) && slotStartMs >= nowMs;
-}
 
 const FALLBACK_DOCTOR_CONTENT: Record<string, DoctorContent> = {
   'ananya-sen': {
@@ -616,8 +614,7 @@ async function loadDoctorSlots(
     }
   }
 
-  const nowIso = new Date().toISOString();
-  const nowMs = Date.parse(nowIso);
+  const slotWindow = getBookableSlotWindow();
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -628,7 +625,8 @@ async function loadDoctorSlots(
         )
         .in('doctor_user_id', uniqueDoctorUserIds)
         .eq('status', 'available')
-        .gte('starts_at', nowIso)
+        .gte('starts_at', slotWindow.startsAtIso)
+        .lte('starts_at', slotWindow.endsAtIso)
         .order('starts_at', { ascending: true }))(),
     8000
   );
@@ -644,7 +642,7 @@ async function loadDoctorSlots(
   const grouped = new Map<string, SlotRecord[]>();
 
   for (const slot of normalizedSlots) {
-    if (!isFutureAvailableSlot(slot, nowMs)) {
+    if (!isWithinBookableSlotWindow(slot.starts_at, slotWindow)) {
       continue;
     }
 
@@ -785,29 +783,26 @@ async function buildDoctorDirectory(): Promise<DoctorRecord[]> {
   return hydrateDoctorRecords(doctorProfiles);
 }
 
-async function buildDoctorById(doctorId: string): Promise<DoctorRecord | null> {
+async function buildDoctorById(
+  doctorId: string,
+  options?: {
+    refreshAvailability?: boolean;
+    normalizeLegacySlots?: boolean;
+  }
+): Promise<DoctorRecord | null> {
   const doctorProfile = await loadDoctorProfileById(doctorId);
 
   if (!doctorProfile) {
     return null;
   }
 
-  const [doctor] = await hydrateDoctorRecords([doctorProfile]);
+  const [doctor] = await hydrateDoctorRecords([doctorProfile], options);
   return doctor ?? null;
 }
 
 const getCachedDoctorDirectory = unstable_cache(
   async () => buildDoctorDirectory(),
   ['doctor-directory'],
-  {
-    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
-    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
-  }
-);
-
-const getCachedDoctorById = unstable_cache(
-  async (doctorId: string) => buildDoctorById(doctorId),
-  ['doctor-by-id'],
   {
     revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
     tags: [DOCTOR_DIRECTORY_CACHE_TAG],
@@ -882,7 +877,10 @@ export async function listDoctors(): Promise<DoctorRecord[]> {
 }
 
 export async function getDoctorById(doctorId: string): Promise<DoctorRecord | null> {
-  return getCachedDoctorById(doctorId);
+  return buildDoctorById(doctorId, {
+    refreshAvailability: true,
+    normalizeLegacySlots: true,
+  });
 }
 
 export async function getVerifiedDoctorProfilePhotoPath(
