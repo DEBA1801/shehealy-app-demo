@@ -176,9 +176,16 @@
   overflow: hidden;
   background: #2c2422;
   position: absolute;
-  right: 18px;
-  bottom: 82px;
+  left: 0;
+  top: 0;
   z-index: 2;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.localMediaDragging {
+  cursor: grabbing;
 }
 
 .localMediaHidden {
@@ -276,6 +283,14 @@
   border-radius: 8px;
   background: #fffaf5;
   padding: 14px 16px;
+}
+
+.prescriptionDockSidebar {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
 }
 
 .prescriptionDockText,

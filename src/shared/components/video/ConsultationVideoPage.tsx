@@ -158,13 +158,16 @@ export default function ConsultationVideoPage({
             <TwilioVideoRoom
               tokenEndpoint={tokenEndpoint}
               expectedRoomName={access.room_name}
+              sidePanelContent={
+                role === "doctor" && doctorPrescriptionDetail ? (
+                  <DoctorVideoPrescriptionDrawer
+                    appointmentId={appointmentId}
+                    initialDetail={doctorPrescriptionDetail}
+                    triggerInSidebar
+                  />
+                ) : null
+              }
             />
-            {role === 'doctor' && doctorPrescriptionDetail ? (
-              <DoctorVideoPrescriptionDrawer
-                appointmentId={appointmentId}
-                initialDetail={doctorPrescriptionDetail}
-              />
-            ) : null}
           </>
         ) : (
           <section className={styles.notice} aria-live="polite">

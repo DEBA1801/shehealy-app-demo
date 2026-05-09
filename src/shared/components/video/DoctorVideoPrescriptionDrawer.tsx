@@ -27,11 +27,13 @@ import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 type DoctorVideoPrescriptionDrawerProps = {
   appointmentId: string;
   initialDetail: DoctorConsultationDetail;
+  triggerInSidebar?: boolean;
 };
 
 export default function DoctorVideoPrescriptionDrawer({
   appointmentId,
   initialDetail,
+  triggerInSidebar = false,
 }: DoctorVideoPrescriptionDrawerProps) {
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState(initialDetail);
@@ -148,17 +150,25 @@ export default function DoctorVideoPrescriptionDrawer({
 
   return (
     <>
-      <div className={styles.prescriptionDock}>
+      <div
+        className={
+          triggerInSidebar
+            ? `${styles.prescriptionDock} ${styles.prescriptionDockSidebar}`.trim()
+            : styles.prescriptionDock
+        }
+      >
         <button
           className={styles.primaryButton}
           type="button"
           onClick={() => setOpen(true)}
         >
-          Prescription
+          Create Prescription
         </button>
-        <p className={styles.prescriptionDockText}>
-          Draft privately during the call. Patients see it after save.
-        </p>
+        {triggerInSidebar ? null : (
+          <p className={styles.prescriptionDockText}>
+            Draft privately during the call. Patients see it after save.
+          </p>
+        )}
       </div>
 
       {open ? (
