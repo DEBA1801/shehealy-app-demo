@@ -21,9 +21,27 @@ test('dashboard guard accepts a generated dashboard payload', () => {
       activityLog: [],
       statusItems: [],
       consultationTrend: [],
+      revenueTrend: [],
       systemHealth: {},
     }),
     true
+  );
+});
+
+test('dashboard guard rejects payloads without revenue trend data', () => {
+  assert.equal(
+    hasInitialAdminDashboard({
+      period: '30days',
+      generatedAt: new Date().toISOString(),
+      metrics: {},
+      appointments: [],
+      topDoctors: [],
+      activityLog: [],
+      statusItems: [],
+      consultationTrend: [],
+      systemHealth: {},
+    }),
+    false
   );
 });
 

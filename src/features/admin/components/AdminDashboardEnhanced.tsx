@@ -2,6 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
 import styles from "@/src/features/admin/components/AdminSurface.module.css";
@@ -9,7 +20,38 @@ import {
   useDashboardData,
   type PeriodType,
 } from "@/src/features/admin/hooks/useDashboardData";
-import type { AdminDashboardData } from "@/src/features/admin/lib/dashboard";
+import type {
+  AdminDashboardData,
+  DashboardChartPoint,
+  DashboardRevenuePoint,
+} from "@/src/features/admin/lib/dashboard";
+
+const CHART_TOOLTIP_CONTENT_STYLE = {
+  background: "rgba(18, 11, 31, 0.96)",
+  border: "1px solid rgba(255, 255, 255, 0.12)",
+  borderRadius: "12px",
+  color: "rgba(255, 255, 255, 0.9)",
+  boxShadow: "0 18px 42px rgba(0, 0, 0, 0.35)",
+};
+const CHART_TOOLTIP_LABEL_STYLE = {
+  color: "rgba(255, 255, 255, 0.72)",
+  fontWeight: 700,
+};
+const CHART_TOOLTIP_ITEM_STYLE = {
+  color: "rgba(255, 255, 255, 0.92)",
+};
+const CHART_TOOLTIP_WRAPPER_STYLE = {
+  outline: "none",
+};
+const CHART_HOVER_CURSOR_STYLE = {
+  stroke: "rgba(200, 164, 255, 0.28)",
+  strokeWidth: 1,
+};
+const CHART_ACTIVE_DOT_STYLE = {
+  r: 7,
+  fill: "#120b1f",
+  strokeWidth: 3,
+};
 
 function getInitials(name: string) {
   return name
@@ -55,6 +97,23 @@ function getConsultationTrendSubtitle(period: PeriodType): string {
       return "Consultation activity for the selected date range";
     default:
       return "Consultation activity for the selected reporting window";
+  }
+}
+
+function getRevenueTrendSubtitle(period: PeriodType): string {
+  switch (period) {
+    case "today":
+      return "Captured revenue grouped across today's activity window";
+    case "7days":
+      return "Captured revenue across the last 7 days";
+    case "30days":
+      return "Captured revenue grouped across the last 30 days";
+    case "90days":
+      return "Captured revenue grouped across the last 90 days";
+    case "custom":
+      return "Captured revenue for the selected date range";
+    default:
+      return "Captured revenue for the selected reporting window";
   }
 }
 
@@ -145,7 +204,7 @@ function getSystemHealthStatusLabel(status: "healthy" | "watch" | "degraded") {
   }
 }
 
-type DashboardWorkspaceTabId = "overview" | "analytics" | "system";
+type DashboardWorkspaceTabId = "overview" | "analytics" | "revenue" | "system";
 
 type DashboardMetricConfig = {
   icon: "users" | "doctor" | "calendar" | "rupee";
@@ -228,6 +287,179 @@ function DashboardChartSkeleton() {
         ))}
       </div>
     </div>
+  );
+}
+
+function ConsultationTrendChart({
+  consultationTrend,
+}: {
+  consultationTrend: DashboardChartPoint[];
+}) {
+  if (consultationTrend.length === 0) {
+    return <div className={styles.loadingText}>No consultation data yet</div>;
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <LineChart
+        data={consultationTrend}
+        margin={{ top: 16, right: 8, left: -18, bottom: 4 }}
+      >
+        <CartesianGrid
+          strokeDasharray="3 3"
+          stroke="rgba(148, 163, 184, 0.18)"
+        />
+        <XAxis
+          dataKey="label"
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+        />
+        <YAxis
+          allowDecimals={false}
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+        />
+        <Tooltip
+          contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+          labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+          itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+          wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
+          cursor={CHART_HOVER_CURSOR_STYLE}
+          formatter={(value) => [
+            Number(value).toLocaleString("en-IN"),
+            "Consultations",
+          ]}
+        />
+        <Line
+          type="monotone"
+          dataKey="consultations"
+          name="Consultations"
+          stroke="#c8a4ff"
+          strokeWidth={3}
+          dot={{ fill: "#120b1f", stroke: "#c8a4ff", strokeWidth: 2, r: 4 }}
+          activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#e9d5ff" }}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+function RevenueTrendChart({
+  revenueTrend,
+}: {
+  revenueTrend: DashboardRevenuePoint[];
+}) {
+  if (revenueTrend.length === 0) {
+    return <div className={styles.loadingText}>No revenue data yet</div>;
+  }
+
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <LineChart
+        data={revenueTrend}
+        margin={{ top: 16, right: 8, left: -8, bottom: 4 }}
+      >
+        <CartesianGrid
+          strokeDasharray="3 3"
+          stroke="rgba(148, 163, 184, 0.18)"
+        />
+        <XAxis
+          dataKey="label"
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+        />
+        <YAxis
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+          tickFormatter={(value) => formatCurrency(Number(value))}
+        />
+        <Tooltip
+          contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+          labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+          itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+          wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
+          cursor={CHART_HOVER_CURSOR_STYLE}
+          formatter={(value, name) => [
+            name === "Revenue"
+              ? formatCurrency(Number(value))
+              : Number(value).toLocaleString("en-IN"),
+            name,
+          ]}
+        />
+        <Line
+          type="monotone"
+          dataKey="revenue"
+          name="Revenue"
+          stroke="#60a5fa"
+          strokeWidth={3}
+          dot={{ fill: "#120b1f", stroke: "#60a5fa", strokeWidth: 2, r: 4 }}
+          activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#93c5fd" }}
+        />
+        <Line
+          type="monotone"
+          dataKey="payments"
+          name="Captured payments"
+          stroke="#4ade80"
+          strokeWidth={2}
+          dot={{ fill: "#120b1f", stroke: "#4ade80", strokeWidth: 2, r: 3 }}
+          activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#86efac" }}
+        />
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+function RevenueBreakdownChart({
+  data,
+}: {
+  data: Array<{ label: string; revenue: number }>;
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={240}>
+      <BarChart data={data} margin={{ top: 16, right: 8, left: -8, bottom: 4 }}>
+        <CartesianGrid
+          strokeDasharray="3 3"
+          stroke="rgba(148, 163, 184, 0.18)"
+        />
+        <XAxis
+          dataKey="label"
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+        />
+        <YAxis
+          stroke="rgba(255, 255, 255, 0.52)"
+          tickLine={false}
+          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
+          tick={{ fontSize: 12 }}
+          tickFormatter={(value) => formatCurrency(Number(value))}
+        />
+        <Tooltip
+          contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+          labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+          itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+          wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
+          cursor={CHART_HOVER_CURSOR_STYLE}
+          formatter={(value) => [formatCurrency(Number(value)), "Revenue"]}
+        />
+        <Bar
+          dataKey="revenue"
+          name="Revenue"
+          fill="#60a5fa"
+          radius={[8, 8, 0, 0]}
+          activeBar={{ fill: "#93c5fd" }}
+        />
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
 
@@ -371,6 +603,7 @@ export default function AdminDashboardEnhanced({
     activityLog,
     statusItems,
     consultationTrend,
+    revenueTrend,
     systemHealth,
     generatedAt,
     loading,
@@ -387,46 +620,9 @@ export default function AdminDashboardEnhanced({
     topDoctors.length > 0 ||
     activityLog.length > 0 ||
     statusItems.length > 0 ||
-    consultationTrend.length > 0;
+    consultationTrend.length > 0 ||
+    revenueTrend.length > 0;
   const showDashboardSkeleton = loading && !hasDashboardData;
-  const chartWidth = 400;
-  const chartSidePadding = 4;
-  const chartBottomY = 200;
-  const chartTopY = 36;
-  const chartPlotWidth = chartWidth - chartSidePadding * 2;
-  const chartSlotCount = Math.max(consultationTrend.length, 1);
-  const chartLineWidth = chartSlotCount > 1 ? chartPlotWidth : 0;
-  const chartStepX =
-    chartSlotCount > 1 ? chartLineWidth / (chartSlotCount - 1) : 0;
-
-  const maxConsultations = Math.max(
-    1,
-    ...consultationTrend.map((point) => point.consultations),
-  );
-  const chartPoints = consultationTrend.map((point, index) => {
-    const x =
-      chartSlotCount === 1
-        ? chartWidth / 2
-        : chartSidePadding + index * chartStepX;
-    const y =
-      chartBottomY -
-      (point.consultations / maxConsultations) * (chartBottomY - chartTopY);
-
-    return {
-      ...point,
-      x,
-      y,
-    };
-  });
-  const chartLinePath = chartPoints
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
-    .join(" ");
-  const chartAreaPath =
-    chartPoints.length > 0
-      ? `${chartLinePath} L ${chartPoints[chartPoints.length - 1]?.x ?? chartWidth} ${chartBottomY} L ${
-          chartPoints[0]?.x ?? 0
-        } ${chartBottomY} Z`
-      : "";
   const appointmentsPreview = appointments.slice(0, 4);
   const peakConsultationPoint =
     consultationTrend.reduce<(typeof consultationTrend)[number] | null>(
@@ -480,113 +676,29 @@ export default function AdminDashboardEnhanced({
     ],
     [metrics, periodReference],
   );
+  const paymentCaptureItem =
+    statusItems.find((item) => item.label === "Payment capture") ?? null;
+  const revenuePerConsultation =
+    (metrics?.totalConsultations ?? 0) > 0
+      ? (metrics?.revenue ?? 0) / (metrics?.totalConsultations ?? 1)
+      : 0;
+  const revenueBreakdownData = useMemo(
+    () => [
+      {
+        label: "Captured",
+        revenue: metrics?.revenue ?? 0,
+      },
+      {
+        label: "Avg / consult",
+        revenue: revenuePerConsultation,
+      },
+    ],
+    [metrics?.revenue, revenuePerConsultation],
+  );
 
   if (showDashboardSkeleton) {
     return <AdminInlineLoader fullPage label="Loading dashboard" />;
   }
-
-  const consultationChart = showDashboardSkeleton ? (
-    <DashboardChartSkeleton />
-  ) : consultationTrend.length > 0 ? (
-    <svg
-      viewBox={`0 0 ${chartWidth} 250`}
-      className={styles.chartSvg}
-      aria-label="Consultation trend chart"
-    >
-      <line
-        x1="0"
-        y1={chartBottomY}
-        x2={chartWidth}
-        y2={chartBottomY}
-        stroke="rgba(255,255,255,0.12)"
-        strokeWidth="1"
-      />
-      {[50, 100, 150].map((y) => (
-        <line
-          key={y}
-          x1="0"
-          y1={y}
-          x2={chartWidth}
-          y2={y}
-          stroke="rgba(255,255,255,0.05)"
-          strokeWidth="1"
-        />
-      ))}
-      {chartAreaPath ? (
-        <path
-          d={chartAreaPath}
-          fill="url(#consultationTrendArea)"
-          stroke="none"
-        />
-      ) : null}
-      {chartLinePath ? (
-        <path
-          d={chartLinePath}
-          fill="none"
-          stroke="rgba(200, 164, 255, 0.96)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      ) : null}
-      <defs>
-        <linearGradient
-          id="consultationTrendArea"
-          x1="0"
-          y1="36"
-          x2="0"
-          y2="200"
-        >
-          <stop offset="0%" stopColor="rgba(200, 164, 255, 0.32)" />
-          <stop offset="100%" stopColor="rgba(200, 164, 255, 0.02)" />
-        </linearGradient>
-      </defs>
-      {chartPoints.map((point, index) => (
-        <g key={point.label}>
-          <circle
-            cx={point.x}
-            cy={point.y}
-            r="5"
-            fill="rgba(200, 164, 255, 0.98)"
-            stroke="rgba(22, 16, 33, 0.96)"
-            strokeWidth="2"
-          />
-          <circle
-            cx={point.x}
-            cy={point.y}
-            r="12"
-            fill="transparent"
-            stroke="rgba(200, 164, 255, 0.12)"
-            strokeWidth="1"
-          />
-          <text
-            x={point.x}
-            y="230"
-            textAnchor="middle"
-            fontSize="12"
-            fill="rgba(255,255,255,0.55)"
-          >
-            {point.label}
-          </text>
-          <text
-            x={point.x}
-            y={Math.max(point.y - 12, 24)}
-            textAnchor="middle"
-            fontSize="11"
-            fill={
-              index === chartPoints.length - 1
-                ? "rgba(255,255,255,0.92)"
-                : "rgba(255,255,255,0.72)"
-            }
-          >
-            {point.consultations}
-          </text>
-        </g>
-      ))}
-    </svg>
-  ) : (
-    <div className={styles.loadingText}>No consultation data yet</div>
-  );
 
   const handleExport = () => {
     const data = {
@@ -598,6 +710,7 @@ export default function AdminDashboardEnhanced({
       activityLog,
       statusItems,
       consultationTrend,
+      revenueTrend,
       systemHealth,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -825,6 +938,11 @@ export default function AdminDashboardEnhanced({
               description: "Review doctor and activity breakdowns",
             },
             {
+              id: "revenue" as const,
+              label: "Revenue",
+              description: "Track platform revenue",
+            },
+            {
               id: "system" as const,
               label: "System Health",
               description: "Technical monitoring",
@@ -923,7 +1041,15 @@ export default function AdminDashboardEnhanced({
                     )}
                   </div>
 
-                  <div className={styles.chartCanvas}>{consultationChart}</div>
+                  <div className={styles.chartCanvas}>
+                    {showDashboardSkeleton ? (
+                      <DashboardChartSkeleton />
+                    ) : (
+                      <ConsultationTrendChart
+                        consultationTrend={consultationTrend}
+                      />
+                    )}
+                  </div>
                 </section>
 
                 <aside className={`${styles.card} ${styles.workspaceSideCard}`}>
@@ -1018,7 +1144,15 @@ export default function AdminDashboardEnhanced({
                       </p>
                     </div>
                   </div>
-                  <div className={styles.chartCanvas}>{consultationChart}</div>
+                  <div className={styles.chartCanvas}>
+                    {showDashboardSkeleton ? (
+                      <DashboardChartSkeleton />
+                    ) : (
+                      <ConsultationTrendChart
+                        consultationTrend={consultationTrend}
+                      />
+                    )}
+                  </div>
                 </section>
 
                 <section className={styles.card}>
@@ -1128,6 +1262,145 @@ export default function AdminDashboardEnhanced({
                         No recent admin activity yet
                       </div>
                     )}
+                  </div>
+                </section>
+              </div>
+            </>
+          ) : activeTab === "revenue" ? (
+            <>
+              <div className={styles.workspaceIntro}>
+                <div>
+                  <p className={styles.workspaceEyebrow}>Revenue</p>
+                  <h3 className={styles.workspaceTitle}>Platform revenue</h3>
+                  <p className={styles.workspaceDescription}>
+                    Track captured consultation revenue, payment conversion, and
+                    revenue density for the selected reporting window.
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.analyticsGrid}>
+                <section
+                  className={`${styles.card} ${styles.analyticsWideCard}`}
+                >
+                  <div className={styles.cardHeader}>
+                    <div>
+                      <h4 className={styles.cardTitle}>Revenue trend</h4>
+                      <p className={styles.cardSubtitle}>
+                        {getRevenueTrendSubtitle(period)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className={styles.overviewStatsRow}>
+                    {showDashboardSkeleton ? (
+                      <DashboardStatsSkeletonRow />
+                    ) : (
+                      <>
+                        <div className={styles.overviewStat}>
+                          <span className={styles.overviewStatLabel}>
+                            Captured revenue
+                          </span>
+                          <strong className={styles.overviewStatValue}>
+                            {formatCurrency(metrics?.revenue ?? 0)}
+                          </strong>
+                        </div>
+                        <div className={styles.overviewStat}>
+                          <span className={styles.overviewStatLabel}>
+                            Revenue change
+                          </span>
+                          <strong className={styles.overviewStatValue}>
+                            {(metrics?.revenueChange ?? 0) >= 0 ? "+" : ""}
+                            {(metrics?.revenueChange ?? 0).toFixed(1)}%
+                          </strong>
+                        </div>
+                        <div className={styles.overviewStat}>
+                          <span className={styles.overviewStatLabel}>
+                            Payment capture
+                          </span>
+                          <strong className={styles.overviewStatValue}>
+                            {paymentCaptureItem?.value ?? "No data"}
+                          </strong>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <div className={styles.chartCanvas}>
+                    {showDashboardSkeleton ? (
+                      <DashboardChartSkeleton />
+                    ) : (
+                      <RevenueTrendChart revenueTrend={revenueTrend} />
+                    )}
+                  </div>
+                </section>
+
+                <section className={styles.card}>
+                  <div className={styles.cardHeader}>
+                    <div>
+                      <h4 className={styles.cardTitle}>Revenue breakdown</h4>
+                      <p className={styles.cardSubtitle}>
+                        Captured revenue compared with average revenue per
+                        consultation
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.chartCanvas}>
+                    {showDashboardSkeleton ? (
+                      <DashboardChartSkeleton />
+                    ) : (
+                      <RevenueBreakdownChart data={revenueBreakdownData} />
+                    )}
+                  </div>
+                </section>
+
+                <section className={styles.card}>
+                  <div className={styles.cardHeader}>
+                    <div>
+                      <h4 className={styles.cardTitle}>Revenue signals</h4>
+                      <p className={styles.cardSubtitle}>
+                        Operational context for the selected period
+                      </p>
+                    </div>
+                  </div>
+                  <div className={styles.statusGrid}>
+                    <div className={styles.statusItem}>
+                      <div className={styles.statusItemContent}>
+                        <p className={styles.statusItemLabel}>
+                          Average per consultation
+                        </p>
+                        <strong className={styles.statusItemValue}>
+                          {formatCurrency(revenuePerConsultation)}
+                        </strong>
+                        <span className={styles.cardSubtitle}>
+                          Based on captured revenue and consultation count
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.statusItem}>
+                      <div className={styles.statusItemContent}>
+                        <p className={styles.statusItemLabel}>
+                          Reporting window
+                        </p>
+                        <strong className={styles.statusItemValue}>
+                          {getPeriodLabel(period)}
+                        </strong>
+                        <span className={styles.cardSubtitle}>
+                          Same dashboard filter used across revenue charts
+                        </span>
+                      </div>
+                    </div>
+                    <div className={styles.statusItem}>
+                      <div className={styles.statusItemContent}>
+                        <p className={styles.statusItemLabel}>Capture detail</p>
+                        <strong className={styles.statusItemValue}>
+                          {paymentCaptureItem?.detail ?? "No payments yet"}
+                        </strong>
+                        <span className={styles.cardSubtitle}>
+                          Captured payment status from appointment payments
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </section>
               </div>

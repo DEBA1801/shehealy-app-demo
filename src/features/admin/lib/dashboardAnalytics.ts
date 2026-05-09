@@ -3,11 +3,23 @@ export type DashboardTrendPoint = {
   consultations: number;
 };
 
+export type DashboardRevenueTrendPoint = {
+  label: string;
+  revenue: number;
+  payments: number;
+};
+
 type TrendGranularity = 'twoHour' | 'day' | 'week' | 'month';
 
 type AppointmentBookingTrendRow = {
   created_at?: string | null;
   starts_at?: string | null;
+};
+
+type PaymentRevenueTrendRow = {
+  amount_subunits: number;
+  captured_at?: string | null;
+  created_at?: string | null;
 };
 
 function startOfDay(value: Date): Date {
@@ -205,4 +217,72 @@ export function buildAppointmentBookingTrend(
     label: bucket.label,
     consultations: countsByKey.get(bucket.key) ?? 0,
   }));
+}
+
+export function buildPaymentRevenueTrend(
+  rows: PaymentRevenueTrendRow[],
+  range: { start: Date; end: Date }
+): DashboardRevenueTrendPoint[] {
+  const granularity = resolveTrendGranularity(range);
+  const buckets: Array<{
+    key: string;
+    start: Date;
+    endExclusive: Date;
+    label: string;
+  }> = [];
+  const totalsByKey = new Map<string, { revenue: number; payments: number }>();
+  let bucketStart = getBucketStart(range.start, granularity);
+  const rangeEnd = range.end;
+
+  while (bucketStart <= rangeEnd) {
+    const bucketEndExclusive = advanceBucketStart(bucketStart, granularity);
+    const key = bucketStart.toISOString();
+
+    buckets.push({
+      key,
+      start: bucketStart,
+      endExclusive: bucketEndExclusive,
+      label: formatTrendBucketLabel(bucketStart, bucketEndExclusive, granularity),
+    });
+    totalsByKey.set(key, { revenue: 0, payments: 0 });
+    bucketStart = bucketEndExclusive;
+  }
+
+  for (const row of rows) {
+    const timestamp = row.captured_at ?? row.created_at;
+
+    if (!timestamp) {
+      continue;
+    }
+
+    const rowDate = new Date(timestamp);
+
+    if (!Number.isFinite(rowDate.getTime())) {
+      continue;
+    }
+
+    if (rowDate < range.start || rowDate > range.end) {
+      continue;
+    }
+
+    const key = resolveRowBucketStart(rowDate, range.start, granularity).toISOString();
+    const bucket = totalsByKey.get(key);
+
+    if (!bucket) {
+      continue;
+    }
+
+    bucket.revenue += row.amount_subunits / 100;
+    bucket.payments += 1;
+  }
+
+  return buckets.map((bucket) => {
+    const total = totalsByKey.get(bucket.key);
+
+    return {
+      label: bucket.label,
+      revenue: total?.revenue ?? 0,
+      payments: total?.payments ?? 0,
+    };
+  });
 }

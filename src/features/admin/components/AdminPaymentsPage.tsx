@@ -1885,12 +1885,7 @@ export default function AdminPaymentsPage({
       {activeView === 'failed' ? (
         <section className={styles.paymentTablePanel}>
           <div className={styles.paymentCardHeader}>
-            <div>
-              <p className={styles.tableTotalLabel}>Failed payments</p>
-              <p className={styles.helperText}>
-                Retry status and last attempt for failed or cancelled payout records.
-              </p>
-            </div>
+            <p className={styles.tableTotalLabel}>Failed payments</p>
           </div>
 
           {failedPayouts.length === 0 ? (

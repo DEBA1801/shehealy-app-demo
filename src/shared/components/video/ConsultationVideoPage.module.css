@@ -265,6 +265,150 @@
   line-height: 1.5;
 }
 
+.prescriptionDock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  border: 1px solid rgba(66, 43, 37, 0.12);
+  border-radius: 8px;
+  background: #fffaf5;
+  padding: 14px 16px;
+}
+
+.prescriptionDockText,
+.drawerBodyText {
+  margin: 0;
+  color: #665a55;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.drawerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(25, 18, 16, 0.42);
+}
+
+.drawerPanel {
+  width: min(620px, 100%);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 0;
+  border-left: 1px solid rgba(66, 43, 37, 0.14);
+  background: #fffaf5;
+  box-shadow: -24px 0 60px rgba(37, 27, 24, 0.22);
+}
+
+.drawerHeader,
+.drawerFooter {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+}
+
+.drawerHeader {
+  border-bottom: 1px solid rgba(66, 43, 37, 0.1);
+}
+
+.drawerFooter {
+  align-items: center;
+  border-top: 1px solid rgba(66, 43, 37, 0.1);
+  background: rgba(255, 250, 245, 0.96);
+}
+
+.drawerTitle {
+  margin: 0 0 8px;
+  color: #241b1b;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.drawerBody {
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 24px;
+}
+
+.drawerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid rgba(66, 43, 37, 0.1);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 16px;
+}
+
+.drawerSectionTitle {
+  margin: 0;
+  color: #2f2623;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.drawerTextarea {
+  min-height: 92px;
+}
+
+.drawerMedicationRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawerMedicationRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(100px, 0.8fr);
+  gap: 10px;
+}
+
+.drawerMedicationDuration {
+  display: flex;
+  gap: 8px;
+}
+
+.drawerMedicationDuration input {
+  min-width: 0;
+}
+
+.iconButton {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border: 1px solid rgba(66, 43, 37, 0.12);
+  border-radius: 8px;
+  background: #fffaf5;
+  color: #422b25;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+}
+
+.savedText {
+  color: #315448;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
 @media (max-width: 900px) {
   .header,
   .roomPanel {
@@ -313,5 +457,18 @@
   .primaryButton,
   .secondaryButton {
     width: 100%;
+  }
+
+  .prescriptionDock {
+    align-items: stretch;
+  }
+
+  .drawerHeader,
+  .drawerFooter {
+    flex-direction: column;
+  }
+
+  .drawerMedicationRow {
+    grid-template-columns: 1fr;
   }
 }

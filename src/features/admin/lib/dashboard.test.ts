@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { buildAppointmentBookingTrend } from './dashboardAnalytics.ts';
+import {
+  buildAppointmentBookingTrend,
+  buildPaymentRevenueTrend,
+} from './dashboardAnalytics.ts';
 import {
   countDashboardPatientsCreatedInRange,
   filterDashboardPatientProfiles,
@@ -117,5 +120,37 @@ test('appointment booking trend counts paid bookings by created date, not schedu
   assert.equal(
     trend.reduce((total, point) => total + point.consultations, 0),
     1
+  );
+});
+
+test('payment revenue trend buckets captured revenue by payment timestamp', () => {
+  const range = {
+    start: new Date('2026-04-24T00:00:00.000Z'),
+    end: new Date('2026-04-24T23:59:59.999Z'),
+  };
+
+  const trend = buildPaymentRevenueTrend(
+    [
+      {
+        amount_subunits: 120000,
+        captured_at: '2026-04-24T10:04:09.385751+00:00',
+        created_at: '2026-04-24T09:58:00.000Z',
+      },
+      {
+        amount_subunits: 80000,
+        captured_at: '2026-04-24T22:10:00.000Z',
+        created_at: '2026-04-24T22:00:00.000Z',
+      },
+    ],
+    range
+  );
+
+  assert.equal(
+    trend.reduce((total, point) => total + point.revenue, 0),
+    2000
+  );
+  assert.equal(
+    trend.reduce((total, point) => total + point.payments, 0),
+    2
   );
 });

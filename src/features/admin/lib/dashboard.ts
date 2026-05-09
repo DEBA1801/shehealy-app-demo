@@ -7,7 +7,10 @@ import {
   type MonitoringAggregateRow,
 } from '@/src/features/admin/lib/systemHealth';
 import { parseAdminRosterEmailBlocklist } from '@/src/features/admin/lib/adminPatientRosterFilters';
-import { buildAppointmentBookingTrend } from '@/src/features/admin/lib/dashboardAnalytics';
+import {
+  buildAppointmentBookingTrend,
+  buildPaymentRevenueTrend,
+} from '@/src/features/admin/lib/dashboardAnalytics';
 import {
   countDashboardPatientsCreatedInRange,
   filterDashboardPatientProfiles,
@@ -71,6 +74,12 @@ export interface DashboardStatusItem {
 export interface DashboardChartPoint {
   label: string;
   consultations: number;
+}
+
+export interface DashboardRevenuePoint {
+  label: string;
+  revenue: number;
+  payments: number;
 }
 
 export type SystemHealthStatus = 'healthy' | 'watch' | 'degraded';
@@ -145,6 +154,7 @@ export interface AdminDashboardData {
   activityLog: ActivityLog[];
   statusItems: DashboardStatusItem[];
   consultationTrend: DashboardChartPoint[];
+  revenueTrend: DashboardRevenuePoint[];
   systemHealth: SystemHealthSummary;
 }
 
@@ -262,12 +272,15 @@ type PaymentLookup = {
 
 type CapturedPaymentAmountLookup = {
   amount_subunits: number;
+  captured_at: string | null;
+  created_at: string;
 };
 
 type PaymentPeriodStats = {
   totalCount: number;
   capturedCount: number;
   revenue: number;
+  capturedRows: CapturedPaymentAmountLookup[];
   errors: unknown[];
 };
 
@@ -551,7 +564,7 @@ async function loadPaymentPeriodStats(range: {
       .lte('created_at', range.end.toISOString()),
     supabaseServer
       .from('appointment_payments')
-      .select('amount_subunits', { count: 'exact' })
+      .select('amount_subunits, captured_at, created_at', { count: 'exact' })
       .eq('status', 'captured')
       .gte('created_at', range.start.toISOString())
       .lte('created_at', range.end.toISOString())
@@ -567,6 +580,7 @@ async function loadPaymentPeriodStats(range: {
       (total, payment) => total + payment.amount_subunits / 100,
       0
     ),
+    capturedRows,
     errors: [totalResponse.error, capturedResponse.error].filter(Boolean),
   };
 }
@@ -1038,6 +1052,10 @@ export async function getAdminDashboardData(params: {
       ? Math.round((currentCapturedPayments / currentPaymentStats.totalCount) * 100)
       : null;
   const systemHealth = await systemHealthPromise;
+  const consultationTrend = buildAppointmentBookingTrend(
+    currentAppointments,
+    currentRange
+  );
 
   return {
     period: params.period,
@@ -1112,7 +1130,21 @@ export async function getAdminDashboardData(params: {
             : 'Calculated from appointments',
       },
     ],
-    consultationTrend: buildAppointmentBookingTrend(currentAppointments, currentRange),
+    consultationTrend,
+    revenueTrend:
+      paymentErrors.length === 0
+        ? buildPaymentRevenueTrend(
+            currentPaymentStats.capturedRows,
+            currentRange
+          )
+        : consultationTrend.map((point) => ({
+            label: point.label,
+            revenue:
+              currentConsultationCount > 0
+                ? (currentRevenue * point.consultations) / currentConsultationCount
+                : 0,
+            payments: point.consultations,
+          })),
     systemHealth,
   };
 }

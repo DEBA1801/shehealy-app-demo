@@ -11,6 +11,10 @@ const appointmentDetailPath = path.join(
   process.cwd(),
   'src/features/admin/components/AdminAppointmentDetailPage.tsx'
 );
+const dashboardPath = path.join(
+  process.cwd(),
+  'src/features/admin/components/AdminDashboardEnhanced.tsx'
+);
 
 function readStylesheet(): string {
   return readFileSync(stylesheetPath, 'utf8');
@@ -18,6 +22,10 @@ function readStylesheet(): string {
 
 function readAppointmentDetailPage(): string {
   return readFileSync(appointmentDetailPath, 'utf8');
+}
+
+function readDashboardPage(): string {
+  return readFileSync(dashboardPath, 'utf8');
 }
 
 test('detailMetricsGrid keeps patient snapshot cards in a 2x2 layout by default', () => {
@@ -114,4 +122,27 @@ test('cancellation refund action uses patient-facing refund copy', () => {
   assert.match(component, /Refund details/);
   assert.doesNotMatch(component, /Record refund status/);
   assert.doesNotMatch(component, /No refund audit yet/);
+});
+
+test('admin overview consultation chart uses the shared interactive chart framework', () => {
+  const component = readDashboardPage();
+
+  assert.match(component, /from "recharts"/);
+  assert.match(component, /<ResponsiveContainer/);
+  assert.match(component, /<LineChart[\s\S]*?data=\{consultationTrend\}/);
+  assert.match(component, /<Tooltip/);
+  assert.match(component, /activeDot=/);
+  assert.doesNotMatch(component, /const consultationChart =/);
+});
+
+test('admin dashboard exposes an interactive revenue workspace tab', () => {
+  const component = readDashboardPage();
+
+  assert.match(component, /DashboardWorkspaceTabId = "overview" \| "analytics" \| "revenue" \| "system"/);
+  assert.match(component, /label: "Revenue"/);
+  assert.match(component, /Platform revenue/i);
+  assert.match(component, /RevenueTrendChart/);
+  assert.match(component, /<LineChart[\s\S]*?data=\{revenueTrend\}/);
+  assert.match(component, /<BarChart/);
+  assert.match(component, /dataKey="revenue"/);
 });

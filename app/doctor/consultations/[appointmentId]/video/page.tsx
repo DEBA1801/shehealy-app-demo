@@ -35,6 +35,7 @@ export default async function DoctorConsultationVideoRoute({
         mode={detail.appointment.mode}
         backHref={`/doctor/consultations/${appointmentId}`}
         tokenEndpoint={`/api/doctor/appointments/${appointmentId}/video/token`}
+        doctorPrescriptionDetail={detail}
       />
     </>
   );

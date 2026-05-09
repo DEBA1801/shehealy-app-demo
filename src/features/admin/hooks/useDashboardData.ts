@@ -245,6 +245,7 @@ export function useDashboardData(
     activityLog: dashboard?.activityLog ?? [],
     statusItems: dashboard?.statusItems ?? [],
     consultationTrend: dashboard?.consultationTrend ?? [],
+    revenueTrend: dashboard?.revenueTrend ?? [],
     systemHealth:
       dashboard?.systemHealth ?? {
         overallStatus: 'watch',

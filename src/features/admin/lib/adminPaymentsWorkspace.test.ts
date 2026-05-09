@@ -77,6 +77,16 @@ test('admin payments page makes manual payout completion visible after order cre
   assert.doesNotMatch(source, /Download Invoice/);
 });
 
+test('admin failed payments view does not render duplicate retry notice copy', () => {
+  const source = readSource('src/features/admin/components/AdminPaymentsPage.tsx');
+
+  assert.match(source, /Failed payments/);
+  assert.doesNotMatch(
+    source,
+    /Retry status and last attempt for failed or cancelled payout records\./
+  );
+});
+
 test('admin payout review drawer closes outside and highlights mark paid action', () => {
   const source = readSource('src/features/admin/components/AdminPaymentsPage.tsx');
   const styles = readSource('src/features/admin/components/AdminPortalPage.module.css');

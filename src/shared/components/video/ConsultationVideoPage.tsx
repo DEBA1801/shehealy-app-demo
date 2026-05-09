@@ -1,7 +1,9 @@
 import Link from 'next/link';
 
+import DoctorVideoPrescriptionDrawer from '@/src/shared/components/video/DoctorVideoPrescriptionDrawer';
 import TwilioVideoRoom from '@/src/shared/components/video/TwilioVideoRoom';
 import styles from '@/src/shared/components/video/ConsultationVideoPage.module.css';
+import type { DoctorConsultationDetail } from '@/src/features/doctor/lib/doctorPortal';
 import type {
   AppointmentVideoAccessState,
   AppointmentVideoBlockedReason,
@@ -19,6 +21,7 @@ type ConsultationVideoPageProps = {
   mode: string;
   backHref: string;
   tokenEndpoint: string;
+  doctorPrescriptionDetail?: DoctorConsultationDetail | null;
 };
 
 function formatDateTime(dateString: string | null): string {
@@ -109,6 +112,7 @@ export default function ConsultationVideoPage({
   mode,
   backHref,
   tokenEndpoint,
+  doctorPrescriptionDetail = null,
 }: ConsultationVideoPageProps) {
   const canJoin = access.can_join;
   const pageAudience = role === 'doctor' ? 'Doctor consultation room' : 'Patient consultation room';
@@ -150,10 +154,18 @@ export default function ConsultationVideoPage({
         </section>
 
         {canJoin ? (
-          <TwilioVideoRoom
-            tokenEndpoint={tokenEndpoint}
-            expectedRoomName={access.room_name}
-          />
+          <>
+            <TwilioVideoRoom
+              tokenEndpoint={tokenEndpoint}
+              expectedRoomName={access.room_name}
+            />
+            {role === 'doctor' && doctorPrescriptionDetail ? (
+              <DoctorVideoPrescriptionDrawer
+                appointmentId={appointmentId}
+                initialDetail={doctorPrescriptionDetail}
+              />
+            ) : null}
+          </>
         ) : (
           <section className={styles.notice} aria-live="polite">
             <h2 className={styles.noticeTitle}>Video room unavailable</h2>

@@ -10,6 +10,7 @@ export function hasInitialAdminDashboard(input: unknown): boolean {
       Array.isArray((input as { activityLog?: unknown }).activityLog) &&
       Array.isArray((input as { statusItems?: unknown }).statusItems) &&
       Array.isArray((input as { consultationTrend?: unknown }).consultationTrend) &&
+      Array.isArray((input as { revenueTrend?: unknown }).revenueTrend) &&
       'systemHealth' in input
   );
 }
