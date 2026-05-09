@@ -54,28 +54,39 @@ export default function AdminResetPage({
           padding: "36px",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          <p
-            style={{
-              margin: 0,
-              color: "rgba(255, 255, 255, 0.5)",
-              fontSize: "0.78rem",
-              fontWeight: 700,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-            }}
-          >
-            Control center
-          </p>
-          <h2
-            style={{
-              fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
-              lineHeight: 0.96,
-              margin: 0,
-            }}
-          >
-            Admin workspace
-          </h2>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "16px",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            <p
+              style={{
+                margin: 0,
+                color: "rgba(255, 255, 255, 0.5)",
+                fontSize: "0.78rem",
+                fontWeight: 700,
+                letterSpacing: "0.14em",
+                textTransform: "uppercase",
+              }}
+            >
+              Control center
+            </p>
+            <h2
+              style={{
+                fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
+                lineHeight: 0.96,
+                margin: 0,
+              }}
+            >
+              Admin workspace
+            </h2>
+          </div>
+          <div id="admin-workspace-header-actions" />
         </div>
 
         {activeWorkspace === "doctors" ? (

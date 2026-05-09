@@ -3155,6 +3155,32 @@
   flex-wrap: wrap;
 }
 
+.headerRefreshButton {
+  position: relative;
+  min-width: 136px;
+  justify-content: center;
+  gap: 9px;
+  overflow: hidden;
+}
+
+.headerRefreshButtonBusy {
+  border-color: rgba(174, 135, 239, 0.36);
+  background:
+    linear-gradient(135deg, rgba(174, 135, 239, 0.14), rgba(255, 255, 255, 0.06)),
+    rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 0 0 1px rgba(174, 135, 239, 0.08),
+    0 14px 34px rgba(44, 16, 75, 0.28);
+}
+
+.headerRefreshIcon {
+  flex-shrink: 0;
+}
+
+.headerRefreshIconSpinning {
+  animation: adminRefreshSpin 0.9s linear infinite;
+}
+
 .paymentMonthPicker {
   position: relative;
   z-index: 40;
@@ -3165,6 +3191,16 @@
   border: 1px solid var(--admin-panel-border-soft);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.035);
+}
+
+@keyframes adminRefreshSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .paymentMonthControl,
@@ -3820,10 +3856,27 @@
   border-color: rgba(174, 135, 239, 0.82) !important;
   background: rgba(174, 135, 239, 0.34) !important;
   box-shadow: 0 0 0 5px rgba(174, 135, 239, 0.14);
+  animation: paymentTimelinePulse 1.8s ease-in-out infinite;
 }
 
 .paymentTimeline p {
   margin: 0;
+}
+
+@keyframes paymentTimelinePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 5px rgba(174, 135, 239, 0.14),
+      0 0 18px rgba(174, 135, 239, 0.22);
+    background: rgba(174, 135, 239, 0.34);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9px rgba(174, 135, 239, 0.08),
+      0 0 28px rgba(174, 135, 239, 0.34);
+    background: rgba(174, 135, 239, 0.46);
+  }
 }
 
 .paymentFailedList {

@@ -36,6 +36,7 @@ test('admin reset page renders the payments workspace component', () => {
 
   assert.match(source, /AdminPaymentsPage/);
   assert.match(source, /activeWorkspace === "payments"/);
+  assert.match(source, /id="admin-workspace-header-actions"/);
 });
 
 test('admin payments page is wired to payout operations', () => {
@@ -43,6 +44,7 @@ test('admin payments page is wired to payout operations', () => {
 
   assert.match(source, /Earnings/);
   assert.match(source, /Payouts/);
+  assert.doesNotMatch(source, /Failed payments/);
   assert.match(source, /Gross collection/);
   assert.match(source, /Monthly consultations/);
   assert.match(source, /Net payable/);
@@ -69,7 +71,7 @@ test('admin payments page makes manual payout completion visible after order cre
   );
   assert.match(source, /Transfer reference \/ UTR/);
   assert.match(source, /Paid at/);
-  assert.match(source, /Complete manual transfer/);
+  assert.match(source, /Confirm bank transfer/);
   assert.match(source, /Mark as paid/);
   assert.match(source, /transferReference\.trim\(\)/);
   assert.match(source, /action:\s*'mark_paid'/);
@@ -77,14 +79,29 @@ test('admin payments page makes manual payout completion visible after order cre
   assert.doesNotMatch(source, /Download Invoice/);
 });
 
-test('admin failed payments view does not render duplicate retry notice copy', () => {
+test('admin payments page portals refresh into the workspace header with a loading animation', () => {
+  const source = readSource('src/features/admin/components/AdminPaymentsPage.tsx');
+  const styles = readSource('src/features/admin/components/AdminPortalPage.module.css');
+
+  assert.match(source, /createPortal\(/);
+  assert.match(source, /admin-workspace-header-actions/);
+  assert.match(source, /headerRefreshButton/);
+  assert.match(source, /headerRefreshIconSpinning/);
+  assert.match(source, /Refreshing\.\.\./);
+  assert.match(styles, /\.headerRefreshButtonBusy/);
+  assert.match(styles, /\.headerRefreshIconSpinning/);
+  assert.match(styles, /@keyframes adminRefreshSpin/);
+});
+
+test('admin payout review drawer carries failure history instead of a separate failed tab', () => {
   const source = readSource('src/features/admin/components/AdminPaymentsPage.tsx');
 
-  assert.match(source, /Failed payments/);
-  assert.doesNotMatch(
-    source,
-    /Retry status and last attempt for failed or cancelled payout records\./
-  );
+  assert.match(source, /Payout activity/);
+  assert.match(source, /Failure reason/);
+  assert.match(source, /Cancelled at/);
+  assert.match(source, /Payout cancelled/);
+  assert.doesNotMatch(source, /Last retry attempt:/);
+  assert.doesNotMatch(source, /Retry status and last attempt for failed or cancelled payout records\./);
 });
 
 test('admin payout review drawer closes outside and highlights mark paid action', () => {

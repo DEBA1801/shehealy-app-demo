@@ -74,7 +74,7 @@ type PayoutUpdateResponse =
 type PayoutListFetchResponse = AdminDoctorPayoutListResponse | { error: string };
 type MonthlyEarningsFetchResponse = AdminDoctorMonthlyEarningsResponse | { error: string };
 
-type PaymentsView = 'overview' | 'earnings' | 'payouts' | 'failed';
+type PaymentsView = 'overview' | 'earnings' | 'payouts';
 type SortKey =
   | 'doctor'
   | 'consultations'
@@ -1293,9 +1293,38 @@ export default function AdminPaymentsPage({
       icon: CheckCircle2,
     },
   ];
+  const isRefreshing = loading || monthlyLoading;
+  const headerActionsTarget =
+    typeof document === 'undefined'
+      ? null
+      : document.getElementById('admin-workspace-header-actions');
 
   return (
     <div className={styles.paymentsShell}>
+      {headerActionsTarget
+        ? createPortal(
+            <button
+              type="button"
+              className={`${styles.secondaryButton} ${styles.headerRefreshButton} ${
+                isRefreshing ? styles.headerRefreshButtonBusy : ''
+              }`.trim()}
+              onClick={() => {
+                void refreshMonthlyEarnings();
+                void refreshPayouts();
+              }}
+              disabled={isRefreshing}
+            >
+              <RefreshCw
+                size={16}
+                className={`${styles.headerRefreshIcon} ${
+                  isRefreshing ? styles.headerRefreshIconSpinning : ''
+                }`.trim()}
+              />
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </button>,
+            headerActionsTarget
+          )
+        : null}
       <section className={styles.paymentsHero}>
         <div>
           <p className={styles.sectionEyebrow}>Payments</p>
@@ -1417,18 +1446,6 @@ export default function AdminPaymentsPage({
               </div>
             ) : null}
           </div>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={() => {
-              void refreshMonthlyEarnings();
-              void refreshPayouts();
-            }}
-            disabled={loading || monthlyLoading}
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
         </div>
       </section>
 
@@ -1437,7 +1454,6 @@ export default function AdminPaymentsPage({
           ['overview', 'Overview'],
           ['earnings', 'Earnings'],
           ['payouts', 'Payouts'],
-          ['failed', 'Failed payments'],
         ] as Array<[PaymentsView, string]>).map(([view, label]) => (
           <button
             key={view}
@@ -1882,52 +1898,6 @@ export default function AdminPaymentsPage({
         </section>
       ) : null}
 
-      {activeView === 'failed' ? (
-        <section className={styles.paymentTablePanel}>
-          <div className={styles.paymentCardHeader}>
-            <p className={styles.tableTotalLabel}>Failed payments</p>
-          </div>
-
-          {failedPayouts.length === 0 ? (
-            <PaymentsEmptyState
-              title="No failed transactions this month"
-              body="Failed payout records will appear here with retry context."
-              actionLabel="Refresh payouts"
-              onAction={() => void refreshPayouts()}
-            />
-          ) : (
-            <div className={styles.paymentFailedList}>
-              {failedPayouts.map((payout) => (
-                <article key={payout.id} className={styles.paymentFailedItem}>
-                  <div className={styles.paymentFailedIcon}>
-                    <AlertTriangle size={18} />
-                  </div>
-                  <div>
-                    <p className={styles.noticeTitle}>{payout.doctor_user_id}</p>
-                    <p className={styles.helperText}>
-                      Failure reason: {payout.cancellation_reason ?? 'Settlement cancelled by admin.'}
-                    </p>
-                  </div>
-                  <div>
-                    <PaymentStatusBadge label="Failed" className={styles.paymentBadgeFailed} />
-                    <p className={styles.helperText}>
-                      Last retry attempt: {formatAdminDateTime(payout.updated_at)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={() => void openPayoutBatchReview(payout)}
-                  >
-                    Review
-                  </button>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : null}
-
       <section className={styles.paymentTablePanel}>
         <div className={styles.paymentCardHeader}>
           <div>
@@ -2245,10 +2215,10 @@ export default function AdminPaymentsPage({
 
                   {selectedPayout?.status === 'pending_transfer' ? (
                     <section className={styles.paymentDrawerSection}>
-                      <p className={styles.tableTotalLabel}>Complete manual transfer</p>
+                      <p className={styles.tableTotalLabel}>Confirm bank transfer</p>
                       <p className={styles.helperText}>
-                        Send the bank transfer outside SheHealy, then record the
-                        reference here before marking the payout paid.
+                        After the transfer is sent, save the reference here and
+                        mark this payout as paid.
                       </p>
                       <label className={styles.paymentCompletionField}>
                         <span>Transfer reference / UTR</span>
@@ -2256,7 +2226,7 @@ export default function AdminPaymentsPage({
                           className={styles.searchInput}
                           value={transferReference}
                           onChange={(event) => setTransferReference(event.target.value)}
-                          placeholder="Enter bank UTR or transfer reference"
+                          placeholder="Enter UTR or bank reference"
                         />
                       </label>
                       <label className={styles.paymentCompletionField}>
@@ -2274,40 +2244,100 @@ export default function AdminPaymentsPage({
                           className={styles.textArea}
                           value={adminNotes}
                           onChange={(event) => setAdminNotes(event.target.value)}
-                          placeholder="Optional internal note for this payout"
+                          placeholder="Optional note for the admin team"
                         />
                       </label>
                     </section>
                   ) : null}
 
                   <section className={styles.paymentDrawerSection}>
-                    <p className={styles.tableTotalLabel}>Timeline</p>
+                    <p className={styles.tableTotalLabel}>Payout activity</p>
+                    <p className={styles.helperText}>
+                      Use this as the history for this payout batch.
+                    </p>
+                    <div className={styles.paymentDetailGrid}>
+                      <span>Status</span>
+                      <strong>
+                        {selectedPayout ? formatStatus(selectedPayout.status) : 'Draft'}
+                      </strong>
+                      <span>Created</span>
+                      <strong>
+                        {selectedPayout
+                          ? formatAdminDateTime(selectedPayout.created_at)
+                          : monthlyEarnings.range.label}
+                      </strong>
+                      {selectedPayout?.paid_at ? (
+                        <>
+                          <span>Paid at</span>
+                          <strong>{formatAdminDateTime(selectedPayout.paid_at)}</strong>
+                        </>
+                      ) : null}
+                      {selectedPayout?.transfer_reference ? (
+                        <>
+                          <span>Transfer reference</span>
+                          <strong>{selectedPayout.transfer_reference}</strong>
+                        </>
+                      ) : null}
+                      {selectedPayout?.cancelled_at ? (
+                        <>
+                          <span>Cancelled at</span>
+                          <strong>{formatAdminDateTime(selectedPayout.cancelled_at)}</strong>
+                          <span>Failure reason</span>
+                          <strong>
+                            {selectedPayout.cancellation_reason ??
+                              'Settlement cancelled by admin.'}
+                          </strong>
+                        </>
+                      ) : null}
+                    </div>
+                  </section>
+
+                  <section className={styles.paymentDrawerSection}>
+                    <p className={styles.tableTotalLabel}>Current step</p>
+                    <p className={styles.helperText}>
+                      The glowing step shows where this payout is currently sitting.
+                    </p>
                     <ol className={styles.paymentTimeline}>
                       {[
                         {
-                          label: 'Settlement generated',
+                          label: 'Batch created',
                           status:
                             selectedPayout || reviewDoctor
                               ? 'done'
                               : 'pending',
                         },
                         {
-                          label: 'Manual bank transfer pending',
+                          label: 'Waiting for transfer',
                           status:
                             selectedPayout?.status === 'paid'
                               ? 'done'
                               : selectedPayout?.status === 'pending_transfer'
                                 ? 'active'
+                                : selectedPayout?.status === 'cancelled'
+                                  ? 'done'
                                 : 'pending',
                         },
                         {
-                          label: 'Payout completed',
+                          label: 'Cancelled',
+                          status:
+                            selectedPayout?.status === 'cancelled'
+                              ? 'active'
+                              : 'pending',
+                        },
+                        {
+                          label: 'Paid',
                           status:
                             selectedPayout?.status === 'paid'
                               ? 'active'
                               : 'pending',
                         },
-                      ].map((item) => (
+                      ]
+                        .filter((item) =>
+                          item.label === 'Payout cancelled'
+                            ? selectedPayout?.status === 'cancelled'
+                            : true
+                        )
+                        .map((item) => (
                         <li
                           key={item.label}
                           className={
