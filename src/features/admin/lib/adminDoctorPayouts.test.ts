@@ -244,6 +244,14 @@ test('admin payout source supports voiding paid payouts for retry', async () => 
   assert.match(source, /released_at: nowIso/);
 });
 
+test('admin payout source queues a doctor payout processed notification after mark paid', async () => {
+  const source = await import('node:fs').then(({ readFileSync }) =>
+    readFileSync(new URL('./adminDoctorPayouts.ts', import.meta.url), 'utf8')
+  );
+
+  assert.match(source, /queueDoctorPayoutProcessedNotification/);
+});
+
 test('admin payout bank details expose full decrypted account number', () => {
   const encrypted = encryptDoctorBankAccountNumber('12345678901');
 

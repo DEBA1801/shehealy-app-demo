@@ -1,10 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import type { ReactNode, RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import type { AdminNotification } from "@/src/features/admin/lib/adminNotifications";
 import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
 import {
   buildAdminAuthHref,
@@ -12,6 +13,12 @@ import {
   verifyAdminSession,
 } from "@/src/shared/lib/authRouting";
 import { getClientSession } from "@/src/shared/lib/clientSession";
+import { markNotificationsReadInBackground } from "@/src/shared/lib/clientNotifications";
+import {
+  getNotificationRefreshMode,
+  NOTIFICATION_CAUGHT_UP_MESSAGE,
+} from "@/src/shared/lib/notificationRealtime";
+import { useNotificationRealtimeRefresh } from "@/src/shared/hooks/useNotificationRealtimeRefresh";
 import {
   adminCouponsNavItems,
   adminPrimaryNavItems,
@@ -23,6 +30,113 @@ import {
   shouldVerifyAdminShellAccess,
 } from "@/src/features/admin/lib/adminShellVisibility";
 import styles from "@/src/features/admin/components/AdminShell.module.css";
+
+const NOTIFICATIONS_BELL_FETCH_LIMIT = 5;
+
+function formatNotificationTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Recently";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function NotificationBell(params: {
+  containerRef: RefObject<HTMLDivElement | null>;
+  notificationsOpen: boolean;
+  toggleNotifications: () => void;
+  unreadCount: number;
+  notificationsLoading: boolean;
+  notificationsError: string | null;
+  notifications: AdminNotification[];
+  closeNotifications: () => void;
+  onNotificationClick: (notificationId: string) => void;
+}) {
+  return (
+    <div ref={params.containerRef} className={styles.notificationWrap}>
+      <button
+        type="button"
+        aria-expanded={params.notificationsOpen}
+        aria-label="Open admin notifications"
+        className={styles.notificationButton}
+        onClick={params.toggleNotifications}
+      >
+        <span className={styles.notificationIcon} aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path
+              d="M12 3a4 4 0 0 0-4 4v1.1c0 .72-.2 1.42-.57 2.04L6.2 12.2A4 4 0 0 0 5.6 14v1h12.8v-1a4 4 0 0 0-.6-1.8l-1.23-2.06A4 4 0 0 1 16 8.1V7a4 4 0 0 0-4-4Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M9.5 18a2.5 2.5 0 0 0 5 0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        {params.unreadCount > 0 ? (
+          <span className={styles.notificationBadge}>
+            {params.unreadCount > 9 ? "9+" : params.unreadCount}
+          </span>
+        ) : null}
+      </button>
+
+      {params.notificationsOpen ? (
+        <div className={styles.notificationDropdown} role="dialog" aria-label="Admin notifications">
+          <div className={styles.notificationContent}>
+            {params.notificationsLoading ? (
+              <p className={styles.notificationEmpty}>Loading notifications...</p>
+            ) : params.notificationsError ? (
+              <p className={styles.notificationEmpty}>{params.notificationsError}</p>
+            ) : params.notifications.length > 0 ? (
+              params.notifications.map((notification) => (
+                <Link
+                  key={notification.id}
+                  className={styles.notificationItem}
+                  href={notification.href}
+                  onClick={() => {
+                    params.onNotificationClick(notification.id);
+                    params.closeNotifications();
+                  }}
+                >
+                  <p className={styles.notificationItemTitle}>{notification.title}</p>
+                  <p className={styles.notificationItemBody}>{notification.message}</p>
+                  <p className={styles.notificationItemMeta}>
+                    {formatNotificationTimestamp(notification.timestamp)}
+                  </p>
+                </Link>
+              ))
+            ) : (
+              <p className={styles.notificationEmpty}>{NOTIFICATION_CAUGHT_UP_MESSAGE}</p>
+            )}
+          </div>
+
+          <div className={styles.notificationFooter}>
+            <Link
+              href="/admin/notifications"
+              className={styles.notificationFooterLink}
+              onClick={params.closeNotifications}
+            >
+              See all notifications
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function isActive(
   pathname: string,
@@ -303,9 +417,19 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [hasVerifiedAdminSession, setHasVerifiedAdminSession] = useState(() =>
     hasRememberedAdminSession()
   );
+  const notificationsLoadingRef = useRef(false);
+  const pendingNotificationsRefreshRef = useRef(false);
+  const hasLoadedNotificationsRef = useRef(false);
+  const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
+  const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
@@ -330,6 +454,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (shouldBypassAdminShell(pathname)) {
       setHasVerifiedAdminSession(false);
+      setNotificationsOpen(false);
       return;
     }
 
@@ -377,18 +502,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     };
   }, [hasVerifiedAdminSession, pathname, router]);
 
-  if (shouldBypassAdminShell(pathname)) {
-    return <>{children}</>;
-  }
-
   const renderChrome = shouldRenderAdminShellChrome({
     pathname,
     hasVerifiedAdminSession,
   });
-
-  if (!renderChrome) {
-    return <>{children}</>;
-  }
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => ({
@@ -441,6 +558,191 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   };
 
   const breadcrumb = getBreadcrumb();
+  const notificationsAccessAllowed = hasVerifiedAdminSession;
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setNotificationsOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    notificationsLoadingRef.current = notificationsLoading;
+  }, [notificationsLoading]);
+
+  function requestNotificationsRefresh() {
+    if (getNotificationRefreshMode({ isLoading: notificationsLoadingRef.current }) === "queue") {
+      pendingNotificationsRefreshRef.current = true;
+      return;
+    }
+
+    hasLoadedNotificationsRef.current = false;
+    setNotificationsReloadKey((current) => current + 1);
+  }
+
+  useEffect(() => {
+    if (notificationsLoading || !pendingNotificationsRefreshRef.current) {
+      return;
+    }
+
+    pendingNotificationsRefreshRef.current = false;
+    hasLoadedNotificationsRef.current = false;
+    setNotificationsReloadKey((current) => current + 1);
+  }, [notificationsLoading]);
+
+  useEffect(() => {
+    if (!notificationsOpen) {
+      return;
+    }
+
+    function handlePointerDown(event: MouseEvent) {
+      const target = event.target as Node;
+      const clickedInsideNotification =
+        desktopNotificationWrapRef.current?.contains(target) ||
+        mobileNotificationWrapRef.current?.contains(target);
+
+      if (!clickedInsideNotification) {
+        setNotificationsOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setNotificationsOpen(false);
+      }
+    }
+
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    if (!notificationsAccessAllowed) {
+      return;
+    }
+
+    if (!notificationsOpen && hasLoadedNotificationsRef.current) {
+      return;
+    }
+
+    let active = true;
+
+    async function loadNotifications() {
+      notificationsLoadingRef.current = true;
+      setNotificationsLoading(true);
+      setNotificationsError(null);
+      let requestTimeoutId: number | null = null;
+
+      try {
+        const session = await getClientSession();
+
+        if (!session?.access_token) {
+          return;
+        }
+
+        const controller = new AbortController();
+        requestTimeoutId = window.setTimeout(() => controller.abort(), 10000);
+
+        const response = await fetch(
+          `/api/admin/notifications?limit=${NOTIFICATIONS_BELL_FETCH_LIMIT}&unread=1`,
+          {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            signal: controller.signal,
+          },
+        );
+
+        const data = (await response.json()) as AdminNotification[] | { error: string };
+
+        if (!active) {
+          return;
+        }
+
+        if (!response.ok || "error" in data) {
+          throw new Error("error" in data ? data.error : "Failed to load admin notifications.");
+        }
+
+        setNotifications(data);
+        hasLoadedNotificationsRef.current = true;
+      } catch (caughtError) {
+        if (!active) {
+          return;
+        }
+
+        setNotificationsError(
+          caughtError instanceof Error && caughtError.name === "AbortError"
+            ? "Timed out while loading admin notifications."
+            : caughtError instanceof Error
+              ? caughtError.message
+              : "Something went wrong while loading admin notifications.",
+        );
+      } finally {
+        if (requestTimeoutId !== null) {
+          window.clearTimeout(requestTimeoutId);
+        }
+
+        if (active) {
+          notificationsLoadingRef.current = false;
+          setNotificationsLoading(false);
+        }
+      }
+    }
+
+    void loadNotifications();
+
+    return () => {
+      active = false;
+    };
+  }, [notificationsAccessAllowed, notificationsOpen, notificationsReloadKey]);
+
+  useNotificationRealtimeRefresh({
+    enabled: notificationsAccessAllowed,
+    role: "admin",
+    onRefresh: requestNotificationsRefresh,
+  });
+
+  const unreadNotifications = useMemo(
+    () => notifications.filter((notification) => !notification.is_read),
+    [notifications],
+  );
+
+  function dismissNotification(notificationId: string) {
+    markNotificationsReadInBackground("/api/admin/notifications/read", [notificationId]);
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === notificationId
+          ? { ...notification, is_read: true, read_at: new Date().toISOString() }
+          : notification,
+      ),
+    );
+  }
+
+  function toggleNotifications() {
+    if (!notificationsAccessAllowed) {
+      setNotificationsOpen(false);
+      return;
+    }
+
+    const nextNotificationsOpen = !notificationsOpen;
+    setNotificationsOpen(nextNotificationsOpen);
+
+    if (nextNotificationsOpen) {
+      requestNotificationsRefresh();
+    }
+  }
+
+  if (shouldBypassAdminShell(pathname)) {
+    return <>{children}</>;
+  }
+
+  if (!renderChrome) {
+    return <>{children}</>;
+  }
 
   return (
     <div className={styles.shell}>
@@ -451,6 +753,22 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           className={styles.overlay}
           onClick={() => setMobileMenuOpen(false)}
         />
+      ) : null}
+
+      {notificationsAccessAllowed ? (
+        <div className={styles.desktopActions}>
+          <NotificationBell
+            containerRef={desktopNotificationWrapRef}
+            notificationsOpen={notificationsOpen}
+            toggleNotifications={toggleNotifications}
+            unreadCount={unreadNotifications.length}
+            notificationsLoading={notificationsLoading}
+            notificationsError={notificationsError}
+            notifications={unreadNotifications}
+            closeNotifications={() => setNotificationsOpen(false)}
+            onNotificationClick={dismissNotification}
+          />
+        </div>
       ) : null}
 
       <>
@@ -669,6 +987,19 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className={styles.mobileBarActions}>
+              {notificationsAccessAllowed ? (
+                <NotificationBell
+                  containerRef={mobileNotificationWrapRef}
+                  notificationsOpen={notificationsOpen}
+                  toggleNotifications={toggleNotifications}
+                  unreadCount={unreadNotifications.length}
+                  notificationsLoading={notificationsLoading}
+                  notificationsError={notificationsError}
+                  notifications={unreadNotifications}
+                  closeNotifications={() => setNotificationsOpen(false)}
+                  onNotificationClick={dismissNotification}
+                />
+              ) : null}
               <button
                 type="button"
                 aria-expanded={mobileMenuOpen}

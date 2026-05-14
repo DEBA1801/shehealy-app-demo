@@ -101,7 +101,7 @@ export type PatientDashboardTimelineEvent = {
 };
 
 export type PatientNotification = PersistedUserNotification & {
-  kind: 'doctor_note' | 'consultation_status';
+  kind: string;
 };
 type PatientNotificationDraft = UserNotificationDraft & {
   kind: PatientNotification['kind'];
@@ -1205,124 +1205,12 @@ export async function getPatientNotifications(params: {
   offset?: number;
   unreadOnly?: boolean;
 }): Promise<PatientNotification[]> {
-  const requestedLimit = Math.max(params.limit ?? 5, 1);
-  const offset = Math.max(params.offset ?? 0, 0);
-  const candidateLimit = offset + requestedLimit;
-
-  // Lightweight notification-specific appointment fetch:
-  // Only fetch appointments with statuses that generate notifications,
-  // and only fetch the fields needed for notification building.
-  // This avoids the heavy getPatientAppointmentHistory which fetches ALL
-  // appointments, enriches them with doctor profiles/slugs, and sorts them.
-  const [appointmentResult, notes] = await Promise.all([
-    withTimeout(
-      (async () =>
-        supabaseServer
-          .from('appointments')
-          .select(
-            'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at'
-          )
-          .eq('patient_user_id', params.userId)
-          .in('status', ['confirmed', 'completed', 'cancelled', 'no_show'])
-          .order('updated_at', { ascending: false })
-          .limit(candidateLimit))(),
-      8000
-    ),
-    listPatientConsultationNotificationNotes(params.userId, candidateLimit),
-  ]);
-
-  if (appointmentResult.error) {
-    throw new Error(appointmentResult.error.message || 'Failed to load appointment notifications.');
-  }
-
-  const rawAppointments = (appointmentResult.data ?? []) as Array<{
-    id: string;
-    patient_user_id: string;
-    doctor_user_id: string;
-    slot_id: string | null;
-    starts_at: string;
-    ends_at: string | null;
-    mode: string;
-    status: string;
-    cancelled_by_role: AppointmentRecord['cancelled_by_role'];
-    patient_cancellation_requested_at: string | null;
-    booking_notes: string | null;
-    booked_at: string | null;
-    created_at: string;
-    updated_at: string;
-  }>;
-
-  // Build lightweight appointment objects for notification building
-  const appointments: PatientDashboardAppointment[] = rawAppointments.map((entry) => ({
-    id: entry.id,
-    slot_id: entry.slot_id,
-    doctor_user_id: entry.doctor_user_id,
-    doctor_slug: null,
-    doctor_name: 'Your doctor',
-    doctor_photo_url: null,
-    doctor_title: '',
-    consultation_mode: entry.mode,
-    starts_at: entry.starts_at,
-    booked_at: entry.booked_at,
-    updated_at: entry.updated_at,
-    status: entry.status,
-    cancelled_by_role: entry.cancelled_by_role,
-    patient_cancellation_requested_at:
-      entry.patient_cancellation_requested_at,
-    booking_notes: entry.booking_notes,
-  }));
-
-  const appointmentMap = new Map(
-    appointments.map((appointment) => [appointment.id, appointment])
-  );
-  const notifications: PatientNotificationDraft[] = [];
-
-  for (const appointment of appointments) {
-    const notification = buildConsultationStatusNotification(appointment);
-
-    if (notification) {
-      notifications.push(notification);
-    }
-  }
-
-  for (const note of notes) {
-    const appointment =
-      appointmentMap.get(note.appointment_id) ??
-      ({
-        id: note.appointment_id,
-        slot_id: null,
-        doctor_user_id: '',
-        doctor_slug: null,
-        doctor_name: 'Your doctor',
-        doctor_photo_url: null,
-        doctor_title: '',
-        consultation_mode: '',
-        starts_at: note.updated_at,
-        booked_at: null,
-        updated_at: note.updated_at,
-        status: 'completed',
-        cancelled_by_role: null,
-        patient_cancellation_requested_at: null,
-        booking_notes: null,
-      } satisfies PatientDashboardAppointment);
-
-    const notification = buildDoctorNoteNotification({ appointment, note });
-
-    if (notification) {
-      notifications.push(notification);
-    }
-  }
-
-  notifications.sort(
-    (left, right) => new Date(right.timestamp).getTime() - new Date(left.timestamp).getTime()
-  );
-
   const persistedNotifications = await listPersistedUserNotifications({
     recipientUserId: params.userId,
     recipientRole: 'patient',
-    notificationsToSync: notifications,
-    limit: requestedLimit,
-    offset,
+    notificationsToSync: [],
+    limit: Math.max(params.limit ?? 5, 1),
+    offset: Math.max(params.offset ?? 0, 0),
     unreadOnly: params.unreadOnly,
   });
 

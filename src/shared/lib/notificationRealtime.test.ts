@@ -49,6 +49,15 @@ test('doctor notification realtime watches persisted notifications and workflow 
   ]);
 });
 
+test('admin notification realtime watches persisted notifications only', () => {
+  assert.deepEqual(buildNotificationRealtimeWatches('admin', USER_ID), [
+    {
+      table: 'user_notifications',
+      filter: `recipient_user_id=eq.${USER_ID}`,
+    },
+  ]);
+});
+
 test('notification realtime refreshes after subscription is ready', () => {
   assert.equal(shouldRefreshOnNotificationRealtimeStatus('SUBSCRIBED'), true);
   assert.equal(shouldRefreshOnNotificationRealtimeStatus('CHANNEL_ERROR'), false);

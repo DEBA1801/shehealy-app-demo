@@ -211,6 +211,25 @@ function formatRefundAmount(amountSubunits: number, currency: string): string {
   }).format(Math.max(0, amountSubunits) / 100);
 }
 
+function formatNotificationDate(value: string | null | undefined): string {
+  if (!value) {
+    return 'Not available';
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Not available';
+  }
+
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(date);
+}
+
 function formatMedicationSummaryItem(item: {
   medicine: string;
   dosage: string;
@@ -404,6 +423,58 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card('Admin reason', paragraph(typedPayload.reason), 'alert')}
             {paragraph(
               'If you believe this was unexpected or need clarification, please reply using your normal SheHealy support channel so the team can review your case.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'doctor_payout_processed': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_payout_processed'];
+      const payoutAmount = formatRefundAmount(
+        typedPayload.doctor_payout_subunits,
+        typedPayload.currency
+      );
+      const payoutWindow =
+        typedPayload.period_from || typedPayload.period_to
+          ? `${formatNotificationDate(typedPayload.period_from)} to ${formatNotificationDate(typedPayload.period_to)}`
+          : 'Custom payout period';
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy payout has been processed',
+        textFallback: `Hi ${typedPayload.doctor_name}, your payout ${typedPayload.payout_id} has been processed for ${payoutAmount}. Transfer reference: ${typedPayload.transfer_reference}. Paid at ${formatNotificationDateTime(typedPayload.paid_at)}. Review the details in your earnings page: ${typedPayload.doctor_earnings_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your payout has been processed."
+            eyebrow="Doctor payments"
+            heading="Your payout has been processed"
+            intro={`Hi ${typedPayload.doctor_name}, the SheHealy admin team has completed your payout and shared the transfer details below.`}
+            ctaLabel="Open earnings"
+            ctaHref={typedPayload.doctor_earnings_url}
+          >
+            {card(
+              'Payout details',
+              detailList([
+                { label: 'Payout ID', value: typedPayload.payout_id },
+                { label: 'Amount paid', value: payoutAmount },
+                {
+                  label: 'Processed at',
+                  value: formatNotificationDateTime(typedPayload.paid_at),
+                },
+                {
+                  label: 'Transfer reference / UTR',
+                  value: typedPayload.transfer_reference,
+                },
+                {
+                  label: 'Consultations included',
+                  value: String(typedPayload.payment_count),
+                },
+                { label: 'Covered period', value: payoutWindow },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Check your bank account and compare the transfer reference with your earnings page for reconciliation.'
             )}
           </EmailLayout>
         ),

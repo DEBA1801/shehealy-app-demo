@@ -1,4 +1,4 @@
-export type NotificationRealtimeRole = 'patient' | 'doctor';
+export type NotificationRealtimeRole = 'patient' | 'doctor' | 'admin';
 
 export type NotificationRealtimeWatch = {
   table: string;
@@ -41,14 +41,19 @@ export function buildNotificationRealtimeWatches(
       table: 'user_notifications',
       filter: `recipient_user_id=eq.${userId}`,
     },
-    {
-      table: 'appointments',
-      filter:
-        role === 'patient'
-          ? `patient_user_id=eq.${userId}`
-          : `doctor_user_id=eq.${userId}`,
-    },
   ];
+
+  if (role === 'admin') {
+    return watches;
+  }
+
+  watches.push({
+    table: 'appointments',
+    filter:
+      role === 'patient'
+        ? `patient_user_id=eq.${userId}`
+        : `doctor_user_id=eq.${userId}`,
+  });
 
   if (role === 'doctor') {
     watches.push(

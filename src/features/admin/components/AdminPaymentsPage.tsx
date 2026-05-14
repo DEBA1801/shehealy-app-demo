@@ -2139,10 +2139,10 @@ export default function AdminPaymentsPage({
                     <td>
                       <div className={styles.paymentDoctorCell}>
                         <span className={styles.paymentAvatar}>
-                          {getDoctorInitials(payout.doctor_user_id)}
+                          {getDoctorInitials(payout.doctor_name)}
                         </span>
                         <span>
-                          <strong>{payout.doctor_user_id}</strong>
+                          <strong>{payout.doctor_name}</strong>
                           <small>
                             {payout.payment_count} payment
                             {payout.payment_count === 1 ? "" : "s"}
@@ -2198,7 +2198,7 @@ export default function AdminPaymentsPage({
                                 ref={actionMenuPopupRef}
                                 className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
                                 role="menu"
-                                aria-label={`Payout actions for ${payout.doctor_user_id}`}
+                                aria-label={`Payout actions for ${payout.doctor_name}`}
                                 style={{
                                   top: actionMenuPosition?.top ?? 0,
                                   left: actionMenuPosition?.left ?? 0,

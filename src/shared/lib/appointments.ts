@@ -4,9 +4,11 @@ import {
   queueAppointmentExceptionOpenedNotification,
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
+  queueDoctorPatientCancellationRequestedNotification,
   queueDoctorAppointmentRequestedNotification,
   queueDoctorAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
+import { getUserDirectoryEntry } from '@/src/shared/lib/userDirectory';
 import {
   canPatientRequestAppointmentCancellation,
   hasPendingPatientCancellationRequest,
@@ -1626,8 +1628,19 @@ export async function requestAppointmentCancellation(params: {
   invalidateAdminWorkspaceCache();
   const enriched = await enrichAppointments([updatedAppointment]);
   const requestedAppointment = enriched[0];
+  const patientName =
+    (await getUserDirectoryEntry(requestedAppointment.patient_user_id))?.full_name?.trim() ||
+    'SheHealy patient';
 
   try {
+    await queueDoctorPatientCancellationRequestedNotification({
+      appointmentId: requestedAppointment.id,
+      doctorUserId: requestedAppointment.doctor_user_id,
+      patientName,
+      startsAt: requestedAppointment.starts_at,
+      consultationMode: requestedAppointment.consultation_mode,
+      requestedAt: requestTimestamp,
+    });
     await queueAppointmentExceptionOpenedNotification({
       appointmentId: requestedAppointment.id,
       caseUpdatedAt: requestTimestamp,

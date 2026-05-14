@@ -14,7 +14,6 @@ import {
   truncateText,
 } from "@/src/features/doctor/lib/doctorPortalHelpers";
 import {
-  buildDoctorConsultationNotification,
   buildDoctorDocumentationPendingNotification,
   buildDoctorFollowUpNotification,
   buildDoctorPatientAttentionNotification,
@@ -345,12 +344,7 @@ export type DoctorDashboardScheduleAppointment = {
 };
 
 export type DoctorNotification = PersistedUserNotification & {
-  kind:
-    | "consultation_request"
-    | "consultation_status"
-    | "follow_up_due"
-    | "documentation_pending"
-    | "patient_attention";
+  kind: string;
   tone: "default" | "attention" | "positive";
 };
 
@@ -3329,21 +3323,6 @@ export async function getDoctorNotifications(params: {
     }
   > = [];
 
-  for (const appointment of appointments) {
-    const patientName =
-      authUsers.get(appointment.patient_user_id)?.full_name?.trim() ||
-      profiles.get(appointment.patient_user_id)?.full_name?.trim() ||
-      "SheHealy patient";
-    const notification = buildDoctorConsultationNotification({
-      appointment,
-      patientName,
-    });
-
-    if (notification) {
-      notifications.push(notification);
-    }
-  }
-
   for (const patientUserId of patientIds) {
     const patientName =
       authUsers.get(patientUserId)?.full_name?.trim() ||
@@ -4271,6 +4250,7 @@ export async function sendDoctorPrescriptionToPatient(params: {
   const prescriptionNotificationResult =
     await queuePatientPrescriptionPdfNotification({
       appointmentId: params.appointmentId,
+      doctorUserId: params.doctorUserId,
       patientUserId: detail.appointment.patient_user_id,
       patientEmail,
       patientName: detail.appointment.patient_name,

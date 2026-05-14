@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 
-export type UserNotificationRecipientRole = 'patient' | 'doctor';
+export type UserNotificationRecipientRole = 'patient' | 'doctor' | 'admin';
 
 export type UserNotificationDraft = {
   id: string;
@@ -40,7 +40,7 @@ function mapNotificationRow(row: UserNotificationRow): PersistedUserNotification
   };
 }
 
-async function syncUserNotificationDrafts(params: {
+export async function syncUserNotificationDrafts(params: {
   recipientUserId: string;
   recipientRole: UserNotificationRecipientRole;
   notifications: UserNotificationDraft[];

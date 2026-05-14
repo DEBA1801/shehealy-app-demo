@@ -104,6 +104,7 @@ export type AdminDoctorPayoutPayment = {
 export type AdminDoctorPayoutBatch = AdminDoctorPayoutTotals & {
   id: string;
   doctor_user_id: string;
+  doctor_name: string;
   period_from: string | null;
   period_to: string | null;
   status: AdminDoctorPayoutStatus;
@@ -524,7 +525,11 @@ export async function listAdminDoctorPayouts(
     throw new Error(error.message || 'Failed to load doctor payouts.');
   }
 
-  const items = ((data ?? []) as unknown as RawPayoutBatchRow[]).map(mapPayoutBatch);
+  const rawItems = (data ?? []) as unknown as RawPayoutBatchRow[];
+  const doctorNamesById = await getDoctorNamesById(
+    rawItems.map((batch) => batch.doctor_user_id)
+  );
+  const items = rawItems.map((batch) => mapPayoutBatch(batch, doctorNamesById));
 
   return {
     items,
@@ -711,8 +716,10 @@ export async function createAdminDoctorPayoutBatch(params: {
     },
   });
 
+  const doctorNamesById = await getDoctorNamesById([params.doctorUserId]);
+
   return {
-    ...mapPayoutBatch(batch),
+    ...mapPayoutBatch(batch, doctorNamesById),
     bank_account: mapPayoutBatchBankAccount(batch),
     payments,
   };
@@ -733,8 +740,10 @@ export async function getAdminDoctorPayoutBatchDetail(params: {
     targetUserId: batch.doctor_user_id,
   });
 
+  const doctorNamesById = await getDoctorNamesById([batch.doctor_user_id]);
+
   return {
-    ...mapPayoutBatch(batch),
+    ...mapPayoutBatch(batch, doctorNamesById),
     bank_account: mapPayoutBatchBankAccount(batch),
     payments,
   };
@@ -771,6 +780,34 @@ export async function updateAdminDoctorPayoutBatch(params: {
         paid_at: params.input.paidAt,
       },
     });
+
+    try {
+      const { queueDoctorPayoutProcessedNotification } = await import(
+        '../../../shared/lib/notifications/index.ts'
+      );
+      const doctorName =
+        (await getProfilesById([batch.doctor_user_id])).get(batch.doctor_user_id)?.full_name?.trim() ||
+        'SheHealy doctor';
+
+      await queueDoctorPayoutProcessedNotification({
+        doctorUserId: batch.doctor_user_id,
+        doctorName,
+        payoutId: params.payoutId,
+        paidAt: params.input.paidAt,
+        transferReference: params.input.transferReference,
+        doctorPayoutSubunits: batch.doctor_payout_subunits,
+        currency: normalizeCurrency(batch.currency),
+        paymentCount: batch.payment_count,
+        periodFrom: batch.period_from,
+        periodTo: batch.period_to,
+      });
+    } catch (error) {
+      console.error('Failed to queue doctor payout processed notification.', {
+        payoutId: params.payoutId,
+        doctorUserId: batch.doctor_user_id,
+        error,
+      });
+    }
   } else {
     if (batch.status !== 'pending_transfer' && batch.status !== 'paid') {
       throw new Error('Only pending transfer or paid payout batches can be cancelled.');
@@ -1289,10 +1326,14 @@ async function writeAdminPayoutAuditAction(params: {
   await logAdminAction(params);
 }
 
-function mapPayoutBatch(row: RawPayoutBatchRow): AdminDoctorPayoutBatch {
+function mapPayoutBatch(
+  row: RawPayoutBatchRow,
+  doctorNamesById: Map<string, string>
+): AdminDoctorPayoutBatch {
   return {
     id: row.id,
     doctor_user_id: row.doctor_user_id,
+    doctor_name: doctorNamesById.get(row.doctor_user_id) ?? row.doctor_user_id,
     period_from: row.period_from,
     period_to: row.period_to,
     status: row.status,

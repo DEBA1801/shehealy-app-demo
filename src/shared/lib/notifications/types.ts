@@ -18,6 +18,7 @@ export type EmailTemplateKey =
   | 'consultation_note_available'
   | 'patient_prescription_pdf'
   | 'follow_up_reminder'
+  | 'doctor_payout_processed'
   | 'urgent_patient_case_opened'
   | 'appointment_exception_opened';
 
@@ -186,6 +187,18 @@ export type EmailNotificationPayloadMap = {
     follow_up_title: string;
     follow_up_notes: string | null;
     consultation_url: string;
+  };
+  doctor_payout_processed: {
+    doctor_name: string;
+    payout_id: string;
+    paid_at: string;
+    transfer_reference: string;
+    doctor_payout_subunits: number;
+    currency: string;
+    payment_count: number;
+    period_from: string | null;
+    period_to: string | null;
+    doctor_earnings_url: string;
   };
   urgent_patient_case_opened: {
     patient_name: string;
