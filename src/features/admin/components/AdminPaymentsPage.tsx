@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   useCallback,
@@ -7,8 +7,8 @@ import {
   useMemo,
   useRef,
   useState,
-} from 'react';
-import { createPortal } from 'react-dom';
+} from "react";
+import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   ArrowDown,
@@ -28,7 +28,7 @@ import {
   SlidersHorizontal,
   WalletCards,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -42,11 +42,11 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+} from "recharts";
 
-import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
-import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
-import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
+import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
+import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
+import { adminFetchJson } from "@/src/features/admin/lib/adminFetch";
 import type {
   AdminDoctorBankAccountDetails,
   AdminDoctorMonthlyEarningsResponse,
@@ -56,8 +56,8 @@ import type {
   AdminDoctorPayoutEligibleResponse,
   AdminDoctorPayoutListResponse,
   AdminDoctorPayoutListStatus,
-} from '@/src/features/admin/lib/adminDoctorPayouts';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+} from "@/src/features/admin/lib/adminDoctorPayouts";
+import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
 
 type AdminPaymentsPageProps = {
   initialPayouts?: AdminDoctorPayoutListResponse | null;
@@ -71,18 +71,22 @@ type PayoutUpdateResponse =
   | { success: true; payout: AdminDoctorPayoutBatchDetail }
   | { error: string };
 
-type PayoutListFetchResponse = AdminDoctorPayoutListResponse | { error: string };
-type MonthlyEarningsFetchResponse = AdminDoctorMonthlyEarningsResponse | { error: string };
+type PayoutListFetchResponse =
+  | AdminDoctorPayoutListResponse
+  | { error: string };
+type MonthlyEarningsFetchResponse =
+  | AdminDoctorMonthlyEarningsResponse
+  | { error: string };
 
-type PaymentsView = 'overview' | 'earnings' | 'payouts';
+type PaymentsView = "overview" | "earnings" | "payouts";
 type SortKey =
-  | 'doctor'
-  | 'consultations'
-  | 'gross'
-  | 'platformFee'
-  | 'net'
-  | 'status';
-type SortDirection = 'asc' | 'desc';
+  | "doctor"
+  | "consultations"
+  | "gross"
+  | "platformFee"
+  | "net"
+  | "status";
+type SortDirection = "asc" | "desc";
 
 type PayoutActionMenuPosition = {
   top: number;
@@ -90,48 +94,50 @@ type PayoutActionMenuPosition = {
 };
 
 const STATUS_FILTERS: AdminDoctorPayoutListStatus[] = [
-  'all',
-  'pending_transfer',
-  'paid',
-  'cancelled',
-  'draft',
+  "all",
+  "pending_transfer",
+  "paid",
+  "cancelled",
+  "draft",
 ];
 
 const MONTH_LABELS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 const PAGE_SIZE = 10;
-const CHART_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#64748b'];
+const CHART_COLORS = ["#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#64748b"];
 const CHART_TOOLTIP_CONTENT_STYLE = {
-  background: 'rgba(15, 10, 24, 0.98)',
-  border: '1px solid rgba(255, 255, 255, 0.12)',
-  borderRadius: '12px',
-  boxShadow: '0 18px 48px rgba(0, 0, 0, 0.28)',
-  color: '#ffffff',
+  background: "rgba(15, 10, 24, 0.98)",
+  border: "1px solid rgba(255, 255, 255, 0.12)",
+  borderRadius: "12px",
+  boxShadow: "0 18px 48px rgba(0, 0, 0, 0.28)",
+  color: "#ffffff",
 } as const;
-const CHART_TOOLTIP_LABEL_STYLE = { color: '#ffffff' } as const;
-const CHART_TOOLTIP_ITEM_STYLE = { color: 'rgba(255, 255, 255, 0.82)' } as const;
-const CHART_TOOLTIP_WRAPPER_STYLE = { outline: 'none' } as const;
+const CHART_TOOLTIP_LABEL_STYLE = { color: "#ffffff" } as const;
+const CHART_TOOLTIP_ITEM_STYLE = {
+  color: "rgba(255, 255, 255, 0.82)",
+} as const;
+const CHART_TOOLTIP_WRAPPER_STYLE = { outline: "none" } as const;
 const CHART_HOVER_CURSOR_STYLE = {
-  stroke: 'rgba(174, 135, 239, 0.3)',
+  stroke: "rgba(174, 135, 239, 0.3)",
   strokeWidth: 1,
-  fill: 'rgba(174, 135, 239, 0.06)',
+  fill: "rgba(174, 135, 239, 0.06)",
 } as const;
 const CHART_ACTIVE_DOT_STYLE = {
   r: 5,
-  fill: '#120b1f',
+  fill: "#120b1f",
   strokeWidth: 2,
 } as const;
 const PAYOUT_ACTION_MENU_WIDTH = 220;
@@ -151,14 +157,14 @@ const EMPTY_PAYOUTS: AdminDoctorPayoutListResponse = {
   limit: 20,
   total: 0,
   has_more: false,
-  status: 'all',
+  status: "all",
 };
 
 const EMPTY_MONTHLY_EARNINGS: AdminDoctorMonthlyEarningsResponse = {
   range: {
-    from: '',
-    to: '',
-    label: 'This month',
+    from: "",
+    to: "",
+    label: "This month",
   },
   rows: [],
   summary: {
@@ -171,10 +177,10 @@ const EMPTY_MONTHLY_EARNINGS: AdminDoctorMonthlyEarningsResponse = {
   },
 };
 
-function formatMoneySubunits(amountSubunits: number, currency = 'INR'): string {
+function formatMoneySubunits(amountSubunits: number, currency = "INR"): string {
   try {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
       currency,
       maximumFractionDigits: 0,
     }).format(amountSubunits / 100);
@@ -184,7 +190,7 @@ function formatMoneySubunits(amountSubunits: number, currency = 'INR'): string {
 }
 
 function formatStatus(status: string): string {
-  return status.replace(/_/g, ' ');
+  return status.replace(/_/g, " ");
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -212,7 +218,7 @@ function toMonthInputValue(date = new Date()): string {
 }
 
 function monthInputValueToDate(value: string): Date {
-  const [year, month] = value.split('-').map(Number);
+  const [year, month] = value.split("-").map(Number);
   if (!year || !month) {
     return new Date();
   }
@@ -221,26 +227,29 @@ function monthInputValueToDate(value: string): Date {
 }
 
 function formatMonthInputLabel(value: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    month: 'long',
-    year: 'numeric',
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
   }).format(monthInputValueToDate(value));
 }
 
 function toDatetimeLocalValueFromIso(value: string): string {
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? toDatetimeLocalValue(date) : '';
+  return Number.isFinite(date.getTime()) ? toDatetimeLocalValue(date) : "";
 }
 
 function getDoctorInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  const initials = parts.slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
-  return initials || 'DR';
+  const initials = parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+  return initials || "DR";
 }
 
 function bankSummary(bank: AdminDoctorBankAccountDetails | null): string {
   if (!bank?.saved) {
-    return 'Bank details not saved';
+    return "Bank details not saved";
   }
 
   return `${bank.bank_name} / ${bank.ifsc_code} / ${bank.account_number_last4}`;
@@ -253,7 +262,7 @@ function buildPayoutsQuery(params: {
   const query = new URLSearchParams({
     status: params.status,
     page: String(params.page),
-    limit: '20',
+    limit: "20",
   });
 
   return query.toString();
@@ -263,83 +272,99 @@ function buildMonthlyEarningsQuery(month: string): string {
   return new URLSearchParams({ month }).toString();
 }
 
-function getMonthlyStatusClass(status: AdminDoctorMonthlyEarningsRow['status']): string {
+function getMonthlyStatusClass(
+  status: AdminDoctorMonthlyEarningsRow["status"],
+): string {
   switch (status) {
-    case 'paid':
+    case "paid":
       return styles.paymentBadgePaid;
-    case 'ready_for_payout':
+    case "ready_for_payout":
       return styles.paymentBadgePending;
-    case 'partially_batched':
+    case "partially_batched":
       return styles.paymentBadgeProcessing;
-    case 'payout_created':
+    case "payout_created":
     default:
       return styles.paymentBadgeOnHold;
   }
 }
 
-function getBatchStatusClass(status: AdminDoctorPayoutBatch['status']): string {
+function getBatchStatusClass(status: AdminDoctorPayoutBatch["status"]): string {
   switch (status) {
-    case 'paid':
+    case "paid":
       return styles.paymentBadgePaid;
-    case 'pending_transfer':
+    case "pending_transfer":
       return styles.paymentBadgeProcessing;
-    case 'cancelled':
+    case "cancelled":
       return styles.paymentBadgeFailed;
-    case 'draft':
+    case "draft":
     default:
       return styles.paymentBadgeOnHold;
   }
 }
 
-function formatMonthlyStatus(status: AdminDoctorMonthlyEarningsRow['status']): string {
+function formatMonthlyStatus(
+  status: AdminDoctorMonthlyEarningsRow["status"],
+): string {
   switch (status) {
-    case 'ready_for_payout':
-      return 'Pending';
-    case 'partially_batched':
-      return 'Processing';
-    case 'payout_created':
-      return 'On Hold';
-    case 'paid':
-      return 'Paid';
+    case "ready_for_payout":
+      return "Pending";
+    case "partially_batched":
+      return "Processing";
+    case "payout_created":
+      return "On Hold";
+    case "paid":
+      return "Paid";
     default:
       return formatStatus(status);
   }
 }
 
 function getRowSpecialization(row: AdminDoctorMonthlyEarningsRow): string {
-  return row.last_payout ? 'Verified doctor' : 'Specialization pending';
+  return row.last_payout ? "Verified doctor" : "Specialization pending";
 }
 
 function getTrendValue(current: number, comparison: number): string {
   if (comparison <= 0) {
-    return current > 0 ? '+100%' : '0%';
+    return current > 0 ? "+100%" : "0%";
   }
 
   const trend = ((current - comparison) / comparison) * 100;
-  return `${trend >= 0 ? '+' : ''}${trend.toFixed(1)}%`;
+  return `${trend >= 0 ? "+" : ""}${trend.toFixed(1)}%`;
 }
 
 function compareRows(
   left: AdminDoctorMonthlyEarningsRow,
   right: AdminDoctorMonthlyEarningsRow,
   key: SortKey,
-  direction: SortDirection
+  direction: SortDirection,
 ): number {
-  const multiplier = direction === 'asc' ? 1 : -1;
+  const multiplier = direction === "asc" ? 1 : -1;
 
   switch (key) {
-    case 'doctor':
+    case "doctor":
       return left.doctor_name.localeCompare(right.doctor_name) * multiplier;
-    case 'consultations':
+    case "consultations":
       return (left.consultation_count - right.consultation_count) * multiplier;
-    case 'gross':
-      return (left.gross_collected_subunits - right.gross_collected_subunits) * multiplier;
-    case 'platformFee':
-      return (left.service_charge_subunits - right.service_charge_subunits) * multiplier;
-    case 'net':
-      return (left.net_payable_subunits - right.net_payable_subunits) * multiplier;
-    case 'status':
-      return formatMonthlyStatus(left.status).localeCompare(formatMonthlyStatus(right.status)) * multiplier;
+    case "gross":
+      return (
+        (left.gross_collected_subunits - right.gross_collected_subunits) *
+        multiplier
+      );
+    case "platformFee":
+      return (
+        (left.service_charge_subunits - right.service_charge_subunits) *
+        multiplier
+      );
+    case "net":
+      return (
+        (left.net_payable_subunits - right.net_payable_subunits) * multiplier
+      );
+    case "status":
+      return (
+        formatMonthlyStatus(left.status).localeCompare(
+          formatMonthlyStatus(right.status),
+        ) * multiplier
+      );
     default:
       return 0;
   }
@@ -348,9 +373,15 @@ function compareRows(
 function PaymentsSkeleton() {
   return (
     <div className={styles.paymentSkeletonStack} aria-label="Loading payments">
-      <div className={`${styles.paymentSkeletonCard} ${styles.skeletonShimmer}`} />
-      <div className={`${styles.paymentSkeletonCard} ${styles.skeletonShimmer}`} />
-      <div className={`${styles.paymentSkeletonTable} ${styles.skeletonShimmer}`} />
+      <div
+        className={`${styles.paymentSkeletonCard} ${styles.skeletonShimmer}`}
+      />
+      <div
+        className={`${styles.paymentSkeletonCard} ${styles.skeletonShimmer}`}
+      />
+      <div
+        className={`${styles.paymentSkeletonTable} ${styles.skeletonShimmer}`}
+      />
     </div>
   );
 }
@@ -375,7 +406,11 @@ function PaymentsEmptyState({
         <p className={styles.noticeTitle}>{title}</p>
         <p className={styles.helperText}>{body}</p>
       </div>
-      <button type="button" className={styles.secondaryButton} onClick={onAction}>
+      <button
+        type="button"
+        className={styles.secondaryButton}
+        onClick={onAction}
+      >
         {actionLabel}
       </button>
     </div>
@@ -399,22 +434,28 @@ function PaymentStatusBadge({
 export default function AdminPaymentsPage({
   initialPayouts = null,
 }: AdminPaymentsPageProps) {
-  const [activeView, setActiveView] = useState<PaymentsView>('overview');
+  const [activeView, setActiveView] = useState<PaymentsView>("overview");
   const [selectedMonth, setSelectedMonth] = useState(toMonthInputValue());
-  const [status, setStatus] = useState<AdminDoctorPayoutListStatus>('all');
+  const [status, setStatus] = useState<AdminDoctorPayoutListStatus>("all");
   const [page, setPage] = useState(1);
   const [tablePage, setTablePage] = useState(1);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [doctorStatusFilter, setDoctorStatusFilter] = useState('all');
-  const [specialtyFilter, setSpecialtyFilter] = useState('all');
-  const [sortKey, setSortKey] = useState<SortKey>('gross');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-  const [selectedDoctorIds, setSelectedDoctorIds] = useState<Set<string>>(new Set());
-  const [reviewDoctor, setReviewDoctor] = useState<AdminDoctorMonthlyEarningsRow | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [doctorStatusFilter, setDoctorStatusFilter] = useState("all");
+  const [specialtyFilter, setSpecialtyFilter] = useState("all");
+  const [sortKey, setSortKey] = useState<SortKey>("gross");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [selectedDoctorIds, setSelectedDoctorIds] = useState<Set<string>>(
+    new Set(),
+  );
+  const [reviewDoctor, setReviewDoctor] =
+    useState<AdminDoctorMonthlyEarningsRow | null>(null);
   const [payoutReviewOpen, setPayoutReviewOpen] = useState(false);
-  const [monthlyActionMenuDoctorId, setMonthlyActionMenuDoctorId] =
-    useState<string | null>(null);
-  const [actionMenuPayoutId, setActionMenuPayoutId] = useState<string | null>(null);
+  const [monthlyActionMenuDoctorId, setMonthlyActionMenuDoctorId] = useState<
+    string | null
+  >(null);
+  const [actionMenuPayoutId, setActionMenuPayoutId] = useState<string | null>(
+    null,
+  );
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuPopupRef = useRef<HTMLDivElement | null>(null);
   const [actionMenuPosition, setActionMenuPosition] =
@@ -422,7 +463,7 @@ export default function AdminPaymentsPage({
   const [monthlyEarnings, setMonthlyEarnings] =
     useState<AdminDoctorMonthlyEarningsResponse>(EMPTY_MONTHLY_EARNINGS);
   const [payouts, setPayouts] = useState<AdminDoctorPayoutListResponse>(
-    initialPayouts ?? EMPTY_PAYOUTS
+    initialPayouts ?? EMPTY_PAYOUTS,
   );
   const [loading, setLoading] = useState(!initialPayouts);
   const [monthlyLoading, setMonthlyLoading] = useState(true);
@@ -433,51 +474,55 @@ export default function AdminPaymentsPage({
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [doctorUserId, setDoctorUserId] = useState('');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
-  const [adminNotes, setAdminNotes] = useState('');
+  const [doctorUserId, setDoctorUserId] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [adminNotes, setAdminNotes] = useState("");
   const [eligiblePreview, setEligiblePreview] =
     useState<AdminDoctorPayoutEligibleResponse | null>(null);
   const [createLoading, setCreateLoading] = useState(false);
-  const [transferReference, setTransferReference] = useState('');
+  const [transferReference, setTransferReference] = useState("");
   const [paidAt, setPaidAt] = useState(toDatetimeLocalValue());
-  const [cancelReason, setCancelReason] = useState('');
+  const [cancelReason, setCancelReason] = useState("");
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(
-    monthInputValueToDate(selectedMonth).getFullYear()
+    monthInputValueToDate(selectedMonth).getFullYear(),
   );
 
-  const nextPath = '/admin?workspace=payments';
+  const nextPath = "/admin?workspace=payments";
   const currentMonth = toMonthInputValue();
   const activeActionMenuId = monthlyActionMenuDoctorId ?? actionMenuPayoutId;
-  const payoutsQuery = useMemo(() => buildPayoutsQuery({ status, page }), [status, page]);
+  const payoutsQuery = useMemo(
+    () => buildPayoutsQuery({ status, page }),
+    [status, page],
+  );
   const monthlyEarningsQuery = useMemo(
     () => buildMonthlyEarningsQuery(selectedMonth),
-    [selectedMonth]
+    [selectedMonth],
   );
 
   const failedPayouts = useMemo(
-    () => payouts.items.filter((payout) => payout.status === 'cancelled'),
-    [payouts.items]
+    () => payouts.items.filter((payout) => payout.status === "cancelled"),
+    [payouts.items],
   );
 
   const processingPayouts = useMemo(
-    () => payouts.items.filter((payout) => payout.status === 'pending_transfer'),
-    [payouts.items]
+    () =>
+      payouts.items.filter((payout) => payout.status === "pending_transfer"),
+    [payouts.items],
   );
 
   const completedPayouts = useMemo(
-    () => payouts.items.filter((payout) => payout.status === 'paid'),
-    [payouts.items]
+    () => payouts.items.filter((payout) => payout.status === "paid"),
+    [payouts.items],
   );
 
   const specialtyOptions = useMemo(
     () => [
-      'all',
+      "all",
       ...new Set(monthlyEarnings.rows.map((row) => getRowSpecialization(row))),
     ],
-    [monthlyEarnings.rows]
+    [monthlyEarnings.rows],
   );
 
   const filteredRows = useMemo(() => {
@@ -490,9 +535,10 @@ export default function AdminPaymentsPage({
           row.doctor_name.toLowerCase().includes(normalizedSearch) ||
           row.doctor_user_id.toLowerCase().includes(normalizedSearch);
         const matchesStatus =
-          doctorStatusFilter === 'all' || row.status === doctorStatusFilter;
+          doctorStatusFilter === "all" || row.status === doctorStatusFilter;
         const matchesSpecialty =
-          specialtyFilter === 'all' || getRowSpecialization(row) === specialtyFilter;
+          specialtyFilter === "all" ||
+          getRowSpecialization(row) === specialtyFilter;
 
         return matchesSearch && matchesStatus && matchesSpecialty;
       })
@@ -507,13 +553,16 @@ export default function AdminPaymentsPage({
   ]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
-  const visibleRows = filteredRows.slice((tablePage - 1) * PAGE_SIZE, tablePage * PAGE_SIZE);
+  const visibleRows = filteredRows.slice(
+    (tablePage - 1) * PAGE_SIZE,
+    tablePage * PAGE_SIZE,
+  );
   const selectedRows = monthlyEarnings.rows.filter((row) =>
-    selectedDoctorIds.has(row.doctor_user_id)
+    selectedDoctorIds.has(row.doctor_user_id),
   );
   const selectedTotal = selectedRows.reduce(
     (total, row) => total + row.net_receivable_subunits,
-    0
+    0,
   );
 
   const chartData = useMemo(() => {
@@ -535,15 +584,15 @@ export default function AdminPaymentsPage({
       ],
       paymentSplit: [
         {
-          name: 'Doctor payouts',
+          name: "Doctor payouts",
           value: monthlyEarnings.summary.doctor_payout_subunits,
         },
         {
-          name: 'Platform earnings',
+          name: "Platform earnings",
           value: monthlyEarnings.summary.service_charge_subunits,
         },
         {
-          name: 'Pending settlements',
+          name: "Pending settlements",
           value: monthlyEarnings.summary.net_receivable_subunits,
         },
       ].filter((entry) => entry.value > 0),
@@ -611,13 +660,15 @@ export default function AdminPaymentsPage({
       const data = await adminFetchJson<MonthlyEarningsFetchResponse>(
         `/api/admin/doctor-payouts/monthly?${monthlyEarningsQuery}`,
         {
-          method: 'GET',
+          method: "GET",
           nextPath,
-        }
+        },
       );
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to load monthly doctor earnings.');
+      if ("error" in data) {
+        throw new Error(
+          data.error || "Failed to load monthly doctor earnings.",
+        );
       }
 
       setMonthlyEarnings(data);
@@ -629,7 +680,7 @@ export default function AdminPaymentsPage({
       setMonthlyError(
         nextError instanceof Error
           ? nextError.message
-          : 'Failed to load monthly doctor earnings.'
+          : "Failed to load monthly doctor earnings.",
       );
     } finally {
       setMonthlyLoading(false);
@@ -645,19 +696,21 @@ export default function AdminPaymentsPage({
       const data = await adminFetchJson<PayoutListFetchResponse>(
         `/api/admin/doctor-payouts?${payoutsQuery}`,
         {
-          method: 'GET',
+          method: "GET",
           nextPath,
-        }
+        },
       );
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to load doctor payouts.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to load doctor payouts.");
       }
 
       setPayouts(data);
     } catch (nextError) {
       setError(
-        nextError instanceof Error ? nextError.message : 'Failed to load doctor payouts.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to load doctor payouts.",
       );
     } finally {
       setLoading(false);
@@ -665,7 +718,11 @@ export default function AdminPaymentsPage({
   }
 
   useEffect(() => {
-    if (initialPayouts && status === initialPayouts.status && page === initialPayouts.page) {
+    if (
+      initialPayouts &&
+      status === initialPayouts.status &&
+      page === initialPayouts.page
+    ) {
       return;
     }
 
@@ -696,8 +753,8 @@ export default function AdminPaymentsPage({
       }
     }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   useLayoutEffect(() => {
@@ -715,21 +772,21 @@ export default function AdminPaymentsPage({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setMonthlyActionMenuDoctorId(null);
         setActionMenuPayoutId(null);
       }
     }
 
     updateActionMenuPosition();
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('resize', updateActionMenuPosition);
-    window.addEventListener('scroll', updateActionMenuPosition, true);
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updateActionMenuPosition);
+    window.addEventListener("scroll", updateActionMenuPosition, true);
 
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('resize', updateActionMenuPosition);
-      window.removeEventListener('scroll', updateActionMenuPosition, true);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updateActionMenuPosition);
+      window.removeEventListener("scroll", updateActionMenuPosition, true);
     };
   }, [activeActionMenuId, updateActionMenuPosition]);
 
@@ -738,25 +795,26 @@ export default function AdminPaymentsPage({
     setActionError(null);
 
     try {
-      const data = await adminFetchJson<AdminDoctorPayoutBatchDetail | { error: string }>(
-        `/api/admin/doctor-payouts/${payoutId}`,
-        {
-          method: 'GET',
-          nextPath,
-        }
-      );
+      const data = await adminFetchJson<
+        AdminDoctorPayoutBatchDetail | { error: string }
+      >(`/api/admin/doctor-payouts/${payoutId}`, {
+        method: "GET",
+        nextPath,
+      });
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to load payout details.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to load payout details.");
       }
 
       setSelectedPayout(data);
-      setTransferReference(data.transfer_reference ?? '');
+      setTransferReference(data.transfer_reference ?? "");
       setPaidAt(toDatetimeLocalValue());
-      setCancelReason('');
+      setCancelReason("");
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Failed to load payout details.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to load payout details.",
       );
     } finally {
       setDetailLoading(false);
@@ -767,7 +825,9 @@ export default function AdminPaymentsPage({
     const trimmedDoctorUserId = doctorId.trim();
 
     if (!trimmedDoctorUserId) {
-      setActionError('Enter a doctor user ID before previewing eligible payments.');
+      setActionError(
+        "Enter a doctor user ID before previewing eligible payments.",
+      );
       return null;
     }
 
@@ -776,27 +836,26 @@ export default function AdminPaymentsPage({
     const toIso = toOptionalIsoDate(toDate);
 
     if (fromIso) {
-      query.set('from', fromIso);
+      query.set("from", fromIso);
     }
 
     if (toIso) {
-      query.set('to', toIso);
+      query.set("to", toIso);
     }
 
     setCreateLoading(true);
     setActionError(null);
 
     try {
-      const data = await adminFetchJson<AdminDoctorPayoutEligibleResponse | { error: string }>(
-        `/api/admin/doctor-payouts/eligible?${query.toString()}`,
-        {
-          method: 'GET',
-          nextPath,
-        }
-      );
+      const data = await adminFetchJson<
+        AdminDoctorPayoutEligibleResponse | { error: string }
+      >(`/api/admin/doctor-payouts/eligible?${query.toString()}`, {
+        method: "GET",
+        nextPath,
+      });
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to preview eligible payments.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to preview eligible payments.");
       }
 
       setEligiblePreview(data);
@@ -805,7 +864,7 @@ export default function AdminPaymentsPage({
       setActionError(
         nextError instanceof Error
           ? nextError.message
-          : 'Failed to preview eligible payments.'
+          : "Failed to preview eligible payments.",
       );
       return null;
     } finally {
@@ -817,7 +876,7 @@ export default function AdminPaymentsPage({
     const trimmedDoctorUserId = doctorUserId.trim();
 
     if (!trimmedDoctorUserId) {
-      setActionError('Enter a doctor user ID before creating a payout batch.');
+      setActionError("Enter a doctor user ID before creating a payout batch.");
       return;
     }
 
@@ -826,32 +885,34 @@ export default function AdminPaymentsPage({
 
     try {
       const data = await adminFetchJson<PayoutCreateResponse>(
-        '/api/admin/doctor-payouts',
+        "/api/admin/doctor-payouts",
         {
-          method: 'POST',
+          method: "POST",
           nextPath,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             doctor_user_id: trimmedDoctorUserId,
             from: toOptionalIsoDate(fromDate),
             to: toOptionalIsoDate(toDate),
             admin_notes: adminNotes.trim() || null,
           }),
-        }
+        },
       );
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to create payout batch.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to create payout batch.");
       }
 
       setSelectedPayout(data.payout);
       setEligiblePreview(null);
-      setAdminNotes('');
+      setAdminNotes("");
       await refreshPayouts();
       await refreshMonthlyEarnings();
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Failed to create payout batch.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to create payout batch.",
       );
     } finally {
       setCreateLoading(false);
@@ -859,35 +920,39 @@ export default function AdminPaymentsPage({
   }
 
   async function createPaymentOrderRequest(
-    row: AdminDoctorMonthlyEarningsRow
+    row: AdminDoctorMonthlyEarningsRow,
   ): Promise<AdminDoctorPayoutBatchDetail> {
     if (row.net_receivable_subunits <= 0) {
-      throw new Error('This doctor has no unbatched net receivables for the month.');
+      throw new Error(
+        "This doctor has no unbatched net receivables for the month.",
+      );
     }
 
     const data = await adminFetchJson<PayoutCreateResponse>(
-      '/api/admin/doctor-payouts',
+      "/api/admin/doctor-payouts",
       {
-        method: 'POST',
+        method: "POST",
         nextPath,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           doctor_user_id: row.doctor_user_id,
           from: monthlyEarnings.range.from,
           to: monthlyEarnings.range.to,
           admin_notes: `Monthly payout order for ${monthlyEarnings.range.label}`,
         }),
-      }
+      },
     );
 
-    if ('error' in data) {
-      throw new Error(data.error || 'Failed to create payment order.');
+    if ("error" in data) {
+      throw new Error(data.error || "Failed to create payment order.");
     }
 
     return data.payout;
   }
 
-  async function createPaymentOrderForDoctor(row: AdminDoctorMonthlyEarningsRow) {
+  async function createPaymentOrderForDoctor(
+    row: AdminDoctorMonthlyEarningsRow,
+  ) {
     setMonthlyActionMenuDoctorId(null);
     setActionMenuPayoutId(null);
     setCreateLoading(true);
@@ -899,15 +964,19 @@ export default function AdminPaymentsPage({
       setSelectedPayout(payout);
       setReviewDoctor(null);
       setPayoutReviewOpen(true);
-      setActiveView('payouts');
-      setTransferReference(payout.transfer_reference ?? '');
+      setActiveView("payouts");
+      setTransferReference(payout.transfer_reference ?? "");
       setPaidAt(toDatetimeLocalValue());
       await refreshPayouts();
       await refreshMonthlyEarnings();
-      setActionNotice('Payment order created. Complete the bank transfer, then mark it paid.');
+      setActionNotice(
+        "Payment order created. Complete the bank transfer, then mark it paid.",
+      );
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Failed to create payment order.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to create payment order.",
       );
     } finally {
       setCreateLoading(false);
@@ -916,7 +985,7 @@ export default function AdminPaymentsPage({
 
   function exportSelectedRowsCsv() {
     if (selectedRows.length === 0) {
-      setActionError('Select at least one doctor before exporting CSV.');
+      setActionError("Select at least one doctor before exporting CSV.");
       return;
     }
 
@@ -925,17 +994,17 @@ export default function AdminPaymentsPage({
 
     const rows = [
       [
-        'Doctor',
-        'Doctor user ID',
-        'Specialization',
-        'Consultations',
-        'Gross earning',
-        'SheHealy charges',
-        'Net payable',
-        'Net receivable',
-        'Status',
-        'Last payout',
-        'Month',
+        "Doctor",
+        "Doctor user ID",
+        "Specialization",
+        "Consultations",
+        "Gross earning",
+        "SheHealy charges",
+        "Net payable",
+        "Net receivable",
+        "Status",
+        "Last payout",
+        "Month",
       ],
       ...selectedRows.map((row) => [
         row.doctor_name,
@@ -949,16 +1018,16 @@ export default function AdminPaymentsPage({
         formatMonthlyStatus(row.status),
         row.last_payout
           ? `${formatStatus(row.last_payout.status)} ${formatAdminDateTime(
-              row.last_payout.paid_at ?? row.last_payout.created_at
+              row.last_payout.paid_at ?? row.last_payout.created_at,
             )}`
-          : 'No payout yet',
+          : "No payout yet",
         monthlyEarnings.range.label,
       ]),
     ];
-    const csv = rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = rows.map((row) => row.map(escapeCsvCell).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = `shehealy-payouts-${selectedMonth}.csv`;
     document.body.appendChild(link);
@@ -969,15 +1038,17 @@ export default function AdminPaymentsPage({
   }
 
   async function createPaymentOrdersForSelectedRows(actionLabel: string) {
-    const readyRows = selectedRows.filter((row) => row.net_receivable_subunits > 0);
+    const readyRows = selectedRows.filter(
+      (row) => row.net_receivable_subunits > 0,
+    );
 
     if (selectedRows.length === 0) {
-      setActionError('Select at least one doctor first.');
+      setActionError("Select at least one doctor first.");
       return;
     }
 
     if (readyRows.length === 0) {
-      setActionError('Selected doctors do not have unbatched net receivables.');
+      setActionError("Selected doctors do not have unbatched net receivables.");
       return;
     }
 
@@ -996,27 +1067,29 @@ export default function AdminPaymentsPage({
         } catch (nextError) {
           failedRows.push(
             `${row.doctor_name}: ${
-              nextError instanceof Error ? nextError.message : 'Failed to create payment order.'
-            }`
+              nextError instanceof Error
+                ? nextError.message
+                : "Failed to create payment order."
+            }`,
           );
         }
       }
 
       if (createdPayouts.length > 0) {
         setSelectedPayout(createdPayouts[createdPayouts.length - 1] ?? null);
-        setActiveView('payouts');
+        setActiveView("payouts");
         setSelectedDoctorIds(new Set());
         await refreshPayouts();
         await refreshMonthlyEarnings();
         setActionNotice(
           `${actionLabel} created ${createdPayouts.length} payout order${
-            createdPayouts.length === 1 ? '' : 's'
-          }.`
+            createdPayouts.length === 1 ? "" : "s"
+          }.`,
         );
       }
 
       if (failedRows.length > 0) {
-        setActionError(`Some payout orders failed. ${failedRows.join(' ')}`);
+        setActionError(`Some payout orders failed. ${failedRows.join(" ")}`);
       }
     } finally {
       setCreateLoading(false);
@@ -1054,7 +1127,7 @@ export default function AdminPaymentsPage({
     setPayoutReviewOpen(false);
   }
 
-  async function updateSelectedPayout(action: 'mark_paid' | 'cancel') {
+  async function updateSelectedPayout(action: "mark_paid" | "cancel") {
     if (!selectedPayout) {
       return;
     }
@@ -1062,13 +1135,15 @@ export default function AdminPaymentsPage({
     const trimmedTransferReference = transferReference.trim();
     const paidAtIso = toOptionalIsoDate(paidAt);
 
-    if (action === 'mark_paid' && !trimmedTransferReference) {
-      setActionError('Transfer reference / UTR is required before marking this payout paid.');
+    if (action === "mark_paid" && !trimmedTransferReference) {
+      setActionError(
+        "Transfer reference / UTR is required before marking this payout paid.",
+      );
       return;
     }
 
-    if (action === 'mark_paid' && !paidAtIso) {
-      setActionError('Paid at is required before marking this payout paid.');
+    if (action === "mark_paid" && !paidAtIso) {
+      setActionError("Paid at is required before marking this payout paid.");
       return;
     }
 
@@ -1080,11 +1155,11 @@ export default function AdminPaymentsPage({
       const data = await adminFetchJson<PayoutUpdateResponse>(
         `/api/admin/doctor-payouts/${selectedPayout.id}`,
         {
-          method: 'PATCH',
+          method: "PATCH",
           nextPath,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            action === 'mark_paid'
+            action === "mark_paid"
               ? {
                   action,
                   transfer_reference: trimmedTransferReference,
@@ -1095,32 +1170,34 @@ export default function AdminPaymentsPage({
                   action,
                   reason:
                     cancelReason ||
-                    (selectedPayout.status === 'paid'
-                      ? 'Paid payout voided for admin retry.'
-                      : 'Held for admin review.'),
+                    (selectedPayout.status === "paid"
+                      ? "Paid payout voided for admin retry."
+                      : "Held for admin review."),
                   admin_notes: adminNotes.trim() || null,
-                }
+                },
           ),
-        }
+        },
       );
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to update payout batch.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to update payout batch.");
       }
 
       setSelectedPayout(data.payout);
       await refreshPayouts();
       await refreshMonthlyEarnings();
       setActionNotice(
-        action === 'mark_paid'
-          ? 'Payout marked paid.'
-          : selectedPayout.status === 'paid'
-            ? 'Paid payout voided. Its captured payments are eligible again.'
-            : 'Payout cancelled and released for retry.'
+        action === "mark_paid"
+          ? "Payout marked paid."
+          : selectedPayout.status === "paid"
+            ? "Paid payout voided. Its captured payments are eligible again."
+            : "Payout cancelled and released for retry.",
       );
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Failed to update payout batch.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to update payout batch.",
       );
     } finally {
       setDetailLoading(false);
@@ -1130,9 +1207,9 @@ export default function AdminPaymentsPage({
   async function voidPayoutBatch(payout: AdminDoctorPayoutBatch) {
     setActionMenuPayoutId(null);
     const shouldVoid = window.confirm(
-      payout.status === 'paid'
-        ? 'Void this paid payout? This keeps the audit record, marks the payout cancelled, and releases its payments so you can generate it again.'
-        : 'Cancel this pending payout? This releases its payments so you can generate it again.'
+      payout.status === "paid"
+        ? "Void this paid payout? This keeps the audit record, marks the payout cancelled, and releases its payments so you can generate it again."
+        : "Cancel this pending payout? This releases its payments so you can generate it again.",
     );
 
     if (!shouldVoid) {
@@ -1147,35 +1224,37 @@ export default function AdminPaymentsPage({
       const data = await adminFetchJson<PayoutUpdateResponse>(
         `/api/admin/doctor-payouts/${payout.id}`,
         {
-          method: 'PATCH',
+          method: "PATCH",
           nextPath,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            action: 'cancel',
+            action: "cancel",
             reason:
-              payout.status === 'paid'
-                ? 'Paid payout voided for admin retry.'
-                : 'Pending payout cancelled for admin retry.',
+              payout.status === "paid"
+                ? "Paid payout voided for admin retry."
+                : "Pending payout cancelled for admin retry.",
             admin_notes: `Reset payout from Payments workspace for ${monthlyEarnings.range.label}`,
           }),
-        }
+        },
       );
 
-      if ('error' in data) {
-        throw new Error(data.error || 'Failed to void payout batch.');
+      if ("error" in data) {
+        throw new Error(data.error || "Failed to void payout batch.");
       }
 
       setSelectedPayout(data.payout);
       await refreshPayouts();
       await refreshMonthlyEarnings();
       setActionNotice(
-        payout.status === 'paid'
-          ? 'Paid payout voided. You can now generate it fresh.'
-          : 'Pending payout cancelled. You can now generate it fresh.'
+        payout.status === "paid"
+          ? "Paid payout voided. You can now generate it fresh."
+          : "Pending payout cancelled. You can now generate it fresh.",
       );
     } catch (nextError) {
       setActionError(
-        nextError instanceof Error ? nextError.message : 'Failed to void payout batch.'
+        nextError instanceof Error
+          ? nextError.message
+          : "Failed to void payout batch.",
       );
     } finally {
       setDetailLoading(false);
@@ -1197,7 +1276,9 @@ export default function AdminPaymentsPage({
   function toggleAllVisibleRows() {
     setSelectedDoctorIds((current) => {
       const next = new Set(current);
-      const allSelected = visibleRows.every((row) => next.has(row.doctor_user_id));
+      const allSelected = visibleRows.every((row) =>
+        next.has(row.doctor_user_id),
+      );
 
       for (const row of visibleRows) {
         if (allSelected) {
@@ -1213,12 +1294,12 @@ export default function AdminPaymentsPage({
 
   function updateSort(nextKey: SortKey) {
     if (sortKey === nextKey) {
-      setSortDirection((current) => (current === 'asc' ? 'desc' : 'asc'));
+      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
       return;
     }
 
     setSortKey(nextKey);
-    setSortDirection('desc');
+    setSortDirection("desc");
   }
 
   function shiftSelectedMonth(delta: number) {
@@ -1233,7 +1314,8 @@ export default function AdminPaymentsPage({
   }
 
   function renderSortLabel(label: string, key: SortKey) {
-    const Icon = sortKey === key && sortDirection === 'asc' ? ArrowUp : ArrowDown;
+    const Icon =
+      sortKey === key && sortDirection === "asc" ? ArrowUp : ArrowDown;
 
     return (
       <button
@@ -1249,55 +1331,64 @@ export default function AdminPaymentsPage({
 
   const financeCards = [
     {
-      label: 'Total Revenue',
-      value: formatMoneySubunits(monthlyEarnings.summary.gross_collected_subunits),
+      label: "Total Revenue",
+      value: formatMoneySubunits(
+        monthlyEarnings.summary.gross_collected_subunits,
+      ),
       trend: getTrendValue(monthlyEarnings.summary.gross_collected_subunits, 0),
       subtext: `Gross collection / ${monthlyEarnings.summary.payment_count} captured payments`,
       icon: CircleDollarSign,
     },
     {
-      label: 'Doctor Payout Due',
-      value: formatMoneySubunits(monthlyEarnings.summary.net_receivable_subunits),
+      label: "Doctor Payout Due",
+      value: formatMoneySubunits(
+        monthlyEarnings.summary.net_receivable_subunits,
+      ),
       trend: getTrendValue(monthlyEarnings.summary.net_receivable_subunits, 0),
-      subtext: 'Net receivables pending settlement',
+      subtext: "Net receivables pending settlement",
       icon: Banknote,
     },
     {
-      label: 'Platform Earnings',
-      value: formatMoneySubunits(monthlyEarnings.summary.service_charge_subunits),
+      label: "Platform Earnings",
+      value: formatMoneySubunits(
+        monthlyEarnings.summary.service_charge_subunits,
+      ),
       trend: getTrendValue(monthlyEarnings.summary.service_charge_subunits, 0),
-      subtext: 'SheHealy charges',
+      subtext: "SheHealy charges",
       icon: Landmark,
     },
     {
-      label: 'Pending Settlements',
+      label: "Pending Settlements",
       value: String(processingPayouts.length),
       trend: `${processingPayouts.length} active`,
-      subtext: 'Awaiting transfer completion',
+      subtext: "Awaiting transfer completion",
       icon: WalletCards,
     },
     {
-      label: 'Failed Payouts',
+      label: "Failed Payouts",
       value: String(failedPayouts.length),
-      trend: failedPayouts.length > 0 ? 'Needs review' : '0%',
-      subtext: 'Cancelled or failed settlement records',
+      trend: failedPayouts.length > 0 ? "Needs review" : "0%",
+      subtext: "Cancelled or failed settlement records",
       icon: AlertTriangle,
     },
     {
-      label: 'Completed Settlements',
+      label: "Completed Settlements",
       value: String(completedPayouts.length),
       trend: `${completedPayouts.length} paid`,
       subtext: formatMoneySubunits(
-        completedPayouts.reduce((total, payout) => total + payout.doctor_payout_subunits, 0)
+        completedPayouts.reduce(
+          (total, payout) => total + payout.doctor_payout_subunits,
+          0,
+        ),
       ),
       icon: CheckCircle2,
     },
   ];
   const isRefreshing = loading || monthlyLoading;
   const headerActionsTarget =
-    typeof document === 'undefined'
+    typeof document === "undefined"
       ? null
-      : document.getElementById('admin-workspace-header-actions');
+      : document.getElementById("admin-workspace-header-actions");
 
   return (
     <div className={styles.paymentsShell}>
@@ -1306,7 +1397,7 @@ export default function AdminPaymentsPage({
             <button
               type="button"
               className={`${styles.secondaryButton} ${styles.headerRefreshButton} ${
-                isRefreshing ? styles.headerRefreshButtonBusy : ''
+                isRefreshing ? styles.headerRefreshButtonBusy : ""
               }`.trim()}
               onClick={() => {
                 void refreshMonthlyEarnings();
@@ -1317,12 +1408,12 @@ export default function AdminPaymentsPage({
               <RefreshCw
                 size={16}
                 className={`${styles.headerRefreshIcon} ${
-                  isRefreshing ? styles.headerRefreshIconSpinning : ''
+                  isRefreshing ? styles.headerRefreshIconSpinning : ""
                 }`.trim()}
               />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+              {isRefreshing ? "Refreshing..." : "Refresh"}
             </button>,
-            headerActionsTarget
+            headerActionsTarget,
           )
         : null}
       <section className={styles.paymentsHero}>
@@ -1330,12 +1421,14 @@ export default function AdminPaymentsPage({
           <p className={styles.sectionEyebrow}>Payments</p>
           <h2 className={styles.sectionTitle}>Financial operations</h2>
           <p className={styles.sectionBody}>
-            Revenue, doctor payouts, pending settlements, failed payouts, monthly
-            earnings, and batch processing state in one workspace.
+            Manage Doctor Payouts and review monthly earnings summaries.
           </p>
         </div>
         <div className={styles.paymentsHeroActions}>
-          <div className={styles.paymentMonthPicker} aria-label="Payment month selector">
+          <div
+            className={styles.paymentMonthPicker}
+            aria-label="Payment month selector"
+          >
             <button
               type="button"
               className={styles.paymentMonthStep}
@@ -1375,7 +1468,11 @@ export default function AdminPaymentsPage({
               </button>
             ) : null}
             {monthPickerOpen ? (
-              <div className={styles.paymentMonthPopover} role="dialog" aria-label="Choose payment month">
+              <div
+                className={styles.paymentMonthPopover}
+                role="dialog"
+                aria-label="Choose payment month"
+              >
                 <div className={styles.paymentMonthPopoverHeader}>
                   <button
                     type="button"
@@ -1397,13 +1494,17 @@ export default function AdminPaymentsPage({
                 </div>
                 <div className={styles.paymentMonthGrid}>
                   {MONTH_LABELS.map((month, index) => {
-                    const value = toMonthInputValue(new Date(pickerYear, index, 1));
+                    const value = toMonthInputValue(
+                      new Date(pickerYear, index, 1),
+                    );
                     return (
                       <button
                         key={month}
                         type="button"
                         className={`${styles.paymentMonthGridButton} ${
-                          value === selectedMonth ? styles.paymentMonthGridButtonActive : ''
+                          value === selectedMonth
+                            ? styles.paymentMonthGridButtonActive
+                            : ""
                         }`.trim()}
                         onClick={() => selectMonth(index)}
                       >
@@ -1450,16 +1551,18 @@ export default function AdminPaymentsPage({
       </section>
 
       <nav className={styles.paymentsNav} aria-label="Payments navigation">
-        {([
-          ['overview', 'Overview'],
-          ['earnings', 'Earnings'],
-          ['payouts', 'Payouts'],
-        ] as Array<[PaymentsView, string]>).map(([view, label]) => (
+        {(
+          [
+            ["overview", "Overview"],
+            ["earnings", "Earnings"],
+            ["payouts", "Payouts"],
+          ] as Array<[PaymentsView, string]>
+        ).map(([view, label]) => (
           <button
             key={view}
             type="button"
             className={`${styles.paymentsNavButton} ${
-              activeView === view ? styles.paymentsNavButtonActive : ''
+              activeView === view ? styles.paymentsNavButtonActive : ""
             }`.trim()}
             onClick={() => setActiveView(view)}
           >
@@ -1508,19 +1611,24 @@ export default function AdminPaymentsPage({
         })}
       </section>
 
-      {activeView === 'overview' ? (
+      {activeView === "overview" ? (
         <section className={styles.paymentChartsGrid}>
           <article className={styles.paymentChartCard}>
             <div className={styles.paymentCardHeader}>
               <div>
                 <p className={styles.tableTotalLabel}>Revenue vs Payouts</p>
-                <p className={styles.helperText}>{monthlyEarnings.range.label}</p>
+                <p className={styles.helperText}>
+                  {monthlyEarnings.range.label}
+                </p>
               </div>
             </div>
             <div className={styles.paymentChartFrame}>
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={chartData.revenueVsPayouts}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.22)" />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.22)"
+                  />
                   <XAxis dataKey="label" stroke="#94a3b8" />
                   <YAxis stroke="#94a3b8" />
                   <Tooltip
@@ -1529,23 +1637,25 @@ export default function AdminPaymentsPage({
                     itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                     wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
                     cursor={CHART_HOVER_CURSOR_STYLE}
-                    formatter={(value) => formatMoneySubunits(Number(value) * 100)}
+                    formatter={(value) =>
+                      formatMoneySubunits(Number(value) * 100)
+                    }
                   />
                   <Line
                     type="monotone"
                     dataKey="revenue"
                     stroke="#60a5fa"
                     strokeWidth={3}
-                    dot={{ fill: '#120b1f', stroke: '#60a5fa', strokeWidth: 2 }}
-                    activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: '#93c5fd' }}
+                    dot={{ fill: "#120b1f", stroke: "#60a5fa", strokeWidth: 2 }}
+                    activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#93c5fd" }}
                   />
                   <Line
                     type="monotone"
                     dataKey="payouts"
                     stroke="#4ade80"
                     strokeWidth={3}
-                    dot={{ fill: '#120b1f', stroke: '#4ade80', strokeWidth: 2 }}
-                    activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: '#86efac' }}
+                    dot={{ fill: "#120b1f", stroke: "#4ade80", strokeWidth: 2 }}
+                    activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#86efac" }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -1556,13 +1666,18 @@ export default function AdminPaymentsPage({
             <div className={styles.paymentCardHeader}>
               <div>
                 <p className={styles.tableTotalLabel}>Monthly Revenue</p>
-                <p className={styles.helperText}>Captured consultation revenue</p>
+                <p className={styles.helperText}>
+                  Captured consultation revenue
+                </p>
               </div>
             </div>
             <div className={styles.paymentChartFrame}>
               <ResponsiveContainer width="100%" height={240}>
                 <BarChart data={chartData.monthlyRevenue}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.22)" />
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.22)"
+                  />
                   <XAxis dataKey="label" stroke="#94a3b8" />
                   <YAxis stroke="#94a3b8" />
                   <Tooltip
@@ -1571,9 +1686,16 @@ export default function AdminPaymentsPage({
                     itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                     wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
                     cursor={CHART_HOVER_CURSOR_STYLE}
-                    formatter={(value) => formatMoneySubunits(Number(value) * 100)}
+                    formatter={(value) =>
+                      formatMoneySubunits(Number(value) * 100)
+                    }
                   />
-                  <Bar dataKey="revenue" fill="#60a5fa" radius={[8, 8, 0, 0]} activeBar={{ fill: '#93c5fd' }} />
+                  <Bar
+                    dataKey="revenue"
+                    fill="#60a5fa"
+                    radius={[8, 8, 0, 0]}
+                    activeBar={{ fill: "#93c5fd" }}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1601,7 +1723,10 @@ export default function AdminPaymentsPage({
                       strokeWidth={2}
                     >
                       {chartData.paymentSplit.map((entry, index) => (
-                        <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                        <Cell
+                          key={entry.name}
+                          fill={CHART_COLORS[index % CHART_COLORS.length]}
+                        />
                       ))}
                     </Pie>
                     <Tooltip
@@ -1634,19 +1759,38 @@ export default function AdminPaymentsPage({
             </div>
             <div className={styles.paymentChartFrame}>
               <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={chartData.topDoctors} layout="vertical" margin={{ left: 40 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.22)" />
+                <BarChart
+                  data={chartData.topDoctors}
+                  layout="vertical"
+                  margin={{ left: 40 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="rgba(148, 163, 184, 0.22)"
+                  />
                   <XAxis type="number" stroke="#94a3b8" />
-                  <YAxis dataKey="name" type="category" width={100} stroke="#94a3b8" />
+                  <YAxis
+                    dataKey="name"
+                    type="category"
+                    width={100}
+                    stroke="#94a3b8"
+                  />
                   <Tooltip
                     contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
                     labelStyle={CHART_TOOLTIP_LABEL_STYLE}
                     itemStyle={CHART_TOOLTIP_ITEM_STYLE}
                     wrapperStyle={CHART_TOOLTIP_WRAPPER_STYLE}
                     cursor={CHART_HOVER_CURSOR_STYLE}
-                    formatter={(value) => formatMoneySubunits(Number(value) * 100)}
+                    formatter={(value) =>
+                      formatMoneySubunits(Number(value) * 100)
+                    }
                   />
-                  <Bar dataKey="value" fill="#14b8a6" radius={[0, 8, 8, 0]} activeBar={{ fill: '#2dd4bf' }} />
+                  <Bar
+                    dataKey="value"
+                    fill="#14b8a6"
+                    radius={[0, 8, 8, 0]}
+                    activeBar={{ fill: "#2dd4bf" }}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1654,12 +1798,12 @@ export default function AdminPaymentsPage({
         </section>
       ) : null}
 
-      {activeView === 'earnings' || activeView === 'payouts' ? (
+      {activeView === "earnings" || activeView === "payouts" ? (
         <section className={styles.paymentTablePanel}>
           <div className={styles.paymentTableToolbar}>
             <div>
               <p className={styles.tableTotalLabel}>
-                {activeView === 'earnings' ? 'Doctor payouts' : 'Payout review'}
+                {activeView === "earnings" ? "Doctor payouts" : "Payout review"}
               </p>
               <p className={styles.helperText}>
                 {filteredRows.length} doctors / {monthlyEarnings.range.label}
@@ -1703,7 +1847,7 @@ export default function AdminPaymentsPage({
                 >
                   {specialtyOptions.map((option) => (
                     <option key={option} value={option}>
-                      {option === 'all' ? 'All specialties' : option}
+                      {option === "all" ? "All specialties" : option}
                     </option>
                   ))}
                 </select>
@@ -1719,9 +1863,9 @@ export default function AdminPaymentsPage({
               body="Try changing the month, status, specialty, or search filters."
               actionLabel="Clear filters"
               onAction={() => {
-                setSearchTerm('');
-                setDoctorStatusFilter('all');
-                setSpecialtyFilter('all');
+                setSearchTerm("");
+                setDoctorStatusFilter("all");
+                setSpecialtyFilter("all");
               }}
             />
           ) : (
@@ -1732,19 +1876,29 @@ export default function AdminPaymentsPage({
                     <th>
                       <input
                         type="checkbox"
-                        checked={visibleRows.length > 0 && visibleRows.every((row) => selectedDoctorIds.has(row.doctor_user_id))}
+                        checked={
+                          visibleRows.length > 0 &&
+                          visibleRows.every((row) =>
+                            selectedDoctorIds.has(row.doctor_user_id),
+                          )
+                        }
                         onChange={toggleAllVisibleRows}
                         aria-label="Select all visible payout rows"
                       />
                     </th>
-                    <th>{renderSortLabel('Doctor', 'doctor')}</th>
+                    <th>{renderSortLabel("Doctor", "doctor")}</th>
                     <th>Specialization</th>
-                    <th>{renderSortLabel('Monthly consultations', 'consultations')}</th>
-                    <th>{renderSortLabel('Gross earning', 'gross')}</th>
-                    <th>{renderSortLabel('Platform Fee', 'platformFee')}</th>
+                    <th>
+                      {renderSortLabel(
+                        "Monthly consultations",
+                        "consultations",
+                      )}
+                    </th>
+                    <th>{renderSortLabel("Gross earning", "gross")}</th>
+                    <th>{renderSortLabel("Platform Fee", "platformFee")}</th>
                     <th>Adjustments</th>
-                    <th>{renderSortLabel('Net payable', 'net')}</th>
-                    <th>{renderSortLabel('Status', 'status')}</th>
+                    <th>{renderSortLabel("Net payable", "net")}</th>
+                    <th>{renderSortLabel("Status", "status")}</th>
                     <th>Last payout</th>
                     <th>Action</th>
                   </tr>
@@ -1756,7 +1910,9 @@ export default function AdminPaymentsPage({
                         <input
                           type="checkbox"
                           checked={selectedDoctorIds.has(row.doctor_user_id)}
-                          onChange={() => toggleRowSelection(row.doctor_user_id)}
+                          onChange={() =>
+                            toggleRowSelection(row.doctor_user_id)
+                          }
                           aria-label={`Select ${row.doctor_name}`}
                         />
                       </td>
@@ -1773,10 +1929,25 @@ export default function AdminPaymentsPage({
                       </td>
                       <td>{getRowSpecialization(row)}</td>
                       <td>{row.consultation_count}</td>
-                      <td>{formatMoneySubunits(row.gross_collected_subunits, row.currency)}</td>
-                      <td>{formatMoneySubunits(row.service_charge_subunits, row.currency)}</td>
+                      <td>
+                        {formatMoneySubunits(
+                          row.gross_collected_subunits,
+                          row.currency,
+                        )}
+                      </td>
+                      <td>
+                        {formatMoneySubunits(
+                          row.service_charge_subunits,
+                          row.currency,
+                        )}
+                      </td>
                       <td>{formatMoneySubunits(0, row.currency)}</td>
-                      <td>{formatMoneySubunits(row.net_payable_subunits, row.currency)}</td>
+                      <td>
+                        {formatMoneySubunits(
+                          row.net_payable_subunits,
+                          row.currency,
+                        )}
+                      </td>
                       <td>
                         <PaymentStatusBadge
                           label={formatMonthlyStatus(row.status)}
@@ -1786,15 +1957,20 @@ export default function AdminPaymentsPage({
                       <td>
                         {row.last_payout ? (
                           <span className={styles.paymentStackedCell}>
-                            <strong>{formatStatus(row.last_payout.status)}</strong>
+                            <strong>
+                              {formatStatus(row.last_payout.status)}
+                            </strong>
                             <small>
                               {formatAdminDateTime(
-                                row.last_payout.paid_at ?? row.last_payout.created_at
+                                row.last_payout.paid_at ??
+                                  row.last_payout.created_at,
                               )}
                             </small>
                           </span>
                         ) : (
-                          <span className={styles.helperText}>No payout yet</span>
+                          <span className={styles.helperText}>
+                            No payout yet
+                          </span>
                         )}
                       </td>
                       <td>
@@ -1819,7 +1995,7 @@ export default function AdminPaymentsPage({
                               setMonthlyActionMenuDoctorId((current) =>
                                 current === row.doctor_user_id
                                   ? null
-                                  : row.doctor_user_id
+                                  : row.doctor_user_id,
                               );
                             }}
                           >
@@ -1837,8 +2013,8 @@ export default function AdminPaymentsPage({
                                     top: actionMenuPosition?.top ?? 0,
                                     left: actionMenuPosition?.left ?? 0,
                                     visibility: actionMenuPosition
-                                      ? 'visible'
-                                      : 'hidden',
+                                      ? "visible"
+                                      : "hidden",
                                   }}
                                 >
                                   <button
@@ -1853,7 +2029,9 @@ export default function AdminPaymentsPage({
                                     type="button"
                                     role="menuitem"
                                     className={styles.popupMenuItem}
-                                    onClick={() => void createPaymentOrderForDoctor(row)}
+                                    onClick={() =>
+                                      void createPaymentOrderForDoctor(row)
+                                    }
                                     disabled={
                                       createLoading ||
                                       row.net_receivable_subunits <= 0
@@ -1879,7 +2057,9 @@ export default function AdminPaymentsPage({
               type="button"
               className={styles.secondaryButton}
               disabled={tablePage <= 1}
-              onClick={() => setTablePage((current) => Math.max(1, current - 1))}
+              onClick={() =>
+                setTablePage((current) => Math.max(1, current - 1))
+              }
             >
               Previous
             </button>
@@ -1890,7 +2070,9 @@ export default function AdminPaymentsPage({
               type="button"
               className={styles.secondaryButton}
               disabled={tablePage >= pageCount}
-              onClick={() => setTablePage((current) => Math.min(pageCount, current + 1))}
+              onClick={() =>
+                setTablePage((current) => Math.min(pageCount, current + 1))
+              }
             >
               Next
             </button>
@@ -1902,7 +2084,9 @@ export default function AdminPaymentsPage({
         <div className={styles.paymentCardHeader}>
           <div>
             <p className={styles.tableTotalLabel}>Settlement batches</p>
-            <p className={styles.helperText}>Existing payout batch processing state</p>
+            <p className={styles.helperText}>
+              Existing payout batch processing state
+            </p>
           </div>
           <div className={styles.couponFilterGroup} aria-label="Filter payouts">
             {STATUS_FILTERS.map((filter) => (
@@ -1910,7 +2094,7 @@ export default function AdminPaymentsPage({
                 key={filter}
                 type="button"
                 className={`${styles.couponFilterButton} ${
-                  status === filter ? styles.couponFilterButtonActive : ''
+                  status === filter ? styles.couponFilterButtonActive : ""
                 }`.trim()}
                 onClick={() => {
                   setStatus(filter);
@@ -1961,24 +2145,36 @@ export default function AdminPaymentsPage({
                           <strong>{payout.doctor_user_id}</strong>
                           <small>
                             {payout.payment_count} payment
-                            {payout.payment_count === 1 ? '' : 's'}
+                            {payout.payment_count === 1 ? "" : "s"}
                           </small>
                         </span>
                       </div>
                     </td>
                     <td>
                       <PaymentStatusBadge
-                        label={payout.status === 'cancelled' ? 'Failed' : formatStatus(payout.status)}
+                        label={
+                          payout.status === "cancelled"
+                            ? "Failed"
+                            : formatStatus(payout.status)
+                        }
                         className={getBatchStatusClass(payout.status)}
                       />
                     </td>
-                    <td>{formatMoneySubunits(payout.doctor_payout_subunits)}</td>
-                    <td>{formatMoneySubunits(payout.gross_collected_subunits)}</td>
+                    <td>
+                      {formatMoneySubunits(payout.doctor_payout_subunits)}
+                    </td>
+                    <td>
+                      {formatMoneySubunits(payout.gross_collected_subunits)}
+                    </td>
                     <td>{formatAdminDateTime(payout.created_at)}</td>
                     <td>
                       <div
                         className={styles.menuWrap}
-                        ref={actionMenuPayoutId === payout.id ? actionMenuRef : null}
+                        ref={
+                          actionMenuPayoutId === payout.id
+                            ? actionMenuRef
+                            : null
+                        }
                       >
                         <button
                           type="button"
@@ -1989,7 +2185,7 @@ export default function AdminPaymentsPage({
                           onClick={() => {
                             setMonthlyActionMenuDoctorId(null);
                             setActionMenuPayoutId((current) =>
-                              current === payout.id ? null : payout.id
+                              current === payout.id ? null : payout.id,
                             );
                           }}
                         >
@@ -2006,18 +2202,23 @@ export default function AdminPaymentsPage({
                                 style={{
                                   top: actionMenuPosition?.top ?? 0,
                                   left: actionMenuPosition?.left ?? 0,
-                                  visibility: actionMenuPosition ? 'visible' : 'hidden',
+                                  visibility: actionMenuPosition
+                                    ? "visible"
+                                    : "hidden",
                                 }}
                               >
                                 <button
                                   type="button"
                                   role="menuitem"
                                   className={styles.popupMenuItem}
-                                  onClick={() => void openPayoutBatchReview(payout)}
+                                  onClick={() =>
+                                    void openPayoutBatchReview(payout)
+                                  }
                                 >
                                   Review
                                 </button>
-                                {payout.status === 'paid' || payout.status === 'pending_transfer' ? (
+                                {payout.status === "paid" ||
+                                payout.status === "pending_transfer" ? (
                                   <button
                                     type="button"
                                     role="menuitem"
@@ -2025,7 +2226,9 @@ export default function AdminPaymentsPage({
                                     onClick={() => void voidPayoutBatch(payout)}
                                     disabled={detailLoading}
                                   >
-                                    {payout.status === 'paid' ? 'Void paid payout' : 'Cancel payout'}
+                                    {payout.status === "paid"
+                                      ? "Void paid payout"
+                                      : "Cancel payout"}
                                   </button>
                                 ) : null}
                               </div>,
@@ -2056,7 +2259,7 @@ export default function AdminPaymentsPage({
       {selectedDoctorIds.size > 0 ? (
         <div className={styles.paymentBulkBar}>
           <p>
-            {selectedDoctorIds.size} doctors selected / Total payout{' '}
+            {selectedDoctorIds.size} doctors selected / Total payout{" "}
             {formatMoneySubunits(selectedTotal)}
           </p>
           <div>
@@ -2070,7 +2273,9 @@ export default function AdminPaymentsPage({
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => void createPaymentOrdersForSelectedRows('Settlement generation')}
+              onClick={() =>
+                void createPaymentOrdersForSelectedRows("Settlement generation")
+              }
               disabled={createLoading || selectedTotal <= 0}
             >
               Generate Settlement
@@ -2078,7 +2283,9 @@ export default function AdminPaymentsPage({
             <button
               type="button"
               className={styles.primaryButton}
-              onClick={() => void createPaymentOrdersForSelectedRows('Batch approval')}
+              onClick={() =>
+                void createPaymentOrdersForSelectedRows("Batch approval")
+              }
               disabled={createLoading || selectedTotal <= 0}
             >
               Approve Batch
@@ -2102,16 +2309,24 @@ export default function AdminPaymentsPage({
             <div className={styles.paymentDrawerHeader}>
               <div className={styles.paymentDoctorCell}>
                 <span className={styles.paymentAvatarLarge}>
-                  {getDoctorInitials(reviewDoctor?.doctor_name ?? selectedPayout?.doctor_user_id ?? 'Payout')}
+                  {getDoctorInitials(
+                    reviewDoctor?.doctor_name ??
+                      selectedPayout?.doctor_user_id ??
+                      "Payout",
+                  )}
                 </span>
                 <span>
-                  <strong>{reviewDoctor?.doctor_name ?? selectedPayout?.doctor_user_id ?? 'Payout review'}</strong>
+                  <strong>
+                    {reviewDoctor?.doctor_name ??
+                      selectedPayout?.doctor_user_id ??
+                      "Payout review"}
+                  </strong>
                   <small>
                     {reviewDoctor
                       ? getRowSpecialization(reviewDoctor)
                       : selectedPayout
-                        ? `${formatStatus(selectedPayout.status)} / ${selectedPayout.payment_count} payment${selectedPayout.payment_count === 1 ? '' : 's'}`
-                        : 'Settlement batch'}
+                        ? `${formatStatus(selectedPayout.status)} / ${selectedPayout.payment_count} payment${selectedPayout.payment_count === 1 ? "" : "s"}`
+                        : "Settlement batch"}
                   </small>
                 </span>
               </div>
@@ -2137,19 +2352,21 @@ export default function AdminPaymentsPage({
                       <strong>
                         {bankSummary(
                           reviewDoctor
-                            ? eligiblePreview?.bank_account ?? null
-                            : selectedPayout?.bank_account ?? null
+                            ? (eligiblePreview?.bank_account ?? null)
+                            : (selectedPayout?.bank_account ?? null),
                         )}
                       </strong>
                       <span>UPI ID</span>
                       <strong>Not on file</strong>
                       <span>KYC status</span>
                       <strong>
-                        {(reviewDoctor
-                          ? eligiblePreview?.bank_account.saved
-                          : selectedPayout?.bank_account.saved)
-                          ? 'Verified'
-                          : 'Pending'}
+                        {(
+                          reviewDoctor
+                            ? eligiblePreview?.bank_account.saved
+                            : selectedPayout?.bank_account.saved
+                        )
+                          ? "Verified"
+                          : "Pending"}
                       </strong>
                     </div>
                   </section>
@@ -2167,12 +2384,22 @@ export default function AdminPaymentsPage({
                           </tr>
                         </thead>
                         <tbody>
-                          {(reviewDoctor ? eligiblePreview?.payments ?? [] : selectedPayout?.payments ?? []).map((payment) => (
+                          {(reviewDoctor
+                            ? (eligiblePreview?.payments ?? [])
+                            : (selectedPayout?.payments ?? [])
+                          ).map((payment) => (
                             <tr key={payment.payment_id}>
-                              <td>{formatAdminDateTime(payment.captured_at)}</td>
+                              <td>
+                                {formatAdminDateTime(payment.captured_at)}
+                              </td>
                               <td>{payment.patient_name}</td>
                               <td>Consultation</td>
-                              <td>{formatMoneySubunits(payment.amount_subunits, payment.currency)}</td>
+                              <td>
+                                {formatMoneySubunits(
+                                  payment.amount_subunits,
+                                  payment.currency,
+                                )}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -2185,7 +2412,7 @@ export default function AdminPaymentsPage({
                         {formatMoneySubunits(
                           reviewDoctor?.gross_collected_subunits ??
                             selectedPayout?.gross_collected_subunits ??
-                            0
+                            0,
                         )}
                       </strong>
                       <span>Refunds</span>
@@ -2195,7 +2422,7 @@ export default function AdminPaymentsPage({
                         {formatMoneySubunits(
                           reviewDoctor?.service_charge_subunits ??
                             selectedPayout?.service_charge_subunits ??
-                            0
+                            0,
                         )}
                       </strong>
                       <span>Taxes</span>
@@ -2207,15 +2434,17 @@ export default function AdminPaymentsPage({
                         {formatMoneySubunits(
                           reviewDoctor?.net_payable_subunits ??
                             selectedPayout?.doctor_payout_subunits ??
-                            0
+                            0,
                         )}
                       </strong>
                     </div>
                   </section>
 
-                  {selectedPayout?.status === 'pending_transfer' ? (
+                  {selectedPayout?.status === "pending_transfer" ? (
                     <section className={styles.paymentDrawerSection}>
-                      <p className={styles.tableTotalLabel}>Confirm bank transfer</p>
+                      <p className={styles.tableTotalLabel}>
+                        Confirm bank transfer
+                      </p>
                       <p className={styles.helperText}>
                         After the transfer is sent, save the reference here and
                         mark this payout as paid.
@@ -2225,7 +2454,9 @@ export default function AdminPaymentsPage({
                         <input
                           className={styles.searchInput}
                           value={transferReference}
-                          onChange={(event) => setTransferReference(event.target.value)}
+                          onChange={(event) =>
+                            setTransferReference(event.target.value)
+                          }
                           placeholder="Enter UTR or bank reference"
                         />
                       </label>
@@ -2243,7 +2474,9 @@ export default function AdminPaymentsPage({
                         <textarea
                           className={styles.textArea}
                           value={adminNotes}
-                          onChange={(event) => setAdminNotes(event.target.value)}
+                          onChange={(event) =>
+                            setAdminNotes(event.target.value)
+                          }
                           placeholder="Optional note for the admin team"
                         />
                       </label>
@@ -2258,7 +2491,9 @@ export default function AdminPaymentsPage({
                     <div className={styles.paymentDetailGrid}>
                       <span>Status</span>
                       <strong>
-                        {selectedPayout ? formatStatus(selectedPayout.status) : 'Draft'}
+                        {selectedPayout
+                          ? formatStatus(selectedPayout.status)
+                          : "Draft"}
                       </strong>
                       <span>Created</span>
                       <strong>
@@ -2269,7 +2504,9 @@ export default function AdminPaymentsPage({
                       {selectedPayout?.paid_at ? (
                         <>
                           <span>Paid at</span>
-                          <strong>{formatAdminDateTime(selectedPayout.paid_at)}</strong>
+                          <strong>
+                            {formatAdminDateTime(selectedPayout.paid_at)}
+                          </strong>
                         </>
                       ) : null}
                       {selectedPayout?.transfer_reference ? (
@@ -2281,11 +2518,13 @@ export default function AdminPaymentsPage({
                       {selectedPayout?.cancelled_at ? (
                         <>
                           <span>Cancelled at</span>
-                          <strong>{formatAdminDateTime(selectedPayout.cancelled_at)}</strong>
+                          <strong>
+                            {formatAdminDateTime(selectedPayout.cancelled_at)}
+                          </strong>
                           <span>Failure reason</span>
                           <strong>
                             {selectedPayout.cancellation_reason ??
-                              'Settlement cancelled by admin.'}
+                              "Settlement cancelled by admin."}
                           </strong>
                         </>
                       ) : null}
@@ -2295,63 +2534,62 @@ export default function AdminPaymentsPage({
                   <section className={styles.paymentDrawerSection}>
                     <p className={styles.tableTotalLabel}>Current step</p>
                     <p className={styles.helperText}>
-                      The glowing step shows where this payout is currently sitting.
+                      The glowing step shows where this payout is currently
+                      sitting.
                     </p>
                     <ol className={styles.paymentTimeline}>
                       {[
                         {
-                          label: 'Batch created',
+                          label: "Batch created",
                           status:
-                            selectedPayout || reviewDoctor
-                              ? 'done'
-                              : 'pending',
+                            selectedPayout || reviewDoctor ? "done" : "pending",
                         },
                         {
-                          label: 'Waiting for transfer',
+                          label: "Waiting for transfer",
                           status:
-                            selectedPayout?.status === 'paid'
-                              ? 'done'
-                              : selectedPayout?.status === 'pending_transfer'
-                                ? 'active'
-                                : selectedPayout?.status === 'cancelled'
-                                  ? 'done'
-                                : 'pending',
+                            selectedPayout?.status === "paid"
+                              ? "done"
+                              : selectedPayout?.status === "pending_transfer"
+                                ? "active"
+                                : selectedPayout?.status === "cancelled"
+                                  ? "done"
+                                  : "pending",
                         },
                         {
-                          label: 'Cancelled',
+                          label: "Cancelled",
                           status:
-                            selectedPayout?.status === 'cancelled'
-                              ? 'active'
-                              : 'pending',
+                            selectedPayout?.status === "cancelled"
+                              ? "active"
+                              : "pending",
                         },
                         {
-                          label: 'Paid',
+                          label: "Paid",
                           status:
-                            selectedPayout?.status === 'paid'
-                              ? 'active'
-                              : 'pending',
+                            selectedPayout?.status === "paid"
+                              ? "active"
+                              : "pending",
                         },
                       ]
                         .filter((item) =>
-                          item.label === 'Payout cancelled'
-                            ? selectedPayout?.status === 'cancelled'
-                            : true
+                          item.label === "Payout cancelled"
+                            ? selectedPayout?.status === "cancelled"
+                            : true,
                         )
                         .map((item) => (
-                        <li
-                          key={item.label}
-                          className={
-                            item.status === 'active'
-                              ? styles.paymentTimelineActive
-                              : item.status === 'done'
-                                ? styles.paymentTimelineDone
-                                : ''
-                          }
-                        >
-                          <span />
-                          <p>{item.label}</p>
-                        </li>
-                      ))}
+                          <li
+                            key={item.label}
+                            className={
+                              item.status === "active"
+                                ? styles.paymentTimelineActive
+                                : item.status === "done"
+                                  ? styles.paymentTimelineDone
+                                  : ""
+                            }
+                          >
+                            <span />
+                            <p>{item.label}</p>
+                          </li>
+                        ))}
                     </ol>
                   </section>
                 </>
@@ -2364,7 +2602,9 @@ export default function AdminPaymentsPage({
                   type="button"
                   className={styles.primaryButton}
                   onClick={() => void createPaymentOrderForDoctor(reviewDoctor)}
-                  disabled={createLoading || reviewDoctor.net_receivable_subunits <= 0}
+                  disabled={
+                    createLoading || reviewDoctor.net_receivable_subunits <= 0
+                  }
                 >
                   <ShieldCheck size={15} />
                   Approve
@@ -2376,23 +2616,27 @@ export default function AdminPaymentsPage({
                   className={styles.dangerButton}
                   onClick={() => {
                     if (
-                      selectedPayout.status === 'pending_transfer' ||
-                      selectedPayout.status === 'paid'
+                      selectedPayout.status === "pending_transfer" ||
+                      selectedPayout.status === "paid"
                     ) {
-                      void updateSelectedPayout('cancel');
+                      void updateSelectedPayout("cancel");
                       return;
                     }
-                    setActionError('Hold needs an existing pending or paid payout batch to cancel.');
+                    setActionError(
+                      "Hold needs an existing pending or paid payout batch to cancel.",
+                    );
                   }}
                 >
-                  {selectedPayout.status === 'paid' ? 'Void paid payout' : 'Hold / Cancel payout'}
+                  {selectedPayout.status === "paid"
+                    ? "Void paid payout"
+                    : "Hold / Cancel payout"}
                 </button>
               ) : null}
-              {selectedPayout?.status === 'pending_transfer' ? (
+              {selectedPayout?.status === "pending_transfer" ? (
                 <button
                   type="button"
                   className={`${styles.primaryButton} ${styles.successButton}`.trim()}
-                  onClick={() => void updateSelectedPayout('mark_paid')}
+                  onClick={() => void updateSelectedPayout("mark_paid")}
                   disabled={!transferReference.trim()}
                 >
                   <FileCheck2 size={15} />
