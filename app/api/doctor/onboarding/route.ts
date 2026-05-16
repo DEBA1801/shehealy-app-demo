@@ -7,10 +7,12 @@ import {
   upsertDoctorProfile,
 } from '@/src/features/doctor/lib/doctorAuth';
 import { sanitizeDoctorProfileConsultationModes } from '@/src/features/doctor/lib/doctorConsultationModes';
+import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 
 type DoctorOnboardingRequestBody = {
   full_name?: unknown;
   photo_path?: unknown;
+  phone_number?: unknown;
   license_number?: unknown;
   years_experience?: unknown;
   bio?: unknown;
@@ -45,6 +47,9 @@ export async function POST(
   const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
   const licenseNumber =
     typeof body.license_number === 'string' ? body.license_number.trim() : '';
+  const phoneNumber = normalizeOtpPhoneNumber(
+    typeof body.phone_number === 'string' ? body.phone_number : null
+  );
   const photoPath =
     typeof body.photo_path === 'string' && body.photo_path.trim()
       ? body.photo_path.trim()
@@ -93,6 +98,10 @@ export async function POST(
 
   if (!licenseNumber) {
     return NextResponse.json({ error: 'license_number is required.' }, { status: 400 });
+  }
+
+  if (!phoneNumber) {
+    return NextResponse.json({ error: 'phone_number is required.' }, { status: 400 });
   }
 
   if (!Number.isFinite(yearsExperience) || yearsExperience < 0) {
@@ -173,6 +182,7 @@ export async function POST(
       userId: user.id,
       fullName,
       photoPath,
+      phoneNumber,
       licenseNumber,
       yearsExperience: Math.trunc(yearsExperience),
       bio,

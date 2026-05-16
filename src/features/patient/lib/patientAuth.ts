@@ -12,6 +12,7 @@ import {
   type PatientConsultationMissingField,
 } from '@/src/features/patient/lib/patientProfile';
 import { getEffectivePatientAdminControls } from '@/src/features/patient/lib/patientAdminControls';
+import { syncAuthUserPhoneNumber } from '@/src/shared/lib/authOtpServer';
 
 export class PatientAuthError extends Error {
   statusCode: number;
@@ -378,6 +379,11 @@ export async function upsertPatientConsultationProfile(params: {
     throw new Error(error.message || 'Failed to save the consultation profile.');
   }
 
+  await syncAuthUserPhoneNumber({
+    userId: params.userId,
+    phoneNumber: params.phoneNumber,
+  });
+
   return { ...data, photo_path: data.photo_path ?? null };
 }
 
@@ -403,6 +409,39 @@ export function getPatientConsultationProfileStatus(params: {
     gender_self_describe: params.profile?.gender_self_describe ?? null,
     phone_number: params.profile?.phone_number ?? null,
   });
+
+  return {
+    complete: missingFields.length === 0,
+    missingFields,
+  };
+}
+
+export function getPatientOnboardingStatus(params: {
+  fullName: string | null;
+  profile: PatientProfileRecord | null;
+}): {
+  complete: boolean;
+  missingFields: Array<'full_name' | 'consent_to_ai' | 'consent_to_data_processing'>;
+} {
+  const missingFields: Array<
+    'full_name' | 'consent_to_ai' | 'consent_to_data_processing'
+  > = [];
+
+  if (!params.profile) {
+    missingFields.push('consent_to_ai', 'consent_to_data_processing');
+  } else {
+    if (!params.profile.consent_to_ai) {
+      missingFields.push('consent_to_ai');
+    }
+
+    if (!params.profile.consent_to_data_processing) {
+      missingFields.push('consent_to_data_processing');
+    }
+  }
+
+  if (!params.fullName?.trim()) {
+    missingFields.push('full_name');
+  }
 
   return {
     complete: missingFields.length === 0,

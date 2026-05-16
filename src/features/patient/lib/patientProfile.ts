@@ -1,3 +1,5 @@
+import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
+
 export type PatientConsultationGender =
   | 'female'
   | 'male'
@@ -50,23 +52,11 @@ export function normalizePatientFullName(value: string | null | undefined): stri
 }
 
 export function normalizePatientPhoneNumber(value: string | null | undefined): string | null {
-  const normalized = value?.replace(/\s+/g, ' ').trim();
-  return normalized ? normalized : null;
+  return normalizeOtpPhoneNumber(value);
 }
 
 export function isValidPatientPhoneNumber(value: string | null | undefined): boolean {
-  const normalized = normalizePatientPhoneNumber(value);
-
-  if (!normalized || normalized.length > 24) {
-    return false;
-  }
-
-  if (!/^[+\d().\-\s]+$/.test(normalized)) {
-    return false;
-  }
-
-  const digitCount = normalized.replace(/\D/g, '').length;
-  return digitCount >= 8 && digitCount <= 15;
+  return Boolean(normalizePatientPhoneNumber(value));
 }
 
 export function normalizePatientDateOfBirth(value: string | null | undefined): string | null {

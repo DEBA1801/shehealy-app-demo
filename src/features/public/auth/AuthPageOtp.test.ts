@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+function readSource(relativePath: string): string {
+  return readFileSync(join(process.cwd(), relativePath), 'utf8');
+}
+
+test('public auth page exposes identifier-first OTP flow with password fallback', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /Email or phone number/);
+  assert.match(source, /Choose where to send your code/);
+  assert.match(source, /Enter the verification code/);
+  assert.match(source, /Use password instead/);
+  assert.match(source, /\/api\/auth\/otp\/request/);
+  assert.match(source, /\/api\/auth\/otp\/verify/);
+});
+
+test('public auth page defaults to sign-in and shows updated auth copy', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /const \[mode, setMode\] = useState<AuthMode>\("signin"\)/);
+  assert.match(source, />\s*Sign-up\s*</);
+  assert.match(source, />\s*Sign-in\s*</);
+  assert.match(source, /if you're a patient and here to seek professional support\./i);
+  assert.match(source, /if you're a care-giver and here to help\./i);
+});
+
+test('public auth page places prefer password switch above the sign-in CTA', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.doesNotMatch(
+    source,
+    /{renderRoleSelector\(\)}\s*<\/div>\s*<div className={styles\.altAccessCard}>/,
+  );
+  assert.match(
+    source,
+    /mode === "signin" \? renderAltAccessCard\(\) : null}\s*<div className={styles\.actions}>/,
+  );
+});
+
+test('public auth page introduces a role-first step and back navigation', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /type AuthStep = "role" \| "form"/);
+  assert.match(source, /const \[authStep, setAuthStep\] = useState<AuthStep>\("role"\)/);
+  assert.match(source, /Choose whether you're continuing as a patient or a doctor\./);
+  assert.match(source, /Continue as \{userType === "patient" \? "Patient" : "Doctor"\}/);
+  assert.match(source, />\s*Back\s*</);
+});
+
+test('public auth page keeps sign-in and sign-up inside the role-specific form step', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /function RoleSelectStep/);
+  assert.match(source, /function RoleAuthStep/);
+  assert.match(source, /authStep === "role" \? \(/);
+  assert.match(source, /mode !== "forgot" \? \(/);
+});
+
+test('public auth page includes animated auth stage hooks', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+  const styles = readSource('src/features/public/auth/AuthPage.module.css');
+
+  assert.match(source, /authStepDirection/);
+  assert.match(source, /styles\.stageForward/);
+  assert.match(source, /styles\.stageBackward/);
+  assert.match(styles, /\.stageForward/);
+  assert.match(styles, /\.stageBackward/);
+});

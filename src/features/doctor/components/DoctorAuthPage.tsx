@@ -35,6 +35,7 @@ type DoctorMeResponse =
         slug: string;
         photo_path: string | null;
         photo_url: string | null;
+        phone_number: string | null;
         license_number: string;
         years_experience: number;
         bio: string;
@@ -107,6 +108,7 @@ function mapProfileToFormValue(
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
+    phoneNumber: profile.phone_number ?? '',
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
@@ -225,6 +227,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
         body: JSON.stringify({
           full_name: value.fullName.trim(),
           photo_path: value.photoPath,
+          phone_number: value.phoneNumber.trim(),
           license_number: value.licenseNumber.trim(),
           years_experience: Number(value.yearsExperience),
           bio: value.bio.trim(),

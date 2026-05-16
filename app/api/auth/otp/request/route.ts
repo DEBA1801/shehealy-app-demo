@@ -1,0 +1,209 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import { supabasePublicServer } from '@/lib/supabase-public-server';
+import {
+  ensureOtpSignupIsAllowed,
+  normalizeOtpOptionalContacts,
+  prepareOtpRequest,
+} from '@/src/shared/lib/authOtpFlow';
+import {
+  maskOtpDestination,
+  type AuthOtpChannel,
+  type AuthOtpMode,
+  type AuthOtpRole,
+} from '@/src/shared/lib/authOtp';
+
+type AuthOtpRequestBody = {
+  role?: unknown;
+  mode?: unknown;
+  identifier?: unknown;
+  channel?: unknown;
+  full_name?: unknown;
+  email?: unknown;
+  phone_number?: unknown;
+};
+
+type AuthOtpRequestResponse =
+  | {
+      success: true;
+      otp_sent: boolean;
+      available_channels: AuthOtpChannel[];
+      selected_channel: AuthOtpChannel | null;
+      masked_destination: string | null;
+      normalized_identifier: string;
+    }
+  | {
+      error: string;
+    };
+
+function isOtpRole(value: unknown): value is AuthOtpRole {
+  return value === 'patient' || value === 'doctor';
+}
+
+function isOtpMode(value: unknown): value is AuthOtpMode {
+  return value === 'signin' || value === 'signup';
+}
+
+function isOtpChannel(value: unknown): value is AuthOtpChannel {
+  return value === 'email' || value === 'sms';
+}
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<AuthOtpRequestResponse>> {
+  let body: AuthOtpRequestBody;
+
+  try {
+    body = (await request.json()) as AuthOtpRequestBody;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  const role = isOtpRole(body.role) ? body.role : null;
+  const mode = isOtpMode(body.mode) ? body.mode : null;
+  const identifier = typeof body.identifier === 'string' ? body.identifier.trim() : '';
+  const channel = isOtpChannel(body.channel) ? body.channel : null;
+  const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
+  const optionalContacts = normalizeOtpOptionalContacts({
+    email: typeof body.email === 'string' ? body.email : null,
+    phoneNumber: typeof body.phone_number === 'string' ? body.phone_number : null,
+  });
+
+  if (!role) {
+    return NextResponse.json({ error: 'role is required.' }, { status: 400 });
+  }
+
+  if (!mode) {
+    return NextResponse.json({ error: 'mode is required.' }, { status: 400 });
+  }
+
+  if (!identifier) {
+    return NextResponse.json({ error: 'identifier is required.' }, { status: 400 });
+  }
+
+  if (mode === 'signup' && !fullName) {
+    return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
+  }
+
+  if (mode === 'signup' && !optionalContacts.email) {
+    return NextResponse.json({ error: 'email is required for signup.' }, { status: 400 });
+  }
+
+  if (mode === 'signup' && !optionalContacts.phoneNumber) {
+    return NextResponse.json({ error: 'phone_number is required for signup.' }, { status: 400 });
+  }
+
+  try {
+    if (mode === 'signup') {
+      await ensureOtpSignupIsAllowed({
+        role,
+        identifier,
+        email: optionalContacts.email,
+        phoneNumber: optionalContacts.phoneNumber,
+      });
+    }
+
+    const preparation = await prepareOtpRequest({
+      role,
+      mode,
+      identifier,
+      email: optionalContacts.email,
+      phoneNumber: optionalContacts.phoneNumber,
+    });
+    const selectedChannel =
+      channel && preparation.availableChannels.includes(channel)
+        ? channel
+        : mode === 'signup' && optionalContacts.phoneNumber
+          ? preparation.availableChannels.includes('sms')
+            ? 'sms'
+            : preparation.availableChannels[0]
+        : preparation.availableChannels.length === 1
+          ? preparation.availableChannels[0]
+          : null;
+
+    if (!selectedChannel) {
+      return NextResponse.json(
+        {
+          success: true,
+          otp_sent: false,
+          available_channels: preparation.availableChannels,
+          selected_channel: null,
+          masked_destination: null,
+          normalized_identifier: preparation.normalizedIdentifier,
+        },
+        { status: 200 }
+      );
+    }
+
+    const targetValue = preparation.targetValueByChannel[selectedChannel];
+
+    if (!targetValue) {
+      return NextResponse.json(
+        {
+          error:
+            selectedChannel === 'sms'
+              ? 'SMS OTP is not available for this account yet.'
+              : 'Email OTP is not available for this account yet.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const signupMetadata =
+      mode === 'signup'
+        ? {
+            full_name: fullName,
+            role,
+            pending_email:
+              optionalContacts.email ??
+              (selectedChannel === 'email' ? targetValue : null),
+            pending_phone_number:
+              optionalContacts.phoneNumber ??
+              (selectedChannel === 'sms' ? targetValue : null),
+          }
+        : undefined;
+
+    const { error } =
+      selectedChannel === 'email'
+        ? await supabasePublicServer.auth.signInWithOtp({
+            email: targetValue,
+            options: {
+              shouldCreateUser: mode === 'signup',
+              data: signupMetadata,
+            },
+          })
+        : await supabasePublicServer.auth.signInWithOtp({
+            phone: targetValue,
+            options: {
+              shouldCreateUser: mode === 'signup',
+              data: signupMetadata,
+            },
+          });
+
+    if (error) {
+      throw new Error(error.message || 'Unable to send the verification code.');
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        otp_sent: true,
+        available_channels: preparation.availableChannels,
+        selected_channel: selectedChannel,
+        masked_destination: maskOtpDestination(selectedChannel, targetValue),
+        normalized_identifier: preparation.normalizedIdentifier,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unable to send the verification code.',
+      },
+      { status: 400 }
+    );
+  }
+}

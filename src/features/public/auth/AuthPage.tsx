@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -18,8 +19,12 @@ import {
   verifyAdminSession,
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
+import { type AuthOtpChannel } from "@/src/shared/lib/authOtp";
 
 type AuthMode = "signin" | "signup" | "forgot";
+type AuthStep = "role" | "form";
+type AuthStepDirection = "forward" | "backward";
+type OtpStep = "identify" | "verify";
 
 type AuthPageProps = {
   nextPath?: string;
@@ -27,6 +32,30 @@ type AuthPageProps = {
 };
 
 type FieldIconName = "doctor" | "email" | "lock" | "patient" | "user";
+
+type OtpRequestResponse =
+  | {
+      success: true;
+      otp_sent: boolean;
+      available_channels: AuthOtpChannel[];
+      selected_channel: AuthOtpChannel | null;
+      masked_destination: string | null;
+      normalized_identifier: string;
+    }
+  | {
+      error: string;
+    };
+
+type OtpVerifyResponse =
+  | {
+      success: true;
+      access_token: string;
+      refresh_token: string;
+      destination: string;
+    }
+  | {
+      error: string;
+    };
 
 const publicNavLinks = [
   { label: "Back to home", href: "/" },
@@ -222,6 +251,183 @@ function LoadingSpinner() {
   return <span className={styles.loadingSpinner} aria-hidden="true" />;
 }
 
+function getModeSummary(mode: AuthMode, usePasswordFallback: boolean): {
+  title: string;
+  subtitle: string;
+  stepLabel: string;
+} {
+  if (mode === "forgot") {
+    return {
+      title: "Reset your password",
+      subtitle:
+        "Enter your email address and we'll send you a reset link.",
+      stepLabel: "Reset password",
+    };
+  }
+
+  if (mode === "signin") {
+    return {
+      title: "Sign-in",
+      subtitle: usePasswordFallback
+        ? "Use your password to continue."
+        : "Use your email or phone number to get a one-time code.",
+      stepLabel: usePasswordFallback ? "Password" : "One-time code",
+    };
+  }
+
+  return {
+    title: "Sign-up",
+    subtitle: usePasswordFallback
+      ? "Enter your details to get started."
+      : "Enter your details and we'll send a verification code to your phone.",
+    stepLabel: usePasswordFallback ? "Sign-up" : "Verify phone",
+  };
+}
+
+type RoleSelectStepProps = {
+  userType: AuthUserType;
+  onSelect: (nextUserType: AuthUserType) => void;
+};
+
+function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
+  return (
+    <>
+      <div className={styles.formHeader}>
+        <p className={styles.stepTag}>Choose your path</p>
+        <h1 className={styles.pageTitle}>Patient or Doctor</h1>
+        <h2 className={styles.formTitle}>Start with the role that fits you</h2>
+        <p className={styles.formSubtext}>
+          Choose whether you're continuing as a patient or a doctor.
+        </p>
+        <p className={`${styles.formSubtext} ${styles.stepIntro}`}>
+          You&apos;ll choose Sign-in or Sign-up next.
+        </p>
+      </div>
+
+      <div className={styles.groupBlock}>
+        <div className={styles.roleGrid}>
+          <button
+            className={`${styles.roleCard} ${
+              userType === "patient" ? styles.roleCardActive : ""
+            }`.trim()}
+            type="button"
+            onClick={() => onSelect("patient")}
+          >
+            <span className={styles.roleIcon}>
+              <FieldIcon name="patient" />
+            </span>
+            <span className={styles.roleLabel}>Patient</span>
+            <span className={styles.roleCopy}>
+              if you're a patient and here to seek professional support.
+            </span>
+          </button>
+          <button
+            className={`${styles.roleCard} ${
+              userType === "doctor" ? styles.roleCardActive : ""
+            }`.trim()}
+            type="button"
+            onClick={() => onSelect("doctor")}
+          >
+            <span className={styles.roleIcon}>
+              <FieldIcon name="doctor" />
+            </span>
+            <span className={styles.roleLabel}>Doctor</span>
+            <span className={styles.roleCopy}>
+              if you're a care-giver and here to help.
+            </span>
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+type RoleAuthStepProps = {
+  children: ReactNode;
+  error: string | null;
+  info: string | null;
+  mode: AuthMode;
+  modeSummary: ReturnType<typeof getModeSummary>;
+  onBack: () => void;
+  onModeChange: (nextMode: "signin" | "signup") => void;
+  userType: AuthUserType;
+};
+
+function RoleAuthStep({
+  children,
+  error,
+  info,
+  mode,
+  modeSummary,
+  onBack,
+  onModeChange,
+  userType,
+}: RoleAuthStepProps) {
+  return (
+    <>
+      <div className={styles.stepBackRow}>
+        <button
+          type="button"
+          className={styles.stepBackButton}
+          onClick={onBack}
+        >
+          Back
+        </button>
+        <p className={styles.stepContext}>
+          Continue as {userType === "patient" ? "Patient" : "Doctor"}
+        </p>
+      </div>
+
+      <div className={styles.formHeader}>
+        <p className={styles.stepTag}>{modeSummary.stepLabel}</p>
+        <h1 className={styles.pageTitle}>{modeSummary.title}</h1>
+        <h2 className={styles.formTitle}>
+          {mode === "signup"
+            ? "It only takes a minute"
+            : mode === "signin"
+              ? "Choose how you want to continue"
+              : "We'll email you a reset link"}
+        </h2>
+        <p className={styles.formSubtext}>{modeSummary.subtitle}</p>
+      </div>
+
+      {error ? (
+        <div className={`${styles.statusCard} ${styles.errorCard}`}>
+          {error}
+        </div>
+      ) : null}
+      {info ? (
+        <div className={`${styles.statusCard} ${styles.infoCard}`}>
+          {info}
+        </div>
+      ) : null}
+
+      {mode !== "forgot" ? (
+        <div className={styles.modeGroup}>
+          <div className={styles.modeRow}>
+            <button
+              className={`${styles.modeButton} ${mode === "signin" ? styles.modeButtonActive : ""}`.trim()}
+              type="button"
+              onClick={() => onModeChange("signin")}
+            >
+              Sign-in
+            </button>
+            <button
+              className={`${styles.modeButton} ${mode === "signup" ? styles.modeButtonActive : ""}`.trim()}
+              type="button"
+              onClick={() => onModeChange("signup")}
+            >
+              Sign-up
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {children}
+    </>
+  );
+}
+
 export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(
@@ -229,7 +435,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     [nextPath],
   );
 
-  const [mode, setMode] = useState<AuthMode>("signup");
+  const [mode, setMode] = useState<AuthMode>("signin");
+  const [authStep, setAuthStep] = useState<AuthStep>("role");
+  const [authStepDirection, setAuthStepDirection] =
+    useState<AuthStepDirection>("forward");
+  const [otpStep, setOtpStep] = useState<OtpStep>("identify");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userType, setUserType] = useState<AuthUserType>(
     normalizeAuthTypeHint(typeHint),
@@ -238,11 +448,24 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [normalizedIdentifier, setNormalizedIdentifier] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [availableChannels, setAvailableChannels] = useState<AuthOtpChannel[]>([]);
+  const [selectedChannel, setSelectedChannel] = useState<AuthOtpChannel | null>(null);
+  const [maskedDestination, setMaskedDestination] = useState<string | null>(null);
+  const [usePasswordFallback, setUsePasswordFallback] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [fullName, setFullName] = useState("");
   const [patientConsentAccepted, setPatientConsentAccepted] = useState(false);
+
+  const modeSummary = useMemo(
+    () => getModeSummary(mode, usePasswordFallback),
+    [mode, usePasswordFallback],
+  );
 
   useEffect(() => {
     let active = true;
@@ -297,7 +520,182 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     };
   }, [resolvedNextPath, router, userType]);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    setOtpStep("identify");
+    setOtpCode("");
+    setAvailableChannels([]);
+    setSelectedChannel(null);
+    setMaskedDestination(null);
+    setNormalizedIdentifier("");
+    setError(null);
+    setInfo(null);
+  }, [mode, userType, usePasswordFallback]);
+
+  function getOptionalContactPayload() {
+    return {
+      email:
+        mode === "signup"
+          ? identifier.trim() || null
+          : null,
+      phone_number: phoneNumber.trim() || null,
+    };
+  }
+
+  async function requestOtp(channelOverride?: AuthOtpChannel) {
+    if (!identifier.trim()) {
+      throw new Error("Please enter your email address or phone number.");
+    }
+
+    if (mode === "signup" && !fullName.trim()) {
+      throw new Error("Please add your full name before continuing.");
+    }
+
+    if (
+      mode === "signup" &&
+      userType === "patient" &&
+      !patientConsentAccepted
+    ) {
+      throw new Error(
+        "Please accept the patient consent checkbox to create your account.",
+      );
+    }
+
+    const response = await fetch("/api/auth/otp/request", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        role: userType,
+        mode,
+        identifier,
+        channel: channelOverride ?? selectedChannel,
+        full_name: fullName.trim(),
+        ...getOptionalContactPayload(),
+      }),
+    });
+
+    const data = (await response.json()) as OtpRequestResponse;
+
+    if (!response.ok || "error" in data) {
+      throw new Error(
+        "error" in data ? data.error : "Unable to send the verification code.",
+      );
+    }
+
+    setAvailableChannels(data.available_channels);
+    setSelectedChannel(data.selected_channel);
+    setNormalizedIdentifier(data.normalized_identifier);
+    setMaskedDestination(data.masked_destination);
+
+    if (data.otp_sent) {
+      setOtpStep("verify");
+      setInfo(
+        data.masked_destination
+          ? `We sent a verification code to ${data.masked_destination}.`
+          : "We sent your verification code.",
+      );
+      return;
+    }
+
+    setInfo("Choose where to send your code.");
+  }
+
+  async function handleOtpStart(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      await requestOtp();
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to send the verification code.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleOtpVerify(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      if (!selectedChannel) {
+        throw new Error("Choose where to send your code first.");
+      }
+
+      if (!otpCode.trim()) {
+        throw new Error("Enter the verification code.");
+      }
+
+      const response = await fetch("/api/auth/otp/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          role: userType,
+          mode,
+          identifier: normalizedIdentifier || identifier,
+          channel: selectedChannel,
+          code: otpCode.trim(),
+          next_path: resolvedNextPath,
+          full_name: fullName.trim(),
+          ...getOptionalContactPayload(),
+        }),
+      });
+
+      const data = (await response.json()) as OtpVerifyResponse;
+
+      if (!response.ok || "error" in data) {
+        throw new Error(
+          "error" in data ? data.error : "Unable to verify the code.",
+        );
+      }
+
+      await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+
+      router.replace(data.destination);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to verify the code.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleResendCode() {
+    setPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      await requestOtp(selectedChannel ?? undefined);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to resend the verification code.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
     setError(null);
@@ -417,9 +815,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           throw new Error(noSessionMessage);
         }
 
-        setInfo(
-          noSessionMessage,
-        );
+        setInfo(noSessionMessage);
         return;
       }
 
@@ -433,6 +829,60 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     } finally {
       setPending(false);
     }
+  }
+
+  function handleRoleSelection(nextUserType: AuthUserType) {
+    setUserType(nextUserType);
+    setAuthStepDirection("forward");
+    setAuthStep("form");
+    setError(null);
+    setInfo(null);
+  }
+
+  function handleBackToRoleSelection() {
+    setAuthStepDirection("backward");
+    setAuthStep("role");
+    setMode("signin");
+    setUsePasswordFallback(false);
+    setShowPassword(false);
+    setOtpStep("identify");
+    setOtpCode("");
+    setAvailableChannels([]);
+    setSelectedChannel(null);
+    setMaskedDestination(null);
+    setNormalizedIdentifier("");
+    setError(null);
+    setInfo(null);
+  }
+
+  function handleModeChange(nextMode: "signin" | "signup") {
+    setMode(nextMode);
+    setError(null);
+    setInfo(null);
+  }
+
+  function renderAltAccessCard() {
+    return (
+      <div className={styles.altAccessCard}>
+        <div>
+          <p className={styles.altAccessTitle}>Prefer password?</p>
+          <p className={styles.altAccessBody}>
+            You can switch anytime.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.altAccessButton}
+          onClick={() => {
+            setUsePasswordFallback((current) => !current);
+            setError(null);
+            setInfo(null);
+          }}
+        >
+          {usePasswordFallback ? "Use one-time code instead" : "Use password instead"}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -485,324 +935,419 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         <section className={styles.formCard}>
           {loading ? (
             <div className={styles.formHeader}>
-              <p className={styles.eyebrow}>Unified Access</p>
-              <h1 className={styles.pageTitle}>Access your SheHealy account</h1>
-              <h2 className={styles.formTitle}>Preparing your access</h2>
+              <p className={styles.stepTag}>Checking your session</p>
+              <h1 className={styles.pageTitle}>Opening your account</h1>
+              <h2 className={styles.formTitle}>Just a moment</h2>
               <p className={styles.formSubtext}>
-                Checking whether you already have an active SheHealy session.
+                We're checking whether you're already signed in.
               </p>
             </div>
           ) : (
-            <>
-              <div className={styles.formHeader}>
-                <p className={styles.eyebrow}>Unified Access</p>
-                <h1 className={styles.pageTitle}>
-                  {mode === "forgot"
-                    ? "Reset access to your SheHealy account"
-                    : "Access your SheHealy account"}
-                </h1>
-                <h2 className={styles.formTitle}>
-                  {mode === "forgot"
-                    ? "Reset your password"
-                    : mode === "signup"
-                      ? "Create your account"
-                      : "Sign in to continue"}
-                </h2>
-                <p className={styles.formSubtext}>
-                  {mode === "forgot"
-                    ? "Enter the email address linked to your SheHealy account and we\u2019ll send you a secure link to set a new password."
-                    : mode === "signup"
-                      ? "Choose your user type first so we can send you into the right onboarding flow."
-                      : "Choose the access type you want to continue with, then sign in with your existing SheHealy account."}
-                </p>
-                <Link href="/" className={styles.formHelpLink}>
-                  Need to understand SheHealy first? See how it works
-                </Link>
-              </div>
-
-              {error ? (
-                <div className={`${styles.statusCard} ${styles.errorCard}`}>
-                  {error}
-                </div>
-              ) : null}
-              {info ? (
-                <div className={`${styles.statusCard} ${styles.infoCard}`}>
-                  {info}
-                </div>
-              ) : null}
-
-              {mode !== "forgot" ? (
-                <div className={styles.modeRow}>
-                  <button
-                    className={`${styles.modeButton} ${mode === "signup" ? styles.modeButtonActive : ""}`.trim()}
-                    type="button"
-                    onClick={() => setMode("signup")}
-                  >
-                    Sign up
-                  </button>
-                  <button
-                    className={`${styles.modeButton} ${mode === "signin" ? styles.modeButtonActive : ""}`.trim()}
-                    type="button"
-                    onClick={() => setMode("signin")}
-                  >
-                    Sign in
-                  </button>
-                </div>
-              ) : null}
-
-              {mode === "forgot" ? (
-                <form className={styles.form} onSubmit={handleSubmit}>
-                  <label className={styles.field}>
-                    <span className={styles.label}>Email</span>
-                    <div className={styles.inputShell}>
-                      <span className={styles.inputIcon}>
-                        <FieldIcon name="email" />
-                      </span>
-                      <input
-                        className={`${styles.input} ${styles.inputWithIcon}`}
-                        type="email"
-                        autoComplete="email"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="you@example.com"
-                        disabled={pending}
-                      />
-                    </div>
-                  </label>
-
-                  <div className={styles.actions}>
-                    <button
-                      className={styles.primaryButton}
-                      type="submit"
-                      disabled={pending}
-                    >
-                      <span className={styles.buttonContent}>
-                        {pending ? <LoadingSpinner /> : null}
-                        <span>
-                          {pending
-                            ? "Sending reset link..."
-                            : "Send password reset link"}
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={styles.forgotLink}
-                    onClick={() => {
-                      setMode("signin");
-                      setError(null);
-                      setInfo(null);
-                    }}
-                  >
-                    Back to sign in
-                  </button>
-                </form>
+            <div
+              key={`${authStep}-${authStepDirection}`}
+              className={`${styles.stage} ${
+                authStepDirection === "forward"
+                  ? styles.stageForward
+                  : styles.stageBackward
+              }`.trim()}
+            >
+              {authStep === "role" ? (
+                <RoleSelectStep
+                  userType={userType}
+                  onSelect={handleRoleSelection}
+                />
               ) : (
-                <>
-                  {mode === "signup" ? (
-                    <div className={styles.roleGrid}>
-                      <button
-                        className={`${styles.roleCard} ${
-                          userType === "patient" ? styles.roleCardActive : ""
-                        }`.trim()}
-                        type="button"
-                        onClick={() => setUserType("patient")}
-                      >
-                        <span className={styles.roleIcon}>
-                          <FieldIcon name="patient" />
-                        </span>
-                        <span className={styles.roleLabel}>Patient</span>
-                        <span className={styles.roleCopy}>
-                          Saheli, reports, doctor booking, and care follow-up
-                        </span>
-                      </button>
-                      <button
-                        className={`${styles.roleCard} ${
-                          userType === "doctor" ? styles.roleCardActive : ""
-                        }`.trim()}
-                        type="button"
-                        onClick={() => setUserType("doctor")}
-                      >
-                        <span className={styles.roleIcon}>
-                          <FieldIcon name="doctor" />
-                        </span>
-                        <span className={styles.roleLabel}>Doctor</span>
-                        <span className={styles.roleCopy}>
-                          Profile onboarding, availability, patients, and
-                          consultations
-                        </span>
-                      </button>
-                    </div>
-                  ) : (
-                    <div className={styles.signInChoiceRow}>
-                      <button
-                        className={`${styles.signInChoiceButton} ${
-                          userType === "patient"
-                            ? styles.signInChoiceButtonActive
-                            : ""
-                        }`.trim()}
-                        type="button"
-                        onClick={() => setUserType("patient")}
-                      >
-                        <span className={styles.signInChoiceIcon}>
-                          <FieldIcon name="patient" />
-                        </span>
-                        Sign in as patient
-                      </button>
-                      <button
-                        className={`${styles.signInChoiceButton} ${
-                          userType === "doctor"
-                            ? styles.signInChoiceButtonActive
-                            : ""
-                        }`.trim()}
-                        type="button"
-                        onClick={() => setUserType("doctor")}
-                      >
-                        <span className={styles.signInChoiceIcon}>
-                          <FieldIcon name="doctor" />
-                        </span>
-                        Sign in as doctor
-                      </button>
-                    </div>
-                  )}
-
-                  <form className={styles.form} onSubmit={handleSubmit}>
-                    {mode === "signup" ? (
+                <RoleAuthStep
+                  error={error}
+                  info={info}
+                  mode={mode}
+                  modeSummary={modeSummary}
+                  onBack={handleBackToRoleSelection}
+                  onModeChange={handleModeChange}
+                  userType={userType}
+                >
+                  {mode === "forgot" ? (
+                    <form className={styles.form} onSubmit={handlePasswordSubmit}>
                       <label className={styles.field}>
-                        <span className={styles.label}>Full name</span>
+                        <span className={styles.label}>Email address</span>
                         <div className={styles.inputShell}>
                           <span className={styles.inputIcon}>
-                            <FieldIcon name="user" />
+                            <FieldIcon name="email" />
+                          </span>
+                          <input
+                            className={`${styles.input} ${styles.inputWithIcon}`}
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder="you@example.com"
+                            disabled={pending}
+                          />
+                        </div>
+                      </label>
+
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.primaryButton}
+                          type="submit"
+                          disabled={pending}
+                        >
+                          <span className={styles.buttonContent}>
+                            {pending ? <LoadingSpinner /> : null}
+                            <span>
+                              {pending ? "Sending reset link..." : "Send link"}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={styles.forgotLink}
+                        onClick={() => {
+                          setMode("signin");
+                          setError(null);
+                          setInfo(null);
+                          setUsePasswordFallback(true);
+                        }}
+                      >
+                        Back to sign in
+                      </button>
+                    </form>
+                  ) : usePasswordFallback ? (
+                    <form className={styles.form} onSubmit={handlePasswordSubmit}>
+                      {mode === "signup" ? (
+                        <label className={styles.field}>
+                          <span className={styles.label}>Full name</span>
+                          <div className={styles.inputShell}>
+                            <span className={styles.inputIcon}>
+                              <FieldIcon name="user" />
+                            </span>
+                            <input
+                              className={`${styles.input} ${styles.inputWithIcon}`}
+                              type="text"
+                              autoComplete="name"
+                              value={fullName}
+                              onChange={(event) => setFullName(event.target.value)}
+                              placeholder={
+                                userType === "doctor"
+                                  ? "Dr. Jane Doe"
+                                  : "Your full name"
+                              }
+                              disabled={pending}
+                            />
+                          </div>
+                        </label>
+                      ) : null}
+
+                      <label className={styles.field}>
+                        <span className={styles.label}>Email address</span>
+                        <div className={styles.inputShell}>
+                          <span className={styles.inputIcon}>
+                            <FieldIcon name="email" />
+                          </span>
+                          <input
+                            className={`${styles.input} ${styles.inputWithIcon}`}
+                            type="email"
+                            autoComplete="email"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                            placeholder="you@example.com"
+                            disabled={pending}
+                          />
+                        </div>
+                      </label>
+
+                      <label className={styles.field}>
+                        <span className={styles.label}>Password</span>
+                        <div className={styles.inputShell}>
+                          <span className={styles.inputIcon}>
+                            <FieldIcon name="lock" />
+                          </span>
+                          <input
+                            className={`${styles.input} ${styles.inputWithIcon}`}
+                            type={showPassword ? "text" : "password"}
+                            autoComplete={
+                              mode === "signup" ? "new-password" : "current-password"
+                            }
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                            placeholder="At least 6 characters"
+                            disabled={pending}
+                          />
+                          <button
+                            type="button"
+                            className={styles.passwordToggle}
+                            onClick={() => setShowPassword(!showPassword)}
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            disabled={pending}
+                          >
+                            <EyeIcon open={showPassword} />
+                          </button>
+                        </div>
+                      </label>
+
+                      {mode === "signin" ? (
+                        <button
+                          type="button"
+                          className={styles.forgotLink}
+                          onClick={() => {
+                            setMode("forgot");
+                            setError(null);
+                            setInfo(null);
+                          }}
+                        >
+                          Forgot password?
+                        </button>
+                      ) : null}
+
+                      {mode === "signup" && userType === "patient" ? (
+                        <label className={styles.checkboxRow}>
+                          <input
+                            className={styles.checkbox}
+                            type="checkbox"
+                            checked={patientConsentAccepted}
+                            onChange={(event) =>
+                              setPatientConsentAccepted(event.target.checked)
+                            }
+                            disabled={pending}
+                          />
+                          <span className={styles.checkboxText}>
+                            I agree that SheHealy can use my information to support AI
+                            support, secure storage, and future care continuity.
+                          </span>
+                        </label>
+                      ) : null}
+
+                      {mode === "signin" ? renderAltAccessCard() : null}
+
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.primaryButton}
+                          type="submit"
+                          disabled={pending}
+                        >
+                          <span className={styles.buttonContent}>
+                            {pending ? <LoadingSpinner /> : null}
+                            <span>
+                              {pending
+                                ? mode === "signup"
+                                  ? "Creating account..."
+                                  : "Signing in..."
+                                : mode === "signup"
+                                  ? "Create account"
+                                  : "Sign in"}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+                    </form>
+                  ) : otpStep === "identify" ? (
+                    <form className={styles.form} onSubmit={handleOtpStart}>
+                      {mode === "signup" ? (
+                        <label className={styles.field}>
+                          <span className={styles.label}>Full name</span>
+                          <div className={styles.inputShell}>
+                            <span className={styles.inputIcon}>
+                              <FieldIcon name="user" />
+                            </span>
+                            <input
+                              className={`${styles.input} ${styles.inputWithIcon}`}
+                              type="text"
+                              autoComplete="name"
+                              value={fullName}
+                              onChange={(event) => setFullName(event.target.value)}
+                              placeholder={
+                                userType === "doctor"
+                                  ? "Dr. Jane Doe"
+                                  : "Your full name"
+                              }
+                              disabled={pending}
+                            />
+                          </div>
+                        </label>
+                      ) : null}
+
+                      <label className={styles.field}>
+                        <span className={styles.label}>
+                          {mode === "signup" ? "Email address" : "Email or phone number"}
+                        </span>
+                        <div className={styles.inputShell}>
+                          <span className={styles.inputIcon}>
+                            <FieldIcon name="email" />
                           </span>
                           <input
                             className={`${styles.input} ${styles.inputWithIcon}`}
                             type="text"
-                            autoComplete="name"
-                            value={fullName}
-                            onChange={(event) =>
-                              setFullName(event.target.value)
-                            }
+                            autoComplete="username"
+                            value={identifier}
+                            onChange={(event) => setIdentifier(event.target.value)}
                             placeholder={
-                              userType === "doctor"
-                                ? "Dr. Jane Doe"
-                                : "How should SheHealy address you?"
+                              mode === "signup"
+                                ? "you@example.com"
+                                : "you@example.com or +91 98765 43210"
                             }
                             disabled={pending}
                           />
                         </div>
                       </label>
-                    ) : null}
 
-                    <label className={styles.field}>
-                      <span className={styles.label}>Email</span>
-                      <div className={styles.inputShell}>
-                        <span className={styles.inputIcon}>
-                          <FieldIcon name="email" />
-                        </span>
-                        <input
-                          className={`${styles.input} ${styles.inputWithIcon}`}
-                          type="email"
-                          autoComplete="email"
-                          value={email}
-                          onChange={(event) => setEmail(event.target.value)}
-                          placeholder="you@example.com"
-                          disabled={pending}
-                        />
-                      </div>
-                    </label>
+                      {mode === "signup" ? (
+                        <label className={styles.field}>
+                          <span className={styles.label}>Phone number</span>
+                          <div className={styles.inputShell}>
+                            <span className={styles.inputIcon}>
+                              <FieldIcon name="user" />
+                            </span>
+                            <input
+                              className={`${styles.input} ${styles.inputWithIcon}`}
+                              type="tel"
+                              autoComplete="tel"
+                              value={phoneNumber}
+                              onChange={(event) => setPhoneNumber(event.target.value)}
+                              placeholder="+91 98765 43210"
+                              disabled={pending}
+                            />
+                          </div>
+                        </label>
+                      ) : null}
 
-                    <label className={styles.field}>
-                      <span className={styles.label}>Password</span>
-                      <div className={styles.inputShell}>
-                        <span className={styles.inputIcon}>
-                          <FieldIcon name="lock" />
-                        </span>
-                        <input
-                          className={`${styles.input} ${styles.inputWithIcon}`}
-                          type={showPassword ? "text" : "password"}
-                          autoComplete={
-                            mode === "signup"
-                              ? "new-password"
-                              : "current-password"
-                          }
-                          value={password}
-                          onChange={(event) => setPassword(event.target.value)}
-                          placeholder="At least 6 characters"
-                          disabled={pending}
-                        />
+                      {mode === "signup" ? (
+                        <p className={styles.formSubtext}>
+                          We&apos;ll send the verification code to your phone.
+                        </p>
+                      ) : null}
+
+                      {availableChannels.length > 1 ? (
+                        <div className={styles.field}>
+                          <span className={styles.label}>Choose where to receive your code</span>
+                          <div className={styles.signInChoiceRow}>
+                            {availableChannels.map((channel) => (
+                              <button
+                                key={channel}
+                                type="button"
+                                className={`${styles.signInChoiceButton} ${
+                                  selectedChannel === channel
+                                    ? styles.signInChoiceButtonActive
+                                    : ""
+                                }`.trim()}
+                                onClick={() => {
+                                  setSelectedChannel(channel);
+                                  setError(null);
+                                  setInfo(null);
+                                }}
+                                disabled={pending}
+                              >
+                                {channel === "email" ? "Send by email" : "Send by text"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      {mode === "signup" && userType === "patient" ? (
+                        <label className={styles.checkboxRow}>
+                          <input
+                            className={styles.checkbox}
+                            type="checkbox"
+                            checked={patientConsentAccepted}
+                            onChange={(event) =>
+                              setPatientConsentAccepted(event.target.checked)
+                            }
+                            disabled={pending}
+                          />
+                          <span className={styles.checkboxText}>
+                            I agree that SheHealy can use my information to support AI
+                            support, secure storage, and future care continuity.
+                          </span>
+                        </label>
+                      ) : null}
+
+                      {mode === "signin" ? renderAltAccessCard() : null}
+
+                      <div className={styles.actions}>
                         <button
-                          type="button"
-                          className={styles.passwordToggle}
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
+                          className={styles.primaryButton}
+                          type="submit"
                           disabled={pending}
                         >
-                          <EyeIcon open={showPassword} />
+                          <span className={styles.buttonContent}>
+                            {pending ? <LoadingSpinner /> : null}
+                            <span>
+                              {pending ? "Sending code..." : "Send code"}
+                            </span>
+                          </span>
                         </button>
                       </div>
-                    </label>
+                    </form>
+                  ) : (
+                    <form className={styles.form} onSubmit={handleOtpVerify}>
+                      <label className={styles.field}>
+                        <span className={styles.label}>Enter your verification code</span>
+                        <div className={styles.inputShell}>
+                          <span className={styles.inputIcon}>
+                            <FieldIcon name="lock" />
+                          </span>
+                          <input
+                            className={`${styles.input} ${styles.inputWithIcon}`}
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            value={otpCode}
+                            onChange={(event) => setOtpCode(event.target.value)}
+                            placeholder="6-digit code"
+                            disabled={pending}
+                          />
+                        </div>
+                      </label>
 
-                    {mode === "signin" ? (
+                      {maskedDestination ? (
+                        <p className={styles.formSubtext}>
+                          We sent your code to {maskedDestination}.
+                        </p>
+                      ) : null}
+
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.primaryButton}
+                          type="submit"
+                          disabled={pending}
+                        >
+                          <span className={styles.buttonContent}>
+                            {pending ? <LoadingSpinner /> : null}
+                            <span>{pending ? "Verifying..." : "Verify"}</span>
+                          </span>
+                        </button>
+                      </div>
+
                       <button
                         type="button"
                         className={styles.forgotLink}
                         onClick={() => {
-                          setMode("forgot");
+                          void handleResendCode();
+                        }}
+                        disabled={pending}
+                      >
+                        Resend code
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.forgotLink}
+                        onClick={() => {
+                          setOtpStep("identify");
+                          setOtpCode("");
                           setError(null);
                           setInfo(null);
                         }}
-                      >
-                        Forgot your password?
-                      </button>
-                    ) : null}
-
-                    {mode === "signup" && userType === "patient" ? (
-                      <label className={styles.checkboxRow}>
-                        <input
-                          className={styles.checkbox}
-                          type="checkbox"
-                          checked={patientConsentAccepted}
-                          onChange={(event) =>
-                            setPatientConsentAccepted(event.target.checked)
-                          }
-                          disabled={pending}
-                        />
-                        <span className={styles.checkboxText}>
-                          I consent to SheHealy using my information for AI
-                          support, summaries, secure data storage, and future
-                          care continuity.
-                        </span>
-                      </label>
-                    ) : null}
-
-                    <div className={styles.actions}>
-                      <button
-                        className={styles.primaryButton}
-                        type="submit"
                         disabled={pending}
                       >
-                        <span className={styles.buttonContent}>
-                          {pending ? <LoadingSpinner /> : null}
-                          <span>
-                            {pending
-                              ? mode === "signup"
-                                ? "Creating account..."
-                                : "Signing in..."
-                              : mode === "signup"
-                                ? `Create ${userType} account`
-                                : `Sign in as ${userType}`}
-                          </span>
-                        </span>
+                        Go back
                       </button>
-                    </div>
-                  </form>
-                </>
+                    </form>
+                  )}
+                </RoleAuthStep>
               )}
-            </>
+            </div>
           )}
         </section>
       </div>

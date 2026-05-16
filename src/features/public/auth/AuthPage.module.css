@@ -5,8 +5,8 @@
 
 .utilityBar {
   width: min(100%, 1040px);
-  margin: 0 auto 18px;
-  padding: 14px 18px;
+  margin: 0 auto 10px;
+  padding: 11px 16px;
   border: 1px solid var(--color-shehealy-line);
   border-radius: 999px;
   background: color-mix(
@@ -166,11 +166,26 @@
 }
 
 .formCard {
-  padding: 28px;
+  padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   width: 100%;
+  animation: authFadeUp 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stageForward {
+  animation: authStageForward 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stageBackward {
+  animation: authStageBackward 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .eyebrow {
@@ -241,13 +256,84 @@
 .formHeader {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   text-align: center;
 }
 
 .formTitle {
-  font-size: 1.5rem;
+  font-size: 1.18rem;
+}
+
+.stepIntro {
+  margin-top: 0;
+}
+
+.stepBackRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stepBackButton {
+  appearance: none;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 999px;
+  min-height: 36px;
+  padding: 0 14px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.stepBackButton:hover,
+.stepBackButton:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+  box-shadow: 0 8px 18px var(--color-shehealy-shadow-soft);
+}
+
+.stepContext {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.stepTag {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.modeGroup,
+.groupBlock {
+  display: grid;
+  gap: 8px;
+}
+
+.groupLabel {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .formHelpLink {
@@ -263,7 +349,7 @@
 
 .modeRow {
   display: inline-flex;
-  gap: 20px;
+  gap: 18px;
   width: fit-content;
   max-width: 100%;
   padding-bottom: 2px;
@@ -301,27 +387,28 @@
 .roleGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .roleCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   text-align: left;
-  padding: 18px;
+  padding: 14px 16px;
   border-radius: 10px;
   border: 1px solid var(--color-shehealy-line);
   background: var(--color-shehealy-surface-card);
   cursor: pointer;
   position: relative;
-  padding-right: 52px;
+  padding-right: 44px;
   overflow: hidden;
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 220ms ease,
     background-color 220ms ease,
     box-shadow 220ms ease;
+  animation: authFadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .roleCard::before {
@@ -357,10 +444,10 @@
 
 .roleIcon {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 40px;
-  height: 40px;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
   color: var(--color-shehealy-lilac-500);
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -492,13 +579,13 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .inputShell {
@@ -526,7 +613,7 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 14px 16px;
+  padding: 11px 14px;
   border: 1px solid var(--color-shehealy-line-soft);
   border-radius: 10px;
   background: var(--color-shehealy-surface-card);
@@ -541,19 +628,19 @@
 
 .checkboxText {
   color: var(--color-shehealy-muted);
-  font-size: 0.94rem;
-  line-height: 1.6;
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 .label {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--color-shehealy-ink);
 }
 
 .input {
   width: 100%;
-  min-height: 50px;
+  min-height: 44px;
   padding: 0 15px;
   border: 1px solid var(--color-shehealy-line-strong);
   border-radius: 10px;
@@ -605,10 +692,10 @@
 }
 
 .statusCard {
-  padding: 14px 16px;
+  padding: 12px 14px;
   border-radius: 10px;
-  line-height: 1.6;
-  font-size: 0.92rem;
+  line-height: 1.45;
+  font-size: 0.88rem;
 }
 
 .errorCard {
@@ -626,8 +713,65 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
+}
+
+.altAccessCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.altAccessCard > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.altAccessTitle {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.altAccessBody {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.altAccessButton {
+  appearance: none;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.altAccessButton:hover,
+.altAccessButton:focus-visible {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-strong);
+  box-shadow: 0 8px 18px var(--color-shehealy-shadow-soft);
 }
 
 .primaryButton,
@@ -718,6 +862,42 @@
   }
 }
 
+@keyframes authFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes authStageForward {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes authStageBackward {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (max-width: 900px) {
   .utilityBar {
     border-radius: 24px;
@@ -748,7 +928,7 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 28px 16px 56px;
+    padding: 18px 16px 28px;
   }
 
   .utilityBar {
@@ -770,7 +950,7 @@
 
   .panel,
   .formCard {
-    padding: 22px;
+    padding: 16px;
     border-radius: 10px;
   }
 
@@ -782,5 +962,31 @@
 
   .roleGrid {
     grid-template-columns: 1fr;
+  }
+
+  .altAccessCard {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .stepBackRow {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .formCard,
+  .roleCard,
+  .roleIcon,
+  .signInChoiceButton,
+  .signInChoiceIcon,
+  .altAccessButton,
+  .stepBackButton,
+  .primaryButton,
+  .modeButton {
+    animation: none !important;
+    transition: none !important;
   }
 }

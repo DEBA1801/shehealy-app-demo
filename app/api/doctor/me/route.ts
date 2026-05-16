@@ -22,6 +22,7 @@ type DoctorMeResponse =
         slug: string;
         photo_path: string | null;
         photo_url: string | null;
+        phone_number: string | null;
         license_number: string;
         years_experience: number;
         bio: string;
@@ -91,6 +92,7 @@ export async function GET(
                 slug: doctorProfile.slug,
                 photo_path: doctorProfile.photo_path ?? null,
                 photo_url: photoUrl,
+                phone_number: doctorProfile.phone_number ?? null,
                 license_number: "",
                 years_experience: 0,
                 bio: "",
@@ -144,6 +146,7 @@ export async function GET(
               slug: profile.slug,
               photo_path: profile.photo_path ?? null,
               photo_url: photoUrl,
+              phone_number: profile.phone_number ?? null,
               license_number: profile.license_number,
               years_experience: profile.years_experience,
               bio: profile.bio,

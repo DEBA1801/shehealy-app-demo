@@ -1,0 +1,240 @@
+import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
+import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
+import {
+  getAvailableOtpChannels,
+  normalizeOtpEmail,
+  normalizeOtpPhoneNumber,
+  type AuthOtpChannel,
+  type AuthOtpRole,
+} from '@/src/shared/lib/authOtp';
+
+export type AuthOtpAccountLookup = {
+  userId: string;
+  role: AuthOtpRole;
+  email: string | null;
+  phoneNumber: string | null;
+  fullName: string | null;
+  availableChannels: AuthOtpChannel[];
+};
+
+type PhoneLookupRow = {
+  user_id: string;
+  phone_number: string | null;
+};
+
+let doctorProfilesSupportPhoneNumber = true;
+
+function isMissingDoctorPhoneColumnError(error: {
+  message?: string | null;
+  details?: string | null;
+} | null): boolean {
+  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+
+  return (
+    combinedMessage.includes('doctor_profiles.phone_number') ||
+    combinedMessage.includes('column phone_number does not exist')
+  );
+}
+
+async function lookupPatientUserIdsByPhone(phoneNumber: string): Promise<string[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('patient_profiles')
+        .select('user_id, phone_number')
+        .eq('phone_number', phoneNumber))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load patient phone identities.');
+  }
+
+  return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
+}
+
+async function lookupDoctorUserIdsByPhone(phoneNumber: string): Promise<string[]> {
+  if (!doctorProfilesSupportPhoneNumber) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_profiles')
+        .select('user_id, phone_number')
+        .eq('phone_number', phoneNumber))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingDoctorPhoneColumnError(error)) {
+      doctorProfilesSupportPhoneNumber = false;
+      return [];
+    }
+
+    throw new Error(error.message || 'Failed to load doctor phone identities.');
+  }
+
+  return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
+}
+
+async function getUserEmailByRoleAndValue(params: {
+  role: AuthOtpRole;
+  email: string;
+}): Promise<AuthOtpAccountLookup[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('user_directory')
+        .select('user_id, email, full_name, account_type')
+        .eq('email', params.email)
+        .eq('account_type', params.role))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load email identities.');
+  }
+
+  const directoryRows = (data ?? []) as Array<{
+    user_id: string;
+    email: string | null;
+    full_name: string | null;
+    account_type: string | null;
+  }>;
+  const userIds = directoryRows.map((row) => row.user_id);
+  const phoneNumbersByUserId = await getPhoneNumbersByRole(params.role, userIds);
+
+  return directoryRows.map((row) => ({
+    userId: row.user_id,
+    role: params.role,
+    email: normalizeOtpEmail(row.email) ?? null,
+    phoneNumber: phoneNumbersByUserId.get(row.user_id) ?? null,
+    fullName: row.full_name?.trim() || null,
+    availableChannels: getAvailableOtpChannels({
+      email: row.email,
+      phoneNumber: phoneNumbersByUserId.get(row.user_id) ?? null,
+    }),
+  }));
+}
+
+async function getPhoneNumbersByRole(
+  role: AuthOtpRole,
+  userIds: string[]
+): Promise<Map<string, string | null>> {
+  const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
+
+  if (uniqueUserIds.length === 0) {
+    return new Map();
+  }
+
+  const tableName = role === 'doctor' ? 'doctor_profiles' : 'patient_profiles';
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from(tableName)
+        .select('user_id, phone_number')
+        .in('user_id', uniqueUserIds))(),
+    8000
+  );
+
+  if (error) {
+    if (role === 'doctor' && isMissingDoctorPhoneColumnError(error)) {
+      doctorProfilesSupportPhoneNumber = false;
+      return new Map(uniqueUserIds.map((userId) => [userId, null]));
+    }
+
+    throw new Error(error.message || 'Failed to load profile phone numbers.');
+  }
+
+  return new Map(
+    ((data ?? []) as PhoneLookupRow[]).map((row) => [
+      row.user_id,
+      normalizeOtpPhoneNumber(row.phone_number) ?? null,
+    ])
+  );
+}
+
+export async function lookupOtpAccountsByIdentifier(params: {
+  role: AuthOtpRole;
+  identifier: string;
+}): Promise<AuthOtpAccountLookup[]> {
+  const normalizedEmail = normalizeOtpEmail(params.identifier);
+
+  if (normalizedEmail) {
+    return getUserEmailByRoleAndValue({
+      role: params.role,
+      email: normalizedEmail,
+    });
+  }
+
+  const normalizedPhone = normalizeOtpPhoneNumber(params.identifier);
+
+  if (!normalizedPhone) {
+    return [];
+  }
+
+  const userIds =
+    params.role === 'doctor'
+      ? await lookupDoctorUserIdsByPhone(normalizedPhone)
+      : await lookupPatientUserIdsByPhone(normalizedPhone);
+  const directoryEntries = await getUserDirectoryEntries(userIds);
+  const accounts: AuthOtpAccountLookup[] = [];
+
+  for (const userId of userIds) {
+    const entry = directoryEntries.get(userId);
+
+    if (!entry) {
+      continue;
+    }
+
+    accounts.push({
+      userId,
+      role: params.role,
+      email: normalizeOtpEmail(entry.email) ?? null,
+      phoneNumber: normalizedPhone,
+      fullName: entry.full_name?.trim() || null,
+      availableChannels: getAvailableOtpChannels({
+        email: entry.email,
+        phoneNumber: normalizedPhone,
+      }),
+    });
+  }
+
+  return accounts;
+}
+
+export async function syncAuthUserPhoneNumber(params: {
+  userId: string;
+  phoneNumber: string | null;
+}): Promise<void> {
+  const normalizedPhone = normalizeOtpPhoneNumber(params.phoneNumber);
+
+  const { data: currentUser, error: currentUserError } = await withTimeout(
+    supabaseServer.auth.admin.getUserById(params.userId),
+    8000
+  );
+
+  if (currentUserError) {
+    throw new Error(currentUserError.message || 'Failed to load the auth user.');
+  }
+
+  const currentPhone = normalizeOtpPhoneNumber(currentUser.user?.phone ?? null);
+
+  if (currentPhone === normalizedPhone) {
+    return;
+  }
+
+  const { error: updateError } = await withTimeout(
+    supabaseServer.auth.admin.updateUserById(params.userId, {
+      phone: normalizedPhone ?? undefined,
+    }),
+    8000
+  );
+
+  if (updateError) {
+    throw new Error(updateError.message || 'Failed to update the auth phone number.');
+  }
+}

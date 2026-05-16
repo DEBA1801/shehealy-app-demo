@@ -10,6 +10,7 @@ export type DoctorProfileFormValue = {
   fullName: string;
   photoPath: string | null;
   photoUrl: string | null;
+  phoneNumber: string;
   licenseNumber: string;
   yearsExperience: string;
   bio: string;
@@ -57,6 +58,7 @@ export function createEmptyDoctorProfileFormValue(
     fullName,
     photoPath: null,
     photoUrl: null,
+    phoneNumber: '',
     licenseNumber: '',
     yearsExperience: '',
     bio: '',
@@ -78,6 +80,10 @@ function getValidationErrors(value: DoctorProfileFormValue): string[] {
 
   if (!value.licenseNumber.trim()) {
     errors.push('License number is required.');
+  }
+
+  if (!value.phoneNumber.trim()) {
+    errors.push('Mobile number is required.');
   }
 
   const yearsExperience = Number(value.yearsExperience);
@@ -357,6 +363,20 @@ export default function DoctorProfileEditor({
                 setValue((current) => ({ ...current, licenseNumber: event.target.value }))
               }
               placeholder="MED-12345"
+            />
+          </label>
+
+          <label className={styles.field}>
+            <span className={styles.label}>Mobile number</span>
+            <input
+              className={styles.input}
+              type="tel"
+              autoComplete="tel"
+              value={value.phoneNumber}
+              onChange={(event) =>
+                setValue((current) => ({ ...current, phoneNumber: event.target.value }))
+              }
+              placeholder="+91 98765 43210"
             />
           </label>
 

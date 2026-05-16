@@ -4,6 +4,7 @@ import {
   PatientAuthError,
   getPatientConsultationProfileStatus,
   getPatientFullNameFromUser,
+  getPatientOnboardingStatus,
   getPatientProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/patient/lib/patientAuth';
@@ -45,18 +46,22 @@ export async function GET(
     const user = await requireAuthenticatedUserFromRequest(request);
     const isRouteView = request.nextUrl.searchParams.get('view') === 'route';
     const profile = await getPatientProfileByUserId(user.id);
+    const fullName = getPatientFullNameFromUser(user);
+    const onboardingStatus = getPatientOnboardingStatus({
+      fullName,
+      profile,
+    });
 
     if (isRouteView) {
       return NextResponse.json(
         {
           authenticated: true,
-          profile_complete: Boolean(profile),
+          profile_complete: onboardingStatus.complete,
         },
         { status: 200 }
       );
     }
 
-    const fullName = getPatientFullNameFromUser(user);
     const consultationStatus = getPatientConsultationProfileStatus({
       fullName,
       profile,
@@ -71,7 +76,7 @@ export async function GET(
           email: user.email ?? null,
           full_name: fullName,
         },
-        profile_complete: Boolean(profile),
+        profile_complete: onboardingStatus.complete,
         consultation_profile_complete: consultationStatus.complete,
         profile: profile
           ? {

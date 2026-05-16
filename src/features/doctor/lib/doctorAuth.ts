@@ -7,6 +7,7 @@ import {
   getAuthAccountType,
 } from '../../../shared/lib/authAccountType.ts';
 import { queueDoctorReviewSubmittedNotifications } from '@/src/shared/lib/notifications';
+import { syncAuthUserPhoneNumber } from '@/src/shared/lib/authOtpServer';
 import {
   invalidateDoctorDirectoryCache,
   type DoctorConsultationMode,
@@ -26,6 +27,7 @@ export type DoctorProfileRecord = {
   user_id: string;
   slug: string;
   photo_path?: string | null;
+  phone_number: string | null;
   license_number: string;
   years_experience: number;
   bio: string;
@@ -99,12 +101,24 @@ let activeSpecializationsCache:
   | null = null;
 
 let activeSpecializationsPromise: Promise<MedicalSpecializationRecord[]> | null = null;
+let doctorProfilesSupportPhoneNumber = true;
 
 function isMissingDoctorPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
 
   return (
     message.includes('photo_path') &&
+    (message.includes('column') || message.includes('schema cache'))
+  );
+}
+
+function isMissingDoctorPhoneColumnError(error: {
+  message?: string;
+} | null | undefined): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+
+  return (
+    message.includes('phone_number') &&
     (message.includes('column') || message.includes('schema cache'))
   );
 }
@@ -185,26 +199,67 @@ export async function requireAuthenticatedDoctorFromRequest(
 export async function getDoctorProfileByUserId(
   userId: string
 ): Promise<DoctorProfileRecord | null> {
+  const selectColumns = [
+    'user_id',
+    'slug',
+    'photo_path',
+    ...(doctorProfilesSupportPhoneNumber ? ['phone_number'] : []),
+    'license_number',
+    'years_experience',
+    'bio',
+    'languages',
+    'consultation_modes',
+    'verification_status',
+    'verified_at',
+    'is_accepting_patients',
+    'fee_amount',
+    'fee_currency',
+    'rating_average',
+    'rating_count',
+    'created_at',
+    'updated_at',
+  ].join(', ');
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('doctor_profiles')
-        .select(
-          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
-        )
+        .select(selectColumns)
         .eq('user_id', userId)
         .maybeSingle<DoctorProfileRecord>())(),
     8000
   );
 
   if (error) {
+    if (isMissingDoctorPhoneColumnError(error)) {
+      doctorProfilesSupportPhoneNumber = false;
+      return getDoctorProfileByUserId(userId);
+    }
+
     if (isMissingDoctorPhotoColumnError(error)) {
       const fallbackResponse = await withTimeout(
         (async () =>
           supabaseServer
             .from('doctor_profiles')
             .select(
-              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+              [
+                'user_id',
+                'slug',
+                ...(doctorProfilesSupportPhoneNumber ? ['phone_number'] : []),
+                'license_number',
+                'years_experience',
+                'bio',
+                'languages',
+                'consultation_modes',
+                'verification_status',
+                'verified_at',
+                'is_accepting_patients',
+                'fee_amount',
+                'fee_currency',
+                'rating_average',
+                'rating_count',
+                'created_at',
+                'updated_at',
+              ].join(', ')
             )
             .eq('user_id', userId)
             .maybeSingle<Omit<DoctorProfileRecord, 'photo_path'>>())(),
@@ -212,6 +267,11 @@ export async function getDoctorProfileByUserId(
       );
 
       if (fallbackResponse.error) {
+        if (isMissingDoctorPhoneColumnError(fallbackResponse.error)) {
+          doctorProfilesSupportPhoneNumber = false;
+          return getDoctorProfileByUserId(userId);
+        }
+
         throw new Error(
           fallbackResponse.error.message || 'Failed to load the doctor profile.'
         );
@@ -221,6 +281,7 @@ export async function getDoctorProfileByUserId(
         ? {
             ...fallbackResponse.data,
             photo_path: null,
+            phone_number: fallbackResponse.data.phone_number ?? null,
           }
         : null;
     }
@@ -228,7 +289,7 @@ export async function getDoctorProfileByUserId(
     throw new Error(error.message || 'Failed to load the doctor profile.');
   }
 
-  return data ?? null;
+  return data ? { ...data, phone_number: data.phone_number ?? null } : null;
 }
 
 export async function listActiveMedicalSpecializations(): Promise<
@@ -383,6 +444,7 @@ export async function upsertDoctorProfile(params: {
   userId: string;
   fullName: string;
   photoPath: string | null;
+  phoneNumber: string;
   licenseNumber: string;
   yearsExperience: number;
   bio: string;
@@ -428,39 +490,63 @@ export async function upsertDoctorProfile(params: {
   }
 
   let savedProfile: DoctorProfileRecord;
+  const updatePayload = {
+    user_id: params.userId,
+    slug: existingProfile?.slug ?? generatedSlug,
+    photo_path: params.photoPath,
+    ...(doctorProfilesSupportPhoneNumber
+      ? { phone_number: params.phoneNumber.trim() }
+      : {}),
+    license_number: params.licenseNumber.trim(),
+    years_experience: params.yearsExperience,
+    bio: params.bio.trim(),
+    languages: params.languages,
+    consultation_modes: params.consultationModes,
+    verification_status: existingProfile?.verification_status ?? 'pending',
+    verified_at: existingProfile?.verified_at ?? null,
+    is_accepting_patients: params.isAcceptingPatients,
+    fee_amount: params.feeAmount,
+    fee_currency: params.feeCurrency?.trim() || null,
+  };
+  const selectColumns = [
+    'user_id',
+    'slug',
+    'photo_path',
+    ...(doctorProfilesSupportPhoneNumber ? ['phone_number'] : []),
+    'license_number',
+    'years_experience',
+    'bio',
+    'languages',
+    'consultation_modes',
+    'verification_status',
+    'verified_at',
+    'is_accepting_patients',
+    'fee_amount',
+    'fee_currency',
+    'rating_average',
+    'rating_count',
+    'created_at',
+    'updated_at',
+  ].join(', ');
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('doctor_profiles')
-        .upsert(
-          {
-            user_id: params.userId,
-            slug: existingProfile?.slug ?? generatedSlug,
-            photo_path: params.photoPath,
-            license_number: params.licenseNumber.trim(),
-            years_experience: params.yearsExperience,
-            bio: params.bio.trim(),
-            languages: params.languages,
-            consultation_modes: params.consultationModes,
-            verification_status: existingProfile?.verification_status ?? 'pending',
-            verified_at: existingProfile?.verified_at ?? null,
-            is_accepting_patients: params.isAcceptingPatients,
-            fee_amount: params.feeAmount,
-            fee_currency: params.feeCurrency?.trim() || null,
-          },
-          {
-            onConflict: 'user_id',
-          }
-        )
-        .select(
-          'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
-        )
+        .upsert(updatePayload, {
+          onConflict: 'user_id',
+        })
+        .select(selectColumns)
         .single<DoctorProfileRecord>())(),
     8000
   );
 
   if (error) {
+    if (isMissingDoctorPhoneColumnError(error)) {
+      doctorProfilesSupportPhoneNumber = false;
+      return upsertDoctorProfile(params);
+    }
+
     if (isMissingDoctorPhotoColumnError(error)) {
       const fallbackResponse = await withTimeout(
         (async () =>
@@ -470,6 +556,9 @@ export async function upsertDoctorProfile(params: {
               {
                 user_id: params.userId,
                 slug: existingProfile?.slug ?? generatedSlug,
+                ...(doctorProfilesSupportPhoneNumber
+                  ? { phone_number: params.phoneNumber.trim() }
+                  : {}),
                 license_number: params.licenseNumber.trim(),
                 years_experience: params.yearsExperience,
                 bio: params.bio.trim(),
@@ -493,6 +582,11 @@ export async function upsertDoctorProfile(params: {
       );
 
       if (fallbackResponse.error) {
+        if (isMissingDoctorPhoneColumnError(fallbackResponse.error)) {
+          doctorProfilesSupportPhoneNumber = false;
+          return upsertDoctorProfile(params);
+        }
+
         throw new Error(
           fallbackResponse.error.message || 'Failed to save the doctor portal profile.'
         );
@@ -509,13 +603,22 @@ export async function upsertDoctorProfile(params: {
       savedProfile = {
         ...fallbackResponse.data,
         photo_path: null,
+        phone_number: fallbackResponse.data.phone_number ?? null,
       };
     } else {
       throw new Error(error.message || 'Failed to save the doctor portal profile.');
     }
   } else {
-    savedProfile = data;
+    savedProfile = {
+      ...data,
+      phone_number: data.phone_number ?? null,
+    };
   }
+
+  await syncAuthUserPhoneNumber({
+    userId: params.userId,
+    phoneNumber: params.phoneNumber,
+  });
 
   await syncDoctorSpecializations({
     userId: params.userId,
