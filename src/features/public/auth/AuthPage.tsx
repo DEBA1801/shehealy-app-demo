@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -313,8 +314,19 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
             type="button"
             onClick={() => onSelect("patient")}
           >
-            <span className={styles.roleIcon}>
-              <FieldIcon name="patient" />
+            <span className={styles.roleImageWrap}>
+              <Image
+                src="/auth-assets/patient-login.png"
+                alt=""
+                fill
+                sizes="(max-width: 640px) 100vw, 360px"
+                className={styles.roleImage}
+              />
+              <span className={styles.roleImageBadge}>
+                <span className={styles.roleIcon}>
+                  <FieldIcon name="patient" />
+                </span>
+              </span>
             </span>
             <span className={styles.roleLabel}>Patient</span>
             <span className={styles.roleCopy}>
@@ -328,8 +340,19 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
             type="button"
             onClick={() => onSelect("doctor")}
           >
-            <span className={styles.roleIcon}>
-              <FieldIcon name="doctor" />
+            <span className={styles.roleImageWrap}>
+              <Image
+                src="/auth-assets/doctor-login.png"
+                alt=""
+                fill
+                sizes="(max-width: 640px) 100vw, 360px"
+                className={styles.roleImage}
+              />
+              <span className={styles.roleImageBadge}>
+                <span className={styles.roleIcon}>
+                  <FieldIcon name="doctor" />
+                </span>
+              </span>
             </span>
             <span className={styles.roleLabel}>Doctor</span>
             <span className={styles.roleCopy}>

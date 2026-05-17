@@ -70,3 +70,17 @@ test('public auth page includes animated auth stage hooks', () => {
   assert.match(styles, /\.stageForward/);
   assert.match(styles, /\.stageBackward/);
 });
+
+test('public auth page role cards render the patient and doctor images', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+  const styles = readSource('src/features/public/auth/AuthPage.module.css');
+
+  assert.match(source, /from "next\/image"/);
+  assert.match(source, /src="\/auth-assets\/patient-login\.png"/);
+  assert.match(source, /src="\/auth-assets\/doctor-login\.png"/);
+  assert.match(styles, /\.roleImageWrap/);
+  assert.match(styles, /\.roleImage/);
+  assert.match(styles, /width:\s*100%/);
+  assert.match(styles, /\.roleImageBadge/);
+  assert.match(styles, /\.roleCard:hover \.roleImageBadge/);
+});
