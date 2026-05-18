@@ -431,7 +431,7 @@ export default function DoctorPayoutsPage({
                               {payout.payment_count === 1 ? '' : 's'}
                             </td>
                             <td>{formatDateTime(payout.created_at)}</td>
-                            <td>{payout.transfer_reference ?? 'Pending'}</td>
+                            <td>{payout.transfer_reference ?? 'NA'}</td>
                           </tr>
                         );
                       })}
