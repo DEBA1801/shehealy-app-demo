@@ -3414,12 +3414,20 @@
 
 .paymentsNav {
   display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 6px;
   border: 1px solid var(--admin-panel-border-soft);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.04);
   width: fit-content;
+}
+
+.paymentsNavGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .paymentsNavButton {
@@ -3436,6 +3444,27 @@
   background: rgba(174, 135, 239, 0.16);
   color: var(--admin-text-strong);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.22);
+}
+
+.paymentsSubnav {
+  display: flex;
+  padding-left: 10px;
+}
+
+.paymentsSubnavButton {
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-text-soft);
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 8px 12px;
+}
+
+.paymentsSubnavButtonActive {
+  background: rgba(174, 135, 239, 0.18);
+  color: var(--admin-text-strong);
 }
 
 .paymentStatGrid {

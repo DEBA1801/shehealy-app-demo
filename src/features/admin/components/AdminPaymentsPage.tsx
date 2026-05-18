@@ -1551,24 +1551,43 @@ export default function AdminPaymentsPage({
       </section>
 
       <nav className={styles.paymentsNav} aria-label="Payments navigation">
-        {(
-          [
-            ["overview", "Overview"],
-            ["earnings", "Earnings"],
-            ["payouts", "Payouts"],
-          ] as Array<[PaymentsView, string]>
-        ).map(([view, label]) => (
+        <button
+          type="button"
+          className={`${styles.paymentsNavButton} ${
+            activeView === "overview" ? styles.paymentsNavButtonActive : ""
+          }`.trim()}
+          onClick={() => setActiveView("overview")}
+        >
+          Overview
+        </button>
+
+        <div className={styles.paymentsNavGroup}>
           <button
-            key={view}
             type="button"
             className={`${styles.paymentsNavButton} ${
-              activeView === view ? styles.paymentsNavButtonActive : ""
+              activeView === "earnings" || activeView === "payouts"
+                ? styles.paymentsNavButtonActive
+                : ""
             }`.trim()}
-            onClick={() => setActiveView(view)}
+            onClick={() => setActiveView("earnings")}
           >
-            {label}
+            Earnings
           </button>
-        ))}
+
+          {activeView === "earnings" || activeView === "payouts" ? (
+            <div className={styles.paymentsSubnav} aria-label="Earnings submenu">
+              <button
+                type="button"
+                className={`${styles.paymentsSubnavButton} ${
+                  activeView === "payouts" ? styles.paymentsSubnavButtonActive : ""
+                }`.trim()}
+                onClick={() => setActiveView("payouts")}
+              >
+                Payouts
+              </button>
+            </div>
+          ) : null}
+        </div>
       </nav>
 
       {actionError ? (

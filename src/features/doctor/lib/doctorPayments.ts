@@ -13,6 +13,8 @@ import {
 } from '../../../shared/lib/payments/earningsSplit.ts';
 
 export type DoctorEarningsRange = '7d' | '1m' | '3m' | '1y';
+export type DoctorPayoutStatus = 'pending_transfer' | 'paid' | 'cancelled';
+export type DoctorPayoutListStatus = DoctorPayoutStatus | 'all';
 
 export const DOCTOR_EARNINGS_RANGES: DoctorEarningsRange[] = ['7d', '1m', '3m', '1y'];
 
@@ -54,6 +56,53 @@ export type DoctorEarningsResponse = DoctorEarningsWindow & {
   currency: string;
   summary: DoctorEarningsSummary;
   consultations: DoctorEarningsConsultation[];
+};
+
+export type DoctorPayoutListItem = {
+  id: string;
+  status: DoctorPayoutStatus;
+  currency: string;
+  gross_collected_subunits: number;
+  service_charge_subunits: number;
+  doctor_payout_subunits: number;
+  payment_count: number;
+  period_from: string | null;
+  period_to: string | null;
+  created_at: string;
+  paid_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  transfer_reference: string | null;
+};
+
+export type DoctorPayoutBankSnapshot =
+  | { saved: false }
+  | {
+      saved: true;
+      account_holder_name: string;
+      account_number_masked: string;
+      account_number_last4: string;
+      ifsc_code: string;
+      bank_name: string;
+      account_type: 'savings' | 'current';
+    };
+
+export type DoctorPayoutDetail = DoctorPayoutListItem & {
+  bank_account: DoctorPayoutBankSnapshot;
+};
+
+export type DoctorPayoutSummary = {
+  total_payout_subunits: number;
+  paid_payout_count: number;
+  pending_payout_count: number;
+  cancelled_payout_count: number;
+  currency: string;
+};
+
+export type DoctorPayoutListResponse = {
+  items: DoctorPayoutListItem[];
+  summary: DoctorPayoutSummary;
+  status: DoctorPayoutListStatus;
 };
 
 export type DoctorBankAccountInput = {
@@ -121,12 +170,48 @@ type DoctorBankAccountRow = {
   updated_at: string;
 };
 
+type DoctorPayoutBatchRow = {
+  id: string;
+  doctor_user_id: string;
+  period_from: string | null;
+  period_to: string | null;
+  status: DoctorPayoutStatus;
+  currency: string | null;
+  gross_collected_subunits: number;
+  service_charge_subunits: number;
+  doctor_payout_subunits: number;
+  payment_count: number;
+  bank_account_holder_name: string | null;
+  bank_account_number_last4: string | null;
+  bank_ifsc_code: string | null;
+  bank_name: string | null;
+  bank_account_type: string | null;
+  transfer_reference: string | null;
+  paid_at: string | null;
+  cancelled_at: string | null;
+  cancellation_reason: string | null;
+  created_at: string;
+};
+
 export function normalizeDoctorEarningsRange(
   value: string | null | undefined
 ): DoctorEarningsRange {
   return DOCTOR_EARNINGS_RANGES.includes(value as DoctorEarningsRange)
     ? (value as DoctorEarningsRange)
     : '7d';
+}
+
+export function normalizeDoctorPayoutListStatus(
+  value: string | null | undefined
+): DoctorPayoutListStatus {
+  switch (value) {
+    case 'pending_transfer':
+    case 'paid':
+    case 'cancelled':
+      return value;
+    default:
+      return 'all';
+  }
 }
 
 export function resolveDoctorEarningsRangeWindow(
@@ -190,6 +275,88 @@ export function buildDoctorEarningsSummary(
     captured_consultation_count: count,
     average_consultation_subunits: count > 0 ? Math.round(total / count) : 0,
     currency: DEFAULT_EARNINGS_CURRENCY,
+  };
+}
+
+export function buildDoctorPayoutSummary(
+  rows: Array<Pick<DoctorPayoutListItem, 'doctor_payout_subunits' | 'status' | 'currency'>>
+): DoctorPayoutSummary {
+  const inrRows = rows.filter((row) => normalizeCurrency(row.currency) === DEFAULT_EARNINGS_CURRENCY);
+
+  return inrRows.reduce<DoctorPayoutSummary>(
+    (summary, row) => {
+      if (row.status === 'paid') {
+        summary.paid_payout_count += 1;
+      } else if (row.status === 'pending_transfer') {
+        summary.pending_payout_count += 1;
+      } else if (row.status === 'cancelled') {
+        summary.cancelled_payout_count += 1;
+      }
+
+      summary.total_payout_subunits += Math.max(0, Math.trunc(row.doctor_payout_subunits));
+      return summary;
+    },
+    {
+      total_payout_subunits: 0,
+      paid_payout_count: 0,
+      pending_payout_count: 0,
+      cancelled_payout_count: 0,
+      currency: DEFAULT_EARNINGS_CURRENCY,
+    }
+  );
+}
+
+export function mapDoctorPayoutBatchRow(row: DoctorPayoutBatchRow): DoctorPayoutListItem {
+  return {
+    id: row.id,
+    status: row.status,
+    currency: normalizeCurrency(row.currency),
+    gross_collected_subunits: row.gross_collected_subunits,
+    service_charge_subunits: row.service_charge_subunits,
+    doctor_payout_subunits: row.doctor_payout_subunits,
+    payment_count: row.payment_count,
+    period_from: row.period_from,
+    period_to: row.period_to,
+    created_at: row.created_at,
+    paid_at: row.paid_at,
+    cancelled_at: row.cancelled_at,
+    cancellation_reason: row.cancellation_reason,
+    transfer_reference: row.transfer_reference,
+  };
+}
+
+export function buildDoctorPayoutBankSnapshot(
+  row: Pick<
+    DoctorPayoutBatchRow,
+    | 'bank_account_holder_name'
+    | 'bank_account_number_last4'
+    | 'bank_ifsc_code'
+    | 'bank_name'
+    | 'bank_account_type'
+  >
+): DoctorPayoutBankSnapshot {
+  if (!row.bank_account_number_last4) {
+    return { saved: false };
+  }
+
+  return {
+    saved: true,
+    account_holder_name: row.bank_account_holder_name ?? '',
+    account_number_masked: `xxxx${row.bank_account_number_last4}`,
+    account_number_last4: row.bank_account_number_last4,
+    ifsc_code: row.bank_ifsc_code ?? '',
+    bank_name: row.bank_name ?? '',
+    account_type:
+      row.bank_account_type === 'current' || row.bank_account_type === 'savings'
+        ? row.bank_account_type
+        : 'savings',
+  };
+}
+
+export function buildDoctorPayoutDetail(row: DoctorPayoutBatchRow): DoctorPayoutDetail {
+  return {
+    ...mapDoctorPayoutBatchRow(row),
+    bank_account: buildDoctorPayoutBankSnapshot(row),
   };
 }
 
@@ -370,6 +537,72 @@ export async function getDoctorBankAccount(
   return data ? buildDoctorBankAccountSummary(data) : { saved: false };
 }
 
+export async function listDoctorPayouts(params: {
+  doctorUserId: string;
+  status?: string | null;
+}): Promise<DoctorPayoutListResponse> {
+  const status = normalizeDoctorPayoutListStatus(params.status);
+  let query = supabaseServer
+    .from('doctor_payout_batches')
+    .select(DOCTOR_PAYOUT_BATCH_SELECT)
+    .eq('doctor_user_id', params.doctorUserId)
+    .order('created_at', { ascending: false });
+
+  if (status !== 'all') {
+    query = query.eq('status', status);
+  }
+
+  const { data, error } = await withTimeout((async () => query)(), 8000);
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_payout_batches')) {
+      return {
+        items: [],
+        summary: buildDoctorPayoutSummary([]),
+        status,
+      };
+    }
+
+    throw new Error(error.message || 'Failed to load doctor payouts.');
+  }
+
+  const items = ((data ?? []) as unknown as DoctorPayoutBatchRow[]).map(
+    mapDoctorPayoutBatchRow
+  );
+
+  return {
+    items,
+    summary: buildDoctorPayoutSummary(items),
+    status,
+  };
+}
+
+export async function getDoctorPayoutDetail(params: {
+  doctorUserId: string;
+  payoutId: string;
+}): Promise<DoctorPayoutDetail | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_payout_batches')
+        .select(DOCTOR_PAYOUT_BATCH_SELECT)
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('id', params.payoutId)
+        .maybeSingle<DoctorPayoutBatchRow>())(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_payout_batches')) {
+      return null;
+    }
+
+    throw new Error(error.message || 'Failed to load doctor payout.');
+  }
+
+  return data ? buildDoctorPayoutDetail(data) : null;
+}
+
 export async function saveDoctorBankAccount(params: {
   doctorUserId: string;
   input: DoctorBankAccountInput;
@@ -474,6 +707,29 @@ function buildDoctorBankAccountSummary(row: DoctorBankAccountRow): DoctorBankAcc
     updated_at: row.updated_at,
   };
 }
+
+const DOCTOR_PAYOUT_BATCH_SELECT = [
+  'id',
+  'doctor_user_id',
+  'period_from',
+  'period_to',
+  'status',
+  'currency',
+  'gross_collected_subunits',
+  'service_charge_subunits',
+  'doctor_payout_subunits',
+  'payment_count',
+  'bank_account_holder_name',
+  'bank_account_number_last4',
+  'bank_ifsc_code',
+  'bank_name',
+  'bank_account_type',
+  'transfer_reference',
+  'paid_at',
+  'cancelled_at',
+  'cancellation_reason',
+  'created_at',
+].join(', ');
 
 function emptyDoctorEarningsResponse(window: DoctorEarningsWindow): DoctorEarningsResponse {
   return {

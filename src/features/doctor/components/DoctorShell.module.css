@@ -92,6 +92,12 @@
   gap: 4px;
 }
 
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .navLink,
 .utilityLink,
 .signOutButton {
@@ -130,6 +136,45 @@
   height: 18px;
   flex-shrink: 0;
   color: currentColor;
+}
+
+.subnavList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+}
+
+.subnavLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--color-shehealy-muted);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.subnavLink:hover {
+  background: rgba(174, 135, 239, 0.08);
+  color: var(--color-shehealy-ink);
+}
+
+.subnavLinkActive {
+  background: rgba(174, 135, 239, 0.12);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.subnavDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.8;
 }
 
 .utilityBlock {

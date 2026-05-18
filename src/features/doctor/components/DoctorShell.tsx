@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import {
+  doctorEarningsNavItems,
   doctorPrimaryNavItems,
   doctorUtilityNavItems,
   type DoctorNavItem,
@@ -35,6 +36,10 @@ function isActive(pathname: string, href: string): boolean {
 
   if (href === '/doctor/patients') {
     return pathname === href || pathname.startsWith('/doctor/patients/') || pathname.startsWith('/doctor/consultations');
+  }
+
+  if (href === '/doctor/earnings') {
+    return pathname === href || pathname.startsWith('/doctor/earnings/') || pathname.startsWith('/doctor/payouts');
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -90,6 +95,14 @@ function DoctorNavIcon({ icon }: Pick<DoctorNavItem, 'icon'>) {
           <path d="M11.8 5.2c1 .35 1.7 1.1 1.7 2 0 1.3-1.3 2.2-3.1 2.2h-1l3.8 3.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
+    case 'payouts':
+      return (
+        <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="2.5" y="3" width="13" height="12" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M5.5 6.5h7M5.5 9h7M5.5 11.5h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M12.2 4.8v7.6M10.3 6.7l1.9-1.9 1.9 1.9M10.3 10.5l1.9 1.9 1.9-1.9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     case 'profile':
       return (
         <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -135,6 +148,10 @@ function NavLink({ item, pathname }: { item: DoctorNavItem; pathname: string }) 
       <span>{item.label}</span>
     </Link>
   );
+}
+
+function isSubnavActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function formatNotificationTimestamp(dateString: string): string {
@@ -607,9 +624,31 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         <section className={styles.navSection}>
           <p className={styles.navLabel}>Workspace</p>
           <div className={styles.navList}>
-            {doctorPrimaryNavItems.map((item) => (
-              <NavLink key={item.href} item={item} pathname={pathname} />
-            ))}
+            {doctorPrimaryNavItems.map((item) => {
+              if (item.href === '/doctor/earnings') {
+                return (
+                  <div key={item.href} className={styles.navGroup}>
+                    <NavLink item={item} pathname={pathname} />
+                    <div className={styles.subnavList}>
+                      {doctorEarningsNavItems.map((subnavItem) => (
+                        <Link
+                          key={subnavItem.href}
+                          href={subnavItem.href}
+                          className={`${styles.subnavLink} ${
+                            isSubnavActive(pathname, subnavItem.href) ? styles.subnavLinkActive : ''
+                          }`.trim()}
+                        >
+                          <span className={styles.subnavDot} />
+                          <span>{subnavItem.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
+              return <NavLink key={item.href} item={item} pathname={pathname} />;
+            })}
           </div>
         </section>
 

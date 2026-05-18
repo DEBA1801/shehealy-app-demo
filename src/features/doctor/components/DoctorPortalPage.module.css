@@ -1308,6 +1308,21 @@
   gap: 8px;
 }
 
+.payoutTableToolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.payoutTableFilterField {
+  display: flex;
+  min-width: min(240px, 100%);
+  flex-direction: column;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .stack,
 .formStack {
   display: flex;
@@ -2896,6 +2911,319 @@
   background: var(--color-shehealy-surface-card);
 }
 
+.payoutWorkspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.payoutListPanel {
+  padding: 24px;
+}
+
+.payoutTableRow {
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.payoutTableRow:hover td {
+  background: var(--color-shehealy-surface-tint-soft);
+}
+
+.payoutTableRow:focus-visible {
+  outline: 2px solid var(--color-shehealy-accent-border);
+  outline-offset: -2px;
+}
+
+.payoutTableRowActive td {
+  background: var(--color-shehealy-surface-tint-strong);
+}
+
+.payoutTableAmount {
+  color: var(--color-shehealy-ink);
+  font-size: 1rem;
+}
+
+.payoutDetailHero,
+.payoutTimelineRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.payoutDrawerHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.payoutDetailAmount,
+.payoutDetailValue {
+  margin: 0;
+}
+
+.payoutDetailAmount {
+  color: var(--color-shehealy-ink);
+  font-size: clamp(1.15rem, 2.8vw, 1.7rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.payoutDrawerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  display: flex;
+  justify-content: flex-end;
+  padding-left: 24px;
+  background: rgba(18, 24, 38, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.payoutDrawer {
+  width: min(520px, 100%);
+  height: 100vh;
+  padding: 18px;
+  overflow-y: auto;
+  border-left: 1px solid var(--color-shehealy-line-soft);
+  background:
+    linear-gradient(180deg, #fffdfd 0%, #fbf7fc 52%, #f5eef9 100%);
+  box-shadow: -24px 0 60px rgba(15, 23, 42, 0.16);
+}
+
+.payoutDrawerClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  align-self: start;
+  justify-self: end;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 999px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.payoutDrawerClose:hover {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint-soft);
+}
+
+.payoutDetailStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.payoutDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.payoutDetailItem,
+.payoutTimelineCard,
+.payoutBankCard,
+.emptyPanelState {
+  padding: 14px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.infoTooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.infoTooltipButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  cursor: help;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.infoTooltipPopup {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 5;
+  width: min(260px, 60vw);
+  padding: 10px 12px;
+  border: 1px solid rgba(83, 62, 116, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 252, 255, 0.98);
+  box-shadow: 0 18px 34px rgba(49, 41, 63, 0.16);
+  color: var(--color-shehealy-ink);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(-4px);
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.infoTooltipPopup::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  background: rgba(255, 252, 255, 0.98);
+  border-left: 1px solid rgba(83, 62, 116, 0.12);
+  border-bottom: 1px solid rgba(83, 62, 116, 0.12);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.infoTooltip:hover .infoTooltipPopup,
+.infoTooltip:focus-within .infoTooltipPopup {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.bankSnapshotCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(83, 62, 116, 0.12);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at top right, rgba(174, 135, 239, 0.18), transparent 30%),
+    linear-gradient(145deg, #2d2340 0%, #47305e 48%, #5e4377 100%);
+  box-shadow: 0 22px 40px rgba(49, 41, 63, 0.18);
+  color: #fff;
+}
+
+.bankSnapshotTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.bankSnapshotNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bankSnapshotLabel,
+.bankSnapshotBankName,
+.bankSnapshotNumber,
+.bankSnapshotValue {
+  margin: 0;
+}
+
+.bankSnapshotLabel {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bankSnapshotBankName {
+  margin-top: 2px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.bankSnapshotType {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bankSnapshotNumberBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bankSnapshotNumber {
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.bankSnapshotGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.bankSnapshotItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bankSnapshotValue {
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.payoutDetailValue {
+  margin-top: 4px;
+  color: var(--color-shehealy-ink);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.payoutTimelineCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payoutTimelineRow strong {
+  color: var(--color-shehealy-ink);
+  font-weight: 600;
+}
+
+.payoutTimelineNote {
+  padding-top: 8px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+}
+
 .earningsTable {
   width: 100%;
   min-width: 1040px;
@@ -3158,6 +3486,7 @@
   .consultationWorkspace,
   .availabilityColumns,
   .scheduleOverviewGrid,
+  .payoutDetailGrid,
   .summaryGrid,
   .workflowGrid,
   .twoColumnGrid,
@@ -3173,6 +3502,19 @@
 
   .earningsSummaryGrid {
     grid-template-columns: 1fr;
+  }
+
+  .bankSnapshotGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .payoutDrawerOverlay {
+    padding-left: 0;
+  }
+
+  .payoutDrawer {
+    width: 100%;
+    padding: 16px;
   }
 
   .dashboardSummaryGrid {
@@ -3285,12 +3627,18 @@
   }
 
   .prescriptionHeader,
+  .payoutTableToolbar,
   .rosterToolbarRow,
   .rosterResults,
   .patientRowTop,
   .patientIdentityHeader {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .payoutTableFilterField {
+    min-width: 100%;
+    margin-left: 0;
   }
 
   .consultationTimelineRail {

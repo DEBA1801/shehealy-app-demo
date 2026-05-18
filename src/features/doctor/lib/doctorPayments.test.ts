@@ -6,12 +6,17 @@ process.env.SUPABASE_SECRET_KEY ??= 'test-secret-key';
 process.env.DOCTOR_BANK_ACCOUNT_ENCRYPTION_KEY ??= 'doctor-bank-test-key';
 
 const {
+  buildDoctorPayoutBankSnapshot,
+  buildDoctorPayoutDetail,
   buildDoctorEarningsSummary,
+  buildDoctorPayoutSummary,
   decryptDoctorBankAccountNumber,
   encryptDoctorBankAccountNumber,
+  mapDoctorPayoutBatchRow,
   maskDoctorBankAccountNumber,
   normalizeDoctorBankAccountInput,
   normalizeDoctorEarningsRange,
+  normalizeDoctorPayoutListStatus,
   resolveDoctorEarningsRangeWindow,
 } = await import('./doctorPayments.ts');
 
@@ -71,6 +76,98 @@ test('buildDoctorEarningsSummary sums captured consultation payment rows', () =>
   );
 });
 
+test('normalizeDoctorPayoutListStatus defaults unknown values to all', () => {
+  assert.equal(normalizeDoctorPayoutListStatus(null), 'all');
+  assert.equal(normalizeDoctorPayoutListStatus('banana'), 'all');
+  assert.equal(normalizeDoctorPayoutListStatus('paid'), 'paid');
+});
+
+test('doctor payout summary totals batch counts and payout amounts', () => {
+  assert.deepEqual(
+    buildDoctorPayoutSummary([
+      {
+        doctor_payout_subunits: 84000,
+        status: 'paid',
+        currency: 'INR',
+      },
+      {
+        doctor_payout_subunits: 56000,
+        status: 'pending_transfer',
+        currency: 'INR',
+      },
+      {
+        doctor_payout_subunits: 12000,
+        status: 'cancelled',
+        currency: 'USD',
+      },
+    ]),
+    {
+      total_payout_subunits: 140000,
+      paid_payout_count: 1,
+      pending_payout_count: 1,
+      cancelled_payout_count: 0,
+      currency: 'INR',
+    }
+  );
+});
+
+test('doctor payout mapping exposes doctor-safe fields only', () => {
+  const row = {
+    id: 'batch-1',
+    doctor_user_id: 'doctor-1',
+    period_from: '2026-05-01T00:00:00.000Z',
+    period_to: '2026-05-31T23:59:59.999Z',
+    status: 'paid' as const,
+    currency: 'INR',
+    gross_collected_subunits: 120000,
+    service_charge_subunits: 36000,
+    doctor_payout_subunits: 84000,
+    payment_count: 2,
+    bank_account_holder_name: 'Dr Asha Rao',
+    bank_account_number_last4: '8901',
+    bank_ifsc_code: 'HDFC0001234',
+    bank_name: 'HDFC Bank',
+    bank_account_type: 'savings',
+    transfer_reference: 'UTR123',
+    paid_at: '2026-06-01T10:00:00.000Z',
+    cancelled_at: null,
+    cancellation_reason: null,
+    created_at: '2026-05-31T18:00:00.000Z',
+  };
+
+  assert.deepEqual(mapDoctorPayoutBatchRow(row), {
+    id: 'batch-1',
+    status: 'paid',
+    currency: 'INR',
+    gross_collected_subunits: 120000,
+    service_charge_subunits: 36000,
+    doctor_payout_subunits: 84000,
+    payment_count: 2,
+    period_from: '2026-05-01T00:00:00.000Z',
+    period_to: '2026-05-31T23:59:59.999Z',
+    created_at: '2026-05-31T18:00:00.000Z',
+    paid_at: '2026-06-01T10:00:00.000Z',
+    cancelled_at: null,
+    cancellation_reason: null,
+    transfer_reference: 'UTR123',
+  });
+
+  assert.deepEqual(buildDoctorPayoutBankSnapshot(row), {
+    saved: true,
+    account_holder_name: 'Dr Asha Rao',
+    account_number_masked: 'xxxx8901',
+    account_number_last4: '8901',
+    ifsc_code: 'HDFC0001234',
+    bank_name: 'HDFC Bank',
+    account_type: 'savings',
+  });
+
+  assert.deepEqual(buildDoctorPayoutDetail(row), {
+    ...mapDoctorPayoutBatchRow(row),
+    bank_account: buildDoctorPayoutBankSnapshot(row),
+  });
+});
+
 test('normalizeDoctorBankAccountInput validates and normalizes Indian bank details', () => {
   assert.deepEqual(
     normalizeDoctorBankAccountInput({
@@ -110,4 +207,15 @@ test('doctor bank account encryption round-trips and masks account numbers', () 
   assert.notEqual(encrypted, '12345678901');
   assert.equal(decryptDoctorBankAccountNumber(encrypted), '12345678901');
   assert.equal(maskDoctorBankAccountNumber('12345678901'), 'xxxxxxx8901');
+});
+
+test('doctor payout detail query scopes access to the authenticated doctor', async () => {
+  const source = await import('node:fs').then(({ readFileSync }) =>
+    readFileSync(new URL('./doctorPayments.ts', import.meta.url), 'utf8')
+  );
+
+  assert.match(source, /from\('doctor_payout_batches'\)/);
+  assert.match(source, /\.eq\('doctor_user_id', params\.doctorUserId\)/);
+  assert.match(source, /\.eq\('id', params\.payoutId\)/);
+  assert.match(source, /order\('created_at', \{ ascending: false \}\)/);
 });
