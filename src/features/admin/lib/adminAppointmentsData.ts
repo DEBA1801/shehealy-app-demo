@@ -37,6 +37,7 @@ import {
   recordAppointmentCancellationRefund,
   selectPendingCancellationRequestAppointmentIds,
 } from '@/src/shared/lib/appointmentCancellationRequests';
+import { queueAppointmentCancellationRequestDeclinedNotification } from '@/src/shared/lib/notifications';
 
 type RawAdminAppointment = {
   id: string;
@@ -662,6 +663,12 @@ export async function declineAdminAppointmentCancellationRequest(params: {
     throw new Error('A reason is required to decline a cancellation request.');
   }
 
+  const row = await getAppointmentRowById(params.appointmentId);
+
+  if (!row) {
+    throw new Error('appointment_id was not found.');
+  }
+
   const request = await declineAppointmentCancellationRequest({
     appointmentId: params.appointmentId,
     requestId: params.requestId,
@@ -680,6 +687,27 @@ export async function declineAdminAppointmentCancellationRequest(params: {
     },
   });
   invalidateAdminWorkspaceCache();
+
+  try {
+    await queueAppointmentCancellationRequestDeclinedNotification({
+      appointmentId: row.id,
+      patientUserId: row.patient_user_id,
+      doctorUserId: row.doctor_user_id,
+      startsAt: row.starts_at,
+      consultationMode: row.mode,
+      reason: normalizedReason,
+      reviewedAt: request?.reviewed_at ?? new Date().toISOString(),
+    });
+  } catch (notificationError) {
+    console.error('Failed to queue cancellation request declined email.', {
+      appointmentId: row.id,
+      requestId: params.requestId,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
 
   return getAdminAppointmentDetail(params.appointmentId);
 }

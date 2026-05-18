@@ -4,7 +4,6 @@ export type EmailTemplateKey =
   | 'doctor_review_submitted'
   | 'doctor_review_approved'
   | 'doctor_review_changes_requested'
-  | 'doctor_review_rejected'
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
   | 'doctor_review_required'
@@ -19,6 +18,8 @@ export type EmailTemplateKey =
   | 'patient_prescription_pdf'
   | 'follow_up_reminder'
   | 'doctor_payout_processed'
+  | 'patient_cancellation_requested'
+  | 'appointment_cancellation_request_declined'
   | 'urgent_patient_case_opened'
   | 'appointment_exception_opened';
 
@@ -74,11 +75,6 @@ export type EmailNotificationPayloadMap = {
     doctor_dashboard_url: string;
   };
   doctor_review_changes_requested: {
-    doctor_name: string;
-    reason: string;
-    doctor_onboarding_url: string;
-  };
-  doctor_review_rejected: {
     doctor_name: string;
     reason: string;
     doctor_onboarding_url: string;
@@ -199,6 +195,20 @@ export type EmailNotificationPayloadMap = {
     period_from: string | null;
     period_to: string | null;
     doctor_earnings_url: string;
+  };
+  patient_cancellation_requested: {
+    patient_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    consultation_url: string;
+  };
+  appointment_cancellation_request_declined: {
+    patient_name: string;
+    doctor_name: string;
+    starts_at: string;
+    consultation_mode: string;
+    reason: string;
+    consultation_url: string;
   };
   urgent_patient_case_opened: {
     patient_name: string;

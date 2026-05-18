@@ -1507,7 +1507,6 @@ export async function queueDoctorReviewOutcomeNotification(params: {
   templateKey:
     | 'doctor_review_approved'
     | 'doctor_review_changes_requested'
-    | 'doctor_review_rejected'
     | 'doctor_access_restored'
     | 'doctor_access_terminated';
   doctorUserId: string;
@@ -1542,7 +1541,6 @@ export async function queueDoctorReviewOutcomeNotification(params: {
         idempotencyKey: `doctor_review_approved:${params.doctorUserId}:${params.reviewTimestamp}`,
       });
       return;
-    case 'doctor_review_rejected':
     case 'doctor_review_changes_requested':
       await queueEmailNotification({
         templateKey: params.templateKey,
@@ -1637,7 +1635,6 @@ async function persistDoctorReviewOutcomeInAppNotification(params: {
   templateKey:
     | 'doctor_review_approved'
     | 'doctor_review_changes_requested'
-    | 'doctor_review_rejected'
     | 'doctor_access_restored'
     | 'doctor_access_terminated';
   doctorUserId: string;
@@ -1652,8 +1649,7 @@ async function persistDoctorReviewOutcomeInAppNotification(params: {
     notificationId: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
     timestamp: params.reviewTimestamp,
     href:
-      params.templateKey === 'doctor_review_changes_requested' ||
-      params.templateKey === 'doctor_review_rejected'
+      params.templateKey === 'doctor_review_changes_requested'
         ? '/doctor/onboarding'
         : '/doctor',
     reason: params.reason ?? null,
@@ -2217,6 +2213,8 @@ export async function queueDoctorPatientCancellationRequestedNotification(params
   consultationMode: string;
   requestedAt: string;
 }): Promise<void> {
+  const doctor = await getAuthUserContact(params.doctorUserId);
+
   await persistUserNotificationEvent({
     key: 'patient_cancellation_requested',
     recipientRole: 'doctor',
@@ -2227,6 +2225,59 @@ export async function queueDoctorPatientCancellationRequestedNotification(params
     counterpartName: params.patientName,
     startsAt: params.startsAt,
     consultationMode: params.consultationMode,
+  });
+
+  if (!doctor?.email) {
+    return;
+  }
+
+  await queueEmailNotification({
+    templateKey: 'patient_cancellation_requested',
+    recipientRole: 'doctor',
+    recipientUserId: params.doctorUserId,
+    toEmail: doctor.email,
+    payload: {
+      patient_name: params.patientName,
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `patient_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
+  });
+}
+
+export async function queueAppointmentCancellationRequestDeclinedNotification(params: {
+  appointmentId: string;
+  patientUserId: string;
+  doctorUserId: string;
+  startsAt: string;
+  consultationMode: string;
+  reason: string;
+  reviewedAt: string;
+}): Promise<QueueEmailNotificationResult | null> {
+  const [patient, doctorName] = await Promise.all([
+    getAuthUserContact(params.patientUserId),
+    getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor'),
+  ]);
+
+  if (!patient?.email) {
+    return null;
+  }
+
+  return queueEmailNotification({
+    templateKey: 'appointment_cancellation_request_declined',
+    recipientRole: 'patient',
+    recipientUserId: params.patientUserId,
+    toEmail: patient.email,
+    payload: {
+      patient_name: patient.full_name ?? 'SheHealy patient',
+      doctor_name: doctorName,
+      starts_at: params.startsAt,
+      consultation_mode: params.consultationMode,
+      reason: params.reason.trim() || 'The consultation will continue as scheduled.',
+      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+    },
+    idempotencyKey: `appointment_cancellation_request_declined:${params.appointmentId}:${params.reviewedAt}`,
   });
 }
 
@@ -2513,6 +2564,14 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
+    templateKey: 'doctor_review_approved',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      doctor_dashboard_url: buildAppUrl('/doctor'),
+    },
+  },
+  {
     templateKey: 'doctor_review_required',
     recipientRole: 'admin',
     payload: {
@@ -2528,6 +2587,22 @@ export const emailTemplatePreviewExamples: {
       doctor_name: 'Dr. Maya Kapoor',
       reason: 'Please add your license number and expand your clinical bio before resubmitting.',
       doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+    },
+  },
+  {
+    templateKey: 'doctor_access_restored',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      doctor_dashboard_url: buildAppUrl('/doctor'),
+    },
+  },
+  {
+    templateKey: 'doctor_access_terminated',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      reason: 'Please contact the SheHealy team for clarification on your account status.',
     },
   },
   {
@@ -2553,6 +2628,43 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
+    templateKey: 'appointment_status_changed',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      status: 'confirmed',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'doctor_appointment_status_changed',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      patient_name: 'Aanya',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      status: 'confirmed',
+      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'appointment_rescheduled',
+    recipientRole: 'patient',
+    payload: {
+      audience: 'patient',
+      recipient_name: 'Aanya',
+      counterpart_name: 'Dr. Maya Kapoor',
+      previous_starts_at: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+      next_starts_at: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
+      consultation_mode: 'video',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
     templateKey: 'appointment_reminder',
     recipientRole: 'patient',
     payload: {
@@ -2562,6 +2674,20 @@ export const emailTemplatePreviewExamples: {
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       reminder_window: '24h',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'appointment_refund_initiated',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      starts_at: new Date().toISOString(),
+      consultation_mode: 'video',
+      refund_amount_subunits: 120000,
+      currency: 'INR',
+      refund_status: 'initiated',
+      provider_refund_id: 'rfnd_demo_123',
       consultation_url: buildAppUrl('/patient/consultations/demo'),
     },
   },
@@ -2631,6 +2757,48 @@ export const emailTemplatePreviewExamples: {
       period_from: new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString(),
       period_to: new Date().toISOString(),
       doctor_earnings_url: buildAppUrl('/doctor/earnings'),
+    },
+  },
+  {
+    templateKey: 'patient_cancellation_requested',
+    recipientRole: 'doctor',
+    payload: {
+      patient_name: 'Aanya',
+      starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
+      consultation_mode: 'video',
+      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'appointment_cancellation_request_declined',
+    recipientRole: 'patient',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
+      consultation_mode: 'video',
+      reason:
+        'The consultation is too close to the scheduled time, so the admin team kept it in place.',
+      consultation_url: buildAppUrl('/patient/consultations/demo'),
+    },
+  },
+  {
+    templateKey: 'urgent_patient_case_opened',
+    recipientRole: 'admin',
+    payload: {
+      patient_name: 'Aanya',
+      admin_patient_url: buildAppUrl('/admin/patients/demo'),
+      summary: 'Patient was flagged for urgent manual follow-up after a high-risk assessment signal.',
+    },
+  },
+  {
+    templateKey: 'appointment_exception_opened',
+    recipientRole: 'admin',
+    payload: {
+      patient_name: 'Aanya',
+      doctor_name: 'Dr. Maya Kapoor',
+      admin_appointment_url: buildAppUrl('/admin/appointments/demo'),
+      summary: 'Patient requested cancellation. Review payment handling before cancelling the consultation.',
     },
   },
 ];

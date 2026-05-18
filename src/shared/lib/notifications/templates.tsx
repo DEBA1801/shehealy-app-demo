@@ -348,35 +348,6 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
-    case 'doctor_review_rejected': {
-      const typedPayload = payload as EmailNotificationPayloadMap['doctor_review_rejected'];
-
-      return {
-        templateKey,
-        subject: 'Your SheHealy doctor profile needs updates before approval',
-        textFallback: `Hi ${typedPayload.doctor_name}, your doctor profile needs updates before approval. Reason: ${typedPayload.reason}. Update it here: ${typedPayload.doctor_onboarding_url}.`,
-        reactNode: (
-          <EmailLayout
-            preview="Your doctor profile needs updates before approval."
-            eyebrow="Doctor onboarding"
-            heading="Your profile needs updates"
-            intro={`Hi ${typedPayload.doctor_name}, the admin team reviewed your profile and needs a few updates before approval can be completed.`}
-            ctaLabel="Update doctor profile"
-            ctaHref={typedPayload.doctor_onboarding_url}
-          >
-            {card('Admin review note', paragraph(typedPayload.reason), 'alert')}
-            {card(
-              'Recommended next steps',
-              bulletList([
-                'Review the requested change carefully before resubmitting.',
-                'Update any profile sections, credentials, or onboarding details that may be incomplete.',
-                'Resubmit your profile once the requested changes are complete.',
-              ])
-            )}
-          </EmailLayout>
-        ),
-      };
-    }
     case 'doctor_access_restored': {
       const typedPayload = payload as EmailNotificationPayloadMap['doctor_access_restored'];
 
@@ -924,6 +895,73 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               : null}
             {actionReminder(
               'Open the consultation to review your follow-up plan and any care guidance before the due date.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'patient_cancellation_requested': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['patient_cancellation_requested'];
+
+      return {
+        templateKey,
+        subject: 'Patient requested a SheHealy consultation cancellation',
+        textFallback: `${typedPayload.patient_name} asked to cancel the ${typedPayload.consultation_mode} consultation scheduled for ${formatNotificationDateTime(typedPayload.starts_at)}. Review it at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="A patient asked to cancel an upcoming consultation."
+            eyebrow="Doctor consultation"
+            heading="A patient requested cancellation"
+            intro={`${typedPayload.patient_name} asked to cancel an upcoming SheHealy consultation and may need a quick review from your side.`}
+            ctaLabel="Open consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation details',
+              detailList([
+                { label: 'Patient', value: typedPayload.patient_name },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Open the consultation to review the cancellation request and stay aligned with the admin workflow.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'appointment_cancellation_request_declined': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['appointment_cancellation_request_declined'];
+
+      return {
+        templateKey,
+        subject: 'Your SheHealy cancellation request was reviewed',
+        textFallback: `Hi ${typedPayload.patient_name}, your cancellation request for the ${typedPayload.consultation_mode} consultation with ${typedPayload.doctor_name} on ${formatNotificationDateTime(typedPayload.starts_at)} was declined. Reason: ${typedPayload.reason}. Review the consultation at ${typedPayload.consultation_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your cancellation request was declined."
+            eyebrow="Patient consultation"
+            heading="Your cancellation request was declined"
+            intro={`Hi ${typedPayload.patient_name}, the SheHealy admin team reviewed your cancellation request and kept the consultation in place.`}
+            ctaLabel="View consultation"
+            ctaHref={typedPayload.consultation_url}
+          >
+            {card(
+              'Consultation details',
+              detailList([
+                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
+                { label: 'Mode', value: typedPayload.consultation_mode },
+              ]),
+              'soft'
+            )}
+            {card('Admin review note', paragraph(typedPayload.reason), 'alert')}
+            {actionReminder(
+              'Open the consultation page to review the latest status and prepare for the scheduled session.'
             )}
           </EmailLayout>
         ),

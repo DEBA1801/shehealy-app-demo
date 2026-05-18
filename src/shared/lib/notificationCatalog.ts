@@ -14,7 +14,6 @@ export type NotificationCatalogEventKey =
   | 'doctor_review_submitted'
   | 'doctor_review_approved'
   | 'doctor_review_changes_requested'
-  | 'doctor_review_rejected'
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
   | 'doctor_review_required'
@@ -223,17 +222,6 @@ export function buildUserNotificationDraftForEvent(
         message: params.reason?.trim()
           ? `The admin team requested updates before approval: ${params.reason.trim()}`
           : 'The admin team requested a few updates before approving your profile.',
-        timestamp: params.timestamp,
-        href: params.href,
-      };
-    case 'doctor_review_rejected':
-      return {
-        id: params.notificationId,
-        kind: 'doctor_review_rejected',
-        title: 'Profile review closed',
-        message: params.reason?.trim()
-          ? `Your profile review was closed: ${params.reason.trim()}`
-          : 'Your doctor profile review was closed by the admin team.',
         timestamp: params.timestamp,
         href: params.href,
       };
