@@ -61,6 +61,21 @@ test('buildUserNotificationDraftForEvent creates doctor reminder copy', () => {
   assert.match(draft.message, /tomorrow/i);
 });
 
+test('buildUserNotificationDraftForEvent creates doctor payout processed copy', () => {
+  const draft = buildUserNotificationDraftForEvent({
+    key: 'doctor_payout_processed',
+    recipientRole: 'doctor',
+    notificationId: 'doctor-payout-processed:payout-1',
+    timestamp: '2026-05-14T10:00:00.000Z',
+    href: '/doctor/earnings',
+  });
+
+  assert.equal(draft.kind, 'doctor_payout_processed');
+  assert.equal(draft.title, 'Payout processed');
+  assert.match(draft.message, /earnings page/i);
+  assert.equal(draft.href, '/doctor/earnings');
+});
+
 test('formatNotificationCatalogDateTime returns a fallback for invalid values', () => {
   assert.equal(formatNotificationCatalogDateTime('not-a-date'), 'the scheduled consultation');
 });

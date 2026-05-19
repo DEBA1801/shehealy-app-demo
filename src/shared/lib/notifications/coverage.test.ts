@@ -23,6 +23,14 @@ test('patient cancellation request queues a doctor email and admin decline queue
     adminAppointmentsSource,
     /queueAppointmentCancellationRequestDeclinedNotification/
   );
+  assert.match(
+    notificationsSource,
+    /export async function queueDoctorPayoutProcessedNotification[\s\S]*persistUserNotificationEvent\({[\s\S]*key: 'doctor_payout_processed'/
+  );
+  assert.match(
+    notificationsSource,
+    /export async function queueDoctorPayoutProcessedNotification[\s\S]*templateKey: 'doctor_payout_processed'/
+  );
 });
 
 test('email inventory documentation covers auth ownership and active template keys', () => {

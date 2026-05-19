@@ -9,6 +9,8 @@ export type SaheliChatResult = {
   recommend_self_help: boolean;
 };
 
+type SaheliResponseLength = "brief" | "balanced" | "deep";
+
 function withOpenAITimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -106,11 +108,119 @@ function parseSaheliResponse(outputText: string): SaheliChatResult {
   return parsed;
 }
 
+function getLatestUserMessage(
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>,
+): string {
+  for (let index = chatHistory.length - 1; index >= 0; index -= 1) {
+    if (chatHistory[index].role === "user") {
+      return chatHistory[index].content.trim();
+    }
+  }
+
+  return "";
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+
+  if (!trimmed) {
+    return 0;
+  }
+
+  return trimmed.split(/\s+/).length;
+}
+
+function inferResponseLength(userMessage: string): SaheliResponseLength {
+  const normalizedMessage = userMessage.trim().toLowerCase();
+  const wordCount = countWords(normalizedMessage);
+
+  if (!normalizedMessage) {
+    return "balanced";
+  }
+
+  const asksForDepth = [
+    "why",
+    "how",
+    "what should i do",
+    "what do i do",
+    "help me understand",
+    "explain",
+    "can you explain",
+    "can you help me",
+    "give me steps",
+    "what are the steps",
+    "tell me more",
+    "what next",
+  ].some((pattern) => normalizedMessage.includes(pattern));
+
+  const quickCheckIn = [
+    "ok",
+    "okay",
+    "hmm",
+    "yes",
+    "no",
+    "maybe",
+    "thanks",
+    "thank you",
+    "i know",
+    "not sure",
+    "idk",
+  ].includes(normalizedMessage);
+
+  if (quickCheckIn || wordCount <= 8) {
+    return "brief";
+  }
+
+  if (asksForDepth || wordCount >= 40) {
+    return "deep";
+  }
+
+  return "balanced";
+}
+
+function getLengthInstruction(responseLength: SaheliResponseLength): string {
+  switch (responseLength) {
+    case "brief":
+      return [
+        "Response length mode: brief.",
+        "Use 1-2 short sentences by default.",
+        "Do not use multiple paragraphs unless safety requires it.",
+        "Do not add a follow-up question unless it is genuinely helpful.",
+      ].join("\n");
+    case "deep":
+      return [
+        "Response length mode: deep.",
+        "The user likely needs more help unpacking this.",
+        "Use up to 2 short paragraphs or a very short list when it clearly helps.",
+        "Still stay concise and avoid repetitive reassurance.",
+      ].join("\n");
+    case "balanced":
+      return [
+        "Response length mode: balanced.",
+        "Use 2-4 sentences in one short paragraph by default.",
+        "Use a second short paragraph only when it adds clear value.",
+      ].join("\n");
+  }
+}
+
+function getMaxOutputTokens(responseLength: SaheliResponseLength): number {
+  switch (responseLength) {
+    case "brief":
+      return 160;
+    case "deep":
+      return 420;
+    case "balanced":
+      return 260;
+  }
+}
+
 export async function generateSaheliChatReply(params: {
   assessmentSummary: string;
   chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
 }): Promise<SaheliChatResult> {
   const openai = getOpenAIClient();
+  const latestUserMessage = getLatestUserMessage(params.chatHistory);
+  const responseLength = inferResponseLength(latestUserMessage);
 
   const historyText = params.chatHistory
     .map(
@@ -132,10 +242,17 @@ Your tone must always be:
 - human
 
 Rules:
-- Keep responses brief and focused.
-- Use 2-4 short paragraphs maximum.
+- Keep responses brief, focused, and proportional to the user's input.
+- Short user messages should usually get short replies.
+- Longer replies are only for cases where the user asks for explanation, sounds confused, or needs step-by-step help.
+- Never answer with a long message just to sound caring.
+- Use 2 short paragraphs maximum.
 - Ask at most one follow-up question.
 - Do not repeat validation in multiple ways.
+- You may use an occasional light emoji when it feels natural and human.
+- Keep emoji use sparse: usually 0-1 emoji, and never in serious safety-heavy moments.
+
+${getLengthInstruction(responseLength)}
 
 
 Safety rules:
@@ -158,7 +275,7 @@ Return valid JSON only.`,
       text: {
         format: getStructuredFormat(),
       },
-      max_output_tokens: 500,
+      max_output_tokens: getMaxOutputTokens(responseLength),
     }),
     20000,
   );

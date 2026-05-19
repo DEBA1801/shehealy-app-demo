@@ -1600,6 +1600,15 @@ export async function queueDoctorPayoutProcessedNotification(params: {
   periodFrom: string | null;
   periodTo: string | null;
 }): Promise<QueueEmailNotificationResult | null> {
+  await persistUserNotificationEvent({
+    key: 'doctor_payout_processed',
+    recipientRole: 'doctor',
+    recipientUserId: params.doctorUserId,
+    notificationId: `doctor_payout_processed:${params.payoutId}`,
+    timestamp: params.paidAt,
+    href: '/doctor/earnings',
+  });
+
   const doctor = await getAuthUserContact(params.doctorUserId);
 
   if (!doctor?.email) {

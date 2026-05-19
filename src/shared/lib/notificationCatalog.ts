@@ -17,6 +17,7 @@ export type NotificationCatalogEventKey =
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
   | 'doctor_review_required'
+  | 'doctor_payout_processed'
   | 'urgent_patient_case_opened'
   | 'appointment_exception_opened'
   | 'patient_cancellation_requested';
@@ -253,6 +254,15 @@ export function buildUserNotificationDraftForEvent(
         message: params.summary?.trim()
           ? `${actorName}: ${params.summary.trim()}`
           : `${actorName} submitted a doctor profile that needs review.`,
+        timestamp: params.timestamp,
+        href: params.href,
+      };
+    case 'doctor_payout_processed':
+      return {
+        id: params.notificationId,
+        kind: 'doctor_payout_processed',
+        title: 'Payout processed',
+        message: 'A doctor payout was processed and the transfer details are now available in your earnings page.',
         timestamp: params.timestamp,
         href: params.href,
       };
