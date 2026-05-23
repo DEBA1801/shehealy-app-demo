@@ -3320,6 +3320,72 @@
   background: var(--color-shehealy-surface-card);
 }
 
+.payoutSetupHeroCard {
+  gap: 22px;
+  border-color: var(--color-shehealy-accent-border);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-shehealy-surface-card) 90%, white) 0%,
+      color-mix(in srgb, var(--color-shehealy-accent-soft) 52%, white) 100%
+    );
+  box-shadow: 0 26px 54px var(--color-shehealy-shadow-soft);
+}
+
+.payoutSetupHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.9fr);
+  gap: 18px 22px;
+  align-items: start;
+}
+
+.payoutSetupStatusPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-accent-border);
+  background: color-mix(in srgb, var(--color-shehealy-surface-card) 80%, white);
+  color: var(--color-shehealy-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.payoutSetupChecklist {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-shehealy-surface-card) 92%, white);
+}
+
+.payoutSetupChecklist li {
+  position: relative;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-shehealy-ink);
+  line-height: 1.6;
+}
+
+.payoutSetupChecklist li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.7em;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-shehealy-accent-soft) 78%, white);
+}
+
 .bankSetupNotice,
 .bankDetailsHelperCard {
   display: flex;
@@ -3337,6 +3403,23 @@
   grid-column: 1 / -1;
   align-items: flex-start;
   justify-content: flex-start;
+}
+
+.payoutSetupAccountCard {
+  border-color: var(--color-shehealy-accent-border);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-shehealy-surface-card) 94%, white) 0%,
+      var(--color-shehealy-accent-soft) 100%
+    );
+  box-shadow: 0 20px 44px var(--color-shehealy-shadow-soft);
+}
+
+.payoutSetupAccountIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .bankDetailsLayout {
@@ -3628,6 +3711,7 @@
   .consultationWorkspace,
   .availabilityColumns,
   .bankDetailsLayout,
+  .payoutSetupHeader,
   .scheduleOverviewGrid,
   .payoutDetailGrid,
   .summaryGrid,

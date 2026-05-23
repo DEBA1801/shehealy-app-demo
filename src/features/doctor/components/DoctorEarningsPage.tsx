@@ -158,24 +158,39 @@ export default function DoctorEarningsPage({
         />
       ) : (
         <>
-          <section className={styles.panel}>
-            <div className={styles.panelHeader}>
-              <p className={styles.eyebrow}>Payout setup</p>
-              <h2 className={styles.sectionTitle}>
-                {bankAccount.saved ? 'Payout bank account' : 'Bank details required for payouts'}
-              </h2>
-              <p className={styles.sectionBody}>
-                {bankAccount.saved
-                  ? 'Your payout destination is on file. Update it any time from the dedicated bank details workspace.'
-                  : 'Add your bank account before SheHealy can send your payout payments.'}
-              </p>
+          <section className={`${styles.panel} ${styles.payoutSetupHeroCard}`.trim()}>
+            <div className={styles.payoutSetupHeader}>
+              <div className={styles.panelHeader}>
+                <p className={styles.eyebrow}>Payout setup</p>
+                <span className={styles.payoutSetupStatusPill}>
+                  {bankAccount.saved ? 'Payouts ready' : 'Payouts not set up'}
+                </span>
+                <h2 className={styles.sectionTitle}>
+                  {bankAccount.saved ? 'Primary payout account' : 'Add your primary payout account'}
+                </h2>
+                <p className={styles.sectionBody}>
+                  {bankAccount.saved
+                    ? 'Your earnings will be deposited into the primary account shown below. You can manage payout destinations any time from the dedicated bank details workspace.'
+                    : 'Choose the bank account where SheHealy should deposit your doctor payouts. You can update it any time from your bank details workspace.'}
+                </p>
+              </div>
+              <ul className={styles.payoutSetupChecklist}>
+                <li>Used for doctor payouts only</li>
+                <li>You can update this anytime</li>
+                <li>Multiple accounts supported</li>
+              </ul>
             </div>
 
             {bankAccount.saved ? (
-              <div className={styles.bankAccountSummary}>
-                <div>
-                  <p className={styles.summaryLabel}>{bankAccount.bank_name}</p>
-                  <h3 className={styles.sectionTitle}>{bankAccount.account_number_masked}</h3>
+              <div className={`${styles.bankAccountSummary} ${styles.payoutSetupAccountCard}`.trim()}>
+                <div className={styles.payoutSetupAccountIdentity}>
+                  <div className={styles.bankAccountCardHeader}>
+                    <div>
+                      <p className={styles.summaryLabel}>{bankAccount.bank_name}</p>
+                      <h3 className={styles.sectionTitle}>{bankAccount.account_number_masked}</h3>
+                    </div>
+                    <span className={styles.bankPrimaryBadge}>Primary payout account</span>
+                  </div>
                   <p className={styles.sectionBody}>
                     {bankAccount.account_holder_name} | {bankAccount.ifsc_code} |{' '}
                     {bankAccount.account_type}

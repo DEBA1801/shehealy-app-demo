@@ -30,7 +30,15 @@ test('doctor earnings timeframe uses a select field instead of filter chips', ()
 });
 
 test('doctor earnings page routes bank setup to a dedicated bank details workspace', () => {
-  assert.match(source, /Bank details required for payouts/);
+  assert.match(source, /Add your primary payout account/);
+  assert.match(source, /Primary payout account/);
+  assert.match(source, /Payouts not set up/);
+  assert.match(source, /styles\.payoutSetupHeroCard/);
+  assert.match(source, /styles\.payoutSetupStatusPill/);
+  assert.match(source, /styles\.payoutSetupChecklist/);
+  assert.match(source, /Used for doctor payouts only/);
+  assert.match(source, /You can update this anytime/);
+  assert.match(source, /Multiple accounts supported/);
   assert.match(source, /Add bank details/);
   assert.match(source, /Manage bank details/);
   assert.match(source, /href="\/doctor\/bank-details"/);
