@@ -39,7 +39,12 @@ function isActive(pathname: string, href: string): boolean {
   }
 
   if (href === '/doctor/earnings') {
-    return pathname === href || pathname.startsWith('/doctor/earnings/') || pathname.startsWith('/doctor/payouts');
+    return (
+      pathname === href ||
+      pathname.startsWith('/doctor/earnings/') ||
+      pathname.startsWith('/doctor/payouts') ||
+      pathname.startsWith('/doctor/bank-details')
+    );
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);

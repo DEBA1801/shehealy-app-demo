@@ -12,8 +12,11 @@ test('doctor payouts page includes payout history table and slider detail copy',
   const styles = readSource('src/features/doctor/components/DoctorPortalPage.module.css');
 
   assert.match(source, /Payout history and transfer details/);
+  assert.match(source, /const PAYOUTS_PER_PAGE = 5/);
   assert.match(source, /Processed payout batches/);
   assert.match(source, /click any row to inspect/i);
+  assert.match(source, /Page \{payouts\.page\} of \{payouts\.total_pages\}/);
+  assert.match(source, /Array\.from\(\{ length: payouts\.total_pages \}/);
   assert.match(source, /Transaction ID/);
   assert.match(source, /Payout Amount/);
   assert.match(source, /Gross Amount/);
@@ -23,6 +26,8 @@ test('doctor payouts page includes payout history table and slider detail copy',
   assert.match(source, /aria-label="Payout details"/);
   assert.match(source, /aria-label="Close payout details"/);
   assert.match(styles, /\.payoutTableRow/);
+  assert.match(styles, /\.payoutPagination/);
+  assert.match(styles, /\.payoutPaginationButtonActive/);
   assert.match(styles, /\.payoutDrawerOverlay/);
   assert.match(styles, /\.payoutDrawer/);
 });

@@ -2922,6 +2922,15 @@
   padding: 24px;
 }
 
+.payoutListMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 14px;
+}
+
 .payoutTableRow {
   cursor: pointer;
   transition:
@@ -2946,6 +2955,49 @@
 .payoutTableAmount {
   color: var(--color-shehealy-ink);
   font-size: 1rem;
+}
+
+.payoutPagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.payoutPaginationButton {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 999px;
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.payoutPaginationButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--color-shehealy-accent-border);
+  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+}
+
+.payoutPaginationButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.payoutPaginationButtonActive {
+  background: var(--color-shehealy-ink);
+  border-color: var(--color-shehealy-ink);
+  color: white;
 }
 
 .payoutDetailHero,
@@ -3268,10 +3320,89 @@
   background: var(--color-shehealy-surface-card);
 }
 
+.bankSetupNotice,
+.bankDetailsHelperCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-card);
+}
+
+.bankDetailsHelperCard {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.bankDetailsLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: 18px;
+  align-items: start;
+}
+
 .bankAccountForm {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+}
+
+.bankAccountCardList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bankAccountCard {
+  padding: 18px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: var(--color-shehealy-surface-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bankAccountCardHeader,
+.bankAccountCardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.bankAccountCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.bankPrimaryBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent-soft);
+  border: 1px solid var(--color-shehealy-accent-border);
+  color: var(--color-shehealy-ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.bankDeleteConfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
 }
 
 .formActionRow {
@@ -3485,6 +3616,7 @@
 @media (max-width: 720px) {
   .consultationWorkspace,
   .availabilityColumns,
+  .bankDetailsLayout,
   .scheduleOverviewGrid,
   .payoutDetailGrid,
   .summaryGrid,
@@ -3505,6 +3637,10 @@
   }
 
   .bankSnapshotGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .bankAccountCardGrid {
     grid-template-columns: 1fr;
   }
 

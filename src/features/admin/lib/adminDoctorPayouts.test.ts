@@ -257,6 +257,7 @@ test('admin payout bank details expose full decrypted account number', () => {
 
   assert.deepEqual(
     buildAdminDoctorBankAccountDetails({
+      id: 'bank-1',
       doctor_user_id: 'doctor-1',
       account_holder_name: 'Dr Asha Rao',
       account_number_encrypted: encrypted,
@@ -264,6 +265,8 @@ test('admin payout bank details expose full decrypted account number', () => {
       ifsc_code: 'HDFC0001234',
       bank_name: 'HDFC Bank',
       account_type: 'savings',
+      is_primary: true,
+      created_at: '2026-05-01T10:00:00.000Z',
       updated_at: '2026-05-05T10:00:00.000Z',
     }),
     {

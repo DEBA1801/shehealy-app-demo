@@ -28,3 +28,12 @@ test('doctor earnings timeframe uses a select field instead of filter chips', ()
   assert.match(source, /Earnings timeframe/);
   assert.doesNotMatch(source, /styles\.filterChipActive/);
 });
+
+test('doctor earnings page routes bank setup to a dedicated bank details workspace', () => {
+  assert.match(source, /Bank details required for payouts/);
+  assert.match(source, /Add bank details/);
+  assert.match(source, /Manage bank details/);
+  assert.match(source, /href="\/doctor\/bank-details"/);
+  assert.doesNotMatch(source, /Save bank details/);
+  assert.doesNotMatch(source, /Edit details/);
+});

@@ -17,6 +17,8 @@ type DoctorPayoutsPageProps = {
   initialSelectedPayout: DoctorPayoutDetail | null;
 };
 
+const PAYOUTS_PER_PAGE = 5;
+
 const STATUS_FILTERS: Array<{ id: DoctorPayoutListStatus; label: string }> = [
   { id: 'all', label: 'All payouts' },
   { id: 'pending_transfer', label: 'Pending transfer' },
@@ -97,6 +99,7 @@ export default function DoctorPayoutsPage({
     ? { [initialSelectedPayout.id]: initialSelectedPayout }
     : {};
   const [status, setStatus] = useState<DoctorPayoutListStatus>(initialPayouts.status);
+  const [page, setPage] = useState(initialPayouts.page);
   const [payouts, setPayouts] = useState<DoctorPayoutListResponse>(initialPayouts);
   const [payoutsLoading, setPayoutsLoading] = useState(false);
   const [payoutsError, setPayoutsError] = useState<string | null>(null);
@@ -131,9 +134,12 @@ export default function DoctorPayoutsPage({
     setPayoutsLoading(true);
     setPayoutsError(null);
 
-    clientAuthedFetchJson<DoctorPayoutListResponse>(`/api/doctor/payouts?status=${status}`, {
-      defaultErrorMessage: 'Unable to load payouts.',
-    })
+    clientAuthedFetchJson<DoctorPayoutListResponse>(
+      `/api/doctor/payouts?status=${status}&page=${page}&limit=${PAYOUTS_PER_PAGE}`,
+      {
+        defaultErrorMessage: 'Unable to load payouts.',
+      }
+    )
       .then((response) => {
         if (cancelled) {
           return;
@@ -164,7 +170,7 @@ export default function DoctorPayoutsPage({
     return () => {
       cancelled = true;
     };
-  }, [status]);
+  }, [page, status]);
 
   useEffect(() => {
     if (!selectedPayoutId) {
@@ -292,15 +298,7 @@ export default function DoctorPayoutsPage({
         </section>
       ) : null}
 
-      {payoutsLoading ? (
-        <DoctorPortalLoadingState
-          title="Loading payouts"
-          body="Fetching doctor payout batches and transfer details."
-          metricCount={4}
-          panelCount={2}
-        />
-      ) : (
-        <>
+      <>
           <section className={`${styles.summaryGrid} ${styles.earningsSummaryGrid}`.trim()}>
             <article className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Amount received</p>
@@ -354,7 +352,10 @@ export default function DoctorPayoutsPage({
                     <select
                       className={styles.input}
                       value={status}
-                      onChange={(event) => setStatus(event.target.value as DoctorPayoutListStatus)}
+                      onChange={(event) => {
+                        setStatus(event.target.value as DoctorPayoutListStatus);
+                        setPage(1);
+                      }}
                       disabled={payoutsLoading}
                     >
                       {STATUS_FILTERS.map((option) => (
@@ -364,6 +365,14 @@ export default function DoctorPayoutsPage({
                       ))}
                     </select>
                   </label>
+                </div>
+                <div className={styles.payoutListMeta}>
+                  <p className={styles.sectionBody}>
+                    Page {payouts.page} of {payouts.total_pages}
+                  </p>
+                  {payoutsLoading ? (
+                    <p className={styles.summaryLabel}>Updating...</p>
+                  ) : null}
                 </div>
               </div>
 
@@ -376,7 +385,7 @@ export default function DoctorPayoutsPage({
                 </div>
               ) : (
                 <div className={styles.earningsTableWrap}>
-                  <table className={styles.earningsTable}>
+                  <table className={styles.earningsTable} aria-busy={payoutsLoading}>
                     <thead>
                       <tr>
                         <th>Amount</th>
@@ -439,6 +448,30 @@ export default function DoctorPayoutsPage({
                   </table>
                 </div>
               )}
+
+              {payouts.total_pages > 1 ? (
+                <div className={styles.payoutPagination}>
+                  {Array.from({ length: payouts.total_pages }, (_, index) => {
+                    const nextPage = index + 1;
+                    const isActive = nextPage === payouts.page;
+
+                    return (
+                      <button
+                        key={nextPage}
+                        type="button"
+                        className={`${styles.payoutPaginationButton} ${
+                          isActive ? styles.payoutPaginationButtonActive : ''
+                        }`.trim()}
+                        onClick={() => setPage(nextPage)}
+                        disabled={payoutsLoading || isActive}
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        {nextPage}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
             </article>
           </section>
 
@@ -638,8 +671,7 @@ export default function DoctorPayoutsPage({
               </aside>
             </div>
           ) : null}
-        </>
-      )}
+      </>
     </div>
   );
 }

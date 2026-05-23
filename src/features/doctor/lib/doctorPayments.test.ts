@@ -219,3 +219,28 @@ test('doctor payout detail query scopes access to the authenticated doctor', asy
   assert.match(source, /\.eq\('id', params\.payoutId\)/);
   assert.match(source, /order\('created_at', \{ ascending: false \}\)/);
 });
+
+test('doctor payout list query includes paginated range metadata', async () => {
+  const source = await import('node:fs').then(({ readFileSync }) =>
+    readFileSync(new URL('./doctorPayments.ts', import.meta.url), 'utf8')
+  );
+
+  assert.match(source, /page:\s*number/);
+  assert.match(source, /limit:\s*number/);
+  assert.match(source, /total:\s*number/);
+  assert.match(source, /total_pages:\s*number/);
+  assert.match(source, /count:\s*'exact'/);
+  assert.match(source, /\.range\(fromIndex,\s*toIndex\)/);
+});
+
+test('doctor bank account queries use primary account selection and support multiple accounts', async () => {
+  const source = await import('node:fs').then(({ readFileSync }) =>
+    readFileSync(new URL('./doctorPayments.ts', import.meta.url), 'utf8')
+  );
+
+  assert.match(source, /export async function listDoctorBankAccounts/);
+  assert.match(source, /export async function deleteDoctorBankAccount/);
+  assert.match(source, /export async function setPrimaryDoctorBankAccount/);
+  assert.match(source, /\.eq\('is_primary', true\)/);
+  assert.match(source, /\.eq\('id', params\.accountId\)/);
+});

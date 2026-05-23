@@ -103,7 +103,13 @@ export type DoctorPayoutListResponse = {
   items: DoctorPayoutListItem[];
   summary: DoctorPayoutSummary;
   status: DoctorPayoutListStatus;
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
 };
+
+export const DOCTOR_PAYOUTS_PAGE_SIZE = 5;
 
 export type DoctorBankAccountInput = {
   account_holder_name?: unknown;
@@ -124,6 +130,7 @@ export type NormalizedDoctorBankAccountInput = {
 export type DoctorBankAccountSummary =
   | { saved: false }
   | {
+      id: string;
       saved: true;
       account_holder_name: string;
       account_number_masked: string;
@@ -131,8 +138,26 @@ export type DoctorBankAccountSummary =
       ifsc_code: string;
       bank_name: string;
       account_type: 'savings' | 'current';
+      is_primary: boolean;
       updated_at: string;
     };
+
+export type DoctorBankAccountRecord = {
+  id: string;
+  account_holder_name: string;
+  account_number_masked: string;
+  account_number_last4: string;
+  ifsc_code: string;
+  bank_name: string;
+  account_type: 'savings' | 'current';
+  is_primary: boolean;
+  updated_at: string;
+};
+
+export type DoctorBankAccountsResponse = {
+  accounts: DoctorBankAccountRecord[];
+  primary_account_id: string | null;
+};
 
 type EarningsPaymentRow = {
   id: string;
@@ -160,6 +185,7 @@ type ProfileRow = {
 };
 
 type DoctorBankAccountRow = {
+  id: string;
   doctor_user_id: string;
   account_holder_name: string;
   account_number_encrypted: string;
@@ -167,6 +193,8 @@ type DoctorBankAccountRow = {
   ifsc_code: string;
   bank_name: string;
   account_type: 'savings' | 'current';
+  is_primary: boolean;
+  created_at: string;
   updated_at: string;
 };
 
@@ -519,9 +547,10 @@ export async function getDoctorBankAccount(
       supabaseServer
         .from('doctor_bank_accounts')
         .select(
-          'doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, updated_at'
+          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
         )
         .eq('doctor_user_id', doctorUserId)
+        .eq('is_primary', true)
         .maybeSingle<DoctorBankAccountRow>())(),
     8000
   );
@@ -537,22 +566,70 @@ export async function getDoctorBankAccount(
   return data ? buildDoctorBankAccountSummary(data) : { saved: false };
 }
 
+export async function listDoctorBankAccounts(
+  doctorUserId: string
+): Promise<DoctorBankAccountsResponse> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .select(
+          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
+        )
+        .eq('doctor_user_id', doctorUserId)
+        .order('is_primary', { ascending: false })
+        .order('updated_at', { ascending: false }))(),
+    8000
+  );
+
+  if (error) {
+    if (isMissingNamedTableError(error, 'doctor_bank_accounts')) {
+      return {
+        accounts: [],
+        primary_account_id: null,
+      };
+    }
+
+    throw new Error(error.message || 'Failed to load doctor bank accounts.');
+  }
+
+  const accounts = ((data ?? []) as DoctorBankAccountRow[]).map(buildDoctorBankAccountRecord);
+
+  return {
+    accounts,
+    primary_account_id: accounts.find((account) => account.is_primary)?.id ?? null,
+  };
+}
+
 export async function listDoctorPayouts(params: {
   doctorUserId: string;
   status?: string | null;
+  page?: number | null;
+  limit?: number | null;
 }): Promise<DoctorPayoutListResponse> {
   const status = normalizeDoctorPayoutListStatus(params.status);
+  const page =
+    typeof params.page === 'number' && Number.isFinite(params.page) && params.page > 0
+      ? Math.floor(params.page)
+      : 1;
+  const limit =
+    typeof params.limit === 'number' && Number.isFinite(params.limit) && params.limit > 0
+      ? Math.floor(params.limit)
+      : DOCTOR_PAYOUTS_PAGE_SIZE;
+  const fromIndex = (page - 1) * limit;
+  const toIndex = fromIndex + limit - 1;
   let query = supabaseServer
     .from('doctor_payout_batches')
-    .select(DOCTOR_PAYOUT_BATCH_SELECT)
+    .select(DOCTOR_PAYOUT_BATCH_SELECT, { count: 'exact' })
     .eq('doctor_user_id', params.doctorUserId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .range(fromIndex, toIndex);
 
   if (status !== 'all') {
     query = query.eq('status', status);
   }
 
-  const { data, error } = await withTimeout((async () => query)(), 8000);
+  const { data, error, count } = await withTimeout((async () => query)(), 8000);
 
   if (error) {
     if (isMissingNamedTableError(error, 'doctor_payout_batches')) {
@@ -560,6 +637,10 @@ export async function listDoctorPayouts(params: {
         items: [],
         summary: buildDoctorPayoutSummary([]),
         status,
+        page: 1,
+        limit,
+        total: 0,
+        total_pages: 1,
       };
     }
 
@@ -574,6 +655,10 @@ export async function listDoctorPayouts(params: {
     items,
     summary: buildDoctorPayoutSummary(items),
     status,
+    page,
+    limit,
+    total: count ?? items.length,
+    total_pages: Math.max(1, Math.ceil((count ?? items.length) / limit)),
   };
 }
 
@@ -607,6 +692,33 @@ export async function saveDoctorBankAccount(params: {
   doctorUserId: string;
   input: DoctorBankAccountInput;
 }): Promise<DoctorBankAccountSummary> {
+  const existingAccounts = await listDoctorBankAccounts(params.doctorUserId);
+  const created = await createDoctorBankAccount({
+    doctorUserId: params.doctorUserId,
+    input: params.input,
+    makePrimary: existingAccounts.accounts.length === 0,
+  });
+
+  return buildDoctorBankAccountSummary({
+    id: created.id,
+    doctor_user_id: params.doctorUserId,
+    account_holder_name: created.account_holder_name,
+    account_number_encrypted: created.account_number_encrypted,
+    account_number_last4: created.account_number_last4,
+    ifsc_code: created.ifsc_code,
+    bank_name: created.bank_name,
+    account_type: created.account_type,
+    is_primary: created.is_primary,
+    created_at: created.created_at,
+    updated_at: created.updated_at,
+  });
+}
+
+export async function createDoctorBankAccount(params: {
+  doctorUserId: string;
+  input: DoctorBankAccountInput;
+  makePrimary?: boolean;
+}): Promise<DoctorBankAccountRow> {
   const normalized = normalizeDoctorBankAccountInput(params.input);
   const encryptedAccountNumber = encryptDoctorBankAccountNumber(normalized.account_number);
   const last4 = normalized.account_number.slice(-4);
@@ -616,21 +728,19 @@ export async function saveDoctorBankAccount(params: {
     (async () =>
       supabaseServer
         .from('doctor_bank_accounts')
-        .upsert(
-          {
-            doctor_user_id: params.doctorUserId,
-            account_holder_name: normalized.account_holder_name,
-            account_number_encrypted: encryptedAccountNumber,
-            account_number_last4: last4,
-            ifsc_code: normalized.ifsc_code,
-            bank_name: normalized.bank_name,
-            account_type: normalized.account_type,
-            updated_at: nowIso,
-          },
-          { onConflict: 'doctor_user_id' }
-        )
+        .insert({
+          doctor_user_id: params.doctorUserId,
+          account_holder_name: normalized.account_holder_name,
+          account_number_encrypted: encryptedAccountNumber,
+          account_number_last4: last4,
+          ifsc_code: normalized.ifsc_code,
+          bank_name: normalized.bank_name,
+          account_type: normalized.account_type,
+          is_primary: Boolean(params.makePrimary),
+          updated_at: nowIso,
+        })
         .select(
-          'doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, updated_at'
+          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
         )
         .single<DoctorBankAccountRow>())(),
     8000
@@ -640,7 +750,133 @@ export async function saveDoctorBankAccount(params: {
     throw new Error(error.message || 'Failed to save doctor bank account.');
   }
 
-  return buildDoctorBankAccountSummary(data);
+  return data;
+}
+
+export async function updateDoctorBankAccount(params: {
+  doctorUserId: string;
+  accountId: string;
+  input: DoctorBankAccountInput;
+}): Promise<DoctorBankAccountRow> {
+  const normalized = normalizeDoctorBankAccountInput(params.input);
+  const encryptedAccountNumber = encryptDoctorBankAccountNumber(normalized.account_number);
+  const last4 = normalized.account_number.slice(-4);
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .update({
+          account_holder_name: normalized.account_holder_name,
+          account_number_encrypted: encryptedAccountNumber,
+          account_number_last4: last4,
+          ifsc_code: normalized.ifsc_code,
+          bank_name: normalized.bank_name,
+          account_type: normalized.account_type,
+          updated_at: nowIso,
+        })
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('id', params.accountId)
+        .select(
+          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
+        )
+        .single<DoctorBankAccountRow>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to update doctor bank account.');
+  }
+
+  return data;
+}
+
+export async function setPrimaryDoctorBankAccount(params: {
+  doctorUserId: string;
+  accountId: string;
+}): Promise<void> {
+  const existing = await listDoctorBankAccounts(params.doctorUserId);
+  if (!existing.accounts.some((account) => account.id === params.accountId)) {
+    throw new Error('Doctor bank account not found.');
+  }
+
+  const unsetResult = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .update({ is_primary: false })
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('is_primary', true))(),
+    8000
+  );
+
+  if (unsetResult.error) {
+    throw new Error(unsetResult.error.message || 'Failed to update primary bank account.');
+  }
+
+  const setResult = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .update({ is_primary: true })
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('id', params.accountId))(),
+    8000
+  );
+
+  if (setResult.error) {
+    throw new Error(setResult.error.message || 'Failed to update primary bank account.');
+  }
+}
+
+export async function deleteDoctorBankAccount(params: {
+  doctorUserId: string;
+  accountId: string;
+  replacementPrimaryAccountId?: string | null;
+}): Promise<void> {
+  const existing = await listDoctorBankAccounts(params.doctorUserId);
+  const account = existing.accounts.find((entry) => entry.id === params.accountId);
+
+  if (!account) {
+    throw new Error('Doctor bank account not found.');
+  }
+
+  if (account.is_primary) {
+    const replacementPrimaryAccountId = params.replacementPrimaryAccountId?.trim() ?? '';
+    const alternatives = existing.accounts.filter((entry) => entry.id !== params.accountId);
+
+    if (alternatives.length === 0) {
+      throw new Error('Add another bank account before deleting your primary payout account.');
+    }
+
+    if (!replacementPrimaryAccountId) {
+      throw new Error('Choose a new primary account before deleting this one.');
+    }
+
+    if (!alternatives.some((entry) => entry.id === replacementPrimaryAccountId)) {
+      throw new Error('Choose a valid replacement primary account.');
+    }
+
+    await setPrimaryDoctorBankAccount({
+      doctorUserId: params.doctorUserId,
+      accountId: replacementPrimaryAccountId,
+    });
+  }
+
+  const { error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('doctor_bank_accounts')
+        .delete()
+        .eq('doctor_user_id', params.doctorUserId)
+        .eq('id', params.accountId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to delete doctor bank account.');
+  }
 }
 
 async function getEarningsAppointmentsById(
@@ -693,18 +929,26 @@ async function getEarningsProfilesById(userIds: string[]): Promise<Map<string, P
   return new Map(((data ?? []) as ProfileRow[]).map((profile) => [profile.id, profile]));
 }
 
-function buildDoctorBankAccountSummary(row: DoctorBankAccountRow): DoctorBankAccountSummary {
+function buildDoctorBankAccountRecord(row: DoctorBankAccountRow): DoctorBankAccountRecord {
   const decryptedAccountNumber = decryptDoctorBankAccountNumber(row.account_number_encrypted);
 
   return {
-    saved: true,
+    id: row.id,
     account_holder_name: row.account_holder_name,
     account_number_masked: maskDoctorBankAccountNumber(decryptedAccountNumber),
     account_number_last4: row.account_number_last4,
     ifsc_code: row.ifsc_code,
     bank_name: row.bank_name,
     account_type: row.account_type,
+    is_primary: Boolean(row.is_primary),
     updated_at: row.updated_at,
+  };
+}
+
+function buildDoctorBankAccountSummary(row: DoctorBankAccountRow): DoctorBankAccountSummary {
+  return {
+    saved: true,
+    ...buildDoctorBankAccountRecord(row),
   };
 }
 

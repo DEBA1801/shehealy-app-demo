@@ -207,6 +207,7 @@ type RawPayoutItemRow = {
 };
 
 type RawDoctorBankAccountRow = {
+  id: string;
   doctor_user_id: string;
   account_holder_name: string;
   account_number_encrypted: string;
@@ -214,6 +215,8 @@ type RawDoctorBankAccountRow = {
   ifsc_code: string;
   bank_name: string;
   account_type: 'savings' | 'current';
+  is_primary: boolean;
+  created_at: string;
   updated_at: string;
 };
 
@@ -1164,9 +1167,10 @@ async function getDoctorBankAccountRow(
       supabaseServer
         .from('doctor_bank_accounts')
         .select(
-          'doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, updated_at'
+          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
         )
         .eq('doctor_user_id', doctorUserId)
+        .eq('is_primary', true)
         .maybeSingle<RawDoctorBankAccountRow>())(),
     8000
   );

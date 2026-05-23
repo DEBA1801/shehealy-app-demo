@@ -5,6 +5,7 @@ import {
   requireAuthenticatedDoctorFromRequest,
 } from '@/src/features/doctor/lib/doctorAuth';
 import {
+  DOCTOR_PAYOUTS_PAGE_SIZE,
   listDoctorPayouts,
   type DoctorPayoutListResponse,
 } from '@/src/features/doctor/lib/doctorPayments';
@@ -21,6 +22,8 @@ export async function GET(
     const payouts = await listDoctorPayouts({
       doctorUserId: user.id,
       status: request.nextUrl.searchParams.get('status'),
+      page: Number(request.nextUrl.searchParams.get('page') ?? '1'),
+      limit: Number(request.nextUrl.searchParams.get('limit') ?? DOCTOR_PAYOUTS_PAGE_SIZE),
     });
 
     return NextResponse.json(payouts, {

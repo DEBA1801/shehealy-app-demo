@@ -27,6 +27,7 @@ export const doctorPrimaryNavItems: DoctorNavItem[] = [
 
 export const doctorEarningsNavItems: DoctorSubnavItem[] = [
   { href: '/doctor/payouts', label: 'Payouts' },
+  { href: '/doctor/bank-details', label: 'Bank details' },
 ];
 
 export const doctorUtilityNavItems: DoctorNavItem[] = [

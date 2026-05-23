@@ -78,7 +78,7 @@ type MonthlyEarningsFetchResponse =
   | AdminDoctorMonthlyEarningsResponse
   | { error: string };
 
-type PaymentsView = "overview" | "earnings" | "payouts";
+type PaymentsView = "overview" | "earnings";
 type SortKey =
   | "doctor"
   | "consultations"
@@ -964,7 +964,7 @@ export default function AdminPaymentsPage({
       setSelectedPayout(payout);
       setReviewDoctor(null);
       setPayoutReviewOpen(true);
-      setActiveView("payouts");
+      setActiveView("earnings");
       setTransferReference(payout.transfer_reference ?? "");
       setPaidAt(toDatetimeLocalValue());
       await refreshPayouts();
@@ -1077,7 +1077,7 @@ export default function AdminPaymentsPage({
 
       if (createdPayouts.length > 0) {
         setSelectedPayout(createdPayouts[createdPayouts.length - 1] ?? null);
-        setActiveView("payouts");
+        setActiveView("earnings");
         setSelectedDoctorIds(new Set());
         await refreshPayouts();
         await refreshMonthlyEarnings();
@@ -1565,28 +1565,12 @@ export default function AdminPaymentsPage({
           <button
             type="button"
             className={`${styles.paymentsNavButton} ${
-              activeView === "earnings" || activeView === "payouts"
-                ? styles.paymentsNavButtonActive
-                : ""
+              activeView === "earnings" ? styles.paymentsNavButtonActive : ""
             }`.trim()}
             onClick={() => setActiveView("earnings")}
           >
             Earnings
           </button>
-
-          {activeView === "earnings" || activeView === "payouts" ? (
-            <div className={styles.paymentsSubnav} aria-label="Earnings submenu">
-              <button
-                type="button"
-                className={`${styles.paymentsSubnavButton} ${
-                  activeView === "payouts" ? styles.paymentsSubnavButtonActive : ""
-                }`.trim()}
-                onClick={() => setActiveView("payouts")}
-              >
-                Payouts
-              </button>
-            </div>
-          ) : null}
         </div>
       </nav>
 
@@ -1817,13 +1801,11 @@ export default function AdminPaymentsPage({
         </section>
       ) : null}
 
-      {activeView === "earnings" || activeView === "payouts" ? (
+      {activeView === "earnings" ? (
         <section className={styles.paymentTablePanel}>
           <div className={styles.paymentTableToolbar}>
             <div>
-              <p className={styles.tableTotalLabel}>
-                {activeView === "earnings" ? "Doctor payouts" : "Payout review"}
-              </p>
+              <p className={styles.tableTotalLabel}>Doctor payouts</p>
               <p className={styles.helperText}>
                 {filteredRows.length} doctors / {monthlyEarnings.range.label}
               </p>

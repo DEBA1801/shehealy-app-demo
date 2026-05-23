@@ -27,3 +27,11 @@ test('doctor earnings navigation includes payouts', () => {
     )
   );
 });
+
+test('doctor earnings navigation includes bank details', () => {
+  assert.ok(
+    doctorEarningsNavItems.some(
+      (item) => item.href === '/doctor/bank-details' && item.label === 'Bank details'
+    )
+  );
+});

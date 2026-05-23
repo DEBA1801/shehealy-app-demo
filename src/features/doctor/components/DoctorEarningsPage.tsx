@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 
 import { DoctorPortalLoadingState } from '@/src/features/doctor/components/DoctorPortalStates';
 import styles from '@/src/features/doctor/components/DoctorPortalPage.module.css';
@@ -10,22 +11,10 @@ import type {
   DoctorEarningsRange,
   DoctorEarningsResponse,
 } from '@/src/features/doctor/lib/doctorPayments';
-import {
-  getBankNameForIfsc,
-  INDIAN_BANK_OPTIONS,
-} from '@/src/features/doctor/lib/indianBanks';
 
 type DoctorEarningsPageProps = {
   initialEarnings: DoctorEarningsResponse;
   initialBankAccount: DoctorBankAccountSummary;
-};
-
-type BankFormState = {
-  account_holder_name: string;
-  account_number: string;
-  ifsc_code: string;
-  bank_name: string;
-  account_type: 'savings' | 'current';
 };
 
 const RANGE_OPTIONS: Array<{ id: DoctorEarningsRange; label: string }> = [
@@ -34,16 +23,6 @@ const RANGE_OPTIONS: Array<{ id: DoctorEarningsRange; label: string }> = [
   { id: '3m', label: '3 months' },
   { id: '1y', label: '1 year' },
 ];
-
-const emptyBankForm: BankFormState = {
-  account_holder_name: '',
-  account_number: '',
-  ifsc_code: '',
-  bank_name: '',
-  account_type: 'savings',
-};
-
-const OTHER_BANK_VALUE = '__other_bank__';
 
 function formatMoney(amountSubunits: number, currency: string): string {
   return new Intl.NumberFormat('en-IN', {
@@ -85,10 +64,6 @@ function formatModeLabel(value: string): string {
   }
 }
 
-function isKnownIndianBankName(value: string): boolean {
-  return INDIAN_BANK_OPTIONS.some((bank) => bank.name === value);
-}
-
 export default function DoctorEarningsPage({
   initialEarnings,
   initialBankAccount,
@@ -97,14 +72,6 @@ export default function DoctorEarningsPage({
   const [earnings, setEarnings] = useState<DoctorEarningsResponse>(initialEarnings);
   const [earningsLoading, setEarningsLoading] = useState(false);
   const [earningsError, setEarningsError] = useState<string | null>(null);
-  const [bankAccount, setBankAccount] =
-    useState<DoctorBankAccountSummary>(initialBankAccount);
-  const [bankForm, setBankForm] = useState<BankFormState>(emptyBankForm);
-  const [editingBankAccount, setEditingBankAccount] = useState(!initialBankAccount.saved);
-  const [bankSaving, setBankSaving] = useState(false);
-  const [bankMessage, setBankMessage] = useState<string | null>(null);
-  const [bankError, setBankError] = useState<string | null>(null);
-  const [customBankSelected, setCustomBankSelected] = useState(false);
   const firstRangeLoad = useRef(true);
 
   useEffect(() => {
@@ -143,56 +110,18 @@ export default function DoctorEarningsPage({
     };
   }, [range]);
 
-  async function handleBankSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBankSaving(true);
-    setBankError(null);
-    setBankMessage(null);
-
-    try {
-      const response = await clientAuthedFetchJson<DoctorBankAccountSummary>(
-        '/api/doctor/bank-account',
-        {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(bankForm),
-          defaultErrorMessage: 'Unable to save bank account.',
-        }
-      );
-
-      setBankAccount(response);
-      setBankForm(emptyBankForm);
-      setCustomBankSelected(false);
-      setEditingBankAccount(false);
-      setBankMessage('Bank account details saved.');
-    } catch (error) {
-      setBankError(error instanceof Error ? error.message : 'Unable to save bank account.');
-    } finally {
-      setBankSaving(false);
-    }
-  }
-
   const summary = earnings.summary;
-  const selectedBankValue = customBankSelected
-    ? OTHER_BANK_VALUE
-    : bankForm.bank_name
-    ? isKnownIndianBankName(bankForm.bank_name)
-      ? bankForm.bank_name
-      : OTHER_BANK_VALUE
-    : '';
-  const showCustomBankInput = customBankSelected || selectedBankValue === OTHER_BANK_VALUE;
+  const bankAccount = initialBankAccount;
 
   return (
     <div className={styles.layout}>
       <section className={styles.hero}>
         <div>
           <p className={styles.eyebrow}>Doctor earnings</p>
-          <h1 className={styles.title}>Payments and bank details</h1>
+          <h1 className={styles.title}>Payments and payout overview</h1>
           <p className={styles.body}>
             Review captured consultation payments, SheHealy service charges, and
-            your estimated payout details.
+            your estimated payout totals.
           </p>
         </div>
 
@@ -229,6 +158,52 @@ export default function DoctorEarningsPage({
         />
       ) : (
         <>
+          <section className={styles.panel}>
+            <div className={styles.panelHeader}>
+              <p className={styles.eyebrow}>Payout setup</p>
+              <h2 className={styles.sectionTitle}>
+                {bankAccount.saved ? 'Payout bank account' : 'Bank details required for payouts'}
+              </h2>
+              <p className={styles.sectionBody}>
+                {bankAccount.saved
+                  ? 'Your payout destination is on file. Update it any time from the dedicated bank details workspace.'
+                  : 'Add your bank account before SheHealy can send your payout payments.'}
+              </p>
+            </div>
+
+            {bankAccount.saved ? (
+              <div className={styles.bankAccountSummary}>
+                <div>
+                  <p className={styles.summaryLabel}>{bankAccount.bank_name}</p>
+                  <h3 className={styles.sectionTitle}>{bankAccount.account_number_masked}</h3>
+                  <p className={styles.sectionBody}>
+                    {bankAccount.account_holder_name} | {bankAccount.ifsc_code} |{' '}
+                    {bankAccount.account_type}
+                  </p>
+                  <p className={styles.inputHint}>
+                    Last updated {formatDateTime(bankAccount.updated_at)}.
+                  </p>
+                </div>
+                <Link href="/doctor/bank-details" className={styles.secondaryAction}>
+                  Manage bank details
+                </Link>
+              </div>
+            ) : (
+              <div className={styles.bankSetupNotice}>
+                <div>
+                  <p className={styles.statusNoticeTitle}>Complete payout setup</p>
+                  <p className={styles.statusNoticeBody}>
+                    Add the bank account where you want SheHealy to send your payout
+                    payments. You can now find this under Earnings &gt; Bank details.
+                  </p>
+                </div>
+                <Link href="/doctor/bank-details" className={styles.primaryAction}>
+                  Add bank details
+                </Link>
+              </div>
+            )}
+          </section>
+
           <section className={`${styles.summaryGrid} ${styles.earningsSummaryGrid}`.trim()}>
             <article className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Gross collected</p>
@@ -337,195 +312,6 @@ export default function DoctorEarningsPage({
           </section>
         </>
       )}
-
-      <section className={styles.panel}>
-        <div className={styles.panelHeader}>
-          <p className={styles.eyebrow}>Bank account</p>
-          <h2 className={styles.sectionTitle}>Payout details</h2>
-          <p className={styles.sectionBody}>
-            Account numbers are encrypted before storage. Only masked details are
-            shown here after saving.
-          </p>
-        </div>
-
-        {bankMessage ? (
-          <div className={styles.statusNoticeSuccess}>
-            <p className={styles.statusNoticeTitle}>{bankMessage}</p>
-          </div>
-        ) : null}
-
-        {bankError ? (
-          <div className={styles.statusNotice}>
-            <p className={styles.statusNoticeTitle}>Bank account error</p>
-            <p className={styles.statusNoticeBody}>{bankError}</p>
-          </div>
-        ) : null}
-
-        {bankAccount.saved && !editingBankAccount ? (
-          <div className={styles.bankAccountSummary}>
-            <div>
-              <p className={styles.summaryLabel}>{bankAccount.bank_name}</p>
-              <h3 className={styles.sectionTitle}>{bankAccount.account_number_masked}</h3>
-              <p className={styles.sectionBody}>
-                {bankAccount.account_holder_name} | {bankAccount.ifsc_code} |{' '}
-                {bankAccount.account_type}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={`${styles.secondaryAction} ${styles.bankEditAction}`.trim()}
-              onClick={() => {
-                setEditingBankAccount(true);
-                setBankMessage(null);
-                setBankError(null);
-              }}
-            >
-              Edit details
-            </button>
-          </div>
-        ) : (
-          <form className={styles.bankAccountForm} onSubmit={handleBankSubmit}>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Account holder name</span>
-              <input
-                className={styles.input}
-                value={bankForm.account_holder_name}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_holder_name: event.target.value,
-                  }))
-                }
-                autoComplete="name"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Account number</span>
-              <input
-                className={styles.input}
-                value={bankForm.account_number}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_number: event.target.value,
-                  }))
-                }
-                inputMode="numeric"
-                autoComplete="off"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>IFSC code</span>
-              <input
-                className={styles.input}
-                value={bankForm.ifsc_code}
-                onChange={(event) => {
-                  const nextIfscCode = event.target.value.toUpperCase();
-                  const nextBankName = getBankNameForIfsc(nextIfscCode);
-
-                  setBankForm((current) => ({
-                    ...current,
-                    ifsc_code: nextIfscCode,
-                    bank_name: nextBankName ?? current.bank_name,
-                  }));
-                  if (nextBankName) {
-                    setCustomBankSelected(false);
-                  }
-                }}
-                autoCapitalize="characters"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Bank name</span>
-              <select
-                className={styles.input}
-                value={selectedBankValue}
-                onChange={(event) => {
-                  const isOtherBank = event.target.value === OTHER_BANK_VALUE;
-
-                  setCustomBankSelected(isOtherBank);
-                  setBankForm((current) => ({
-                    ...current,
-                    bank_name: isOtherBank ? '' : event.target.value,
-                  }));
-                }}
-                required
-              >
-                <option value="" disabled>
-                  Select bank
-                </option>
-                {INDIAN_BANK_OPTIONS.map((bank) => (
-                  <option key={bank.code} value={bank.name}>
-                    {bank.name}
-                  </option>
-                ))}
-                <option value={OTHER_BANK_VALUE}>Other bank</option>
-              </select>
-              {showCustomBankInput ? (
-                <input
-                  className={styles.input}
-                  value={bankForm.bank_name}
-                  onChange={(event) =>
-                    setBankForm((current) => ({
-                      ...current,
-                      bank_name: event.target.value,
-                    }))
-                  }
-                  placeholder="Enter bank name"
-                  required
-                />
-              ) : null}
-              <span className={styles.inputHint}>
-                Your bank account will be detected automatically. Select others if you
-                don't find it in the list.
-              </span>
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Account type</span>
-              <select
-                className={styles.input}
-                value={bankForm.account_type}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_type: event.target.value as BankFormState['account_type'],
-                  }))
-                }
-              >
-                <option value="savings">Savings</option>
-                <option value="current">Current</option>
-              </select>
-            </label>
-
-            <div className={styles.formActionRow}>
-              {bankAccount.saved ? (
-                <button
-                  type="button"
-                  className={styles.secondaryAction}
-                  onClick={() => {
-                    setEditingBankAccount(false);
-                    setBankForm(emptyBankForm);
-                    setCustomBankSelected(false);
-                    setBankError(null);
-                  }}
-                >
-                  Cancel
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                className={styles.primaryAction}
-                disabled={bankSaving}
-              >
-                {bankSaving ? 'Saving...' : 'Save bank details'}
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
     </div>
   );
 }

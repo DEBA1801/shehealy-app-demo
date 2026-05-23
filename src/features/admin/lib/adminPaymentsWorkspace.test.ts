@@ -43,7 +43,8 @@ test('admin payments page is wired to payout operations', () => {
   const source = readSource('src/features/admin/components/AdminPaymentsPage.tsx');
 
   assert.match(source, /Earnings/);
-  assert.match(source, /Payouts/);
+  assert.doesNotMatch(source, /Earnings submenu/);
+  assert.doesNotMatch(source, />\s*Payouts\s*</);
   assert.doesNotMatch(source, /Failed payments/);
   assert.match(source, /Gross collection/);
   assert.match(source, /Monthly consultations/);
