@@ -10,6 +10,7 @@ import type {
   DoctorRecurringAvailabilityRule,
 } from "@/src/features/doctor/lib/doctorPortal";
 import { getClientAccessToken } from "@/src/shared/lib/clientSession";
+import { SUCCESS_TOAST_AUTO_DISMISS_MS } from "@/src/shared/lib/toast";
 
 type DoctorAvailabilityResponse =
   | {
@@ -48,7 +49,7 @@ const DEFAULT_CONSULTATION_MODE = "video" as const;
 const DEFAULT_LOCATION_LABEL = "Online via SheHealy";
 const CONSULTATION_SLOT_DURATION_MINUTES = 60;
 const ROLLING_AVAILABILITY_PREVIEW_DAYS = 90;
-const SAVE_SUCCESS_VISIBLE_MS = 2000;
+const SAVE_SUCCESS_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;
 
 function formatTimeOnly(dateString: string): string {
   const date = new Date(dateString);

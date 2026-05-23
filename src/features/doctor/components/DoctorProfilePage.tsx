@@ -16,10 +16,11 @@ import {
   getClientSession,
 } from "@/src/shared/lib/clientSession";
 import { formatDoctorDisplayName } from "@/src/shared/lib/doctorName";
+import { SUCCESS_TOAST_AUTO_DISMISS_MS } from "@/src/shared/lib/toast";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
-const PROFILE_SAVE_SUCCESS_VISIBLE_MS = 2000;
-const CALENDAR_TOAST_VISIBLE_MS = 4500;
+const PROFILE_SAVE_SUCCESS_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;
+const CALENDAR_TOAST_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;
 const USER_ID_COPY_SUCCESS_VISIBLE_MS = 2000;
 
 type DoctorMeResponse =

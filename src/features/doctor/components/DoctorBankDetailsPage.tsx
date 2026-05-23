@@ -432,7 +432,12 @@ export default function DoctorBankDetailsPage({
                 const isDeleting = deleteTargetId === account.id;
 
                 return (
-                  <article key={account.id} className={styles.bankAccountCard}>
+                  <article
+                    key={account.id}
+                    className={`${styles.bankAccountCard} ${
+                      account.is_primary ? styles.bankAccountCardPrimary : ''
+                    }`.trim()}
+                  >
                     <div className={styles.bankAccountCardHeader}>
                       <div>
                         <p className={styles.summaryLabel}>{account.bank_name}</p>

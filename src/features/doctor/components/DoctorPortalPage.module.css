@@ -3368,6 +3368,17 @@
   gap: 14px;
 }
 
+.bankAccountCardPrimary {
+  border-color: var(--color-shehealy-accent-border);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-shehealy-surface-card) 88%, white) 0%,
+      var(--color-shehealy-accent-soft) 100%
+    );
+  box-shadow: 0 20px 44px var(--color-shehealy-shadow-soft);
+}
+
 .bankAccountCardHeader,
 .bankAccountCardActions {
   display: flex;

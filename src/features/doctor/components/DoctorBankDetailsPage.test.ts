@@ -26,8 +26,10 @@ test('doctor bank details page keeps the bank account form fields together', () 
 test('doctor bank details page uses a two-column layout with a view-only saved accounts column', () => {
   assert.match(source, /Saved bank accounts/);
   assert.match(source, /Primary payout account/);
+  assert.match(source, /account\.is_primary \? styles\.bankAccountCardPrimary : ''/);
   assert.match(source, /Make primary/);
   assert.match(source, /Delete bank account/);
   assert.match(source, /Choose a new primary account before deleting this one/);
   assert.match(source, /className=\{styles\.bankDetailsLayout\}/);
+  assert.match(source, /styles\.bankPrimaryBadge/);
 });
