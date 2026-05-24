@@ -1,6 +1,7 @@
 import type { AdminAppointmentsResponse } from './adminAppointments.ts';
 import type { AdminDoctorsResponse } from './adminDoctors.ts';
 import type { AdminPatientsResponse } from './adminPatients.ts';
+import type { AdminUsersListResponse } from './adminUsers.ts';
 import type {
   AdminDoctorPayoutListResponse,
   AdminDoctorPayoutListStatus,
@@ -25,6 +26,11 @@ export type AdminInitialWorkspaceData =
   | {
       workspace: 'patients';
       patients: Extract<AdminPatientsResponse, { items: unknown[] }> | null;
+      error: string | null;
+    }
+  | {
+      workspace: 'users';
+      users: AdminUsersListResponse | null;
       error: string | null;
     }
   | {
@@ -100,6 +106,20 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
+    if (route.workspace === 'users') {
+      const { listAdminUsers } = await import('./adminUsersData.ts');
+      return {
+        workspace: 'users',
+        users: await listAdminUsers({
+          role: 'all',
+          search: '',
+          page: 1,
+          limit: 20,
+        }),
+        error: null,
+      };
+    }
+
     if (route.workspace === 'appointments') {
       const { listAdminAppointments } = await import('./adminAppointmentsData.ts');
       return {
@@ -160,6 +180,14 @@ export async function loadAdminInitialWorkspaceData(
         workspace: 'patients',
         patients: null,
         error: getErrorMessage(error, 'Failed to load the admin patient workspace.'),
+      };
+    }
+
+    if (route.workspace === 'users') {
+      return {
+        workspace: 'users',
+        users: null,
+        error: getErrorMessage(error, 'Failed to load admin users.'),
       };
     }
 

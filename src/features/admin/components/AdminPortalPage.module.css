@@ -503,8 +503,16 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(280px, 0.9fr);
   gap: 18px;
   background:
-    radial-gradient(circle at top right, rgba(174, 135, 239, 0.18), transparent 38%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.03) 100%);
+    radial-gradient(
+      circle at top right,
+      rgba(174, 135, 239, 0.18),
+      transparent 38%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(255, 255, 255, 0.03) 100%
+    );
 }
 
 .appointmentDetailWorkspace {
@@ -531,9 +539,21 @@
   align-items: stretch;
   padding: 24px;
   background:
-    radial-gradient(circle at 18% 0%, rgba(74, 222, 128, 0.14), transparent 34%),
-    radial-gradient(circle at 100% 10%, rgba(174, 135, 239, 0.2), transparent 36%),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+    radial-gradient(
+      circle at 18% 0%,
+      rgba(74, 222, 128, 0.14),
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 100% 10%,
+      rgba(174, 135, 239, 0.2),
+      transparent 36%
+    ),
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.08),
+      rgba(255, 255, 255, 0.03)
+    );
 }
 
 .appointmentHeroCopy {
@@ -562,7 +582,11 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.16),
+      rgba(255, 255, 255, 0.05)
+    ),
     rgba(12, 7, 21, 0.7);
 }
 
@@ -641,7 +665,11 @@
   gap: 16px;
   border-color: rgba(251, 191, 36, 0.24);
   background:
-    radial-gradient(circle at top left, rgba(251, 191, 36, 0.12), transparent 34%),
+    radial-gradient(
+      circle at top left,
+      rgba(251, 191, 36, 0.12),
+      transparent 34%
+    ),
     rgba(12, 7, 21, 0.76);
 }
 
@@ -750,7 +778,8 @@
   transition: transform 160ms ease;
 }
 
-.cancellationActionRowButton[aria-expanded="true"] .cancellationActionExpandIcon {
+.cancellationActionRowButton[aria-expanded="true"]
+  .cancellationActionExpandIcon {
   transform: rotate(225deg);
 }
 
@@ -823,7 +852,11 @@
   border: 1px solid rgba(174, 135, 239, 0.28);
   border-radius: 16px;
   background:
-    linear-gradient(180deg, rgba(174, 135, 239, 0.34), rgba(74, 222, 128, 0.12)),
+    linear-gradient(
+      180deg,
+      rgba(174, 135, 239, 0.34),
+      rgba(74, 222, 128, 0.12)
+    ),
     rgba(255, 255, 255, 0.05);
   color: #fff7ff;
   font-weight: 700;
@@ -866,8 +899,11 @@
   flex-direction: column;
   gap: 16px;
   border-color: rgba(255, 255, 255, 0.5);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(246, 240, 255, 0.9));
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94),
+    rgba(246, 240, 255, 0.9)
+  );
   box-shadow: 0 18px 42px rgba(0, 0, 0, 0.14);
 }
 
@@ -933,15 +969,8 @@
   overflow-wrap: anywhere;
   color: var(--admin-text-strong);
   font-family:
-    'SFMono-Regular',
-    SFMono-Regular,
-    ui-monospace,
-    Menlo,
-    Monaco,
-    Consolas,
-    'Liberation Mono',
-    'Courier New',
-    monospace;
+    "SFMono-Regular", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   font-size: 0.82rem;
   line-height: 1.45;
 }
@@ -1271,15 +1300,8 @@
 
 .paymentIdValue {
   font-family:
-    'SFMono-Regular',
-    SFMono-Regular,
-    ui-monospace,
-    Menlo,
-    Monaco,
-    Consolas,
-    'Liberation Mono',
-    'Courier New',
-    monospace;
+    "SFMono-Regular", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   font-size: 0.86rem;
 }
 
@@ -1769,7 +1791,11 @@
   border: 1px solid rgba(74, 222, 128, 0.32);
   border-radius: 20px;
   background:
-    radial-gradient(circle at top left, rgba(74, 222, 128, 0.18), transparent 36%),
+    radial-gradient(
+      circle at top left,
+      rgba(74, 222, 128, 0.18),
+      transparent 36%
+    ),
     rgba(12, 7, 21, 0.96);
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.42);
   backdrop-filter: blur(18px);
@@ -1812,15 +1838,8 @@
   margin-top: 4px;
   color: var(--admin-text-strong);
   font-family:
-    'SFMono-Regular',
-    SFMono-Regular,
-    ui-monospace,
-    Menlo,
-    Monaco,
-    Consolas,
-    'Liberation Mono',
-    'Courier New',
-    monospace;
+    "SFMono-Regular", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   font-size: 1.35rem;
   line-height: 1.1;
   letter-spacing: 0.08em;
@@ -1987,15 +2006,8 @@
   text-align: center;
   text-transform: uppercase;
   font-family:
-    'SFMono-Regular',
-    SFMono-Regular,
-    ui-monospace,
-    Menlo,
-    Monaco,
-    Consolas,
-    'Liberation Mono',
-    'Courier New',
-    monospace;
+    "SFMono-Regular", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2005,15 +2017,8 @@
   display: block;
   color: var(--admin-text-strong);
   font-family:
-    'SFMono-Regular',
-    SFMono-Regular,
-    ui-monospace,
-    Menlo,
-    Monaco,
-    Consolas,
-    'Liberation Mono',
-    'Courier New',
-    monospace;
+    "SFMono-Regular", SFMono-Regular, ui-monospace, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -2131,7 +2136,6 @@
   gap: 16px;
   margin-top: 18px;
 }
-
 
 .table {
   width: 100%;
@@ -2603,8 +2607,16 @@
   overflow: hidden;
   padding: 0;
   background:
-    radial-gradient(circle at top left, rgba(174, 135, 239, 0.08), transparent 28%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(252, 248, 255, 0.97));
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.08),
+      transparent 28%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.99),
+      rgba(252, 248, 255, 0.97)
+    );
 }
 
 .prescriptionModalCard .sectionTitle {
@@ -3166,7 +3178,11 @@
 .headerRefreshButtonBusy {
   border-color: rgba(174, 135, 239, 0.36);
   background:
-    linear-gradient(135deg, rgba(174, 135, 239, 0.14), rgba(255, 255, 255, 0.06)),
+    linear-gradient(
+      135deg,
+      rgba(174, 135, 239, 0.14),
+      rgba(255, 255, 255, 0.06)
+    ),
     rgba(255, 255, 255, 0.05);
   box-shadow:
     0 0 0 1px rgba(174, 135, 239, 0.08),
@@ -3665,7 +3681,11 @@
   justify-content: center;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(174, 135, 239, 0.26), rgba(96, 165, 250, 0.16));
+  background: linear-gradient(
+    135deg,
+    rgba(174, 135, 239, 0.26),
+    rgba(96, 165, 250, 0.16)
+  );
   color: #f4efff;
   font-weight: 600;
 }
@@ -3954,6 +3974,304 @@
   min-height: 240px;
 }
 
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.userWorkspaceHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 4px 4px 0;
+}
+
+.userWorkspaceHero {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.userWorkspaceTitle,
+.userRosterTitle {
+  margin: 0;
+  color: var(--admin-text-strong);
+  font-size: clamp(2rem, 3.2vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.96;
+}
+
+.userWorkspaceBody,
+.userRosterBody {
+  margin: 0;
+  color: rgba(242, 235, 255, 0.68);
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+.userAddButton {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.98),
+    rgba(241, 235, 250, 0.96)
+  );
+  color: #120d1c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease;
+}
+
+.userAddButton:hover,
+.userAddButton:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+  border-color: rgba(255, 255, 255, 0.48);
+}
+
+.userAddButtonIcon {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #171120;
+}
+
+.userAddButtonIcon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.userRosterPanel {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(7, 6, 10, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.userRosterHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 34px 34px 24px;
+}
+
+.userRosterCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.userRosterTitle {
+  font-size: clamp(1.7rem, 2.4vw, 2.2rem);
+  font-weight: 500;
+}
+
+.userToolbarCluster {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.userSearchField {
+  position: relative;
+  display: flex;
+  min-width: 320px;
+  flex: 0 1 420px;
+  align-items: center;
+}
+
+.userSearchIcon {
+  position: absolute;
+  left: 16px;
+  display: inline-flex;
+  color: rgba(242, 235, 255, 0.48);
+  pointer-events: none;
+}
+
+.userSearchInput {
+  min-height: 64px;
+  padding-left: 52px;
+  border-radius: 18px;
+  background: rgba(9, 8, 12, 0.96);
+}
+
+.userFilterButton {
+  display: inline-flex;
+  width: 64px;
+  min-width: 64px;
+  min-height: 64px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(9, 8, 12, 0.96);
+  color: var(--admin-text-strong);
+  cursor: pointer;
+  font: inherit;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.userFilterButton:hover,
+.userFilterButton:focus-visible {
+  transform: translateY(-1px);
+  border-color: rgba(174, 135, 239, 0.34);
+  background: rgba(174, 135, 239, 0.08);
+}
+
+.userFilterRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 34px 10px;
+}
+
+.userRosterPanel .paginationBar {
+  margin-top: 0;
+  padding: 20px 34px 30px;
+}
+
+.userRowSelected {
+  background: rgba(174, 135, 239, 0.12);
+}
+
+.userRoleText {
+  color: rgba(242, 235, 255, 0.9);
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.deleteWarningCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top right, rgba(248, 113, 113, 0.14), transparent 42%),
+    linear-gradient(180deg, rgba(127, 29, 29, 0.18), rgba(43, 12, 18, 0.24));
+}
+
+.deleteWarningIcon {
+  display: inline-flex;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(248, 113, 113, 0.12);
+  color: #ffb4b4;
+}
+
+.deleteWarningCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deleteWarningTitle,
+.deleteWarningBody {
+  margin: 0;
+}
+
+.deleteWarningTitle {
+  color: #fff5f5;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.deleteWarningBody {
+  color: rgba(255, 219, 219, 0.82);
+  line-height: 1.65;
+}
+
+.deleteModalActions {
+  padding-top: 16px;
+}
+
+.userIdentityCell {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.userAvatar {
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(174, 135, 239, 0.28),
+    rgba(121, 82, 179, 0.3)
+  );
+  color: #f8f2ff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.userDetailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+}
+
+.userActionGrid,
+.userFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.userActionGrid > button {
+  width: 100%;
+}
+
 @media (max-width: 1180px) {
   .paymentStatGrid,
   .paymentChartsGrid {
@@ -3992,5 +4310,40 @@
 
   .paymentFailedItem {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .userWorkspaceHeader,
+  .userRosterHeader,
+  .userToolbarCluster,
+  .userFilterRow {
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .userToolbarCluster {
+    flex-wrap: wrap;
+  }
+
+  .userSearchField,
+  .userAddButton,
+  .userFilterButton {
+    width: 100%;
+  }
+
+  .userRosterPanel {
+    border-radius: 22px;
+  }
+
+  .userRosterHeader,
+  .userFilterRow,
+  .userRosterPanel .paginationBar {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .userDetailGrid,
+  .userActionGrid,
+  .userFormGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

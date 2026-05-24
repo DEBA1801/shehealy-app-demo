@@ -157,6 +157,10 @@ function isActive(
     );
   }
 
+  if (href === "/admin?workspace=users") {
+    return pathname === "/admin" && searchParams.get("workspace") === "users";
+  }
+
   if (href === "/admin?workspace=appointments") {
     return (
       pathname === "/admin" && searchParams.get("workspace") === "appointments"
@@ -277,6 +281,42 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
           <path
             d="M10 15c.2-1.5 1.2-2.5 2.8-2.5 1.5 0 2.5.9 2.7 2.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case "users":
+      return (
+        <svg
+          className={styles.navIcon}
+          viewBox="0 0 18 18"
+          fill="none"
+          aria-hidden="true"
+        >
+          <circle
+            cx="6"
+            cy="6"
+            r="2.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="12.5"
+            cy="6.5"
+            r="1.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M2.5 15c.4-2.2 1.9-3.5 4.2-3.5 2.4 0 3.9 1.3 4.3 3.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M10 14.5c.2-1.4 1.2-2.3 2.8-2.3 1.5 0 2.5.8 2.7 2.3"
             stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"

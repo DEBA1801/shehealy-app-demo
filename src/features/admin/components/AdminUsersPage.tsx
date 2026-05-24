@@ -1,0 +1,1012 @@
+'use client';
+
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { useRouter } from 'next/navigation';
+
+import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
+import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
+import { useAdminUsers } from '@/src/features/admin/hooks/useAdminUsers';
+import type {
+  AdminUserListItem,
+  AdminUserRoleFilter,
+  AdminUsersListResponse,
+} from '@/src/features/admin/lib/adminUsers';
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import { SUCCESS_TOAST_AUTO_DISMISS_MS } from '@/src/shared/lib/toast';
+
+const USERS_API_ENDPOINT = '/api/admin/users';
+const ACTION_MENU_WIDTH = 220;
+const ACTION_MENU_ESTIMATED_HEIGHT = 176;
+const ACTION_MENU_GAP = 8;
+const ACTION_MENU_VIEWPORT_PADDING = 16;
+
+const ROLE_FILTER_LABELS: Record<AdminUserRoleFilter, string> = {
+  all: 'All users',
+  patient: 'Patients',
+  doctor: 'Doctors',
+};
+
+type ActionMenuPosition = {
+  top: number;
+  left: number;
+};
+
+type UserModalState =
+  | { type: 'create' }
+  | {
+      type: 'edit';
+      user: AdminUserListItem;
+    }
+  | {
+      type: 'restrict';
+      user: AdminUserListItem;
+    }
+  | {
+      type: 'delete';
+      user: AdminUserListItem;
+    };
+
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M12 6.75a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm0 6.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm0 6.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M12 5v14M5 12h14"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.9"
+      />
+    </svg>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <circle
+        cx="11"
+        cy="11"
+        r="6.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M16 16l4 4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+function FilterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M4 6h16M7 12h10M10 18h4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+function WarningIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M12 4.5 20 19H4l8-14.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M12 9v4.5M12 17h.01"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
+function getStatusToneClass(status: AdminUserListItem['account_status']): string {
+  switch (status) {
+    case 'suspended':
+      return styles.statusRejected;
+    case 'restricted':
+      return styles.statusPending;
+    case 'active':
+    default:
+      return styles.statusVerified;
+  }
+}
+
+function getStatusLabel(status: AdminUserListItem['account_status']): string {
+  switch (status) {
+    case 'suspended':
+      return 'Suspended';
+    case 'restricted':
+      return 'Restricted';
+    case 'active':
+    default:
+      return 'Active';
+  }
+}
+
+function getVerificationToneClass(emailVerified: boolean): string {
+  return emailVerified ? styles.statusVerified : styles.statusPending;
+}
+
+function getVerificationLabel(emailVerified: boolean): string {
+  return emailVerified ? 'Verified' : 'Verification pending';
+}
+
+function formatRoleLabel(role: AdminUserListItem['role']): string {
+  return role === 'doctor' ? 'Doctor' : 'Patient';
+}
+
+function formatTimestamp(value: string | null): string {
+  return value ? formatAdminDateTime(value) : 'Not available yet';
+}
+
+function getInitials(name: string): string {
+  const parts = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase());
+
+  return parts.join('') || 'US';
+}
+
+function getProfilePath(user: AdminUserListItem): string {
+  return user.role === 'doctor'
+    ? `/admin/doctors/${user.user_id}`
+    : `/admin/patients/${user.user_id}`;
+}
+
+function getDeleteHeading(user: AdminUserListItem): string {
+  return user.role === 'doctor'
+    ? 'Are you sure you want to Delete this doctor?'
+    : 'Are you sure you want to Delete this patient?';
+}
+
+function getDeleteBody(user: AdminUserListItem): string {
+  return user.role === 'doctor'
+    ? "This action cannot be undone. The doctor's data will be permanently removed."
+    : "This action cannot be undone. The patient's data will be permanently removed.";
+}
+
+type AdminUsersPageProps = {
+  initialUsers?: AdminUsersListResponse | null;
+};
+
+export default function AdminUsersPage({
+  initialUsers = null,
+}: AdminUsersPageProps) {
+  const router = useRouter();
+  const [selectedRole, setSelectedRole] = useState<AdminUserRoleFilter>('all');
+  const [searchValue, setSearchValue] = useState('');
+  const deferredSearch = useDeferredValue(searchValue.trim());
+  const [page, setPage] = useState(1);
+  const [modalState, setModalState] = useState<UserModalState | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [actionReason, setActionReason] = useState('');
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    full_name: '',
+    email: '',
+    phone_number: '',
+    role: 'patient' as 'patient' | 'doctor',
+    password: '',
+  });
+  const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+  const actionMenuPopupRef = useRef<HTMLDivElement | null>(null);
+  const [actionMenuPosition, setActionMenuPosition] =
+    useState<ActionMenuPosition | null>(null);
+
+  const {
+    users,
+    loading,
+    refreshing,
+    error,
+    actioningUserId,
+    creatingUser,
+    createUser,
+    mutateUser,
+  } = useAdminUsers(
+    {
+      nextPath: '/admin?workspace=users',
+      role: selectedRole,
+      search: deferredSearch,
+      page,
+      limit: 20,
+    },
+    initialUsers
+  );
+
+  const activeMenuUser =
+    users.items.find((item) => item.user_id === actionMenuUserId) ?? null;
+
+  const updateActionMenuPosition = useCallback(() => {
+    const trigger = actionMenuRef.current;
+
+    if (!trigger || typeof window === 'undefined') {
+      return;
+    }
+
+    const triggerRect = trigger.getBoundingClientRect();
+    const menuWidth = actionMenuPopupRef.current?.offsetWidth ?? ACTION_MENU_WIDTH;
+    const menuHeight =
+      actionMenuPopupRef.current?.offsetHeight ?? ACTION_MENU_ESTIMATED_HEIGHT;
+    const maxLeft = window.innerWidth - menuWidth - ACTION_MENU_VIEWPORT_PADDING;
+    const maxTop = window.innerHeight - menuHeight - ACTION_MENU_VIEWPORT_PADDING;
+    const belowTop = triggerRect.bottom + ACTION_MENU_GAP;
+    const aboveTop = triggerRect.top - menuHeight - ACTION_MENU_GAP;
+    const shouldOpenAbove =
+      belowTop + menuHeight >
+        window.innerHeight - ACTION_MENU_VIEWPORT_PADDING &&
+      aboveTop >= ACTION_MENU_VIEWPORT_PADDING;
+
+    const nextPosition = {
+      top: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(shouldOpenAbove ? aboveTop : belowTop, maxTop)
+      ),
+      left: Math.max(
+        ACTION_MENU_VIEWPORT_PADDING,
+        Math.min(triggerRect.right - menuWidth, maxLeft)
+      ),
+    };
+
+    setActionMenuPosition((current) => {
+      if (
+        current &&
+        current.top === nextPosition.top &&
+        current.left === nextPosition.left
+      ) {
+        return current;
+      }
+
+      return nextPosition;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!successMessage) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setSuccessMessage(null);
+    }, SUCCESS_TOAST_AUTO_DISMISS_MS);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [successMessage]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
+
+      if (
+        actionMenuRef.current &&
+        !actionMenuRef.current.contains(target) &&
+        !actionMenuPopupRef.current?.contains(target)
+      ) {
+        setActionMenuUserId(null);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!actionMenuUserId) {
+      setActionMenuPosition(null);
+      return;
+    }
+
+    updateActionMenuPosition();
+  }, [actionMenuUserId, updateActionMenuPosition]);
+
+  useEffect(() => {
+    if (!actionMenuUserId) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setActionMenuUserId(null);
+      }
+    }
+
+    updateActionMenuPosition();
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', updateActionMenuPosition);
+    window.addEventListener('scroll', updateActionMenuPosition, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', updateActionMenuPosition);
+      window.removeEventListener('scroll', updateActionMenuPosition, true);
+    };
+  }, [actionMenuUserId, updateActionMenuPosition]);
+
+  function openCreateModal() {
+    setEditForm({
+      full_name: '',
+      email: '',
+      phone_number: '',
+      role: 'patient',
+      password: '',
+    });
+    setFormError(null);
+    setModalState({ type: 'create' });
+  }
+
+  function openEditModal(user: AdminUserListItem) {
+    setEditForm({
+      full_name: user.full_name,
+      email: user.email ?? '',
+      phone_number: user.phone_number ?? '',
+      role: user.role,
+      password: '',
+    });
+    setFormError(null);
+    setModalState({ type: 'edit', user });
+  }
+
+  async function handleCreateOrUpdateSubmit(): Promise<void> {
+    setFormError(null);
+
+    if (!editForm.full_name.trim()) {
+      setFormError('Full name is required.');
+      return;
+    }
+
+    if (!editForm.email.trim()) {
+      setFormError('Email is required.');
+      return;
+    }
+
+    try {
+      if (modalState?.type === 'create') {
+        if (editForm.password.trim().length < 8) {
+          setFormError('Temporary password must be at least 8 characters long.');
+          return;
+        }
+
+        await createUser({
+          role: editForm.role,
+          full_name: editForm.full_name.trim(),
+          email: editForm.email.trim(),
+          password: editForm.password,
+          phone_number: editForm.phone_number.trim(),
+        });
+        setSuccessMessage('New user account created successfully.');
+      } else if (modalState?.type === 'edit') {
+        await mutateUser({
+          action: 'update_profile',
+          user_id: modalState.user.user_id,
+          role: editForm.role,
+          full_name: editForm.full_name.trim(),
+          email: editForm.email.trim(),
+          phone_number: editForm.phone_number.trim(),
+        });
+        setSuccessMessage('User profile updated successfully.');
+      }
+
+      setModalState(null);
+    } catch (caughtError) {
+      setFormError(
+        caughtError instanceof Error ? caughtError.message : 'Unable to save the user.'
+      );
+    }
+  }
+
+  async function handleRestrictSubmit(): Promise<void> {
+    if (modalState?.type !== 'restrict') {
+      return;
+    }
+
+    setFormError(null);
+
+    try {
+      await mutateUser({
+        action: 'restrict_account',
+        user_id: modalState.user.user_id,
+        role: modalState.user.role,
+        full_name: modalState.user.full_name,
+        email: modalState.user.email ?? '',
+        phone_number: modalState.user.phone_number ?? '',
+        reason: actionReason.trim(),
+      });
+      setSuccessMessage('User account restricted successfully.');
+      setActionReason('');
+      setModalState(null);
+    } catch (caughtError) {
+      setFormError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to restrict this account.'
+      );
+    }
+  }
+
+  async function handleDeleteSubmit(): Promise<void> {
+    if (modalState?.type !== 'delete') {
+      return;
+    }
+
+    setFormError(null);
+
+    try {
+      await mutateUser({
+        action: 'delete_account',
+        user_id: modalState.user.user_id,
+        role: modalState.user.role,
+        full_name: modalState.user.full_name,
+        email: modalState.user.email ?? '',
+        phone_number: modalState.user.phone_number ?? '',
+      });
+      setSuccessMessage('User account deleted successfully.');
+      setModalState(null);
+    } catch (caughtError) {
+      setFormError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to delete this account.'
+      );
+    }
+  }
+
+  return (
+    <div className={styles.layout}>
+      <section className={styles.userWorkspaceHeader}>
+        <div className={styles.userWorkspaceHero}>
+          <p className={styles.userWorkspaceBody}>Manage your users from this panel.</p>
+        </div>
+        <button
+          type="button"
+          className={styles.userAddButton}
+          onClick={openCreateModal}
+        >
+          <span className={styles.userAddButtonIcon}>
+            <PlusIcon />
+          </span>
+          <span>Add user</span>
+        </button>
+      </section>
+
+      <section className={`${styles.tableSection} ${styles.userRosterPanel}`.trim()}>
+        <div className={styles.userRosterHeader}>
+          <div className={styles.userRosterCopy}>
+            <h2 className={styles.userRosterTitle}>Users List</h2>
+            <p className={styles.userRosterBody}>
+              A list of all users in your workspace with their account details.
+            </p>
+          </div>
+          <div className={styles.userToolbarCluster}>
+            <label className={styles.userSearchField}>
+              <span className={styles.userSearchIcon}>
+                <SearchIcon />
+              </span>
+              <span className={styles.srOnly}>Search users</span>
+              <input
+                className={`${styles.searchInput} ${styles.userSearchInput}`.trim()}
+                type="search"
+                value={searchValue}
+                onChange={(event) => {
+                  setSearchValue(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search users..."
+              />
+            </label>
+            <button
+              type="button"
+              className={styles.userFilterButton}
+              aria-expanded={filtersOpen}
+              aria-label="Toggle user filters"
+              onClick={() => setFiltersOpen((current) => !current)}
+            >
+              <FilterIcon />
+            </button>
+          </div>
+        </div>
+
+        {filtersOpen ? (
+          <div className={styles.userFilterRow}>
+            <div className={styles.couponFilterGroup} aria-label="Filter users">
+              {(['all', 'patient', 'doctor'] as const).map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  className={`${styles.couponFilterButton} ${
+                    selectedRole === role ? styles.couponFilterButtonActive : ''
+                  }`.trim()}
+                  onClick={() => {
+                    setSelectedRole(role);
+                    setPage(1);
+                  }}
+                >
+                  <span>{ROLE_FILTER_LABELS[role]}</span>
+                  <span className={styles.couponFilterCount}>
+                    {role === 'all' ? users.summary.all : users.summary[role]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {refreshing ? (
+          <div className={styles.successBanner}>
+            <p className={styles.noticeTitle}>Refreshing roster</p>
+            <p className={styles.helperText}>Updating the latest user account state.</p>
+          </div>
+        ) : null}
+
+        {successMessage ? (
+          <div className={styles.successBanner}>
+            <p className={styles.noticeTitle}>Admin action completed</p>
+            <p className={styles.helperText}>{successMessage}</p>
+          </div>
+        ) : null}
+
+        {error ? (
+          <div className={styles.errorBanner}>
+            <p className={styles.noticeTitle}>Users workspace error</p>
+            <p className={styles.helperText}>{error}</p>
+          </div>
+        ) : null}
+
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Verification</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    <AdminInlineLoader label="Loading users" />
+                  </td>
+                </tr>
+              ) : null}
+
+              {!loading && users.items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className={styles.emptyCell}>
+                    No users match this view yet.
+                  </td>
+                </tr>
+              ) : null}
+
+              {!loading
+                ? users.items.map((user) => (
+                    <tr key={user.user_id} className={styles.tableRow}>
+                      <td data-label="User">
+                        <div className={styles.userIdentityCell}>
+                          <span className={styles.userAvatar}>{getInitials(user.full_name)}</span>
+                          <div>
+                            <p className={styles.nameValue}>{user.full_name}</p>
+                            <p className={styles.detailMeta}>{user.email ?? 'Email unavailable'}</p>
+                            <p className={styles.detailMeta}>{user.phone_number ?? 'Phone unavailable'}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td data-label="Role">
+                        <span className={styles.userRoleText}>{formatRoleLabel(user.role)}</span>
+                      </td>
+                      <td data-label="Status">
+                        <span
+                          className={`${styles.statusBadge} ${getStatusToneClass(
+                            user.account_status
+                          )}`.trim()}
+                        >
+                          {getStatusLabel(user.account_status)}
+                        </span>
+                      </td>
+                      <td data-label="Verification">
+                        <span
+                          className={`${styles.statusBadge} ${getVerificationToneClass(
+                            user.email_verified
+                          )}`.trim()}
+                        >
+                          {getVerificationLabel(user.email_verified)}
+                        </span>
+                      </td>
+                      <td data-label="Created">{formatTimestamp(user.created_at)}</td>
+                      <td
+                        className={styles.actionsColumn}
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        <div
+                          className={styles.menuWrap}
+                          ref={actionMenuUserId === user.user_id ? actionMenuRef : null}
+                        >
+                          <button
+                            type="button"
+                            className={styles.iconButton}
+                            aria-haspopup="menu"
+                            aria-expanded={actionMenuUserId === user.user_id}
+                            aria-label={`Open actions for ${user.full_name}`}
+                            onClick={() =>
+                              setActionMenuUserId((current) =>
+                                current === user.user_id ? null : user.user_id
+                              )
+                            }
+                          >
+                            <MoreIcon />
+                          </button>
+
+                          {actionMenuUserId === user.user_id && activeMenuUser
+                            ? createPortal(
+                                <div
+                                  ref={actionMenuPopupRef}
+                                  className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
+                                  role="menu"
+                                  aria-label={`User actions for ${activeMenuUser.full_name}`}
+                                  style={{
+                                    top: actionMenuPosition?.top ?? 0,
+                                    left: actionMenuPosition?.left ?? 0,
+                                    visibility: actionMenuPosition ? 'visible' : 'hidden',
+                                  }}
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.popupMenuItem}
+                                    onClick={() => {
+                                      setActionMenuUserId(null);
+                                      router.push(getProfilePath(activeMenuUser));
+                                    }}
+                                  >
+                                    View Profile
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.popupMenuItem}
+                                    onClick={() => {
+                                      setActionMenuUserId(null);
+                                      openEditModal(activeMenuUser);
+                                    }}
+                                  >
+                                    Edit Profile
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={styles.popupMenuItem}
+                                    onClick={() => {
+                                      setActionMenuUserId(null);
+                                      setActionReason('');
+                                      setFormError(null);
+                                      setModalState({
+                                        type: 'restrict',
+                                        user: activeMenuUser,
+                                      });
+                                    }}
+                                  >
+                                    Restrict Account
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
+                                    onClick={() => {
+                                      setActionMenuUserId(null);
+                                      setFormError(null);
+                                      setModalState({
+                                        type: 'delete',
+                                        user: activeMenuUser,
+                                      });
+                                    }}
+                                  >
+                                    Delete Account
+                                  </button>
+                                </div>,
+                                document.body
+                              )
+                            : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                : null}
+            </tbody>
+          </table>
+        </div>
+
+        <div className={styles.paginationBar}>
+          <div className={styles.paginationMeta}>
+            Showing {users.items.length} of {users.total} user
+            {users.total === 1 ? '' : 's'}.
+          </div>
+          <div className={styles.actionRow}>
+            <button
+              type="button"
+              className={`${styles.secondaryButton} ${styles.paginationButton}`.trim()}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page === 1 || loading}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className={`${styles.secondaryButton} ${styles.paginationButton}`.trim()}
+              onClick={() => setPage((current) => current + 1)}
+              disabled={!users.has_more || loading}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {modalState ? (
+        <div className={styles.modalOverlay} role="presentation">
+          <div className={`${styles.modalCard} ${styles.panel}`.trim()}>
+            {modalState.type === 'create' || modalState.type === 'edit' ? (
+              <>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>
+                      {modalState.type === 'create' ? 'Create account' : 'Edit profile'}
+                    </p>
+                    <h3 className={styles.sectionTitle}>
+                      {modalState.type === 'create' ? 'Add user' : 'Edit Profile'}
+                    </h3>
+                    <p className={styles.sectionBody}>
+                      {modalState.type === 'create'
+                        ? 'Create a new doctor or patient account directly from the admin portal.'
+                        : 'Update the user profile details shown across the admin workspace.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.userFormGrid}>
+                  <label className={styles.searchField}>
+                    <span className={styles.fieldLabel}>Full name</span>
+                    <input
+                      className={styles.searchInput}
+                      type="text"
+                      value={editForm.full_name}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          full_name: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+
+                  <label className={styles.searchField}>
+                    <span className={styles.fieldLabel}>Role</span>
+                    <select
+                      className={styles.selectField}
+                      value={editForm.role}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          role: event.target.value === 'doctor' ? 'doctor' : 'patient',
+                        }))
+                      }
+                      disabled={modalState.type === 'edit'}
+                    >
+                      <option value="patient">Patient</option>
+                      <option value="doctor">Doctor</option>
+                    </select>
+                  </label>
+
+                  <label className={styles.searchField}>
+                    <span className={styles.fieldLabel}>Email</span>
+                    <input
+                      className={styles.searchInput}
+                      type="email"
+                      value={editForm.email}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+
+                  <label className={styles.searchField}>
+                    <span className={styles.fieldLabel}>Phone number</span>
+                    <input
+                      className={styles.searchInput}
+                      type="tel"
+                      value={editForm.phone_number}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          phone_number: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+
+                  {modalState.type === 'create' ? (
+                    <label className={styles.searchField}>
+                      <span className={styles.fieldLabel}>Temporary password</span>
+                      <input
+                        className={styles.searchInput}
+                        type="text"
+                        value={editForm.password}
+                        onChange={(event) =>
+                          setEditForm((current) => ({
+                            ...current,
+                            password: event.target.value,
+                          }))
+                        }
+                        placeholder="At least 8 characters"
+                      />
+                    </label>
+                  ) : null}
+                </div>
+
+                <div className={`${styles.modalActions} ${styles.deleteModalActions}`.trim()}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setModalState(null)}
+                    disabled={creatingUser || Boolean(actioningUserId)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => void handleCreateOrUpdateSubmit()}
+                    disabled={creatingUser || Boolean(actioningUserId)}
+                  >
+                    {creatingUser || Boolean(actioningUserId) ? 'Saving...' : 'Save changes'}
+                  </button>
+                </div>
+              </>
+            ) : modalState.type === 'restrict' ? (
+              <>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Restrict account</p>
+                    <h3 className={styles.sectionTitle}>Restrict Account</h3>
+                    <p className={styles.sectionBody}>
+                      Add an optional internal note, then restrict this user account.
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.modalInfoCard}>
+                  <p className={styles.modalLabel}>User</p>
+                  <p className={styles.modalBody}>
+                    {modalState.user.full_name}
+                    {'\n'}
+                    {modalState.user.email ?? 'Email unavailable'}
+                  </p>
+                </div>
+
+                <label className={styles.modalField}>
+                  <span className={styles.fieldLabel}>Restriction note</span>
+                  <textarea
+                    className={styles.modalTextArea}
+                    value={actionReason}
+                    onChange={(event) => setActionReason(event.target.value)}
+                    placeholder="Add context for the audit trail if needed"
+                  />
+                </label>
+
+                <div className={styles.modalActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setModalState(null)}
+                    disabled={actioningUserId === modalState.user.user_id}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    onClick={() => void handleRestrictSubmit()}
+                    disabled={actioningUserId === modalState.user.user_id}
+                  >
+                    {actioningUserId === modalState.user.user_id
+                      ? 'Saving...'
+                      : 'Restrict account'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Delete account</p>
+                    <h3 className={styles.sectionTitle}>
+                      {getDeleteHeading(modalState.user)}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className={styles.deleteWarningCard}>
+                  <div className={styles.deleteWarningIcon}>
+                    <WarningIcon />
+                  </div>
+                  <div className={styles.deleteWarningCopy}>
+                    <p className={styles.deleteWarningTitle}>This action is permanent</p>
+                    <p className={styles.deleteWarningBody}>
+                      {getDeleteBody(modalState.user)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.modalActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setModalState(null)}
+                    disabled={actioningUserId === modalState.user.user_id}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.dangerButton}
+                    onClick={() => void handleDeleteSubmit()}
+                    disabled={actioningUserId === modalState.user.user_id}
+                  >
+                    {actioningUserId === modalState.user.user_id ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {formError ? <p className={styles.modalError}>{formError}</p> : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
