@@ -11,11 +11,17 @@ test('public auth page exposes identifier-first OTP flow with password fallback'
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
   assert.match(source, /Email or phone number/);
-  assert.match(source, /Choose where to send your code/);
+  assert.match(source, /Use magic link/);
+  assert.match(source, /Send magic link/);
+  assert.match(source, /Send code/);
+  assert.match(source, /We&apos;ll text a one-time code to this number\./);
+  assert.match(source, /We&apos;ll send a secure sign-in link to your email\./);
+  assert.match(source, /getOtpIdentifierType/);
   assert.match(source, /Enter the verification code/);
-  assert.match(source, /Use password instead/);
+  assert.match(source, /Use password/);
   assert.match(source, /\/api\/auth\/otp\/request/);
   assert.match(source, /\/api\/auth\/otp\/verify/);
+  assert.match(source, /mode === "signup" && availableChannels\.length > 1/);
 });
 
 test('public auth page defaults to sign-in and shows updated auth copy', () => {
@@ -26,15 +32,12 @@ test('public auth page defaults to sign-in and shows updated auth copy', () => {
   assert.match(source, />\s*Sign-in\s*</);
   assert.match(source, /if you're a patient and here to seek professional support\./i);
   assert.match(source, /if you're a care-giver and here to help\./i);
+  assert.match(source, /Use your email and password to continue\./);
 });
 
 test('public auth page places prefer password switch above the sign-in CTA', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
-  assert.doesNotMatch(
-    source,
-    /{renderRoleSelector\(\)}\s*<\/div>\s*<div className={styles\.altAccessCard}>/,
-  );
   assert.match(
     source,
     /mode === "signin" \? renderAltAccessCard\(\) : null}\s*<div className={styles\.actions}>/,

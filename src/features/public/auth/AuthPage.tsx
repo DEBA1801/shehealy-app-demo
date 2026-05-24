@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,7 +26,11 @@ import {
   verifyAdminSession,
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
-import { type AuthOtpChannel } from "@/src/shared/lib/authOtp";
+import {
+  getOtpIdentifierType,
+  normalizeOtpEmail,
+  type AuthOtpChannel,
+} from "@/src/shared/lib/authOtp";
 
 type AuthMode = "signin" | "signup" | "forgot";
 type AuthStep = "role" | "form";
@@ -252,36 +262,48 @@ function LoadingSpinner() {
   return <span className={styles.loadingSpinner} aria-hidden="true" />;
 }
 
-function getModeSummary(mode: AuthMode, usePasswordFallback: boolean): {
+function getModeSummary(params: {
+  mode: AuthMode;
+  signupUsesPassword: boolean;
+  signInIdentifierType: "email" | "phone" | null;
+  signInUsesMagicLink: boolean;
+}): {
   title: string;
   subtitle: string;
   stepLabel: string;
 } {
-  if (mode === "forgot") {
+  if (params.mode === "forgot") {
     return {
       title: "Reset your password",
-      subtitle:
-        "Enter your email address and we'll send you a reset link.",
+      subtitle: "Enter your email address and we'll send you a reset link.",
       stepLabel: "Reset password",
     };
   }
 
-  if (mode === "signin") {
+  if (params.mode === "signin") {
+    if (params.signInIdentifierType === "phone") {
+      return {
+        title: "Sign-in",
+        subtitle: "We'll text a one-time code to your phone number.",
+        stepLabel: "One-time code",
+      };
+    }
+
     return {
       title: "Sign-in",
-      subtitle: usePasswordFallback
-        ? "Use your password to continue."
-        : "Use your email or phone number to get a one-time code.",
-      stepLabel: usePasswordFallback ? "Password" : "One-time code",
+      subtitle: params.signInUsesMagicLink
+        ? "We'll send a secure sign-in link to your email."
+        : "Use your email and password to continue.",
+      stepLabel: params.signInUsesMagicLink ? "Magic link" : "Password",
     };
   }
 
   return {
     title: "Sign-up",
-    subtitle: usePasswordFallback
+    subtitle: params.signupUsesPassword
       ? "Enter your details to get started."
       : "Enter your details and we'll send a verification code to your phone.",
-    stepLabel: usePasswordFallback ? "Sign-up" : "Verify phone",
+    stepLabel: params.signupUsesPassword ? "Sign-up" : "Verify phone",
   };
 }
 
@@ -420,9 +442,7 @@ function RoleAuthStep({
         </div>
       ) : null}
       {info ? (
-        <div className={`${styles.statusCard} ${styles.infoCard}`}>
-          {info}
-        </div>
+        <div className={`${styles.statusCard} ${styles.infoCard}`}>{info}</div>
       ) : null}
 
       {mode !== "forgot" ? (
@@ -476,18 +496,46 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otpCode, setOtpCode] = useState("");
-  const [availableChannels, setAvailableChannels] = useState<AuthOtpChannel[]>([]);
-  const [selectedChannel, setSelectedChannel] = useState<AuthOtpChannel | null>(null);
-  const [maskedDestination, setMaskedDestination] = useState<string | null>(null);
+  const [availableChannels, setAvailableChannels] = useState<AuthOtpChannel[]>(
+    [],
+  );
+  const [selectedChannel, setSelectedChannel] = useState<AuthOtpChannel | null>(
+    null,
+  );
+  const [maskedDestination, setMaskedDestination] = useState<string | null>(
+    null,
+  );
   const [usePasswordFallback, setUsePasswordFallback] = useState(false);
+  const [useMagicLinkForSignIn, setUseMagicLinkForSignIn] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [patientConsentAccepted, setPatientConsentAccepted] = useState(false);
 
+  const signInIdentifierType = getOtpIdentifierType(identifier);
+  const signInUsesPhoneOtp =
+    mode === "signin" && signInIdentifierType === "phone";
+  const signInUsesMagicLink =
+    mode === "signin" &&
+    signInIdentifierType !== "phone" &&
+    useMagicLinkForSignIn;
+  const signInUsesPassword =
+    mode === "signin" &&
+    signInIdentifierType !== "phone" &&
+    !useMagicLinkForSignIn;
+  const signupUsesPassword = mode === "signup" && usePasswordFallback;
+  const showPasswordAuthForm =
+    mode === "signin" ? signInUsesPassword : signupUsesPassword;
+
   const modeSummary = useMemo(
-    () => getModeSummary(mode, usePasswordFallback),
-    [mode, usePasswordFallback],
+    () =>
+      getModeSummary({
+        mode,
+        signupUsesPassword,
+        signInIdentifierType,
+        signInUsesMagicLink,
+      }),
+    [mode, signInIdentifierType, signInUsesMagicLink, signupUsesPassword],
   );
 
   useEffect(() => {
@@ -552,14 +600,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     setNormalizedIdentifier("");
     setError(null);
     setInfo(null);
-  }, [mode, userType, usePasswordFallback]);
+  }, [mode, userType, useMagicLinkForSignIn, usePasswordFallback]);
 
   function getOptionalContactPayload() {
     return {
-      email:
-        mode === "signup"
-          ? identifier.trim() || null
-          : null,
+      email: mode === "signup" ? identifier.trim() || null : null,
       phone_number: phoneNumber.trim() || null,
     };
   }
@@ -613,6 +658,15 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
     if (data.otp_sent) {
       setOtpStep("verify");
+      if (mode === "signin" && signInIdentifierType === "email") {
+        setInfo(
+          data.masked_destination
+            ? `We sent a secure sign-in link or code to ${data.masked_destination}.`
+            : "We sent your secure sign-in link or code.",
+        );
+        return;
+      }
+
       setInfo(
         data.masked_destination
           ? `We sent a verification code to ${data.masked_destination}.`
@@ -621,7 +675,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       return;
     }
 
-    setInfo("Choose where to send your code.");
+    setInfo(
+      mode === "signup"
+        ? "Choose where to send your code."
+        : "We couldn't determine where to send your sign-in code.",
+    );
   }
 
   async function handleOtpStart(event: FormEvent<HTMLFormElement>) {
@@ -747,10 +805,6 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         return;
       }
 
-      if (!email.trim() || !password.trim()) {
-        throw new Error("Email and password are required.");
-      }
-
       if (mode === "signup" && !fullName.trim()) {
         throw new Error(
           "Please add your full name before creating an account.",
@@ -768,9 +822,15 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       }
 
       if (mode === "signin") {
+        const normalizedEmail = normalizeOtpEmail(identifier);
+
+        if (!normalizedEmail || !password.trim()) {
+          throw new Error("Enter a valid email address and password.");
+        }
+
         const { data, error: signInError } =
           await supabase.auth.signInWithPassword({
-            email: email.trim(),
+            email: normalizedEmail,
             password,
           });
 
@@ -867,6 +927,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     setAuthStep("role");
     setMode("signin");
     setUsePasswordFallback(false);
+    setUseMagicLinkForSignIn(false);
     setShowPassword(false);
     setOtpStep("identify");
     setOtpCode("");
@@ -880,29 +941,42 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
   function handleModeChange(nextMode: "signin" | "signup") {
     setMode(nextMode);
+    if (nextMode === "signin") {
+      setUseMagicLinkForSignIn(false);
+    }
     setError(null);
     setInfo(null);
   }
 
   function renderAltAccessCard() {
+    if (mode !== "signin" || signInIdentifierType === "phone") {
+      return null;
+    }
+
     return (
       <div className={styles.altAccessCard}>
         <div>
-          <p className={styles.altAccessTitle}>Prefer password?</p>
+          <p className={styles.altAccessTitle}>
+            {useMagicLinkForSignIn
+              ? "Prefer email + password?"
+              : "Prefer a password-free sign-in?"}
+          </p>
           <p className={styles.altAccessBody}>
-            You can switch anytime.
+            {useMagicLinkForSignIn
+              ? "Switch back to your password at any time."
+              : "We'll send a secure sign-in link to your email."}
           </p>
         </div>
         <button
           type="button"
           className={styles.altAccessButton}
           onClick={() => {
-            setUsePasswordFallback((current) => !current);
+            setUseMagicLinkForSignIn((current) => !current);
             setError(null);
             setInfo(null);
           }}
         >
-          {usePasswordFallback ? "Use one-time code instead" : "Use password instead"}
+          {useMagicLinkForSignIn ? "Use password" : "Use magic link"}
         </button>
       </div>
     );
@@ -990,7 +1064,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                   userType={userType}
                 >
                   {mode === "forgot" ? (
-                    <form className={styles.form} onSubmit={handlePasswordSubmit}>
+                    <form
+                      className={styles.form}
+                      onSubmit={handlePasswordSubmit}
+                    >
                       <label className={styles.field}>
                         <span className={styles.label}>Email address</span>
                         <div className={styles.inputShell}>
@@ -1037,8 +1114,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         Back to sign in
                       </button>
                     </form>
-                  ) : usePasswordFallback ? (
-                    <form className={styles.form} onSubmit={handlePasswordSubmit}>
+                  ) : showPasswordAuthForm ? (
+                    <form
+                      className={styles.form}
+                      onSubmit={handlePasswordSubmit}
+                    >
                       {mode === "signup" ? (
                         <label className={styles.field}>
                           <span className={styles.label}>Full name</span>
@@ -1051,7 +1131,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               type="text"
                               autoComplete="name"
                               value={fullName}
-                              onChange={(event) => setFullName(event.target.value)}
+                              onChange={(event) =>
+                                setFullName(event.target.value)
+                              }
                               placeholder={
                                 userType === "doctor"
                                   ? "Dr. Jane Doe"
@@ -1064,22 +1146,42 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                       ) : null}
 
                       <label className={styles.field}>
-                        <span className={styles.label}>Email address</span>
+                        <span className={styles.label}>
+                          {mode === "signin"
+                            ? "Email or phone number"
+                            : "Email address"}
+                        </span>
                         <div className={styles.inputShell}>
                           <span className={styles.inputIcon}>
                             <FieldIcon name="email" />
                           </span>
                           <input
                             className={`${styles.input} ${styles.inputWithIcon}`}
-                            type="email"
-                            autoComplete="email"
-                            value={email}
-                            onChange={(event) => setEmail(event.target.value)}
-                            placeholder="you@example.com"
+                            type={mode === "signin" ? "text" : "email"}
+                            autoComplete={
+                              mode === "signin" ? "username" : "email"
+                            }
+                            value={mode === "signin" ? identifier : email}
+                            onChange={(event) =>
+                              mode === "signin"
+                                ? setIdentifier(event.target.value)
+                                : setEmail(event.target.value)
+                            }
+                            placeholder={
+                              mode === "signin"
+                                ? "you@example.com or +91 98765 43210"
+                                : "you@example.com"
+                            }
                             disabled={pending}
                           />
                         </div>
                       </label>
+
+                      {mode === "signin" ? (
+                        <p className={styles.formSubtext}>
+                          Use your email and password to continue.
+                        </p>
+                      ) : null}
 
                       <label className={styles.field}>
                         <span className={styles.label}>Password</span>
@@ -1091,10 +1193,14 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             className={`${styles.input} ${styles.inputWithIcon}`}
                             type={showPassword ? "text" : "password"}
                             autoComplete={
-                              mode === "signup" ? "new-password" : "current-password"
+                              mode === "signup"
+                                ? "new-password"
+                                : "current-password"
                             }
                             value={password}
-                            onChange={(event) => setPassword(event.target.value)}
+                            onChange={(event) =>
+                              setPassword(event.target.value)
+                            }
                             placeholder="At least 6 characters"
                             disabled={pending}
                           />
@@ -1102,7 +1208,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             type="button"
                             className={styles.passwordToggle}
                             onClick={() => setShowPassword(!showPassword)}
-                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            aria-label={
+                              showPassword ? "Hide password" : "Show password"
+                            }
                             disabled={pending}
                           >
                             <EyeIcon open={showPassword} />
@@ -1136,8 +1244,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             disabled={pending}
                           />
                           <span className={styles.checkboxText}>
-                            I agree that SheHealy can use my information to support AI
-                            support, secure storage, and future care continuity.
+                            I agree that SheHealy can use my information to
+                            support AI support, secure storage, and future care
+                            continuity.
                           </span>
                         </label>
                       ) : null}
@@ -1179,7 +1288,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               type="text"
                               autoComplete="name"
                               value={fullName}
-                              onChange={(event) => setFullName(event.target.value)}
+                              onChange={(event) =>
+                                setFullName(event.target.value)
+                              }
                               placeholder={
                                 userType === "doctor"
                                   ? "Dr. Jane Doe"
@@ -1193,7 +1304,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
                       <label className={styles.field}>
                         <span className={styles.label}>
-                          {mode === "signup" ? "Email address" : "Email or phone number"}
+                          {mode === "signup"
+                            ? "Email address"
+                            : "Email or phone number"}
                         </span>
                         <div className={styles.inputShell}>
                           <span className={styles.inputIcon}>
@@ -1204,7 +1317,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             type="text"
                             autoComplete="username"
                             value={identifier}
-                            onChange={(event) => setIdentifier(event.target.value)}
+                            onChange={(event) =>
+                              setIdentifier(event.target.value)
+                            }
                             placeholder={
                               mode === "signup"
                                 ? "you@example.com"
@@ -1227,7 +1342,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               type="tel"
                               autoComplete="tel"
                               value={phoneNumber}
-                              onChange={(event) => setPhoneNumber(event.target.value)}
+                              onChange={(event) =>
+                                setPhoneNumber(event.target.value)
+                              }
                               placeholder="+91 98765 43210"
                               disabled={pending}
                             />
@@ -1239,11 +1356,21 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         <p className={styles.formSubtext}>
                           We&apos;ll send the verification code to your phone.
                         </p>
-                      ) : null}
+                      ) : signInUsesPhoneOtp ? (
+                        <p className={styles.formSubtext}>
+                          We&apos;ll text a one-time code to this number.
+                        </p>
+                      ) : (
+                        <p className={styles.formSubtext}>
+                          We&apos;ll send a secure sign-in link to your email.
+                        </p>
+                      )}
 
-                      {availableChannels.length > 1 ? (
+                      {mode === "signup" && availableChannels.length > 1 ? (
                         <div className={styles.field}>
-                          <span className={styles.label}>Choose where to receive your code</span>
+                          <span className={styles.label}>
+                            Choose where to receive your code
+                          </span>
                           <div className={styles.signInChoiceRow}>
                             {availableChannels.map((channel) => (
                               <button
@@ -1261,7 +1388,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 }}
                                 disabled={pending}
                               >
-                                {channel === "email" ? "Send by email" : "Send by text"}
+                                {channel === "email"
+                                  ? "Send by email"
+                                  : "Send by text"}
                               </button>
                             ))}
                           </div>
@@ -1280,8 +1409,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             disabled={pending}
                           />
                           <span className={styles.checkboxText}>
-                            I agree that SheHealy can use my information to support AI
-                            support, secure storage, and future care continuity.
+                            I agree that SheHealy can use my information to
+                            support AI support, secure storage, and future care
+                            continuity.
                           </span>
                         </label>
                       ) : null}
@@ -1297,7 +1427,13 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                           <span className={styles.buttonContent}>
                             {pending ? <LoadingSpinner /> : null}
                             <span>
-                              {pending ? "Sending code..." : "Send code"}
+                              {pending
+                                ? mode === "signin" && !signInUsesPhoneOtp
+                                  ? "Sending magic link..."
+                                  : "Sending code..."
+                                : mode === "signin" && !signInUsesPhoneOtp
+                                  ? "Send magic link"
+                                  : "Send code"}
                             </span>
                           </span>
                         </button>
@@ -1306,7 +1442,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                   ) : (
                     <form className={styles.form} onSubmit={handleOtpVerify}>
                       <label className={styles.field}>
-                        <span className={styles.label}>Enter your verification code</span>
+                        <span className={styles.label}>
+                          Enter your verification code
+                        </span>
                         <div className={styles.inputShell}>
                           <span className={styles.inputIcon}>
                             <FieldIcon name="lock" />
