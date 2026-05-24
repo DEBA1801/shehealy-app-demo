@@ -17,3 +17,13 @@ test('otp auth routes exist for request and verify flows', () => {
   assert.match(verifyRoute, /verifyOtp/);
   assert.match(verifyRoute, /setSession/i);
 });
+
+test('otp request route auto-selects the delivery channel from the identifier during sign-in', () => {
+  const requestRoute = readRoute('app/api/auth/otp/request/route.ts');
+
+  assert.match(requestRoute, /preparation\.identifierType === 'email'/);
+  assert.match(requestRoute, /preparation\.identifierType === 'phone'/);
+  assert.match(requestRoute, /mode === 'signin'/);
+  assert.match(requestRoute, /autoSelectedSignInChannel/);
+  assert.match(requestRoute, /: autoSelectedSignInChannel/);
+});

@@ -110,9 +110,23 @@ export async function POST(
       email: optionalContacts.email,
       phoneNumber: optionalContacts.phoneNumber,
     });
+    const autoSelectedSignInChannel =
+      mode === 'signin'
+        ? preparation.identifierType === 'email'
+          ? preparation.availableChannels.includes('email')
+            ? 'email'
+            : null
+          : preparation.identifierType === 'phone'
+            ? preparation.availableChannels.includes('sms')
+              ? 'sms'
+              : null
+            : null
+        : null;
     const selectedChannel =
       channel && preparation.availableChannels.includes(channel)
         ? channel
+        : autoSelectedSignInChannel
+          ? autoSelectedSignInChannel
         : mode === 'signup' && optionalContacts.phoneNumber
           ? preparation.availableChannels.includes('sms')
             ? 'sms'
