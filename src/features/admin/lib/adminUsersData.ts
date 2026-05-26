@@ -38,6 +38,7 @@ const EMPTY_SUMMARY = {
   all: 0,
   patient: 0,
   doctor: 0,
+  admin: 0,
   active: 0,
   suspended: 0,
   restricted: 0,
@@ -48,13 +49,15 @@ function parsePageParam(value: number, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
 }
 
-function getUserRole(user: AuthUserRecord): 'patient' | 'doctor' | null {
+function getUserRole(user: AuthUserRecord): 'patient' | 'doctor' | 'admin' | null {
   const accountType = getAuthAccountType({
     email: user.email ?? null,
     user_metadata: user.user_metadata ?? null,
   });
 
-  return accountType === 'patient' || accountType === 'doctor'
+  return accountType === 'patient' ||
+    accountType === 'doctor' ||
+    accountType === 'admin'
     ? accountType
     : null;
 }
@@ -162,7 +165,9 @@ export async function listAdminUsers(params: {
       const profilePhone =
         role === 'patient'
           ? patientProfiles.get(user.id)?.phone_number ?? null
-          : doctorProfiles.get(user.id)?.phone_number ?? null;
+          : role === 'doctor'
+            ? doctorProfiles.get(user.id)?.phone_number ?? null
+            : null;
       const fullName =
         directoryEntry?.full_name?.trim() ||
         (typeof user.user_metadata?.full_name === 'string'
@@ -234,7 +239,7 @@ export async function listAdminUsers(params: {
 async function updateAuthUserMetadata(params: {
   userId: string;
   fullName: string;
-  role: 'patient' | 'doctor';
+  role: 'patient' | 'doctor' | 'admin';
   email?: string | null;
   phoneNumber?: string | null;
   adminAccountStatus?: string | null;
@@ -283,10 +288,14 @@ async function updateAuthUserMetadata(params: {
 
 async function updateUserProfileRecord(params: {
   userId: string;
-  role: 'patient' | 'doctor';
+  role: 'patient' | 'doctor' | 'admin';
   fullName: string;
   phoneNumber: string;
 }): Promise<void> {
+  if (params.role === 'admin') {
+    return;
+  }
+
   if (params.role === 'patient') {
     await upsertPatientProfile({
       userId: params.userId,
@@ -424,7 +433,7 @@ export async function mutateAdminUser(params: {
     | 'restrict_account'
     | 'delete_account';
   userId: string;
-  role: 'patient' | 'doctor';
+  role: 'patient' | 'doctor' | 'admin';
   fullName?: string | null;
   email?: string | null;
   phoneNumber?: string | null;

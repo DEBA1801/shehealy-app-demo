@@ -33,7 +33,7 @@ type UsersState = {
 type MutateAdminUserInput = {
   action: Exclude<AdminUserMutationAction, 'create_user'>;
   user_id: string;
-  role: 'patient' | 'doctor';
+  role: 'patient' | 'doctor' | 'admin';
   full_name?: string;
   email?: string;
   phone_number?: string;
@@ -52,6 +52,7 @@ const EMPTY_SUMMARY: UsersState['summary'] = {
   all: 0,
   patient: 0,
   doctor: 0,
+  admin: 0,
   active: 0,
   suspended: 0,
   restricted: 0,

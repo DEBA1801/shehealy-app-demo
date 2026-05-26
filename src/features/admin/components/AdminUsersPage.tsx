@@ -32,6 +32,7 @@ const ROLE_FILTER_LABELS: Record<AdminUserRoleFilter, string> = {
   all: 'All users',
   patient: 'Patients',
   doctor: 'Doctors',
+  admin: 'Admins',
 };
 
 type ActionMenuPosition = {
@@ -169,7 +170,7 @@ function getVerificationLabel(emailVerified: boolean): string {
 }
 
 function formatRoleLabel(role: AdminUserListItem['role']): string {
-  return role === 'doctor' ? 'Doctor' : 'Patient';
+  return role === 'doctor' ? 'Doctor' : role === 'admin' ? 'Admin' : 'Patient';
 }
 
 function formatTimestamp(value: string | null): string {
@@ -186,22 +187,28 @@ function getInitials(name: string): string {
   return parts.join('') || 'US';
 }
 
-function getProfilePath(user: AdminUserListItem): string {
-  return user.role === 'doctor'
-    ? `/admin/doctors/${user.user_id}`
-    : `/admin/patients/${user.user_id}`;
+function getProfilePath(user: AdminUserListItem): string | null {
+  return user.role === 'admin'
+    ? null
+    : user.role === 'doctor'
+      ? `/admin/doctors/${user.user_id}`
+      : `/admin/patients/${user.user_id}`;
 }
 
 function getDeleteHeading(user: AdminUserListItem): string {
   return user.role === 'doctor'
     ? 'Are you sure you want to Delete this doctor?'
-    : 'Are you sure you want to Delete this patient?';
+    : user.role === 'admin'
+      ? 'Are you sure you want to Delete this admin?'
+      : 'Are you sure you want to Delete this patient?';
 }
 
 function getDeleteBody(user: AdminUserListItem): string {
   return user.role === 'doctor'
     ? "This action cannot be undone. The doctor's data will be permanently removed."
-    : "This action cannot be undone. The patient's data will be permanently removed.";
+    : user.role === 'admin'
+      ? "This action cannot be undone. The admin's data will be permanently removed."
+      : "This action cannot be undone. The patient's data will be permanently removed.";
 }
 
 type AdminUsersPageProps = {
@@ -220,12 +227,11 @@ export default function AdminUsersPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [actionReason, setActionReason] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     full_name: '',
     email: '',
     phone_number: '',
-    role: 'patient' as 'patient' | 'doctor',
+    role: 'patient' as 'patient' | 'doctor' | 'admin',
     password: '',
   });
   const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
@@ -536,39 +542,36 @@ export default function AdminUsersPage({
             <button
               type="button"
               className={styles.userFilterButton}
-              aria-expanded={filtersOpen}
-              aria-label="Toggle user filters"
-              onClick={() => setFiltersOpen((current) => !current)}
+              aria-label="User filters coming soon"
+              disabled
             >
               <FilterIcon />
             </button>
           </div>
         </div>
 
-        {filtersOpen ? (
-          <div className={styles.userFilterRow}>
-            <div className={styles.couponFilterGroup} aria-label="Filter users">
-              {(['all', 'patient', 'doctor'] as const).map((role) => (
-                <button
-                  key={role}
-                  type="button"
-                  className={`${styles.couponFilterButton} ${
-                    selectedRole === role ? styles.couponFilterButtonActive : ''
-                  }`.trim()}
-                  onClick={() => {
-                    setSelectedRole(role);
-                    setPage(1);
-                  }}
-                >
-                  <span>{ROLE_FILTER_LABELS[role]}</span>
-                  <span className={styles.couponFilterCount}>
-                    {role === 'all' ? users.summary.all : users.summary[role]}
-                  </span>
-                </button>
-              ))}
-            </div>
+        <div className={styles.userFilterRow}>
+          <div className={styles.couponFilterGroup} aria-label="Filter users">
+            {(['all', 'admin', 'doctor', 'patient'] as const).map((role) => (
+              <button
+                key={role}
+                type="button"
+                className={`${styles.couponFilterButton} ${
+                  selectedRole === role ? styles.couponFilterButtonActive : ''
+                }`.trim()}
+                onClick={() => {
+                  setSelectedRole(role);
+                  setPage(1);
+                }}
+              >
+                <span>{ROLE_FILTER_LABELS[role]}</span>
+                <span className={styles.couponFilterCount}>
+                  {users.summary[role]}
+                </span>
+              </button>
+            ))}
           </div>
-        ) : null}
+        </div>
 
         {refreshing ? (
           <div className={styles.successBanner}>
@@ -692,17 +695,31 @@ export default function AdminUsersPage({
                                     visibility: actionMenuPosition ? 'visible' : 'hidden',
                                   }}
                                 >
-                                  <button
-                                    type="button"
-                                    role="menuitem"
-                                    className={styles.popupMenuItem}
-                                    onClick={() => {
-                                      setActionMenuUserId(null);
-                                      router.push(getProfilePath(activeMenuUser));
-                                    }}
-                                  >
-                                    View Profile
-                                  </button>
+                                  {activeMenuUser.role !== 'admin' ? (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={styles.popupMenuItem}
+                                      onClick={() => {
+                                        const profilePath = getProfilePath(activeMenuUser);
+                                        setActionMenuUserId(null);
+                                        if (profilePath) {
+                                          router.push(profilePath);
+                                        }
+                                      }}
+                                    >
+                                      View Profile
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className={styles.popupMenuItem}
+                                      disabled
+                                    >
+                                      View Details
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     role="menuitem"
@@ -829,13 +846,21 @@ export default function AdminUsersPage({
                       onChange={(event) =>
                         setEditForm((current) => ({
                           ...current,
-                          role: event.target.value === 'doctor' ? 'doctor' : 'patient',
+                          role:
+                            event.target.value === 'doctor'
+                              ? 'doctor'
+                              : event.target.value === 'admin'
+                                ? 'admin'
+                                : 'patient',
                         }))
                       }
                       disabled={modalState.type === 'edit'}
                     >
                       <option value="patient">Patient</option>
                       <option value="doctor">Doctor</option>
+                      {modalState.type === 'edit' && editForm.role === 'admin' ? (
+                        <option value="admin">Admin</option>
+                      ) : null}
                     </select>
                   </label>
 

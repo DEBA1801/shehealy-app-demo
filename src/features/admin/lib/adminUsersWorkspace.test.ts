@@ -43,6 +43,7 @@ test('admin users page exposes roster and account actions', () => {
 
   assert.match(source, /Users List/);
   assert.match(source, /All users/);
+  assert.match(source, /Admins/);
   assert.match(source, /Add user/);
   assert.match(source, /PlusIcon/);
   assert.match(source, /View Profile/);

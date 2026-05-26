@@ -38,7 +38,13 @@ function parsePageParam(value: string | null, fallback: number): number {
   return parsed;
 }
 
-function parseRole(value: unknown): 'patient' | 'doctor' | null {
+function parseRole(value: unknown): 'patient' | 'doctor' | 'admin' | null {
+  return value === 'patient' || value === 'doctor' || value === 'admin'
+    ? value
+    : null;
+}
+
+function parseCreatableRole(value: unknown): 'patient' | 'doctor' | null {
   return value === 'patient' || value === 'doctor' ? value : null;
 }
 
@@ -95,7 +101,7 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const role = parseRole(body.role);
+  const role = parseCreatableRole(body.role);
   const fullName = parseString(body.full_name);
   const email = parseString(body.email);
   const password = parseString(body.password);
