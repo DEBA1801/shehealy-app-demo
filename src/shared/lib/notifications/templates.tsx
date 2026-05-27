@@ -315,6 +315,38 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'doctor_profile_reminder': {
+      const typedPayload = payload as EmailNotificationPayloadMap['doctor_profile_reminder'];
+
+      return {
+        templateKey,
+        subject: 'A few doctor profile details still need your attention',
+        textFallback: `Hi ${typedPayload.doctor_name}, the SheHealy admin team requested a quick profile update before approval can move forward. Note: ${typedPayload.reminder_message}. Update your profile here: ${typedPayload.doctor_onboarding_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="A few doctor profile details still need your attention."
+            eyebrow="Doctor onboarding"
+            heading="A quick profile update is needed"
+            intro={`Hi ${typedPayload.doctor_name}, the admin team noticed a few details still need attention before your profile can move forward for approval.`}
+            ctaLabel="Update doctor profile"
+            ctaHref={typedPayload.doctor_onboarding_url}
+          >
+            {card('Admin reminder', paragraph(typedPayload.reminder_message), 'soft')}
+            {card(
+              'What to do next',
+              bulletList([
+                'Open your onboarding profile and review the requested details carefully.',
+                'Update any missing or incorrect information that could block approval.',
+                'Save your profile changes so the admin team can review the updated record.',
+              ])
+            )}
+            {actionReminder(
+              'Once the missing details are fixed, your profile can move ahead for approval.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     case 'doctor_review_changes_requested': {
       const typedPayload =
         payload as EmailNotificationPayloadMap['doctor_review_changes_requested'];

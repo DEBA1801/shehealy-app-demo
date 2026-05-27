@@ -66,7 +66,7 @@
   color: var(--color-shehealy-ink);
   cursor: pointer;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -83,7 +83,7 @@
 .brand {
   color: var(--color-shehealy-ink);
   text-decoration: none;
-  font-size: 1.05rem;
+  font-size: 1.00rem;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -91,7 +91,7 @@
 .caption {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.78rem;
+  font-size: 0.70rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -147,7 +147,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-ink);
   color: white;
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -193,7 +193,7 @@
 
 .notificationEyebrow {
   color: var(--color-shehealy-muted);
-  font-size: 0.74rem;
+  font-size: 0.70rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -202,7 +202,7 @@
 .notificationTitle {
   margin-top: 4px;
   color: var(--color-shehealy-ink);
-  font-size: 1rem;
+  font-size: 0.90rem;
   font-weight: 600;
 }
 
@@ -214,7 +214,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 
@@ -224,7 +224,7 @@
   background: transparent;
   color: var(--color-shehealy-muted);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.70rem;
   font-weight: 500;
   cursor: pointer;
 }
@@ -250,7 +250,7 @@
 
 .notificationItemTitle {
   color: var(--color-shehealy-ink);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -262,12 +262,12 @@
 }
 
 .notificationItemMeta {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
 }
 
 .notificationEmpty {
   padding: 8px 2px;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
 }
 
 .menuIcon {
@@ -341,7 +341,7 @@
   padding: 0 14px;
   border-radius: 999px;
   text-decoration: none;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   font-weight: 700;
   transition:
     transform 120ms ease,
@@ -411,7 +411,7 @@
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-ink);
   border: 1px solid var(--color-shehealy-line);
-  font-size: 0.88rem;
+  font-size: 0.80rem;
 }
 
 .navDropdownItemActive {

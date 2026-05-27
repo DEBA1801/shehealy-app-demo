@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 export type EmailTemplateKey =
   | 'doctor_review_submitted'
   | 'doctor_review_approved'
+  | 'doctor_profile_reminder'
   | 'doctor_review_changes_requested'
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
@@ -73,6 +74,11 @@ export type EmailNotificationPayloadMap = {
   doctor_review_approved: {
     doctor_name: string;
     doctor_dashboard_url: string;
+  };
+  doctor_profile_reminder: {
+    doctor_name: string;
+    reminder_message: string;
+    doctor_onboarding_url: string;
   };
   doctor_review_changes_requested: {
     doctor_name: string;

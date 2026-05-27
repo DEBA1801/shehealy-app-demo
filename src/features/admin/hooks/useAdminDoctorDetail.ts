@@ -223,5 +223,10 @@ export function useAdminDoctorDetail(doctorUserId: string | null | undefined) {
         reason,
       });
     },
+    sendReminder() {
+      return updateReview({
+        action: 'send_reminder',
+      });
+    },
   };
 }

@@ -412,6 +412,11 @@ export default function AdminUsersPage({
           return;
         }
 
+        if (editForm.role === 'admin') {
+          setFormError('Admin accounts cannot be created from this form.');
+          return;
+        }
+
         await createUser({
           role: editForm.role,
           full_name: editForm.full_name.trim(),
@@ -493,6 +498,14 @@ export default function AdminUsersPage({
           ? caughtError.message
           : 'Unable to delete this account.'
       );
+    }
+  }
+
+  function openUserProfile(user: AdminUserListItem): void {
+    const profilePath = getProfilePath(user);
+
+    if (profilePath) {
+      router.push(profilePath);
     }
   }
 
@@ -625,7 +638,11 @@ export default function AdminUsersPage({
 
               {!loading
                 ? users.items.map((user) => (
-                    <tr key={user.user_id} className={styles.tableRow}>
+                    <tr
+                      key={user.user_id}
+                      className={styles.tableRow}
+                      onClick={() => openUserProfile(user)}
+                    >
                       <td data-label="User">
                         <div className={styles.userIdentityCell}>
                           <span className={styles.userAvatar}>{getInitials(user.full_name)}</span>
@@ -701,11 +718,8 @@ export default function AdminUsersPage({
                                       role="menuitem"
                                       className={styles.popupMenuItem}
                                       onClick={() => {
-                                        const profilePath = getProfilePath(activeMenuUser);
                                         setActionMenuUserId(null);
-                                        if (profilePath) {
-                                          router.push(profilePath);
-                                        }
+                                        openUserProfile(activeMenuUser);
                                       }}
                                     >
                                       View Profile
@@ -913,7 +927,9 @@ export default function AdminUsersPage({
                   ) : null}
                 </div>
 
-                <div className={`${styles.modalActions} ${styles.deleteModalActions}`.trim()}>
+                <div
+                  className={`${styles.modalActions} ${styles.deleteModalActions} ${styles.modalActionRow}`.trim()}
+                >
                   <button
                     type="button"
                     className={styles.secondaryButton}
@@ -963,7 +979,7 @@ export default function AdminUsersPage({
                   />
                 </label>
 
-                <div className={styles.modalActions}>
+                <div className={`${styles.modalActions} ${styles.modalActionRow}`.trim()}>
                   <button
                     type="button"
                     className={styles.secondaryButton}
@@ -1007,7 +1023,7 @@ export default function AdminUsersPage({
                   </div>
                 </div>
 
-                <div className={styles.modalActions}>
+                <div className={`${styles.modalActions} ${styles.modalActionRow}`.trim()}>
                   <button
                     type="button"
                     className={styles.secondaryButton}

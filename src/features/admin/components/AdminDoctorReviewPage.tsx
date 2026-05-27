@@ -20,6 +20,7 @@ import { useAdminDoctors } from "@/src/features/admin/hooks/useAdminDoctors";
 import {
   formatAdminDateTime,
   formatAdminDoctorFee,
+  formatAdminDoctorMissingFieldLabel,
   formatAdminDoctorStatus,
   getAdminDoctorDirectoryLabel,
   type AdminDoctorListItem,
@@ -63,6 +64,11 @@ type ReviewActionConfig = {
 type ActionMenuPosition = {
   top: number;
   left: number;
+};
+
+type HeroCtaNotice = {
+  kind: "reminder_sent" | "approved";
+  message: string;
 };
 
 const ACTION_MENU_WIDTH = 220;
@@ -177,12 +183,27 @@ function formatPlainTimeValue(value: string): string {
   }).format(date);
 }
 
-function formatMissingFieldLabel(field: string): string {
-  return field
-    .split("_")
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
+function formatReadinessLabel(doctor: AdminDoctorRecord): string {
+  if (doctor.readiness.ready_for_directory) {
+    return "Ready for directory";
+  }
+
+  const missingCount = doctor.readiness.missing_fields.length;
+  return missingCount > 0
+    ? `${missingCount} item${missingCount === 1 ? "" : "s"} missing`
+    : "Needs review";
+}
+
+function getReadinessToneClass(doctor: AdminDoctorRecord): string {
+  if (doctor.readiness.ready_for_directory) {
+    return styles.statusVerified;
+  }
+
+  if (doctor.verification_status === "rejected") {
+    return styles.statusRejected;
+  }
+
+  return styles.statusPending;
 }
 
 function getReviewActionConfigs(
@@ -330,26 +351,7 @@ function DoctorDetailSkeleton() {
           <div
             className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
           />
-          <div
-            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
         </div>
-      </section>
-
-      <section className={styles.detailMetricsGrid}>
-        {Array.from({ length: 4 }, (_, index) => (
-          <article
-            key={index}
-            className={`${styles.metricCard} ${styles.metricSkeleton}`.trim()}
-          >
-            <div
-              className={`${styles.metricSkeletonLabel} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.metricSkeletonValue} ${styles.skeletonShimmer}`.trim()}
-            />
-          </article>
-        ))}
       </section>
 
       <div className={styles.detailContentGrid}>
@@ -397,6 +399,10 @@ export default function AdminDoctorReviewPage({
   const [reviewReason, setReviewReason] = useState("");
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [heroCtaError, setHeroCtaError] = useState<string | null>(null);
+  const [heroCtaNotice, setHeroCtaNotice] = useState<HeroCtaNotice | null>(
+    null,
+  );
   const [profileHistoryOpen, setProfileHistoryOpen] = useState(false);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
@@ -428,6 +434,7 @@ export default function AdminDoctorReviewPage({
     updateVerification,
     terminateDoctor: terminateDoctorFromDetail,
     restoreDoctor,
+    sendReminder,
   } = useAdminDoctorDetail(selectedDoctorUserId ?? null);
 
   const metricItems = useMemo(
@@ -601,8 +608,22 @@ export default function AdminDoctorReviewPage({
     setReviewError(null);
     setReviewNotice(null);
     setReviewReason("");
+    setHeroCtaError(null);
+    setHeroCtaNotice(null);
     setProfileHistoryOpen(false);
   }, [selectedDoctorUserId]);
+
+  useEffect(() => {
+    if (!heroCtaNotice) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setHeroCtaNotice(null);
+    }, heroCtaNotice.kind === "reminder_sent" ? 2000 : 2400);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [heroCtaNotice]);
 
   useEffect(() => {
     if (!doctorDetail) {
@@ -715,6 +736,49 @@ export default function AdminDoctorReviewPage({
     }
   }
 
+  async function handleHeroReminderClick() {
+    setHeroCtaError(null);
+    setHeroCtaNotice(null);
+
+    try {
+      await sendReminder();
+      setHeroCtaNotice({
+        kind: "reminder_sent",
+        message: "Reminder Sent",
+      });
+      
+      // Auto-reset after 2 seconds
+      setTimeout(() => {
+        setHeroCtaNotice(null);
+      }, 2000);
+    } catch (caughtError) {
+      setHeroCtaError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while sending the reminder.",
+      );
+    }
+  }
+
+  async function handleHeroApproveDoctor() {
+    setHeroCtaError(null);
+    setHeroCtaNotice(null);
+
+    try {
+      await updateVerification("verified");
+      setHeroCtaNotice({
+        kind: "approved",
+        message: "Doctor profile updated.",
+      });
+    } catch (caughtError) {
+      setHeroCtaError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while approving this doctor.",
+      );
+    }
+  }
+
   if (selectedDoctorUserId) {
     if (detailLoading && !doctorDetail) {
       return (
@@ -758,37 +822,35 @@ export default function AdminDoctorReviewPage({
       return null;
     }
 
-    const detailMetrics = [
-      {
-        label: "Assigned patients",
-        value: doctorDetail.performance.assigned_patients_count,
-        tone: styles.metricCardApproved,
-      },
-      {
-        label: "Confirmed appointments",
-        value: doctorDetail.performance.confirmed_appointments_count,
-        tone: styles.metricCardPending,
-      },
-      {
-        label: "Notes missing",
-        value: doctorDetail.performance.notes_missing_count,
-        tone:
-          doctorDetail.performance.notes_missing_count > 0
-            ? styles.metricCardChanges
-            : styles.metricCardApproved,
-      },
-      {
-        label: "Follow-ups overdue",
-        value: doctorDetail.performance.overdue_follow_ups_count,
-        tone:
-          doctorDetail.performance.overdue_follow_ups_count > 0
-            ? styles.metricCardChanges
-            : styles.metricCardApproved,
-      },
-    ];
     const recurringAvailability = detailRecord.recurring_availability;
     const nextBookableSlot = detailRecord.available_slots[0] ?? null;
     const scheduleTimeZone = recurringAvailability?.timezone ?? "Asia/Kolkata";
+    const bookingSchedule = recurringAvailability
+      ? `${recurringAvailability.weekdays
+          .map(formatWeekdayLabel)
+          .join(", ")} • ${formatPlainTimeValue(recurringAvailability.start_time)} - ${formatPlainTimeValue(recurringAvailability.end_time)}`
+      : "Not configured";
+    const nextBookingSlotLabel = nextBookableSlot
+      ? formatDateInTimeZone(nextBookableSlot.starts_at, scheduleTimeZone)
+      : "No upcoming slot";
+    const showHeroReminderCta =
+      !doctorDetail.terminated && !doctorDetail.readiness.ready_for_directory;
+    const showHeroApproveCta =
+      !doctorDetail.terminated &&
+      doctorDetail.readiness.ready_for_directory &&
+      doctorDetail.verification_status !== "verified";
+    const showHeroApprovedState =
+      !doctorDetail.terminated &&
+      doctorDetail.readiness.ready_for_directory &&
+      doctorDetail.verification_status === "verified";
+    const reminderTooltip =
+      doctorDetail.readiness.missing_fields.length > 0
+        ? `Remind the doctor to complete: ${doctorDetail.readiness.missing_fields
+            .map(formatAdminDoctorMissingFieldLabel)
+            .join(", ")}.`
+        : "Remind the doctor that the profile is still incomplete.";
+    const approveTooltip =
+      "Approve this doctor now that the required profile details are complete.";
 
     return (
       <main className={styles.shell}>
@@ -873,29 +935,101 @@ export default function AdminDoctorReviewPage({
             </div>
 
             <aside className={styles.detailHeroAside}>
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Last reviewed</p>
-                <p className={styles.summaryValue}>
-                  {formatAdminDateTime(doctorDetail.admin_reviewed_at)}
-                </p>
-                <p className={styles.summaryMeta}>
-                  Approved at {formatAdminDateTime(doctorDetail.verified_at)}
-                </p>
-              </article>
+              <div
+                className={styles.readinessBadgeWrap}
+                data-tooltip={
+                  doctorDetail.readiness.ready_for_directory
+                    ? "Profile details meet directory expectations."
+                    : "Some profile details still need attention before the profile is fully ready."
+                }
+              >
+                <span
+                  className={`${styles.statusBadge} ${getReadinessToneClass(
+                    doctorDetail,
+                  )} ${styles.readinessBadge}`.trim()}
+                >
+                  {formatReadinessLabel(doctorDetail)}
+                </span>
+              </div>
 
-              <article className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Consultation fee</p>
-                <p className={styles.summaryValue}>
-                  {formatAdminDoctorFee(doctorDetail)}
-                </p>
-                <p className={styles.summaryMeta}>
-                  {doctorDetail.consultation_modes.length > 0
-                    ? doctorDetail.consultation_modes
-                        .map(formatModeLabel)
-                        .join(" • ")
-                    : "No consultation modes set"}
-                </p>
-              </article>
+              {showHeroReminderCta ? (
+                <div className={styles.heroCtaCard}>
+                  {heroCtaError ? (
+                    <p className={styles.helperText} role="alert">
+                      {heroCtaError}
+                    </p>
+                  ) : null}
+                  <div className={styles.heroCtaActions}>
+                    <div
+                      className={styles.heroCtaTooltipWrap}
+                      data-tooltip={reminderTooltip}
+                    >
+                      <button
+                        type="button"
+                        className={
+                          heroCtaNotice?.kind === "reminder_sent"
+                            ? `${styles.primaryButton} ${styles.successButton} ${styles.heroCtaTooltipButton}`.trim()
+                            : `${styles.primaryButton} ${styles.heroCtaTooltipButton}`.trim()
+                        }
+                        disabled={actionPending}
+                        onClick={() => void handleHeroReminderClick()}
+                      >
+                        {actionPending
+                          ? "Sending..."
+                          : heroCtaNotice?.kind === "reminder_sent"
+                            ? "Reminder Sent"
+                            : "Send reminder"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {showHeroApproveCta ? (
+                <div className={styles.heroCtaCard}>
+                  {heroCtaError ? (
+                    <p className={styles.helperText} role="alert">
+                      {heroCtaError}
+                    </p>
+                  ) : null}
+                  <div className={styles.heroCtaActions}>
+                    <div
+                      className={styles.heroCtaTooltipWrap}
+                      data-tooltip={approveTooltip}
+                    >
+                      <button
+                        type="button"
+                        className={
+                          heroCtaNotice?.kind === "approved"
+                            ? `${styles.primaryButton} ${styles.successButton} ${styles.heroCtaTooltipButton}`.trim()
+                            : `${styles.primaryButton} ${styles.heroCtaTooltipButton}`.trim()
+                        }
+                        disabled={actionPending}
+                        onClick={() => void handleHeroApproveDoctor()}
+                      >
+                        {actionPending
+                          ? "Approving..."
+                          : heroCtaNotice?.kind === "approved"
+                            ? "Updated"
+                            : "Approve doctor"}
+                      </button>
+                    </div>
+                    {heroCtaNotice?.kind === "approved" ? (
+                      <span className={styles.heroCtaSuccess}>
+                        {heroCtaNotice.message}
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+
+              {showHeroApprovedState ? (
+                <div className={styles.heroCtaCard}>
+                  <span className={styles.heroCtaSuccess}>
+                    Doctor profile updated.
+                  </span>
+                </div>
+              ) : null}
             </aside>
           </section>
 
@@ -905,18 +1039,6 @@ export default function AdminDoctorReviewPage({
               <p className={styles.sectionBody}>{detailError}</p>
             </div>
           ) : null}
-
-          <section className={styles.detailMetricsGrid}>
-            {detailMetrics.map((metric) => (
-              <article
-                key={metric.label}
-                className={`${styles.metricCard} ${metric.tone}`.trim()}
-              >
-                <p className={styles.metricLabel}>{metric.label}</p>
-                <p className={styles.metricValue}>{metric.value}</p>
-              </article>
-            ))}
-          </section>
 
           <div className={styles.detailContentGrid}>
             <div className={styles.detailPrimaryColumn}>
@@ -928,46 +1050,76 @@ export default function AdminDoctorReviewPage({
                       Doctor listing details
                     </h2>
                     <p className={styles.sectionBody}>
-                      This depicts the key profile details that would be visible
-                      to patients on the doctor's listing.
+                      Key profile details shared by the doctor visible to the
+                      patients.
                     </p>
                   </div>
                 </div>
 
-                <div className={styles.detailInfoGrid}>
-                  <article className={styles.detailInfoItem}>
-                    <p className={styles.detailInfoLabel}>Specializations</p>
-                    <p className={styles.detailInfoValue}>
+                <ul className={styles.detailBulletList}>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Consultation Charges:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {formatAdminDoctorFee(doctorDetail)}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Specializations:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
                       {doctorDetail.specialization_names.length > 0
                         ? doctorDetail.specialization_names.join(", ")
                         : "Not added yet"}
-                    </p>
-                  </article>
-                  <article className={styles.detailInfoItem}>
-                    <p className={styles.detailInfoLabel}>Languages</p>
-                    <p className={styles.detailInfoValue}>
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>Languages:</span>{" "}
+                    <span className={styles.detailBulletValue}>
                       {doctorDetail.languages.length > 0
                         ? doctorDetail.languages.join(", ")
                         : "Not added yet"}
-                    </p>
-                  </article>
-                  <article className={styles.detailInfoItem}>
-                    <p className={styles.detailInfoLabel}>Consult modes</p>
-                    <p className={styles.detailInfoValue}>
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Consult modes:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
                       {doctorDetail.consultation_modes.length > 0
                         ? doctorDetail.consultation_modes
                             .map(formatModeLabel)
                             .join(", ")
                         : "Not added yet"}
-                    </p>
-                  </article>
-                  <article className={styles.detailInfoItem}>
-                    <p className={styles.detailInfoLabel}>Directory status</p>
-                    <p className={styles.detailInfoValue}>
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Directory status:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
                       {getAdminDoctorDirectoryLabel(doctorDetail)}
-                    </p>
-                  </article>
-                </div>
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Booking Schedule:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {bookingSchedule}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Next Booking slot:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {nextBookingSlotLabel}
+                    </span>
+                  </li>
+                </ul>
               </section>
 
               <section className={styles.panel}>
@@ -1002,7 +1154,7 @@ export default function AdminDoctorReviewPage({
                     <div className={styles.missingFieldList}>
                       {doctorDetail.readiness.missing_fields.map((field) => (
                         <span key={field} className={styles.warningPill}>
-                          {formatMissingFieldLabel(field)}
+                          {formatAdminDoctorMissingFieldLabel(field)}
                         </span>
                       ))}
                     </div>

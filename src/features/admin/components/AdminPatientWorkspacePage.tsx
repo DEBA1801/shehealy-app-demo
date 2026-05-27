@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
@@ -35,6 +36,10 @@ type ModalActionTarget =
       kind: "notification";
       action: "retry_notification";
       notificationId: string;
+    }
+  | {
+      kind: "delete_user";
+      action: "delete_user";
     };
 
 type PatientControlAction = Extract<
@@ -377,6 +382,7 @@ function PatientDetailSkeleton() {
 export default function AdminPatientWorkspacePage({
   patientUserId,
 }: AdminPatientWorkspacePageProps) {
+  const router = useRouter();
   const detailState = useAdminPatientDetail(patientUserId);
   const selectedPatient = detailState.detail?.patient ?? null;
   const [activeSection, setActiveSection] = useState<DetailSection>("overview");
@@ -425,6 +431,20 @@ export default function AdminPatientWorkspacePage({
           reason: trimmedReason,
           notificationId: pendingModalTarget.notificationId,
         });
+      } else if (pendingModalTarget.kind === "delete_user") {
+        const patientToDelete = selectedPatient;
+
+        if (!patientToDelete) {
+          throw new Error("Patient record is unavailable.");
+        }
+
+        await detailState.deleteUser({
+          fullName: patientToDelete.full_name,
+          email: patientToDelete.email,
+          phoneNumber: patientToDelete.phone_number,
+        });
+        router.push("/admin?workspace=patients");
+        return;
       } else {
         await detailState.runAction({
           action: pendingModalTarget.action,
@@ -806,6 +826,21 @@ export default function AdminPatientWorkspacePage({
                   </button>
                 </article>
               ))}
+            </div>
+
+            <div className={`${styles.actionRow} ${styles.deleteActionsRow}`.trim()}>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                onClick={() =>
+                  setPendingModalTarget({
+                    kind: "delete_user",
+                    action: "delete_user",
+                  })
+                }
+              >
+                Delete user
+              </button>
             </div>
           </section>
         </div>
@@ -1216,35 +1251,55 @@ export default function AdminPatientWorkspacePage({
           <div className={`${styles.modalCard} ${styles.panel}`.trim()}>
             <div className={styles.sectionHeader}>
               <div>
-                <p className={styles.sectionEyebrow}>Confirm action</p>
-                <h3 className={styles.sectionTitle}>
-                  {getActionConfig(pendingModalTarget).title}
-                </h3>
-                <p className={styles.sectionBody}>
-                  {getActionConfig(pendingModalTarget).helper}
+                <p className={styles.sectionEyebrow}>
+                  {pendingModalTarget.kind === "delete_user"
+                    ? "Delete account"
+                    : "Confirm action"}
                 </p>
+                <h3 className={styles.sectionTitle}>
+                  {pendingModalTarget.kind === "delete_user"
+                    ? "Are you sure you want to Delete this patient?"
+                    : getActionConfig(pendingModalTarget).title}
+                </h3>
+                {pendingModalTarget.kind === "delete_user" ? null : (
+                  <p className={styles.sectionBody}>
+                    {getActionConfig(pendingModalTarget).helper}
+                  </p>
+                )}
               </div>
             </div>
 
-            <label className={styles.modalField}>
-              <span className={styles.fieldLabel}>
-                {getActionConfig(pendingModalTarget).reasonLabel}
-              </span>
-              <textarea
-                className={styles.modalTextArea}
-                value={modalReason}
-                onChange={(event) => setModalReason(event.target.value)}
-                placeholder={
-                  getActionConfig(pendingModalTarget).reasonPlaceholder
-                }
-              />
-            </label>
+            {pendingModalTarget.kind === "delete_user" ? (
+              <div className={styles.deleteWarningCard}>
+                <div className={styles.deleteWarningCopy}>
+                  <p className={styles.deleteWarningTitle}>This action is permanent</p>
+                  <p className={styles.deleteWarningBody}>
+                    This action cannot be undone. The patient's data will be
+                    permanently removed.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <label className={styles.modalField}>
+                <span className={styles.fieldLabel}>
+                  {getActionConfig(pendingModalTarget).reasonLabel}
+                </span>
+                <textarea
+                  className={styles.modalTextArea}
+                  value={modalReason}
+                  onChange={(event) => setModalReason(event.target.value)}
+                  placeholder={
+                    getActionConfig(pendingModalTarget).reasonPlaceholder
+                  }
+                />
+              </label>
+            )}
 
             {modalError ? (
               <p className={styles.modalError}>{modalError}</p>
             ) : null}
 
-            <div className={styles.actionRow}>
+            <div className={`${styles.actionRow} ${styles.modalActionRow}`.trim()}>
               <button
                 type="button"
                 className={styles.secondaryButton}
@@ -1260,6 +1315,7 @@ export default function AdminPatientWorkspacePage({
               <button
                 type="button"
                 className={
+                  pendingModalTarget.kind === "delete_user" ||
                   getActionConfig(pendingModalTarget).tone === "danger"
                     ? styles.dangerButton
                     : styles.primaryButton
@@ -1268,8 +1324,12 @@ export default function AdminPatientWorkspacePage({
                 disabled={detailState.actionPending}
               >
                 {detailState.actionPending
-                  ? "Saving..."
-                  : getActionConfig(pendingModalTarget).submitLabel}
+                  ? pendingModalTarget.kind === "delete_user"
+                    ? "Deleting..."
+                    : "Saving..."
+                  : pendingModalTarget.kind === "delete_user"
+                    ? "Delete"
+                    : getActionConfig(pendingModalTarget).submitLabel}
               </button>
             </div>
           </div>

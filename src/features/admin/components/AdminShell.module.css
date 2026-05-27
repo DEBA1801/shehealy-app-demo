@@ -30,7 +30,7 @@
   gap: 10px;
   color: #ffffff;
   text-decoration: none;
-  font-size: 1.08rem;
+  font-size: 1.03rem;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -55,7 +55,7 @@
 .caption {
   margin: 0;
   color: rgba(255, 255, 255, 0.48);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -69,7 +69,7 @@
 .navLabel {
   margin: 0 10px 4px;
   color: rgba(255, 255, 255, 0.42);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -90,7 +90,7 @@
   padding: 0 12px;
   border-radius: 12px;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
   border: 1px solid transparent;
   transition: all 180ms ease;
@@ -171,7 +171,7 @@
   padding: 0 12px;
   border-radius: 10px;
   text-decoration: none;
-  font-size: 0.85rem;
+  font-size: 0.77rem;
   font-weight: 600;
   border: 1px solid transparent;
   color: rgba(255, 255, 255, 0.58);
@@ -243,13 +243,13 @@
 
 .profileName {
   color: #ffffff;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
 .profileRole {
   color: rgba(255, 255, 255, 0.54);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   line-height: 1.5;
 }
 
@@ -315,7 +315,7 @@
   border-radius: 999px;
   background: rgba(255, 106, 106, 0.92);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
 }
 
@@ -360,28 +360,28 @@
 .notificationItemTitle {
   margin: 0;
   color: #ffffff;
-  font-size: 0.88rem;
+  font-size: 0.80rem;
   font-weight: 700;
 }
 
 .notificationItemBody {
   margin: 4px 0 0;
   color: rgba(255, 255, 255, 0.58);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   line-height: 1.4;
 }
 
 .notificationItemMeta {
   margin: 6px 0 0;
   color: rgba(255, 255, 255, 0.42);
-  font-size: 0.75rem;
+  font-size: 0.71rem;
 }
 
 .notificationEmpty {
   padding: 24px 14px;
   text-align: center;
   color: rgba(255, 255, 255, 0.48);
-  font-size: 0.84rem;
+  font-size: 0.80rem;
   line-height: 1.5;
 }
 
@@ -396,7 +396,7 @@
   padding: 8px 8px;
   text-align: center;
   color: rgba(174, 135, 239, 0.92);
-  font-size: 0.82rem;
+  font-size: 0.70rem;
   font-weight: 700;
   text-decoration: none;
   transition: color 180ms ease;
@@ -422,7 +422,7 @@
   gap: 10px;
   padding: 12px 36px 0 36px;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 0.85rem;
+  font-size: 0.77rem;
   font-weight: 600;
   animation: fadeIn 300ms ease;
 }
@@ -440,7 +440,7 @@
   color: rgba(255, 255, 255, 0.5);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-size: 0.75rem;
+  font-size: 0.71rem;
   font-weight: 700;
 }
 
@@ -502,7 +502,7 @@
   .brandEyebrow {
     margin: 0;
     color: rgba(255, 255, 255, 0.48);
-    font-size: 0.74rem;
+    font-size: 0.70rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -511,7 +511,7 @@
   .mobileBrandTitle {
     margin: 0;
     color: #ffffff;
-    font-size: 1rem;
+    font-size: 0.90rem;
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;

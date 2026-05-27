@@ -99,7 +99,7 @@ export async function PATCH(
   if (
     body.action !== undefined &&
     (typeof body.action !== 'string' ||
-      !['terminate', 'restore'].includes(body.action))
+      !['terminate', 'restore', 'send_reminder'].includes(body.action))
   ) {
     return NextResponse.json(
       { error: 'A valid action is required.' },
@@ -126,7 +126,7 @@ export async function PATCH(
         | 'verified'
         | 'rejected'
         | undefined,
-      action: body.action as 'terminate' | 'restore' | undefined,
+      action: body.action as 'terminate' | 'restore' | 'send_reminder' | undefined,
       reason: typeof body.reason === 'string' ? body.reason : null,
     });
 

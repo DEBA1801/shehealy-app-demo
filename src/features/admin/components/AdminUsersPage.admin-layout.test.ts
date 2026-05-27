@@ -32,3 +32,12 @@ test('admin users render admin-safe labels and actions', () => {
   assert.match(component, /activeMenuUser\.role !== 'admin' \? \(/);
   assert.match(component, /Delete this admin/);
 });
+
+test('user rows open the linked profile by default for non-admin accounts', () => {
+  const component = readComponent();
+
+  assert.match(component, /function openUserProfile\(user: AdminUserListItem\): void/);
+  assert.match(component, /const profilePath = getProfilePath\(user\);/);
+  assert.match(component, /if \(profilePath\) \{\s*router\.push\(profilePath\);/);
+  assert.match(component, /<tr[\s\S]*?onClick=\{\(\) => openUserProfile\(user\)\}/);
+});

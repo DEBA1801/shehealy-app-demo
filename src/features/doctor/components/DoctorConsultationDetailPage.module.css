@@ -64,7 +64,7 @@
 
 .pageTitle {
   color: var(--color-shehealy-ink);
-  font-size: clamp(2rem, 3vw, 2.7rem);
+  font-size: clamp(1.90rem, 3vw, 2.57rem);
   font-weight: 700;
   letter-spacing: -0.045em;
 }
@@ -72,7 +72,7 @@
 .pageBody {
   margin-top: 6px;
   color: var(--color-shehealy-muted);
-  font-size: 1rem;
+  font-size: 0.90rem;
   line-height: 1.6;
 }
 
@@ -142,7 +142,7 @@
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.86);
   color: var(--color-shehealy-ink);
-  font-size: 1.6rem;
+  font-size: 1.52rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -189,7 +189,7 @@
 
 .modalLabel {
   color: var(--color-shehealy-muted);
-  font-size: 0.84rem;
+  font-size: 0.80rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -219,7 +219,7 @@
 .historyPreviewMeta {
   margin: 6px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.88rem;
+  font-size: 0.80rem;
   line-height: 1.5;
 }
 
@@ -262,7 +262,7 @@
   border-radius: 12px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   line-height: 1.5;
 }
 
@@ -334,7 +334,7 @@
 
 .cardEyebrow {
   color: var(--color-shehealy-muted);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -348,7 +348,7 @@
 .cardMeta {
   margin-top: 4px;
   color: var(--color-shehealy-muted);
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   line-height: 1.6;
 }
 
@@ -359,7 +359,7 @@
   min-height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.80rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -402,7 +402,7 @@
   min-height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  font-size: 0.84rem;
+  font-size: 0.80rem;
   font-weight: 600;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -470,7 +470,7 @@
 .statusActionBody {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.95rem;
+  font-size: 0.90rem;
   line-height: 1.6;
 }
 
@@ -525,7 +525,7 @@
 
 .detailLabel {
   color: var(--color-shehealy-muted);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   font-weight: 500;
 }
 
@@ -540,7 +540,7 @@
 .detailBody {
   margin-top: 4px;
   color: var(--color-shehealy-muted);
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   line-height: 1.6;
 }
 
@@ -568,7 +568,7 @@
 .inlineContextItem {
   margin: 0;
   color: var(--color-shehealy-ink);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
@@ -584,7 +584,7 @@
 .cardFooterMeta {
   margin-top: 18px;
   color: var(--color-shehealy-muted);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 
 .contextBlock {
@@ -614,7 +614,7 @@
 
 .contextBody {
   color: var(--color-shehealy-muted);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
@@ -644,7 +644,7 @@
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid var(--color-shehealy-line-soft);
   color: var(--color-shehealy-ink);
-  font-size: 0.95rem;
+  font-size: 0.90rem;
   line-height: 1.6;
 }
 
@@ -690,7 +690,7 @@
     rgba(247, 216, 234, 0.28) 100%
   );
   color: var(--color-shehealy-lilac-600);
-  font-size: 0.96rem;
+  font-size: 0.87rem;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -704,14 +704,14 @@
 
 .identityName {
   color: var(--color-shehealy-ink);
-  font-size: 1.2rem;
+  font-size: 1.14rem;
   font-weight: 650;
 }
 
 .identityMeta {
   margin-top: 4px;
   color: var(--color-shehealy-muted);
-  font-size: 0.95rem;
+  font-size: 0.90rem;
   line-height: 1.55;
 }
 
@@ -731,7 +731,7 @@
 
 .contactValue {
   color: var(--color-shehealy-ink);
-  font-size: 0.96rem;
+  font-size: 0.87rem;
   line-height: 1.55;
 }
 
@@ -782,7 +782,7 @@
 
 .workflowFieldLabel {
   color: var(--color-shehealy-muted);
-  font-size: 0.85rem;
+  font-size: 0.77rem;
   font-weight: 600;
 }
 
@@ -805,7 +805,7 @@
 
 .medicationHeaderRow {
   color: var(--color-shehealy-muted);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -843,7 +843,7 @@
   border: 1px solid rgba(174, 135, 239, 0.24);
   background: rgba(174, 135, 239, 0.1);
   color: var(--color-shehealy-lilac-700);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
@@ -853,7 +853,7 @@
   border: 1px solid rgba(211, 94, 108, 0.18);
   background: rgba(211, 94, 108, 0.1);
   color: #a53a4d;
-  font-size: 1.2rem;
+  font-size: 1.14rem;
   line-height: 1;
 }
 
@@ -896,7 +896,7 @@
 .followUpHint {
   margin: 8px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   line-height: 1.55;
 }
 

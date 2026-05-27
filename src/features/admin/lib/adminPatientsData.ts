@@ -1121,6 +1121,9 @@ async function upsertPatientRiskCase(params: {
         .from('admin_cases')
         .upsert(
           {
+            case_type: 'patient_risk',
+            subject_type: 'patient',
+            subject_id: params.patientUserId,
             entity_type: 'patient',
             entity_id: params.patientUserId,
             queue_type: 'patient_risk',

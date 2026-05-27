@@ -26,6 +26,12 @@ type PatientMutation = {
   notificationId?: string | null;
 };
 
+type DeletePatientUserInput = {
+  fullName: string;
+  email?: string | null;
+  phoneNumber?: string | null;
+};
+
 function getPatientDetailNextPath(patientUserId: string): string {
   return `/admin/patients/${patientUserId}`;
 }
@@ -253,6 +259,49 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
     }
   }
 
+  async function deleteUser(input: DeletePatientUserInput) {
+    if (!patientUserId) {
+      throw new Error('patientUserId is required.');
+    }
+
+    setActionPending(true);
+    setError(null);
+
+    try {
+      const response = await adminFetchJson<{ success: true } | { error: string }>(
+        '/api/admin/users',
+        {
+          method: 'PATCH',
+          nextPath: getPatientDetailNextPath(patientUserId),
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            action: 'delete_account',
+            user_id: patientUserId,
+            role: 'patient',
+            full_name: input.fullName,
+            email: input.email ?? null,
+            phone_number: input.phoneNumber ?? null,
+          }),
+        }
+      );
+
+      if ('error' in response) {
+        throw new Error(response.error || 'Failed to delete the user.');
+      }
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Something went wrong while deleting the user.'
+      );
+      throw caughtError;
+    } finally {
+      setActionPending(false);
+    }
+  }
+
   return {
     detail,
     loading,
@@ -263,5 +312,6 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
     reloadDetail,
     addNote,
     runAction,
+    deleteUser,
   };
 }

@@ -18,7 +18,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.82);
   color: var(--color-shehealy-muted);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 
 .contentCard {
@@ -65,7 +65,7 @@
 
 .metaLabel {
   color: var(--color-shehealy-muted);
-  font-size: 0.82rem;
+  font-size: 0.70rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -74,7 +74,7 @@
 .metaValue {
   margin: 0;
   color: var(--color-shehealy-ink);
-  font-size: 1rem;
+  font-size: 0.90rem;
   line-height: 1.5;
 }
 
