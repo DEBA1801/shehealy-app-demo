@@ -45,7 +45,10 @@ const sectionLabels: Record<AdminDoctorView, string> = {
 
 type AdminDoctorReviewPageProps = {
   selectedDoctorUserId?: string | null;
-  initialDoctorRoster?: Extract<AdminDoctorsResponse, { items: unknown[] }> | null;
+  initialDoctorRoster?: Extract<
+    AdminDoctorsResponse,
+    { items: unknown[] }
+  > | null;
 };
 
 type ReviewActionId = AdminDoctorVerificationStatus | "terminate" | "restore";
@@ -443,7 +446,8 @@ export default function AdminDoctorReviewPage({
         label: "All Doctors",
         value: roster.summary.all,
         tone: styles.metricCardAll,
-        detail: "Every doctor profile currently tracked in the admin directory.",
+        detail:
+          "Every doctor profile currently tracked in the admin directory.",
         view: "all" as AdminDoctorView,
       },
       {
@@ -457,14 +461,16 @@ export default function AdminDoctorReviewPage({
         label: "Approved Doctors",
         value: roster.summary.verified,
         tone: styles.metricCardApproved,
-        detail: "Profiles approved and ready for directory visibility or bookings.",
+        detail:
+          "Profiles approved and ready for directory visibility or bookings.",
         view: "verified" as AdminDoctorView,
       },
       {
         label: "Changes Requested",
         value: roster.summary.rejected,
         tone: styles.metricCardWarning,
-        detail: "Profiles sent back with requested corrections or missing details.",
+        detail:
+          "Profiles sent back with requested corrections or missing details.",
         view: "rejected" as AdminDoctorView,
       },
       {
@@ -618,9 +624,12 @@ export default function AdminDoctorReviewPage({
       return;
     }
 
-    const timeoutId = window.setTimeout(() => {
-      setHeroCtaNotice(null);
-    }, heroCtaNotice.kind === "reminder_sent" ? 2000 : 2400);
+    const timeoutId = window.setTimeout(
+      () => {
+        setHeroCtaNotice(null);
+      },
+      heroCtaNotice.kind === "reminder_sent" ? 2000 : 2400,
+    );
 
     return () => window.clearTimeout(timeoutId);
   }, [heroCtaNotice]);
@@ -746,7 +755,7 @@ export default function AdminDoctorReviewPage({
         kind: "reminder_sent",
         message: "Reminder Sent",
       });
-      
+
       // Auto-reset after 2 seconds
       setTimeout(() => {
         setHeroCtaNotice(null);
@@ -828,7 +837,9 @@ export default function AdminDoctorReviewPage({
     const bookingSchedule = recurringAvailability
       ? `${recurringAvailability.weekdays
           .map(formatWeekdayLabel)
-          .join(", ")} • ${formatPlainTimeValue(recurringAvailability.start_time)} - ${formatPlainTimeValue(recurringAvailability.end_time)}`
+          .join(
+            ", ",
+          )} • ${formatPlainTimeValue(recurringAvailability.start_time)} - ${formatPlainTimeValue(recurringAvailability.end_time)}`
       : "Not configured";
     const nextBookingSlotLabel = nextBookableSlot
       ? formatDateInTimeZone(nextBookableSlot.starts_at, scheduleTimeZone)
@@ -895,9 +906,11 @@ export default function AdminDoctorReviewPage({
                 <h1 className={styles.detailTitle}>
                   {formatDoctorDisplayName(doctorDetail.full_name)}
                 </h1>
-                {doctorDetail.email ? (
-                  <p className={styles.detailSubmeta}>{doctorDetail.email}</p>
-                ) : null}
+                <p className={styles.detailBody}>
+                  {doctorDetail.bio.trim() ||
+                    "No doctor bio has been added yet."}
+                </p>
+
                 <p className={styles.detailMeta}>
                   License {doctorDetail.license_number} •{" "}
                   {doctorDetail.years_experience} years experience
@@ -919,10 +932,7 @@ export default function AdminDoctorReviewPage({
                       : "Directory hidden"}
                   </span>
                 </div>
-                <p className={styles.detailBody}>
-                  {doctorDetail.bio.trim() ||
-                    "No doctor bio has been added yet."}
-                </p>
+
                 {doctorDetail.admin_review_reason ? (
                   <div className={styles.inlineNotice}>
                     <p className={styles.noticeTitle}>Latest review feedback</p>
@@ -1045,83 +1055,98 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Profile snapshot</p>
                     <h2 className={styles.sectionTitle}>
-                      Doctor listing details
+                      Review doctor profile
                     </h2>
-                    <p className={styles.sectionBody}>
-                      Key profile details shared by the doctor visible to the
-                      patients.
-                    </p>
                   </div>
                 </div>
 
-                <ul className={styles.detailBulletList}>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Consultation Charges:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {formatAdminDoctorFee(doctorDetail)}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Specializations:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.specialization_names.length > 0
-                        ? doctorDetail.specialization_names.join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>Languages:</span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.languages.length > 0
-                        ? doctorDetail.languages.join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Consult modes:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.consultation_modes.length > 0
-                        ? doctorDetail.consultation_modes
-                            .map(formatModeLabel)
-                            .join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Directory status:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {getAdminDoctorDirectoryLabel(doctorDetail)}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Booking Schedule:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {bookingSchedule}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Next Booking slot:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {nextBookingSlotLabel}
-                    </span>
-                  </li>
-                </ul>
-              </section>
+                <form
+                  className={styles.formStack}
+                  onSubmit={handleReviewActionSubmit}
+                >
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Choose action</span>
+                    <select
+                      className={styles.selectField}
+                      value={selectedReviewAction}
+                      onChange={(event) => {
+                        setSelectedReviewAction(
+                          event.target.value as ReviewActionId,
+                        );
+                        setReviewError(null);
+                        setReviewNotice(null);
+                      }}
+                    >
+                      {reviewActions.map((action) => (
+                        <option key={action.id} value={action.id}>
+                          {action.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
+                  {selectedReviewConfig ? (
+                    <div className={styles.actionSummaryText}>
+                      <p className={styles.actionSummaryMeta}>
+                        {selectedReviewConfig.requiresReason
+                          ? "Please provide a reason to confirm"
+                          : "You may choose to add an optional reason."}
+                      </p>
+                      <p className={styles.actionSummaryBody}>
+                        {selectedReviewConfig.helper}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {selectedReviewConfig ? (
+                    <label className={styles.field}>
+                      <span className={styles.fieldLabel}>
+                        {selectedReviewConfig.reasonLabel}
+                      </span>
+                      <textarea
+                        className={styles.textArea}
+                        value={reviewReason}
+                        onChange={(event) =>
+                          setReviewReason(event.target.value)
+                        }
+                        placeholder={selectedReviewConfig.reasonPlaceholder}
+                        rows={5}
+                      />
+                    </label>
+                  ) : null}
+
+                  {reviewError ? (
+                    <div className={styles.statusNotice}>
+                      <p className={styles.noticeTitle}>Action issue</p>
+                      <p className={styles.helperText}>{reviewError}</p>
+                    </div>
+                  ) : null}
+
+                  {reviewNotice ? (
+                    <div className={styles.successBanner}>
+                      <p className={styles.noticeTitle}>Review updated</p>
+                      <p className={styles.helperText}>{reviewNotice}</p>
+                    </div>
+                  ) : null}
+
+                  <div className={styles.actionRow}>
+                    <button
+                      className={
+                        selectedReviewConfig?.tone === "danger"
+                          ? styles.dangerButton
+                          : styles.primaryButton
+                      }
+                      type="submit"
+                      disabled={actionPending || !selectedReviewConfig}
+                    >
+                      {actionPending
+                        ? "Saving..."
+                        : (selectedReviewConfig?.submitLabel ?? "Save action")}
+                    </button>
+                  </div>
+                </form>
+              </section>
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
@@ -1266,102 +1291,86 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Actions</p>
-                    <h2 className={styles.sectionTitle}>
-                      Review and access controls
-                    </h2>
+                    <h2 className={styles.sectionTitle}>Doctor Details</h2>
                     <p className={styles.sectionBody}>
-                      Choose the admin outcome you want to apply to this doctor
-                      profile.
+                      Key profile details shared by the doctor visible to the
+                      patients.
                     </p>
                   </div>
                 </div>
 
-                <form
-                  className={styles.formStack}
-                  onSubmit={handleReviewActionSubmit}
-                >
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Choose action</span>
-                    <select
-                      className={styles.selectField}
-                      value={selectedReviewAction}
-                      onChange={(event) => {
-                        setSelectedReviewAction(
-                          event.target.value as ReviewActionId,
-                        );
-                        setReviewError(null);
-                        setReviewNotice(null);
-                      }}
-                    >
-                      {reviewActions.map((action) => (
-                        <option key={action.id} value={action.id}>
-                          {action.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {selectedReviewConfig ? (
-                    <div className={styles.actionSummaryText}>
-                      <p className={styles.actionSummaryMeta}>
-                        {selectedReviewConfig.requiresReason
-                          ? "Reason required"
-                          : "Reason optional"}
-                      </p>
-                      <p className={styles.actionSummaryBody}>
-                        {selectedReviewConfig.helper}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {selectedReviewConfig ? (
-                    <label className={styles.field}>
-                      <span className={styles.fieldLabel}>
-                        {selectedReviewConfig.reasonLabel}
-                      </span>
-                      <textarea
-                        className={styles.textArea}
-                        value={reviewReason}
-                        onChange={(event) =>
-                          setReviewReason(event.target.value)
-                        }
-                        placeholder={selectedReviewConfig.reasonPlaceholder}
-                        rows={5}
-                      />
-                    </label>
-                  ) : null}
-
-                  {reviewError ? (
-                    <div className={styles.statusNotice}>
-                      <p className={styles.noticeTitle}>Action issue</p>
-                      <p className={styles.helperText}>{reviewError}</p>
-                    </div>
-                  ) : null}
-
-                  {reviewNotice ? (
-                    <div className={styles.successBanner}>
-                      <p className={styles.noticeTitle}>Review updated</p>
-                      <p className={styles.helperText}>{reviewNotice}</p>
-                    </div>
-                  ) : null}
-
-                  <div className={styles.actionRow}>
-                    <button
-                      className={
-                        selectedReviewConfig?.tone === "danger"
-                          ? styles.dangerButton
-                          : styles.primaryButton
-                      }
-                      type="submit"
-                      disabled={actionPending || !selectedReviewConfig}
-                    >
-                      {actionPending
-                        ? "Saving..."
-                        : (selectedReviewConfig?.submitLabel ?? "Save action")}
-                    </button>
-                  </div>
-                </form>
+                <ul className={styles.detailBulletList}>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Email address:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {doctorDetail.email}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Consultation Charges:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {formatAdminDoctorFee(doctorDetail)}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Specializations:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {doctorDetail.specialization_names.length > 0
+                        ? doctorDetail.specialization_names.join(", ")
+                        : "Not added yet"}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>Languages:</span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {doctorDetail.languages.length > 0
+                        ? doctorDetail.languages.join(", ")
+                        : "Not added yet"}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Consult modes:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {doctorDetail.consultation_modes.length > 0
+                        ? doctorDetail.consultation_modes
+                            .map(formatModeLabel)
+                            .join(", ")
+                        : "Not added yet"}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Directory status:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {getAdminDoctorDirectoryLabel(doctorDetail)}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Booking Schedule:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {bookingSchedule}
+                    </span>
+                  </li>
+                  <li className={styles.detailBulletItem}>
+                    <span className={styles.detailBulletLabel}>
+                      Next Booking slot:
+                    </span>{" "}
+                    <span className={styles.detailBulletValue}>
+                      {nextBookingSlotLabel}
+                    </span>
+                  </li>
+                </ul>
               </section>
 
               <AdminNotesPanel
@@ -1464,7 +1473,9 @@ export default function AdminDoctorReviewPage({
                   className={`${styles.metricCard} ${styles.metricCardOverview} ${
                     metric.tone
                   } ${
-                    activeView === metric.view ? styles.metricCardOverviewActive : ""
+                    activeView === metric.view
+                      ? styles.metricCardOverviewActive
+                      : ""
                   }`.trim()}
                   aria-pressed={activeView === metric.view}
                   onClick={() => handleMetricCardSelect(metric.view)}

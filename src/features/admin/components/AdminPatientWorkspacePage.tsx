@@ -65,27 +65,27 @@ const detailSectionLabels: Array<{
   {
     id: "overview",
     label: "Overview",
-    helper: "Profile, consent, and support controls",
+    helper: "Basic profile details",
   },
   {
     id: "consultations",
     label: "Consultations",
-    helper: "Bookings, payments, and patient notifications",
+    helper: "Booking history & actions",
   },
   {
     id: "safety",
     label: "Safety",
-    helper: "Risk signals, outreach, and case handling",
+    helper: "Patient risk signals",
   },
   {
     id: "notes",
     label: "Notes",
-    helper: "Internal handoff and support notes",
+    helper: "Internal Staff notes",
   },
   {
     id: "audit",
     label: "Audit",
-    helper: "Recent admin actions taken on this account",
+    helper: "Recend admin actions",
   },
 ];
 
@@ -778,13 +778,12 @@ export default function AdminPatientWorkspacePage({
           >
             <div className={styles.sectionHeader}>
               <div>
-                <p className={styles.sectionEyebrow}>Controls</p>
                 <h3 className={styles.sectionTitle}>
-                  Support and access actions
+                  Patient Access & controls
                 </h3>
                 <p className={styles.sectionBody}>
-                  Use reasoned controls for support and safety without changing
-                  clinical history.
+                  Control patient access to the workspace, bookings, and Saheli
+                  chat here.
                 </p>
               </div>
             </div>
@@ -828,7 +827,9 @@ export default function AdminPatientWorkspacePage({
               ))}
             </div>
 
-            <div className={`${styles.actionRow} ${styles.deleteActionsRow}`.trim()}>
+            <div
+              className={`${styles.actionRow} ${styles.deleteActionsRow}`.trim()}
+            >
               <button
                 type="button"
                 className={styles.dangerButton}
@@ -876,11 +877,12 @@ export default function AdminPatientWorkspacePage({
                       "requested",
                       "confirmed",
                     ].includes(consultation.status);
-                    const hasPendingCancellation = hasPendingPatientCancellationRequest({
-                      status: consultation.status,
-                      patient_cancellation_requested_at:
-                        consultation.patient_cancellation_requested_at,
-                    });
+                    const hasPendingCancellation =
+                      hasPendingPatientCancellationRequest({
+                        status: consultation.status,
+                        patient_cancellation_requested_at:
+                          consultation.patient_cancellation_requested_at,
+                      });
 
                     return (
                       <article
@@ -1036,8 +1038,9 @@ export default function AdminPatientWorkspacePage({
             <section className={styles.panel}>
               <div className={styles.sectionHeader}>
                 <div>
-                  <p className={styles.sectionEyebrow}>Safety</p>
-                  <h3 className={styles.sectionTitle}>Risk and escalation</h3>
+                  <h3 className={styles.sectionTitle}>
+                    Latest Saheli Activity
+                  </h3>
                   <p className={styles.sectionBody}>
                     Review the latest assessment and Saheli signals before
                     taking safety actions.
@@ -1272,7 +1275,9 @@ export default function AdminPatientWorkspacePage({
             {pendingModalTarget.kind === "delete_user" ? (
               <div className={styles.deleteWarningCard}>
                 <div className={styles.deleteWarningCopy}>
-                  <p className={styles.deleteWarningTitle}>This action is permanent</p>
+                  <p className={styles.deleteWarningTitle}>
+                    This action is permanent
+                  </p>
                   <p className={styles.deleteWarningBody}>
                     This action cannot be undone. The patient's data will be
                     permanently removed.
@@ -1299,7 +1304,9 @@ export default function AdminPatientWorkspacePage({
               <p className={styles.modalError}>{modalError}</p>
             ) : null}
 
-            <div className={`${styles.actionRow} ${styles.modalActionRow}`.trim()}>
+            <div
+              className={`${styles.actionRow} ${styles.modalActionRow}`.trim()}
+            >
               <button
                 type="button"
                 className={styles.secondaryButton}
