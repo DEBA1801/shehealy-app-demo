@@ -23,12 +23,17 @@ import {
   formatAdminDoctorMissingFieldLabel,
   formatAdminDoctorStatus,
   getAdminDoctorDirectoryLabel,
+  type AdminDoctorDetail,
   type AdminDoctorListItem,
   type AdminDoctorsResponse,
   type AdminDoctorRecord,
   type AdminDoctorVerificationStatus,
   type AdminDoctorView,
 } from "@/src/features/admin/lib/adminDoctors";
+import {
+  buildDoctorAvailabilityBoard,
+  buildDoctorReadinessAudit,
+} from "@/src/features/admin/lib/adminDoctorReviewPage";
 import {
   formatDoctorDisplayName,
   getDoctorDisplayInitials,
@@ -74,6 +79,12 @@ type HeroCtaNotice = {
   message: string;
 };
 
+type AboutItem = {
+  icon: "email" | "fee" | "specialty" | "language" | "mode" | "directory" | "schedule" | "slot";
+  label: string;
+  value: string;
+};
+
 const ACTION_MENU_WIDTH = 220;
 const ACTION_MENU_ESTIMATED_HEIGHT = 112;
 const ACTION_MENU_GAP = 8;
@@ -102,6 +113,116 @@ function MoreIcon() {
       />
     </svg>
   );
+}
+
+function AboutIcon({ kind }: { kind: AboutItem["icon"] }) {
+  switch (kind) {
+    case "email":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M4 7.5h16v9H4zM4.5 8l7.5 5.25L19.5 8"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "fee":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M8 7h7.5a3.5 3.5 0 1 1 0 7H8m0-7 8 10M8 7v10"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "specialty":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="m12 4 2.4 4.86 5.36.78-3.88 3.78.92 5.33L12 16.2l-4.8 2.55.92-5.33L4.24 9.64l5.36-.78Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "language":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M4 6h9M8.5 6c0 5.5-2 9-4.5 12m3-5c1.5 2.5 3.5 4 6 5m5-10h2m-5 0h5m-3 0c0 4.4 1.2 7.8 3 10m-5.2-3h4.4"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "mode":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M4 7.5h16v9H4zM9 19h6M12 16.5V19"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "directory":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-11v3l2 2"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "schedule":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M7 4v3M17 4v3M4.5 8.5h15M6 20h12a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 18 5.5H6A1.5 1.5 0 0 0 4.5 7v11.5A1.5 1.5 0 0 0 6 20Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "slot":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M12 6v6l3.5 2M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    default:
+      return null;
+  }
 }
 
 function getDoctorStatusToneClass(
@@ -186,17 +307,6 @@ function formatPlainTimeValue(value: string): string {
   }).format(date);
 }
 
-function formatReadinessLabel(doctor: AdminDoctorRecord): string {
-  if (doctor.readiness.ready_for_directory) {
-    return "Ready for directory";
-  }
-
-  const missingCount = doctor.readiness.missing_fields.length;
-  return missingCount > 0
-    ? `${missingCount} item${missingCount === 1 ? "" : "s"} missing`
-    : "Needs review";
-}
-
 function getReadinessToneClass(doctor: AdminDoctorRecord): string {
   if (doctor.readiness.ready_for_directory) {
     return styles.statusVerified;
@@ -276,6 +386,21 @@ function getReviewActionConfigs(
       tone: "danger",
     },
   ];
+}
+
+function formatScheduleLocation(
+  recurringAvailability: AdminDoctorDetail["recurring_availability"],
+  doctor: AdminDoctorRecord,
+): string {
+  if (recurringAvailability?.location_label) {
+    return recurringAvailability.location_label;
+  }
+
+  if (doctor.consultation_modes.length > 0) {
+    return `${doctor.consultation_modes.map(formatModeLabel).join(", ")} consultations`;
+  }
+
+  return "Consult setup pending";
 }
 
 function getDefaultReviewAction(doctor: AdminDoctorRecord): ReviewActionId {
@@ -406,6 +531,8 @@ export default function AdminDoctorReviewPage({
   const [heroCtaNotice, setHeroCtaNotice] = useState<HeroCtaNotice | null>(
     null,
   );
+  const [selectedReadinessCheckIndex, setSelectedReadinessCheckIndex] =
+    useState(0);
   const [profileHistoryOpen, setProfileHistoryOpen] = useState(false);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
@@ -617,6 +744,7 @@ export default function AdminDoctorReviewPage({
     setHeroCtaError(null);
     setHeroCtaNotice(null);
     setProfileHistoryOpen(false);
+    setSelectedReadinessCheckIndex(0);
   }, [selectedDoctorUserId]);
 
   useEffect(() => {
@@ -844,6 +972,77 @@ export default function AdminDoctorReviewPage({
     const nextBookingSlotLabel = nextBookableSlot
       ? formatDateInTimeZone(nextBookableSlot.starts_at, scheduleTimeZone)
       : "No upcoming slot";
+    const availabilityBoard = buildDoctorAvailabilityBoard(recurringAvailability);
+    const readinessAudit = buildDoctorReadinessAudit(doctorDetail);
+    const primarySpecialization =
+      doctorDetail.specialization_names[0] ?? "General practice";
+    const heroCredentials = `License ${doctorDetail.license_number} • ${doctorDetail.years_experience} years experience`;
+    const practiceContext = formatScheduleLocation(
+      recurringAvailability,
+      doctorDetail,
+    );
+    const aboutItems: AboutItem[] = [
+      {
+        icon: "email",
+        label: "Email address",
+        value: doctorDetail.email ?? "Not added yet",
+      },
+      {
+        icon: "fee",
+        label: "Consultation charge",
+        value: formatAdminDoctorFee(doctorDetail),
+      },
+      {
+        icon: "specialty",
+        label: "Specializations",
+        value:
+          doctorDetail.specialization_names.length > 0
+            ? doctorDetail.specialization_names.join(", ")
+            : "Not added yet",
+      },
+      {
+        icon: "language",
+        label: "Languages",
+        value:
+          doctorDetail.languages.length > 0
+            ? doctorDetail.languages.join(", ")
+            : "Not added yet",
+      },
+      {
+        icon: "mode",
+        label: "Consult modes",
+        value:
+          doctorDetail.consultation_modes.length > 0
+            ? doctorDetail.consultation_modes.map(formatModeLabel).join(", ")
+            : "Not added yet",
+      },
+      {
+        icon: "directory",
+        label: "Directory status",
+        value: getAdminDoctorDirectoryLabel(doctorDetail),
+      },
+      {
+        icon: "schedule",
+        label: "Booking schedule",
+        value: bookingSchedule,
+      },
+      {
+        icon: "slot",
+        label: "Next booking slot",
+        value: nextBookingSlotLabel,
+      },
+    ];
+    const selectedReadinessCheck =
+      readinessAudit.checks[selectedReadinessCheckIndex] ??
+      readinessAudit.checks[0] ??
+      null;
+    const readinessWheelStyle = {
+      background: `conic-gradient(#4ade80 0deg ${
+        (readinessAudit.completionPercent / 100) * 360
+      }deg, rgba(255, 255, 255, 0.08) ${
+        (readinessAudit.completionPercent / 100) * 360
+      }deg 360deg)`,
+    };
     const showHeroReminderCta =
       !doctorDetail.terminated && !doctorDetail.readiness.ready_for_directory;
     const showHeroApproveCta =
@@ -882,8 +1081,10 @@ export default function AdminDoctorReviewPage({
             ) : null}
           </div>
 
-          <section className={styles.detailHero}>
-            <div className={styles.detailHeroMain}>
+          <section className={`${styles.detailHero} ${styles.doctorProfileHero}`}>
+            <div
+              className={`${styles.detailHeroMain} ${styles.doctorProfileHeroMain}`}
+            >
               <div className={styles.detailAvatarWrap}>
                 {detailPhotoUrl ? (
                   <img
@@ -901,20 +1102,24 @@ export default function AdminDoctorReviewPage({
                 )}
               </div>
 
-              <div className={styles.detailHeroCopy}>
-                <p className={styles.sectionEyebrow}>Doctor review workspace</p>
-                <h1 className={styles.detailTitle}>
-                  {formatDoctorDisplayName(doctorDetail.full_name)}
-                </h1>
-                <p className={styles.detailBody}>
-                  {doctorDetail.bio.trim() ||
-                    "No doctor bio has been added yet."}
-                </p>
-
-                <p className={styles.detailMeta}>
-                  License {doctorDetail.license_number} •{" "}
-                  {doctorDetail.years_experience} years experience
-                </p>
+              <div
+                className={`${styles.detailHeroCopy} ${styles.doctorProfileHeroCopy}`}
+              >
+                <p className={styles.sectionEyebrow}>Doctor profile summary</p>
+                <div className={styles.doctorHeroIdentity}>
+                  <div className={styles.doctorHeroTitleRow}>
+                    <h1 className={styles.detailTitle}>
+                      {formatDoctorDisplayName(doctorDetail.full_name)}
+                    </h1>
+                    <span className={styles.doctorSpecialtyBadge}>
+                      {primarySpecialization}
+                    </span>
+                  </div>
+                  <p className={styles.doctorHeroCredentials}>
+                    {heroCredentials}
+                  </p>
+                  <p className={styles.doctorHeroPractice}>{practiceContext}</p>
+                </div>
                 <div className={styles.detailBadgeRow}>
                   <span
                     className={`${styles.statusBadge} ${getDoctorStatusToneClass(
@@ -944,22 +1149,22 @@ export default function AdminDoctorReviewPage({
               </div>
             </div>
 
-            <aside className={styles.detailHeroAside}>
-              <div
-                className={styles.readinessBadgeWrap}
-                data-tooltip={
-                  doctorDetail.readiness.ready_for_directory
-                    ? "Profile details meet directory expectations."
-                    : "Some profile details still need attention before the profile is fully ready."
-                }
-              >
+            <aside
+              className={`${styles.detailHeroAside} ${styles.doctorHeroFeeCard}`}
+            >
+              <p className={styles.detailInfoLabel}>Consultation charge</p>
+              <p className={styles.doctorHeroFeeValue}>
+                {formatAdminDoctorFee(doctorDetail)}
+              </p>
+              <div className={styles.doctorHeroActionStack}>
                 <span
                   className={`${styles.statusBadge} ${getReadinessToneClass(
                     doctorDetail,
-                  )} ${styles.readinessBadge}`.trim()}
+                  )}`.trim()}
                 >
-                  {formatReadinessLabel(doctorDetail)}
+                  {readinessAudit.statusLabel}
                 </span>
+                <span className={styles.neutralBadge}>{scheduleTimeZone}</span>
               </div>
 
               {showHeroReminderCta ? (
@@ -1055,9 +1260,117 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <h2 className={styles.sectionTitle}>
-                      Review doctor profile
-                    </h2>
+                    <p className={styles.sectionEyebrow}>Doctor Availability</p>
+                    <h2 className={styles.sectionTitle}>Availability</h2>
+                    <p className={styles.sectionBody}>
+                      Weekly booking schedule and the next patient-facing slot.
+                    </p>
+                  </div>
+                </div>
+
+                <article className={styles.availabilityBoard}>
+                  <div className={styles.availabilityBoardHeader}>
+                    <div className={styles.availabilityBoardLead}>
+                      <p className={styles.detailInfoLabel}>
+                        The next booking begins on
+                      </p>
+                      <p className={styles.availabilityBoardValue}>
+                        {nextBookableSlot
+                          ? formatDateInTimeZone(
+                              nextBookableSlot.starts_at,
+                              scheduleTimeZone,
+                            )
+                          : "No upcoming slot available"}
+                      </p>
+                      {nextBookableSlot ? (
+                        <p className={styles.availabilityBoardMetaText}>
+                          {formatTimeInTimeZone(
+                            nextBookableSlot.starts_at,
+                            scheduleTimeZone,
+                          )}
+                        </p>
+                      ) : (
+                        <p className={styles.availabilityBoardMetaText}>
+                          A weekly schedule has not created any future bookable
+                          slot yet.
+                        </p>
+                      )}
+                    </div>
+                    <div className={styles.availabilityBoardAside}>
+                      <p className={styles.detailInfoLabel}>
+                        Weekly booking schedule
+                      </p>
+                      <div className={styles.slotBadges}>
+                        <span className={styles.neutralBadge}>
+                          {scheduleTimeZone}
+                        </span>
+                        {recurringAvailability?.location_label ? (
+                          <span className={styles.neutralBadge}>
+                            {recurringAvailability.location_label}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={styles.availabilityBoardGrid}>
+                    {availabilityBoard.map((day) => (
+                      <div
+                        key={day.weekday}
+                        className={`${styles.availabilityDayColumn} ${
+                          day.isActive
+                            ? styles.availabilityDayColumnActive
+                            : styles.availabilityDayColumnMuted
+                        }`.trim()}
+                      >
+                        <p className={styles.availabilityDayLabel}>
+                          {day.label}
+                        </p>
+                        <div className={styles.availabilityDaySlots}>
+                          {day.slots.length > 0 ? (
+                            day.slots.map((slot) => (
+                              <span
+                                key={`${day.weekday}-${slot}`}
+                                className={styles.availabilitySlotText}
+                              >
+                                {slot}
+                              </span>
+                            ))
+                          ) : (
+                            <span className={styles.availabilityDayEmpty}>
+                              No slots
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Profile overview</p>
+                    <h2 className={styles.sectionTitle}>Doctor Bio</h2>
+                    <p className={styles.sectionBody}>
+                      Doctor summary currently shown across the admin review
+                      workspace.
+                    </p>
+                  </div>
+                </div>
+
+                <p className={styles.detailBody}>
+                  {doctorDetail.bio.trim() ||
+                    "No doctor bio has been added yet."}
+                </p>
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Admin review</p>
+                    <h2 className={styles.sectionTitle}>Review doctor profile</h2>
                   </div>
                 </div>
 
@@ -1147,230 +1460,136 @@ export default function AdminDoctorReviewPage({
                   </div>
                 </form>
               </section>
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <p className={styles.sectionEyebrow}>Profile Readiness</p>
-                    <h2 className={styles.sectionTitle}>
-                      Directory and compliance checks
-                    </h2>
-                    <p className={styles.sectionBody}>
-                      Approval should only happen when the profile is complete
-                      enough for patient discovery.
-                    </p>
-                  </div>
-                </div>
-
-                {doctorDetail.readiness.ready_for_directory ? (
-                  <div className={styles.successBanner}>
-                    <p className={styles.noticeTitle}>Ready for directory</p>
-                    <p className={styles.helperText}>
-                      This doctor profile has the required fields for live
-                      directory visibility.
-                    </p>
-                  </div>
-                ) : (
-                  <div className={styles.warningBanner}>
-                    <p className={styles.noticeTitle}>Needs profile updates</p>
-                    <p className={styles.helperText}>
-                      Approval will fail until these required fields are
-                      completed.
-                    </p>
-                    <div className={styles.missingFieldList}>
-                      {doctorDetail.readiness.missing_fields.map((field) => (
-                        <span key={field} className={styles.warningPill}>
-                          {formatAdminDoctorMissingFieldLabel(field)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <p className={styles.sectionEyebrow}>Doctor Availability</p>
-                    <h2 className={styles.sectionTitle}>
-                      Booking schedule overview
-                    </h2>
-                    <p className={styles.sectionBody}>
-                      See when bookings can next begin and the recurring days
-                      and time window the doctor selected.
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.scheduleGrid}>
-                  <article className={styles.scheduleCard}>
-                    <p className={styles.detailInfoLabel}>
-                      The next booking begins on
-                    </p>
-                    {nextBookableSlot ? (
-                      <>
-                        <p className={styles.schedulePrimaryValue}>
-                          {formatDateInTimeZone(
-                            nextBookableSlot.starts_at,
-                            scheduleTimeZone,
-                          )}
-                        </p>
-                        <p className={styles.scheduleSecondaryValue}>
-                          {formatTimeInTimeZone(
-                            nextBookableSlot.starts_at,
-                            scheduleTimeZone,
-                          )}
-                        </p>
-                        <div className={styles.slotBadges}>
-                          <span className={styles.neutralBadge}>
-                            {formatModeLabel(nextBookableSlot.mode)}
-                          </span>
-                          <span className={styles.neutralBadge}>
-                            {scheduleTimeZone}
-                          </span>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <p className={styles.schedulePrimaryValue}>
-                          No start time available
-                        </p>
-                        <p className={styles.scheduleSecondaryValue}>
-                          This doctor does not currently have future bookable
-                          slots generated.
-                        </p>
-                      </>
-                    )}
-                  </article>
-
-                  <article className={styles.scheduleCard}>
-                    <p className={styles.detailInfoLabel}>
-                      Recurring weekly schedule
-                    </p>
-                    {recurringAvailability ? (
-                      <>
-                        <p className={styles.schedulePrimaryValue}>
-                          {formatPlainTimeValue(
-                            recurringAvailability.start_time,
-                          )}{" "}
-                          to{" "}
-                          {formatPlainTimeValue(recurringAvailability.end_time)}
-                        </p>
-                        <p className={styles.scheduleSecondaryValue}>
-                          {formatModeLabel(recurringAvailability.mode)} •{" "}
-                          {recurringAvailability.timezone}
-                        </p>
-                        <div className={styles.scheduleDayList}>
-                          {recurringAvailability.weekdays.map((weekday) => (
-                            <span key={weekday} className={styles.neutralBadge}>
-                              {formatWeekdayLabel(weekday)}
-                            </span>
-                          ))}
-                        </div>
-                        {recurringAvailability.location_label ? (
-                          <p className={styles.scheduleFootnote}>
-                            {recurringAvailability.location_label}
-                          </p>
-                        ) : null}
-                      </>
-                    ) : (
-                      <>
-                        <p className={styles.schedulePrimaryValue}>
-                          No recurring schedule set
-                        </p>
-                        <p className={styles.scheduleSecondaryValue}>
-                          The doctor has not saved a weekly slot window yet.
-                        </p>
-                      </>
-                    )}
-                  </article>
-                </div>
-              </section>
             </div>
 
             <div className={styles.detailSecondaryColumn}>
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <h2 className={styles.sectionTitle}>Doctor Details</h2>
+                    <h2 className={styles.sectionTitle}>About</h2>
                     <p className={styles.sectionBody}>
-                      Key profile details shared by the doctor visible to the
-                      patients.
+                      Patient-facing profile details and booking context.
                     </p>
                   </div>
                 </div>
 
-                <ul className={styles.detailBulletList}>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Email address:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.email}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Consultation Charges:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {formatAdminDoctorFee(doctorDetail)}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Specializations:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.specialization_names.length > 0
-                        ? doctorDetail.specialization_names.join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>Languages:</span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.languages.length > 0
-                        ? doctorDetail.languages.join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Consult modes:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {doctorDetail.consultation_modes.length > 0
-                        ? doctorDetail.consultation_modes
-                            .map(formatModeLabel)
-                            .join(", ")
-                        : "Not added yet"}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Directory status:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {getAdminDoctorDirectoryLabel(doctorDetail)}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Booking Schedule:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {bookingSchedule}
-                    </span>
-                  </li>
-                  <li className={styles.detailBulletItem}>
-                    <span className={styles.detailBulletLabel}>
-                      Next Booking slot:
-                    </span>{" "}
-                    <span className={styles.detailBulletValue}>
-                      {nextBookingSlotLabel}
-                    </span>
-                  </li>
-                </ul>
+                <div className={styles.aboutRailList}>
+                  {aboutItems.map((item) => (
+                    <div key={item.label} className={styles.aboutRailItem}>
+                      <span className={styles.aboutRailIcon} aria-hidden="true">
+                        <AboutIcon kind={item.icon} />
+                      </span>
+                      <div className={styles.aboutRailContent}>
+                        <p className={styles.aboutRailLabel}>{item.label}</p>
+                        <p className={styles.aboutRailValue}>{item.value}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className={styles.panel}>
+                <div className={styles.sectionHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Profile Readiness</p>
+                    <h2 className={styles.sectionTitle}>
+                      Directory and compliance audit
+                    </h2>
+                    <p className={styles.sectionBody}>
+                      Approval should only happen when the profile is complete
+                      enough for patient discovery and booking.
+                    </p>
+                  </div>
+                </div>
+
+                <div className={styles.readinessAuditCard}>
+                  <div className={styles.readinessAuditLayout}>
+                    <div className={styles.readinessAuditChecksColumn}>
+                      <p className={styles.readinessSectionTitle}>
+                        Profile Checkpoints
+                      </p>
+                      <div className={styles.readinessWheelButtons}>
+                        {readinessAudit.checks.map((check, index) => (
+                          <button
+                            key={check.label}
+                            type="button"
+                            className={`${styles.readinessWheelButton} ${
+                              index === selectedReadinessCheckIndex
+                                ? styles.readinessWheelButtonActive
+                                : ""
+                            } ${check.passed
+                              ? styles.readinessWheelButtonPassed
+                              : styles.readinessWheelButtonPending}`.trim()}
+                            onClick={() => setSelectedReadinessCheckIndex(index)}
+                          >
+                            {check.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={styles.readinessAuditWheelColumn}>
+                      <div className={styles.readinessWheelWrap}>
+                        <div
+                          className={styles.readinessWheel}
+                          style={readinessWheelStyle}
+                        >
+                          <div className={styles.readinessWheelInner}>
+                            <span className={styles.readinessWheelValue}>
+                              {readinessAudit.completionPercent}%
+                            </span>
+                            <span className={styles.readinessWheelCaption}>
+                              Ready
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`${styles.statusBadge} ${getReadinessToneClass(
+                          doctorDetail,
+                        )}`.trim()}
+                      >
+                        {readinessAudit.statusLabel}
+                      </span>
+                    </div>
+                  </div>
+
+                  {selectedReadinessCheck ? (
+                    <div className={styles.readinessWheelDetail}>
+                      <div className={styles.readinessWheelDetailHeader}>
+                        <p className={styles.readinessCheckLabel}>
+                          {selectedReadinessCheck.label}
+                        </p>
+                        <span
+                          className={`${styles.readinessCheckStatus} ${
+                            selectedReadinessCheck.passed
+                              ? styles.readinessCheckStatusPassed
+                              : styles.readinessCheckStatusPending
+                          }`.trim()}
+                        >
+                          {selectedReadinessCheck.passed ? "Pass" : "Pending"}
+                        </span>
+                      </div>
+                      <p className={styles.readinessCheckDetail}>
+                        {selectedReadinessCheck.detail}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {readinessAudit.missingCount > 0 ? (
+                    <div className={styles.readinessAttentionBlock}>
+                      <p className={styles.readinessAttentionTitle}>
+                        Needs attention
+                      </p>
+                      <div className={styles.missingFieldList}>
+                        {readinessAudit.missingFieldLabels.map((field) => (
+                          <span key={field} className={styles.warningPill}>
+                            {field}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
               </section>
 
               <AdminNotesPanel

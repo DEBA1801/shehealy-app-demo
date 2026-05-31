@@ -1158,10 +1158,104 @@
   gap: 12px;
 }
 
+.doctorProfileHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.45fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.doctorProfileHeroMain,
+.doctorProfileHeroCopy {
+  min-width: 0;
+}
+
+.doctorProfileHeroCopy {
+  gap: 14px;
+}
+
+.doctorHeroIdentity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.doctorHeroTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.doctorSpecialtyBadge {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.14);
+  color: #dbe4ff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.doctorHeroCredentials,
+.doctorHeroPractice,
+.doctorHeroFeeValue,
+.availabilityBoardValue,
+.availabilityBoardMetaText,
+.availabilityDayLabel,
+.availabilityDayEmpty,
+.aboutRailLabel,
+.aboutRailValue,
+.readinessWheelValue,
+.readinessWheelCaption,
+.readinessCheckLabel,
+.readinessCheckDetail,
+.readinessAttentionTitle {
+  margin: 0;
+}
+
+.doctorHeroCredentials {
+  color: var(--admin-text-strong);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.doctorHeroPractice {
+  color: var(--admin-text-soft);
+  line-height: 1.6;
+}
+
+.doctorHeroFeeCard {
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(12, 7, 21, 0.6)),
+    rgba(12, 7, 21, 0.72);
+}
+
+.doctorHeroFeeValue {
+  color: var(--admin-text-strong);
+  font-size: clamp(1.8rem, 2.4vw, 2.3rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.doctorHeroActionStack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .heroCtaCard {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .heroCtaActions {
@@ -1250,8 +1344,12 @@
 
 .neutralBadge {
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.86);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
+  min-height: 28px;
+  padding: 0 10px;
 }
 
 .warningPill {
@@ -1381,6 +1479,336 @@
   grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);
   gap: 20px;
   align-items: start;
+}
+
+.availabilityBoard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(12, 7, 21, 0.65)),
+    rgba(12, 7, 21, 0.72);
+}
+
+.availabilityBoardHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.7fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.availabilityBoardLead,
+.availabilityBoardAside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.availabilityBoardValue {
+  color: var(--admin-text-strong);
+  font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+  font-weight: 700;
+}
+
+.availabilityBoardMetaText {
+  color: var(--admin-text-soft);
+  line-height: 1.55;
+}
+
+.availabilityBoardGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.availabilityDayColumn {
+  display: flex;
+  min-height: 154px;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--admin-panel-border-soft);
+}
+
+.availabilityDayColumnActive {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.availabilityDayColumnMuted {
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.78;
+}
+
+.availabilityDayLabel {
+  color: var(--admin-text-strong);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.availabilityDaySlots {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.availabilitySlotText {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.availabilityDayEmpty {
+  color: var(--admin-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.aboutRailList {
+  display: grid;
+  gap: 10px;
+}
+
+.aboutRailItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.aboutRailIcon {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.aboutRailIcon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.aboutRailContent {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aboutRailLabel {
+  color: var(--admin-text-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.aboutRailValue {
+  color: var(--admin-text-soft);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.readinessAuditCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at top right, rgba(74, 222, 128, 0.1), transparent 32%),
+    rgba(12, 7, 21, 0.72);
+}
+
+.readinessAuditLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(140px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.readinessAuditChecksColumn,
+.readinessAuditWheelColumn {
+  display: flex;
+  flex-direction: column;
+}
+
+.readinessAuditChecksColumn {
+  gap: 10px;
+}
+
+.readinessAuditWheelColumn {
+  align-items: center;
+  gap: 8px;
+}
+
+.readinessWheelWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.readinessWheel {
+  display: flex;
+  width: 60px;
+  height: 60px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 5px;
+}
+
+.readinessWheelInner {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(12, 7, 21, 0.96);
+  text-align: center;
+}
+
+.readinessWheelValue {
+  color: var(--admin-text-strong);
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.readinessWheelCaption {
+  color: var(--admin-text-muted);
+  font-size: 0.35rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.readinessSectionTitle {
+  margin: 0;
+  color: var(--admin-text-strong);
+  font-size: 0.83rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.readinessWheelButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.readinessWheelButton {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--admin-text-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  transition:
+    border-color 160ms ease,
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.readinessWheelButtonActive {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--admin-text-strong);
+}
+
+.readinessWheelButtonPassed {
+  border-color: rgba(74, 222, 128, 0.2);
+}
+
+.readinessWheelButtonPending {
+  border-color: rgba(251, 191, 36, 0.18);
+}
+
+.readinessWheelDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.readinessWheelDetailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.readinessCheckLabel {
+  color: var(--admin-text-strong);
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.readinessCheckDetail {
+  margin-top: 4px;
+  color: var(--admin-text-soft);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.readinessCheckStatus {
+  display: inline-flex;
+  min-width: 72px;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.readinessCheckStatusPassed {
+  background: rgba(34, 197, 94, 0.14);
+  color: #b7f7c5;
+}
+
+.readinessCheckStatusPending {
+  background: rgba(251, 191, 36, 0.14);
+  color: #f7cd6b;
+}
+
+.readinessAttentionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.readinessAttentionTitle {
+  color: var(--admin-text-strong);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .detailFullRowPanel {
@@ -2981,6 +3409,23 @@
   }
 }
 
+@media (max-width: 1080px) {
+  .doctorProfileHero,
+  .detailContentGrid,
+  .availabilityBoardHeader,
+  .readinessAuditLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .availabilityBoardGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .readinessAuditWheelColumn {
+    align-items: flex-start;
+  }
+}
+
 @media (max-width: 720px) {
   .metricsGrid,
   .pageTabs {
@@ -2998,6 +3443,8 @@
 
   .detailInfoGrid,
   .scheduleGrid,
+  .availabilityBoardHeader,
+  .availabilityBoardGrid,
   .appointmentHeroMetrics,
   .appointmentPeopleGrid,
   .appointmentCompactGrid,
