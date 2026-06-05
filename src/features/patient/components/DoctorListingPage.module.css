@@ -44,7 +44,7 @@
 .city {
   margin: 0 0 8px;
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -57,7 +57,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  font-size: clamp(1.33rem, 3.5vw, 2.09rem);
   line-height: 0.94;
   letter-spacing: -0.05em;
   max-width: 100%;
@@ -76,7 +76,7 @@
 .body {
   margin-top: 12px;
   max-width: 58ch;
-  font-size: 1rem;
+  font-size: 0.90rem;
 }
 
 .heroActions,
@@ -138,7 +138,7 @@
 .summaryValue {
   margin: 0;
   color: var(--color-shehealy-ink);
-  font-size: 1.02rem;
+  font-size: 0.97rem;
   line-height: 1.55;
   font-weight: 700;
 }
@@ -168,7 +168,7 @@
 
 .emptyState h2 {
   color: var(--color-shehealy-ink);
-  font-size: 1.2rem;
+  font-size: 1.14rem;
   line-height: 1.2;
 }
 
@@ -203,7 +203,7 @@
 .name {
   margin: 0;
   color: var(--color-shehealy-ink);
-  font-size: 1.28rem;
+  font-size: 1.22rem;
   line-height: 1.05;
 }
 
@@ -215,7 +215,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-accent);
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.74rem;
+  font-size: 0.70rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -225,7 +225,7 @@
   margin: 4px 0 0;
   color: var(--color-shehealy-muted);
   line-height: 1.4;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
 }
 
 .statusStack {
@@ -242,7 +242,7 @@
   min-height: 30px;
   padding: 0 10px;
   border-radius: 10px;
-  font-size: 0.78rem;
+  font-size: 0.70rem;
   font-weight: 700;
 }
 
@@ -253,7 +253,7 @@
 
 .specialization {
   color: var(--color-shehealy-ink);
-  font-size: 1rem;
+  font-size: 0.90rem;
   font-weight: 700;
 }
 
@@ -263,7 +263,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   line-height: 1.55;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
 }
 
 .detailGrid {
@@ -282,7 +282,7 @@
 }
 
 .metaValue {
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   line-height: 1.45;
 }
 
@@ -305,7 +305,7 @@
 }
 
 .helperText {
-  font-size: 0.84rem;
+  font-size: 0.80rem;
   line-height: 1.35;
   max-width: 24ch;
 }
@@ -336,7 +336,7 @@
 
   .title {
     max-width: none;
-    font-size: clamp(1.95rem, 11vw, 3.2rem);
+    font-size: clamp(1.85rem, 11vw, 3.04rem);
   }
 
   .heroActions,

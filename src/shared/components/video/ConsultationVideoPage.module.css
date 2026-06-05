@@ -21,7 +21,7 @@
 .eyebrow {
   margin: 0 0 8px;
   color: #7f5147;
-  font-size: 0.78rem;
+  font-size: 0.70rem;
   font-weight: 600;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -30,7 +30,7 @@
 .title {
   margin: 0;
   max-width: 760px;
-  font-size: clamp(2rem, 4vw, 3.65rem);
+  font-size: clamp(1.90rem, 4vw, 3.47rem);
   font-weight: 500;
   line-height: 0.98;
 }
@@ -39,7 +39,7 @@
   max-width: 720px;
   margin: 14px 0 0;
   color: #665a55;
-  font-size: 1rem;
+  font-size: 0.90rem;
   line-height: 1.65;
 }
 
@@ -106,7 +106,7 @@
 .summaryLabel {
   margin: 0 0 7px;
   color: #8b766f;
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -128,7 +128,7 @@
 
 .noticeTitle {
   margin: 0 0 8px;
-  font-size: 1.18rem;
+  font-size: 1.12rem;
   font-weight: 600;
 }
 
@@ -213,7 +213,7 @@
 
 .waitingState h2 {
   margin: 0 0 8px;
-  font-size: 1.4rem;
+  font-size: 1.33rem;
   font-weight: 500;
 }
 
@@ -243,7 +243,7 @@
 
 .sideTitle {
   margin: 0 0 10px;
-  font-size: 1rem;
+  font-size: 0.90rem;
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@
   padding: 0 10px;
   background: #e8f0ea;
   color: #315448;
-  font-size: 0.82rem;
+  font-size: 0.70rem;
   font-weight: 600;
 }
 
@@ -297,7 +297,7 @@
 .drawerBodyText {
   margin: 0;
   color: #665a55;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -343,7 +343,7 @@
 .drawerTitle {
   margin: 0 0 8px;
   color: #241b1b;
-  font-size: 1.45rem;
+  font-size: 1.38rem;
   font-weight: 600;
   line-height: 1.15;
 }
@@ -370,7 +370,7 @@
 .drawerSectionTitle {
   margin: 0;
   color: #2f2623;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   font-weight: 700;
 }
 
@@ -408,7 +408,7 @@
   background: #fffaf5;
   color: #422b25;
   font: inherit;
-  font-size: 1.25rem;
+  font-size: 1.19rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -420,7 +420,7 @@
 
 .savedText {
   color: #315448;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 

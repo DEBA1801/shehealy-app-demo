@@ -33,7 +33,7 @@
   gap: 10px;
   color: var(--color-shehealy-ink);
   text-decoration: none;
-  font-size: 1.08rem;
+  font-size: 1.03rem;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -58,7 +58,7 @@
 .caption {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -72,7 +72,7 @@
 .navLabel {
   margin: 0 10px 4px;
   color: var(--color-shehealy-muted);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -93,7 +93,7 @@
   padding: 0 12px;
   border-radius: 12px;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -142,13 +142,13 @@
 
 .profileName {
   color: var(--color-shehealy-ink);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
 .profileRole {
   color: var(--color-shehealy-muted);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   line-height: 1.5;
 }
 
@@ -185,7 +185,7 @@
   color: var(--color-shehealy-ink);
   cursor: pointer;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -234,7 +234,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-ink);
   color: white;
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -280,7 +280,7 @@
 
 .notificationEyebrow {
   color: var(--color-shehealy-muted);
-  font-size: 0.74rem;
+  font-size: 0.70rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -289,7 +289,7 @@
 .notificationTitle {
   margin-top: 4px;
   color: var(--color-shehealy-ink);
-  font-size: 1rem;
+  font-size: 0.90rem;
   font-weight: 700;
 }
 
@@ -301,7 +301,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
 }
 
@@ -311,7 +311,7 @@
   background: transparent;
   color: var(--color-shehealy-muted);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.70rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -337,7 +337,7 @@
 
 .notificationItemTitle {
   color: var(--color-shehealy-ink);
-  font-size: 0.92rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -349,12 +349,12 @@
 }
 
 .notificationItemMeta {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
 }
 
 .notificationEmpty {
   padding: 8px 2px;
-  font-size: 0.92rem;
+  font-size: 0.875rem;
 }
 
 .notificationFooter {
@@ -373,7 +373,7 @@
   border-radius: 999px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
-  font-size: 0.88rem;
+  font-size: 0.80rem;
   font-weight: 700;
   text-decoration: none;
 }

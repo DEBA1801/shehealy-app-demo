@@ -13,6 +13,7 @@ export type NotificationCatalogEventKey =
   | 'follow_up_reminder'
   | 'doctor_review_submitted'
   | 'doctor_review_approved'
+  | 'doctor_profile_reminder'
   | 'doctor_review_changes_requested'
   | 'doctor_access_restored'
   | 'doctor_access_terminated'
@@ -212,6 +213,17 @@ export function buildUserNotificationDraftForEvent(
         kind: 'doctor_review_approved',
         title: 'Profile approved',
         message: 'Your doctor profile is approved and your account is ready to use.',
+        timestamp: params.timestamp,
+        href: params.href,
+      };
+    case 'doctor_profile_reminder':
+      return {
+        id: params.notificationId,
+        kind: 'doctor_profile_reminder',
+        title: 'Profile update reminder',
+        message: params.reason?.trim()
+          ? `The admin team asked you to review these profile details: ${params.reason.trim()}`
+          : 'The admin team asked you to review a few profile details before approval.',
         timestamp: params.timestamp,
         href: params.href,
       };

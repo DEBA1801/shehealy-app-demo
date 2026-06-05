@@ -41,6 +41,19 @@ test('overview controls panel renders switch-style controls with explicit action
   assert.match(component, /role="switch"/);
 });
 
+test('overview controls panel exposes a bottom-right delete user action', () => {
+  const component = readComponent();
+
+  assert.match(component, /Delete user/);
+  assert.match(component, /deleteActionsRow/);
+  assert.match(component, /kind: "delete_user"/);
+  assert.match(component, /This action is permanent/);
+  assert.match(
+    component,
+    /The patient's data will be[\s\S]*?permanently removed\./
+  );
+});
+
 test('detailFullRowPanel spans the full detail grid width', () => {
   const stylesheet = readStylesheet();
 

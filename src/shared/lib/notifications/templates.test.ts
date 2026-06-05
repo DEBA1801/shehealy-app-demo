@@ -10,6 +10,7 @@ function readSource(relativePath: string): string {
 const ACTIVE_TEMPLATE_KEYS = [
   'doctor_review_submitted',
   'doctor_review_approved',
+  'doctor_profile_reminder',
   'doctor_review_changes_requested',
   'doctor_access_restored',
   'doctor_access_terminated',
@@ -64,4 +65,16 @@ test('dormant doctor review rejected email template is removed from the email sy
   assert.doesNotMatch(typesSource, /'doctor_review_rejected'/);
   assert.doesNotMatch(templatesSource, /case 'doctor_review_rejected'/);
   assert.doesNotMatch(notificationIndexSource, /doctor_review_rejected/);
+});
+
+test('doctor profile reminder email template includes reminder-specific payload fields', () => {
+  const typesSource = readSource('src/shared/lib/notifications/types.ts');
+  const templatesSource = readSource('src/shared/lib/notifications/templates.tsx');
+
+  assert.match(typesSource, /doctor_profile_reminder:\s*\{/);
+  assert.match(typesSource, /reminder_message:\s*string;/);
+  assert.match(typesSource, /doctor_onboarding_url:\s*string;/);
+  assert.match(templatesSource, /case 'doctor_profile_reminder'/);
+  assert.match(templatesSource, /reminder_message/);
+  assert.match(templatesSource, /doctor_onboarding_url/);
 });

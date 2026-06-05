@@ -1,8 +1,8 @@
 import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 
-export type AdminEntityType = 'doctor' | 'patient' | 'appointment' | 'payout';
+export type AdminEntityType = 'doctor' | 'patient' | 'admin' | 'appointment' | 'payout';
 export type AdminDoctorVerificationStatus = 'pending' | 'verified' | 'rejected';
-export type AdminDoctorMutationAction = 'terminate' | 'restore';
+export type AdminDoctorMutationAction = 'terminate' | 'restore' | 'send_reminder';
 export type AdminDoctorView =
   | 'all'
   | 'pending'
@@ -210,6 +210,14 @@ export function getAdminDoctorDirectoryLabel(
   }
 
   return 'Verification follow-up needed';
+}
+
+export function formatAdminDoctorMissingFieldLabel(field: string): string {
+  return field
+    .split('_')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
 export function formatAdminDoctorFee(

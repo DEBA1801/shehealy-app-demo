@@ -1506,6 +1506,7 @@ export async function queueDoctorReviewSubmittedNotifications(params: {
 export async function queueDoctorReviewOutcomeNotification(params: {
   templateKey:
     | 'doctor_review_approved'
+    | 'doctor_profile_reminder'
     | 'doctor_review_changes_requested'
     | 'doctor_access_restored'
     | 'doctor_access_terminated';
@@ -1539,6 +1540,21 @@ export async function queueDoctorReviewOutcomeNotification(params: {
           doctor_dashboard_url: buildAppUrl('/doctor'),
         },
         idempotencyKey: `doctor_review_approved:${params.doctorUserId}:${params.reviewTimestamp}`,
+      });
+      return;
+    case 'doctor_profile_reminder':
+      await queueEmailNotification({
+        templateKey: params.templateKey,
+        recipientRole: 'doctor',
+        recipientUserId: params.doctorUserId,
+        toEmail: doctor.email,
+        payload: {
+          doctor_name: params.doctorName,
+          reminder_message:
+            params.reason?.trim() || 'Please review your doctor profile details and update any missing information.',
+          doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+        },
+        idempotencyKey: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
       });
       return;
     case 'doctor_review_changes_requested':
@@ -1643,6 +1659,7 @@ export async function queueDoctorPayoutProcessedNotification(params: {
 async function persistDoctorReviewOutcomeInAppNotification(params: {
   templateKey:
     | 'doctor_review_approved'
+    | 'doctor_profile_reminder'
     | 'doctor_review_changes_requested'
     | 'doctor_access_restored'
     | 'doctor_access_terminated';
@@ -1658,7 +1675,8 @@ async function persistDoctorReviewOutcomeInAppNotification(params: {
     notificationId: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
     timestamp: params.reviewTimestamp,
     href:
-      params.templateKey === 'doctor_review_changes_requested'
+      params.templateKey === 'doctor_review_changes_requested' ||
+      params.templateKey === 'doctor_profile_reminder'
         ? '/doctor/onboarding'
         : '/doctor',
     reason: params.reason ?? null,
@@ -2578,6 +2596,16 @@ export const emailTemplatePreviewExamples: {
     payload: {
       doctor_name: 'Dr. Maya Kapoor',
       doctor_dashboard_url: buildAppUrl('/doctor'),
+    },
+  },
+  {
+    templateKey: 'doctor_profile_reminder',
+    recipientRole: 'doctor',
+    payload: {
+      doctor_name: 'Dr. Maya Kapoor',
+      reminder_message:
+        'Please complete your consultation fee, specializations, and recurring availability details.',
+      doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
     },
   },
   {

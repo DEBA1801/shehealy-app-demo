@@ -37,7 +37,7 @@
 .eyebrow {
   margin: 0 0 8px;
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -45,7 +45,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  font-size: clamp(1.33rem, 3.5vw, 2.09rem);
   line-height: 0.94;
   letter-spacing: -0.05em;
 }
@@ -203,7 +203,7 @@
 }
 
 .moodMeterTitle {
-  font-size: 1.02rem;
+  font-size: 0.97rem;
   font-weight: 600;
   line-height: 1.1;
 }
@@ -214,7 +214,7 @@
   padding: 3px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.66);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 700;
   line-height: 1;
   text-align: center;
@@ -224,7 +224,7 @@
 .moodMeterLabel {
   margin: 0;
   color: color-mix(in srgb, currentColor 72%, black 8%);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   line-height: 1.25;
 }
 
@@ -312,13 +312,13 @@
 
 .statusTitle {
   margin: 0 0 6px;
-  font-size: 0.96rem;
+  font-size: 0.87rem;
 }
 
 .statusText {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   line-height: 1.55;
 }
 
@@ -337,7 +337,7 @@
   padding: 0 16px;
   border-radius: 10px;
   text-decoration: none;
-  font-size: 0.94rem;
+  font-size: 0.89rem;
   font-weight: 700;
   transition:
     transform 120ms ease,
@@ -392,13 +392,13 @@
 }
 
 .doctorCtaTitle {
-  font-size: 0.96rem;
+  font-size: 0.87rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .doctorCtaCount {
-  font-size: 0.78rem;
+  font-size: 0.70rem;
   font-weight: 500;
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.8);
@@ -438,13 +438,13 @@
 
 .chatTitle {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.33rem;
 }
 
 .chatSubtext {
   margin: 6px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.95rem;
+  font-size: 0.90rem;
 }
 
 .pill {
@@ -455,7 +455,7 @@
   border-radius: 10px;
   background: var(--color-shehealy-rose-soft);
   color: var(--color-shehealy-rose-text);
-  font-size: 0.88rem;
+  font-size: 0.80rem;
   font-weight: 700;
 }
 
@@ -499,7 +499,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #7d64d8 0%, #a181ef 100%);
   color: white;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
@@ -548,7 +548,7 @@
   display: block;
   margin-bottom: 8px;
   color: var(--color-shehealy-muted);
-  font-size: 0.76rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -561,7 +561,7 @@
 .messageTime {
   padding: 0 4px;
   color: var(--color-shehealy-muted);
-  font-size: 0.74rem;
+  font-size: 0.70rem;
   line-height: 1;
 }
 
@@ -741,7 +741,7 @@
 .helperText {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   line-height: 1.5;
 }
 
@@ -758,7 +758,7 @@
   border-radius: 999px;
   min-height: 46px;
   padding: 0 18px;
-  font-size: 0.96rem;
+  font-size: 0.87rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -821,7 +821,7 @@
 .feedbackTitle {
   margin: 0 0 24px;
   color: white;
-  font-size: clamp(1.3rem, 2vw, 2rem);
+  font-size: clamp(1.24rem, 2vw, 1.90rem);
   font-weight: 500;
   line-height: 1.2;
 }
@@ -987,20 +987,20 @@
   }
 
   .title {
-    font-size: clamp(2rem, 11vw, 3rem);
+    font-size: clamp(1.90rem, 11vw, 2.85rem);
   }
 
   .body,
   .chatSubtext,
   .helperText,
   .statusText {
-    font-size: 0.96rem;
+    font-size: 0.87rem;
   }
 
   .pill {
     min-height: 32px;
     padding: 0 12px;
-    font-size: 0.82rem;
+    font-size: 0.70rem;
   }
 
   .messages {
@@ -1026,7 +1026,7 @@
   }
 
   .messageTime {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
   }
 
   .messageActions {
@@ -1079,7 +1079,7 @@
 
   .feedbackTitle {
     margin-bottom: 20px;
-    font-size: 1.6rem;
+    font-size: 1.52rem;
   }
 
   .feedbackReasonGrid {

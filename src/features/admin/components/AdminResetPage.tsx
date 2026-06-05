@@ -8,6 +8,7 @@ import AdminAppointmentsPage from "@/src/features/admin/components/AdminAppointm
 import AdminPatientDirectoryPage from "@/src/features/admin/components/AdminPatientDirectoryPage";
 import AdminPatientWorkspacePage from "@/src/features/admin/components/AdminPatientWorkspacePage";
 import AdminPaymentsPage from "@/src/features/admin/components/AdminPaymentsPage";
+import AdminUsersPage from "@/src/features/admin/components/AdminUsersPage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
 import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
 import type { AdminInitialWorkspaceData } from "@/src/features/admin/lib/adminInitialWorkspaceData";
@@ -37,6 +38,8 @@ export default function AdminResetPage({
       ? "doctors"
       : pathSegments[1] === "patients" || workspaceParam === "patients"
         ? "patients"
+        : pathSegments[1] === "users" || workspaceParam === "users"
+          ? "users"
         : pathSegments[1] === "appointments" || workspaceParam === "appointments"
           ? "appointments"
           : pathSegments[1] === "payments" || workspaceParam === "payments"
@@ -64,18 +67,6 @@ export default function AdminResetPage({
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <p
-              style={{
-                margin: 0,
-                color: "rgba(255, 255, 255, 0.5)",
-                fontSize: "0.78rem",
-                fontWeight: 700,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-              }}
-            >
-              Control center
-            </p>
             <h2
               style={{
                 fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
@@ -83,7 +74,7 @@ export default function AdminResetPage({
                 margin: 0,
               }}
             >
-              Admin workspace
+              {activeWorkspace === "users" ? "User Management" : "Admin workspace"}
             </h2>
           </div>
           <div id="admin-workspace-header-actions" />
@@ -122,6 +113,14 @@ export default function AdminResetPage({
               }
             />
           )
+        ) : activeWorkspace === "users" ? (
+          <AdminUsersPage
+            initialUsers={
+              initialWorkspaceData?.workspace === "users"
+                ? initialWorkspaceData.users
+                : null
+            }
+          />
         ) : activeWorkspace === "payments" ? (
           <AdminPaymentsPage
             initialPayouts={

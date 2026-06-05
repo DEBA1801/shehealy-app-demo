@@ -1,26 +1,26 @@
 import type {
   AppointmentPaymentStatus,
   AppointmentPaymentSummary,
-} from '@/src/shared/lib/payments/appointmentPayments';
-import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
+} from "@/src/shared/lib/payments/appointmentPayments";
+import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
 
 export type AdminAppointmentStatus =
-  | 'payment_pending'
-  | 'payment_failed'
-  | 'payment_expired'
-  | 'requested'
-  | 'confirmed'
-  | 'completed'
-  | 'cancelled'
-  | 'no_show';
+  | "payment_pending"
+  | "payment_failed"
+  | "payment_expired"
+  | "requested"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "no_show";
 
 export type AdminAppointmentStatusFilter =
-  | 'all'
-  | 'pending'
-  | 'confirmed'
-  | 'completed'
-  | 'cancelled'
-  | 'cancellation_requests';
+  | "all"
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "cancellation_requests";
 
 export type AdminAppointmentParty = {
   user_id: string;
@@ -50,27 +50,27 @@ export type AdminAppointmentListItem = {
 };
 
 export type AdminAppointmentCancellationRequestStatus =
-  | 'pending_review'
-  | 'approved'
-  | 'declined'
-  | 'withdrawn';
+  | "pending_review"
+  | "approved"
+  | "declined"
+  | "withdrawn";
 
 export type AdminAppointmentCancellationActor =
-  | 'patient'
-  | 'doctor'
-  | 'admin'
-  | 'system';
+  | "patient"
+  | "doctor"
+  | "admin"
+  | "system";
 
 export type AdminAppointmentRefundStatus =
-  | 'not_required'
-  | 'pending'
-  | 'initiated'
-  | 'completed'
-  | 'failed';
+  | "not_required"
+  | "pending"
+  | "initiated"
+  | "completed"
+  | "failed";
 
 export type AdminAppointmentCancellationRequestSummary = {
   id: string;
-  requested_by_role: Exclude<AdminAppointmentCancellationActor, 'system'>;
+  requested_by_role: Exclude<AdminAppointmentCancellationActor, "system">;
   request_reason: string | null;
   status: AdminAppointmentCancellationRequestStatus;
   requested_at: string;
@@ -118,7 +118,7 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
   booked_at: string | null;
   base_price_amount: number | null;
   discount_amount: number | null;
-  discount_type: 'percentage' | 'flat' | null;
+  discount_type: "percentage" | "flat" | null;
   discount_value: number | null;
   payment: AppointmentPaymentSummary | null;
   patient: AdminAppointmentParty & {
@@ -149,7 +149,10 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
   cancellation_requests: AdminAppointmentCancellationRequestDetail[];
 };
 
-export type AdminAppointmentSummary = Record<AdminAppointmentStatusFilter, number>;
+export type AdminAppointmentSummary = Record<
+  AdminAppointmentStatusFilter,
+  number
+>;
 
 export type AdminAppointmentsResponse =
   | {
@@ -164,60 +167,67 @@ export type AdminAppointmentsResponse =
   | { error: string };
 
 export function normalizeAdminAppointmentStatusFilter(
-  value: string | null | undefined
+  value: string | null | undefined,
 ): AdminAppointmentStatusFilter {
   switch (value) {
-    case 'pending':
-    case 'confirmed':
-    case 'completed':
-    case 'cancelled':
+    case "pending":
+    case "confirmed":
+    case "completed":
+    case "cancelled":
       return value;
-    case 'cancellation_requests':
+    case "cancellation_requests":
       return value;
     default:
-      return 'all';
+      return "all";
   }
 }
 
-export function getAdminAppointmentStatusLabel(status: AdminAppointmentStatus): string {
-  return status.replace(/_/g, ' ');
+export function getAdminAppointmentStatusLabel(
+  status: AdminAppointmentStatus,
+): string {
+  return status.replace(/_/g, " ");
 }
 
 export function getAdminAppointmentStatusFilterLabel(
-  status: AdminAppointmentStatusFilter
+  status: AdminAppointmentStatusFilter,
 ): string {
   switch (status) {
-    case 'pending':
-      return 'Pending';
-    case 'confirmed':
-      return 'Confirmed';
-    case 'completed':
-      return 'Completed';
-    case 'cancelled':
-      return 'Cancelled';
-    case 'cancellation_requests':
-      return 'Cancellation requests';
-    case 'all':
+    case "pending":
+      return "Pending";
+    case "confirmed":
+      return "Confirmed";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+      return "Cancelled";
+    case "cancellation_requests":
+      return "Cancellation requests";
+    case "all":
     default:
-      return 'All';
+      return "All";
   }
 }
 
 export function getAdminAppointmentStatusFilterStatuses(
-  status: AdminAppointmentStatusFilter
+  status: AdminAppointmentStatusFilter,
 ): AdminAppointmentStatus[] | null {
   switch (status) {
-    case 'pending':
-      return ['payment_pending', 'payment_failed', 'payment_expired', 'requested'];
-    case 'confirmed':
-      return ['confirmed'];
-    case 'completed':
-      return ['completed'];
-    case 'cancelled':
-      return ['cancelled', 'no_show'];
-    case 'cancellation_requests':
+    case "pending":
+      return [
+        "payment_pending",
+        "payment_failed",
+        "payment_expired",
+        "requested",
+      ];
+    case "confirmed":
+      return ["confirmed"];
+    case "completed":
+      return ["completed"];
+    case "cancelled":
+      return ["cancelled", "no_show"];
+    case "cancellation_requests":
       return null;
-    case 'all':
+    case "all":
     default:
       return null;
   }

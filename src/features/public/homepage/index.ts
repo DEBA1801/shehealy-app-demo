@@ -9,3 +9,5 @@ export { RelatabilitySection } from '@/src/features/public/homepage/Relatability
 export { SaheliShowcaseSection } from '@/src/features/public/homepage/SaheliShowcaseSection';
 export { TrustSection } from '@/src/features/public/homepage/TrustSection';
 export { WhatSheHealyDoesSection } from '@/src/features/public/homepage/WhatSheHealyDoesSection';
+
+export { PublicSiteHeader, publicHomepageNavLinks, publicMarketingNavLinks } from '@/src/features/public/homepage/PublicSiteHeader';

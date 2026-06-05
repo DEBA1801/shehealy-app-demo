@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { PublicSiteHeader, publicMarketingNavLinks } from '@/src/features/public/homepage/PublicSiteHeader';
 
 const entryLinks = [
   {
@@ -18,25 +18,6 @@ const entryLinks = [
   {
     label: 'Doctor Sign In',
     detail: 'For professionals managing consultations and patient care.',
-    href: '/doctor/auth',
-  },
-];
-
-const navLinks = [
-  {
-    label: 'About',
-    href: '/about',
-  },
-  {
-    label: 'Patient Access',
-    href: '/auth?type=patient',
-  },
-  {
-    label: 'Talk to a Doctor',
-    href: '/auth?next=/patient/doctors&type=patient',
-  },
-  {
-    label: 'Doctor Sign In',
     href: '/doctor/auth',
   },
 ];
@@ -62,8 +43,6 @@ const heroItemVariants = {
 };
 
 export function HeroSection() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
   return (
     <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.95),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(223,204,255,0.68),transparent_18%),linear-gradient(180deg,#fffdfd_0%,#fbf4fb_46%,#f2e8f7_100%)]" />
@@ -85,89 +64,7 @@ export function HeroSection() {
       />
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-14 pt-6 sm:px-8 lg:px-10">
-        <header className="mb-10 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="font-display text-sm font-bold uppercase tracking-[0.32em] text-shehealy-ink"
-            >
-              SheHealy
-            </Link>
-
-            <button
-              type="button"
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-shehealy-line bg-white/80 text-shehealy-ink transition hover:bg-white lg:hidden"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              <span className="relative h-4 w-5">
-                <span
-                  className={`absolute left-0 top-0 h-0.5 w-5 rounded-full bg-current transition duration-300 ${
-                    mobileMenuOpen ? 'translate-y-[7px] rotate-45' : ''
-                  }`}
-                />
-                <span
-                  className={`absolute left-0 top-[7px] h-0.5 w-5 rounded-full bg-current transition duration-300 ${
-                    mobileMenuOpen ? 'opacity-0' : 'opacity-100'
-                  }`}
-                />
-                <span
-                  className={`absolute left-0 top-[14px] h-0.5 w-5 rounded-full bg-current transition duration-300 ${
-                    mobileMenuOpen ? '-translate-y-[7px] -rotate-45' : ''
-                  }`}
-                />
-              </span>
-            </button>
-
-            <nav className="hidden flex-wrap items-center gap-2 text-sm font-medium text-shehealy-muted lg:flex">
-              {navLinks.map((link) => (
-                <motion.div key={link.label} whileHover={{ y: -2 }}>
-                  <Link
-                    className="rounded-full px-4 py-2 transition hover:bg-white/70 hover:text-shehealy-ink"
-                    href={link.href}
-                  >
-                    {link.label}
-                  </Link>
-                </motion.div>
-              ))}
-            </nav>
-          </div>
-
-          <motion.div
-            initial={false}
-            animate={
-              mobileMenuOpen
-                ? { height: 'auto', opacity: 1, marginTop: 16 }
-                : { height: 0, opacity: 0, marginTop: 0 }
-            }
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden lg:hidden"
-          >
-            <nav className="grid gap-2 rounded-[1.5rem] border border-white/70 bg-white/80 p-3 shadow-[0_18px_50px_rgba(114,92,149,0.08)]">
-              {navLinks.map((link, index) => (
-                <motion.div
-                  key={link.label}
-                  initial={false}
-                  animate={
-                    mobileMenuOpen
-                      ? { opacity: 1, x: 0 }
-                      : { opacity: 0, x: -10 }
-                  }
-                  transition={{ duration: 0.2, delay: index * 0.03 }}
-                >
-                  <Link
-                    className="block rounded-[1rem] px-4 py-3 text-sm font-semibold text-shehealy-muted transition hover:bg-shehealy-lilac-100 hover:text-shehealy-ink"
-                    href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {link.label}
-                  </Link>
-                </motion.div>
-              ))}
-            </nav>
-          </motion.div>
-        </header>
+        <PublicSiteHeader navLinks={publicMarketingNavLinks as unknown as { label: string; href: string }[]} />
 
         <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.03fr_0.97fr] lg:gap-18">
           <motion.div

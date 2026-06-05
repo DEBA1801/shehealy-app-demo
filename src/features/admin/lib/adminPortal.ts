@@ -22,6 +22,7 @@ import type {
   AdminEntityType,
   AdminNoteRecord,
 } from '@/src/features/admin/lib/adminDoctors';
+import { formatAdminDoctorMissingFieldLabel } from '@/src/features/admin/lib/adminDoctors';
 
 const ADMIN_WORKSPACE_CACHE_TAG = 'admin-workspace';
 
@@ -451,6 +452,9 @@ async function upsertDoctorReviewCase(params: {
         .from('admin_cases')
         .upsert(
           {
+            case_type: 'doctor_review',
+            subject_type: 'doctor',
+            subject_id: params.doctorUserId,
             entity_type: 'doctor',
             entity_id: params.doctorUserId,
             queue_type: 'doctor_review',
@@ -1055,6 +1059,18 @@ async function ensureDoctorReadyForDirectory(doctorUserId: string): Promise<void
   }
 }
 
+function buildDoctorProfileReminderReason(readiness: AdminDoctorReadiness): string {
+  if (readiness.missing_fields.length === 0) {
+    return 'Please review your doctor profile details and update any incomplete information.';
+  }
+
+  const missingDetails = readiness.missing_fields
+    .map(formatAdminDoctorMissingFieldLabel)
+    .join(', ');
+
+  return `Your profile is still incomplete. Please update these details: ${missingDetails}.`;
+}
+
 function invalidateDoctorAdminViews(doctorUserId: string): void {
   invalidateDoctorDirectoryCache();
   invalidateDoctorWorkspaceCache(doctorUserId);
@@ -1065,7 +1081,7 @@ export async function mutateAdminDoctor(params: {
   adminUserId: string;
   doctorUserId: string;
   verificationStatus?: 'pending' | 'verified' | 'rejected';
-  action?: 'terminate' | 'restore';
+  action?: 'terminate' | 'restore' | 'send_reminder';
   reason?: string | null;
 }): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
@@ -1075,10 +1091,7 @@ export async function mutateAdminDoctor(params: {
     'Doctor'
   );
 
-  if (
-    (params.action === 'terminate' || params.action === 'restore') &&
-    !normalizedReason
-  ) {
+  if ((params.action === 'terminate' || params.action === 'restore') && !normalizedReason) {
     throw new Error('A reason is required for this admin action.');
   }
 
@@ -1160,6 +1173,63 @@ export async function mutateAdminDoctor(params: {
       });
     } catch (notificationError) {
       console.error('Failed to queue doctor restored notification.', {
+        doctorUserId: params.doctorUserId,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+
+    return;
+  }
+
+  if (params.action === 'send_reminder') {
+    const reviewTimestamp = new Date().toISOString();
+    const [doctorProfiles, specializationsByDoctor] = await Promise.all([
+      getDoctorProfiles({ doctorUserIds: [params.doctorUserId] }),
+      getDoctorSpecializationNames([params.doctorUserId]),
+    ]);
+    const doctorProfile = doctorProfiles[0];
+
+    if (!doctorProfile) {
+      throw new Error('doctor_user_id was not found.');
+    }
+
+    const readiness = deriveDoctorReadiness(
+      doctorProfile,
+      specializationsByDoctor.get(params.doctorUserId) ?? []
+    );
+    const reminderReason = buildDoctorProfileReminderReason(readiness);
+
+    await logAdminAction({
+      adminUserId: params.adminUserId,
+      actionType: 'doctor_profile_reminder_sent',
+      entityType: 'doctor',
+      entityId: params.doctorUserId,
+      targetUserId: params.doctorUserId,
+      reason: reminderReason,
+    });
+
+    await upsertDoctorReviewCase({
+      adminUserId: params.adminUserId,
+      doctorUserId: params.doctorUserId,
+      status: 'open',
+      priority: 'medium',
+    });
+
+    invalidateDoctorAdminViews(params.doctorUserId);
+
+    try {
+      await queueDoctorReviewOutcomeNotification({
+        templateKey: 'doctor_profile_reminder',
+        doctorUserId: params.doctorUserId,
+        doctorName,
+        reason: reminderReason,
+        reviewTimestamp,
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue doctor reminder notification.', {
         doctorUserId: params.doctorUserId,
         error:
           notificationError instanceof Error
