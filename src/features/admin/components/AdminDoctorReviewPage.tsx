@@ -27,7 +27,6 @@ import {
   type AdminDoctorListItem,
   type AdminDoctorsResponse,
   type AdminDoctorRecord,
-  type AdminDoctorVerificationStatus,
   type AdminDoctorView,
 } from "@/src/features/admin/lib/adminDoctors";
 import {
@@ -56,19 +55,6 @@ type AdminDoctorReviewPageProps = {
   > | null;
 };
 
-type ReviewActionId = AdminDoctorVerificationStatus | "terminate" | "restore";
-
-type ReviewActionConfig = {
-  id: ReviewActionId;
-  label: string;
-  helper: string;
-  submitLabel: string;
-  reasonLabel: string;
-  reasonPlaceholder: string;
-  requiresReason: boolean;
-  tone: "default" | "danger";
-};
-
 type ActionMenuPosition = {
   top: number;
   left: number;
@@ -80,7 +66,15 @@ type HeroCtaNotice = {
 };
 
 type AboutItem = {
-  icon: "email" | "fee" | "specialty" | "language" | "mode" | "directory" | "schedule" | "slot";
+  icon:
+    | "email"
+    | "fee"
+    | "specialty"
+    | "language"
+    | "mode"
+    | "directory"
+    | "schedule"
+    | "slot";
   label: string;
   value: string;
 };
@@ -319,75 +313,6 @@ function getReadinessToneClass(doctor: AdminDoctorRecord): string {
   return styles.statusPending;
 }
 
-function getReviewActionConfigs(
-  doctor: AdminDoctorRecord,
-): ReviewActionConfig[] {
-  if (doctor.terminated) {
-    return [
-      {
-        id: "restore",
-        label: "Restore access",
-        helper:
-          "Re-enable the doctor in the admin workspace and patient directory.",
-        submitLabel: "Restore doctor",
-        reasonLabel: "Restore reason",
-        reasonPlaceholder: "Explain why access is being restored.",
-        requiresReason: true,
-        tone: "default",
-      },
-    ];
-  }
-
-  return [
-    {
-      id: "verified",
-      label: "Approve profile",
-      helper:
-        "Mark the profile as ready for the live directory and patient bookings.",
-      submitLabel: "Approve doctor",
-      reasonLabel: "Approval note",
-      reasonPlaceholder: "Optional note for the audit log or doctor handoff.",
-      requiresReason: false,
-      tone: "default",
-    },
-    {
-      id: "rejected",
-      label: "Request changes",
-      helper:
-        "Send the profile back with concrete changes the doctor must make.",
-      submitLabel: "Request changes",
-      reasonLabel: "Required feedback",
-      reasonPlaceholder:
-        "List the missing fields, corrections, or compliance changes needed.",
-      requiresReason: true,
-      tone: "default",
-    },
-    {
-      id: "pending",
-      label: "Move back to pending",
-      helper: "Return the profile to review without removing access entirely.",
-      submitLabel: "Move to pending",
-      reasonLabel: "Pending note",
-      reasonPlaceholder:
-        "Optional context about why this profile is back in review.",
-      requiresReason: false,
-      tone: "default",
-    },
-    {
-      id: "terminate",
-      label: "Terminate access",
-      helper:
-        "Disable the doctor from accepting patients and remove directory visibility.",
-      submitLabel: "Terminate doctor",
-      reasonLabel: "Termination reason",
-      reasonPlaceholder:
-        "Document the policy, trust, or operational reason for termination.",
-      requiresReason: true,
-      tone: "danger",
-    },
-  ];
-}
-
 function formatScheduleLocation(
   recurringAvailability: AdminDoctorDetail["recurring_availability"],
   doctor: AdminDoctorRecord,
@@ -401,39 +326,6 @@ function formatScheduleLocation(
   }
 
   return "Consult setup pending";
-}
-
-function getDefaultReviewAction(doctor: AdminDoctorRecord): ReviewActionId {
-  if (doctor.terminated) {
-    return "restore";
-  }
-
-  if (doctor.verification_status === "rejected") {
-    return "rejected";
-  }
-
-  if (doctor.verification_status === "verified") {
-    return "pending";
-  }
-
-  return "verified";
-}
-
-function getSuccessMessage(action: ReviewActionId): string {
-  switch (action) {
-    case "verified":
-      return "Doctor profile approved.";
-    case "rejected":
-      return "Requested changes have been sent to the doctor.";
-    case "pending":
-      return "Doctor profile moved back to pending review.";
-    case "terminate":
-      return "Doctor access terminated.";
-    case "restore":
-      return "Doctor access restored.";
-    default:
-      return "Doctor profile updated.";
-  }
 }
 
 function MetricSkeletonCard() {
@@ -522,11 +414,6 @@ export default function AdminDoctorReviewPage({
     useState<AdminDoctorListItem | null>(null);
   const [terminateReason, setTerminateReason] = useState("");
   const [terminateError, setTerminateError] = useState<string | null>(null);
-  const [selectedReviewAction, setSelectedReviewAction] =
-    useState<ReviewActionId>("verified");
-  const [reviewReason, setReviewReason] = useState("");
-  const [reviewError, setReviewError] = useState<string | null>(null);
-  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
   const [heroCtaError, setHeroCtaError] = useState<string | null>(null);
   const [heroCtaNotice, setHeroCtaNotice] = useState<HeroCtaNotice | null>(
     null,
@@ -624,15 +511,6 @@ export default function AdminDoctorReviewPage({
         doctorDetail.photo_path,
       )
     : null;
-  const reviewActions = useMemo(
-    () => (doctorDetail ? getReviewActionConfigs(doctorDetail) : []),
-    [doctorDetail],
-  );
-  const selectedReviewConfig =
-    reviewActions.find((action) => action.id === selectedReviewAction) ??
-    reviewActions[0] ??
-    null;
-
   const updateActionMenuPosition = useCallback(() => {
     const trigger = actionMenuRef.current;
 
@@ -738,9 +616,6 @@ export default function AdminDoctorReviewPage({
   }, [actionMenuDoctorId, updateActionMenuPosition]);
 
   useEffect(() => {
-    setReviewError(null);
-    setReviewNotice(null);
-    setReviewReason("");
     setHeroCtaError(null);
     setHeroCtaNotice(null);
     setProfileHistoryOpen(false);
@@ -761,20 +636,6 @@ export default function AdminDoctorReviewPage({
 
     return () => window.clearTimeout(timeoutId);
   }, [heroCtaNotice]);
-
-  useEffect(() => {
-    if (!doctorDetail) {
-      return;
-    }
-
-    const nextAction = reviewActions.some(
-      (action) => action.id === selectedReviewAction,
-    )
-      ? selectedReviewAction
-      : getDefaultReviewAction(doctorDetail);
-
-    setSelectedReviewAction(nextAction);
-  }, [doctorDetail, reviewActions, selectedReviewAction]);
 
   function openDoctorProfile(doctorUserId: string) {
     router.push(`/admin/doctors/${doctorUserId}`);
@@ -817,58 +678,6 @@ export default function AdminDoctorReviewPage({
         caughtError instanceof Error
           ? caughtError.message
           : "Something went wrong while terminating this doctor.",
-      );
-    }
-  }
-
-  async function handleReviewActionSubmit(
-    event: React.FormEvent<HTMLFormElement>,
-  ) {
-    event.preventDefault();
-
-    if (!doctorDetail || !selectedReviewConfig) {
-      return;
-    }
-
-    const normalizedReason = reviewReason.trim();
-
-    if (selectedReviewConfig.requiresReason && !normalizedReason) {
-      setReviewError(
-        `Add ${selectedReviewConfig.reasonLabel.toLowerCase()} before continuing.`,
-      );
-      return;
-    }
-
-    setReviewError(null);
-    setReviewNotice(null);
-
-    try {
-      switch (selectedReviewConfig.id) {
-        case "verified":
-        case "rejected":
-        case "pending":
-          await updateVerification(
-            selectedReviewConfig.id,
-            normalizedReason ? normalizedReason : undefined,
-          );
-          break;
-        case "terminate":
-          await terminateDoctorFromDetail(normalizedReason);
-          break;
-        case "restore":
-          await restoreDoctor(normalizedReason);
-          break;
-        default:
-          return;
-      }
-
-      setReviewNotice(getSuccessMessage(selectedReviewConfig.id));
-      setReviewReason("");
-    } catch (caughtError) {
-      setReviewError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while updating this doctor profile.",
       );
     }
   }
@@ -972,7 +781,9 @@ export default function AdminDoctorReviewPage({
     const nextBookingSlotLabel = nextBookableSlot
       ? formatDateInTimeZone(nextBookableSlot.starts_at, scheduleTimeZone)
       : "No upcoming slot";
-    const availabilityBoard = buildDoctorAvailabilityBoard(recurringAvailability);
+    const availabilityBoard = buildDoctorAvailabilityBoard(
+      recurringAvailability,
+    );
     const readinessAudit = buildDoctorReadinessAudit(doctorDetail);
     const primarySpecialization =
       doctorDetail.specialization_names[0] ?? "General practice";
@@ -1061,6 +872,20 @@ export default function AdminDoctorReviewPage({
         : "Remind the doctor that the profile is still incomplete.";
     const approveTooltip =
       "Approve this doctor now that the required profile details are complete.";
+    const reviewSummaryTitle = doctorDetail.terminated
+      ? "Doctor access is disabled"
+      : doctorDetail.verification_status === "verified"
+        ? "Doctor already approved"
+        : doctorDetail.readiness.ready_for_directory
+          ? "Ready for approval"
+          : "Approval blocked";
+    const reviewSummaryBody = doctorDetail.terminated
+      ? "Restore access before this doctor can return to the directory."
+      : doctorDetail.verification_status === "verified"
+        ? "This doctor is already approved and visible for admin-reviewed booking flow."
+        : doctorDetail.readiness.ready_for_directory
+          ? "This doctor is ready to be approved for directory visibility and booking."
+          : readinessAudit.summary;
 
     return (
       <main className={styles.shell}>
@@ -1081,7 +906,9 @@ export default function AdminDoctorReviewPage({
             ) : null}
           </div>
 
-          <section className={`${styles.detailHero} ${styles.doctorProfileHero}`}>
+          <section
+            className={`${styles.detailHero} ${styles.doctorProfileHero}`}
+          >
             <div
               className={`${styles.detailHeroMain} ${styles.doctorProfileHeroMain}`}
             >
@@ -1260,10 +1087,9 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Doctor Availability</p>
-                    <h2 className={styles.sectionTitle}>Availability</h2>
+                    <h2 className={styles.sectionTitle}>Doctor Availability</h2>
                     <p className={styles.sectionBody}>
-                      Weekly booking schedule and the next patient-facing slot.
+                      Quick view of the doctor's weekly recurring availability.
                     </p>
                   </div>
                 </div>
@@ -1351,12 +1177,7 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <p className={styles.sectionEyebrow}>Profile overview</p>
                     <h2 className={styles.sectionTitle}>Doctor Bio</h2>
-                    <p className={styles.sectionBody}>
-                      Doctor summary currently shown across the admin review
-                      workspace.
-                    </p>
                   </div>
                 </div>
 
@@ -1370,95 +1191,144 @@ export default function AdminDoctorReviewPage({
                 <div className={styles.sectionHeader}>
                   <div>
                     <p className={styles.sectionEyebrow}>Admin review</p>
-                    <h2 className={styles.sectionTitle}>Review doctor profile</h2>
+                    <h2 className={styles.sectionTitle}>
+                      Review doctor profile
+                    </h2>
                   </div>
                 </div>
 
-                <form
-                  className={styles.formStack}
-                  onSubmit={handleReviewActionSubmit}
-                >
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>Choose action</span>
-                    <select
-                      className={styles.selectField}
-                      value={selectedReviewAction}
-                      onChange={(event) => {
-                        setSelectedReviewAction(
-                          event.target.value as ReviewActionId,
-                        );
-                        setReviewError(null);
-                        setReviewNotice(null);
-                      }}
-                    >
-                      {reviewActions.map((action) => (
-                        <option key={action.id} value={action.id}>
-                          {action.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {selectedReviewConfig ? (
-                    <div className={styles.actionSummaryText}>
-                      <p className={styles.actionSummaryMeta}>
-                        {selectedReviewConfig.requiresReason
-                          ? "Please provide a reason to confirm"
-                          : "You may choose to add an optional reason."}
+                <div className={`${styles.formStack} ${styles.reviewDecisionCard}`.trim()}>
+                  <div className={styles.reviewDecisionSummary}>
+                    <p className={styles.detailInfoLabel}>Approval status</p>
+                    <div className={styles.reviewDecisionTitleRow}>
+                      <p className={styles.reviewDecisionTitle}>
+                        {reviewSummaryTitle}
                       </p>
-                      <p className={styles.actionSummaryBody}>
-                        {selectedReviewConfig.helper}
-                      </p>
-                    </div>
-                  ) : null}
-
-                  {selectedReviewConfig ? (
-                    <label className={styles.field}>
-                      <span className={styles.fieldLabel}>
-                        {selectedReviewConfig.reasonLabel}
+                      <span
+                        className={`${styles.statusBadge} ${getReadinessToneClass(
+                          doctorDetail,
+                        )}`.trim()}
+                      >
+                        {readinessAudit.statusLabel}
                       </span>
-                      <textarea
-                        className={styles.textArea}
-                        value={reviewReason}
-                        onChange={(event) =>
-                          setReviewReason(event.target.value)
-                        }
-                        placeholder={selectedReviewConfig.reasonPlaceholder}
-                        rows={5}
-                      />
-                    </label>
-                  ) : null}
+                    </div>
+                    <p className={styles.reviewDecisionBody}>
+                      {reviewSummaryBody}
+                    </p>
 
-                  {reviewError ? (
+                    <div className={styles.reviewDecisionMeta}>
+                      <span className={styles.neutralBadge}>
+                        {readinessAudit.completionPercent}% complete
+                      </span>
+                      {readinessAudit.missingCount > 0 ? (
+                        <span className={styles.neutralBadge}>
+                          {readinessAudit.missingCount} item
+                          {readinessAudit.missingCount === 1 ? "" : "s"} missing
+                        </span>
+                      ) : (
+                        <span className={styles.neutralBadge}>
+                          No blocking profile gaps
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {heroCtaError ? (
                     <div className={styles.statusNotice}>
                       <p className={styles.noticeTitle}>Action issue</p>
-                      <p className={styles.helperText}>{reviewError}</p>
+                      <p className={styles.helperText}>{heroCtaError}</p>
                     </div>
                   ) : null}
 
-                  {reviewNotice ? (
+                  {heroCtaNotice ? (
                     <div className={styles.successBanner}>
                       <p className={styles.noticeTitle}>Review updated</p>
-                      <p className={styles.helperText}>{reviewNotice}</p>
+                      <p className={styles.helperText}>{heroCtaNotice.message}</p>
                     </div>
                   ) : null}
 
-                  <div className={styles.actionRow}>
-                    <button
-                      className={
-                        selectedReviewConfig?.tone === "danger"
-                          ? styles.dangerButton
-                          : styles.primaryButton
-                      }
-                      type="submit"
-                      disabled={actionPending || !selectedReviewConfig}
-                    >
-                      {actionPending
-                        ? "Saving..."
-                        : (selectedReviewConfig?.submitLabel ?? "Save action")}
-                    </button>
+                  <div className={styles.reviewDecisionCta}>
+                    <div>
+                      {doctorDetail.terminated ? (
+                        <p className={styles.reviewFooterBody}>
+                          Restore this doctor from the actions menu if they
+                          should be considered again.
+                        </p>
+                      ) : doctorDetail.verification_status === "verified" ? (
+                        <button
+                          type="button"
+                          className={`${styles.primaryButton} ${styles.successButton}`.trim()}
+                          disabled
+                        >
+                          Doctor approved
+                        </button>
+                      ) : doctorDetail.readiness.ready_for_directory ? (
+                        <button
+                          type="button"
+                          className={styles.primaryButton}
+                          disabled={actionPending}
+                          onClick={() => void handleHeroApproveDoctor()}
+                        >
+                          {actionPending ? "Approving..." : "Approve doctor"}
+                        </button>
+                      ) : (
+                        <p className={styles.reviewFooterBody}>
+                          Approval is blocked until the missing profile details
+                          are completed.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={styles.reviewDecisionSecondaryActions}>
+                      {!doctorDetail.terminated ? (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          disabled={actionPending}
+                          onClick={() =>
+                            setTerminateTarget({
+                              user_id: doctorDetail.user_id,
+                              full_name: doctorDetail.full_name,
+                              slug: doctorDetail.slug,
+                              photo_path: doctorDetail.photo_path,
+                              license_number: doctorDetail.license_number,
+                              verification_status:
+                                doctorDetail.verification_status,
+                              is_accepting_patients:
+                                doctorDetail.is_accepting_patients,
+                              terminated: doctorDetail.terminated,
+                              admin_review_reason:
+                                doctorDetail.admin_review_reason,
+                              specialization_names:
+                                doctorDetail.specialization_names,
+                              readiness: doctorDetail.readiness,
+                              notes_missing_count:
+                                doctorDetail.performance.notes_missing_count,
+                              overdue_follow_ups_count:
+                                doctorDetail.performance.overdue_follow_ups_count,
+                              fee_amount: doctorDetail.fee_amount,
+                              fee_currency: doctorDetail.fee_currency,
+                            })
+                          }
+                        >
+                          Restrict doctor
+                        </button>
+                      ) : null}
+
+                      {!doctorDetail.terminated &&
+                      !doctorDetail.readiness.ready_for_directory ? (
+                        <button
+                          type="button"
+                          className={styles.secondaryButton}
+                          disabled={actionPending}
+                          onClick={() => void handleHeroReminderClick()}
+                        >
+                          {actionPending ? "Sending..." : "Send reminder"}
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                </form>
+                </div>
               </section>
             </div>
 
@@ -1517,10 +1387,14 @@ export default function AdminDoctorReviewPage({
                               index === selectedReadinessCheckIndex
                                 ? styles.readinessWheelButtonActive
                                 : ""
-                            } ${check.passed
-                              ? styles.readinessWheelButtonPassed
-                              : styles.readinessWheelButtonPending}`.trim()}
-                            onClick={() => setSelectedReadinessCheckIndex(index)}
+                            } ${
+                              check.passed
+                                ? styles.readinessWheelButtonPassed
+                                : styles.readinessWheelButtonPending
+                            }`.trim()}
+                            onClick={() =>
+                              setSelectedReadinessCheckIndex(index)
+                            }
                           >
                             {check.label}
                           </button>
@@ -1670,6 +1544,64 @@ export default function AdminDoctorReviewPage({
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        ) : null}
+
+        {terminateTarget ? (
+          <div className={styles.modalOverlay} role="presentation">
+            <div
+              className={styles.modalCard}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="terminate-doctor-title"
+            >
+              <p className={styles.modalLabel}>Doctor access control</p>
+              <h2 id="terminate-doctor-title" className={styles.sectionTitle}>
+                Terminate {formatDoctorDisplayName(terminateTarget.full_name)}?
+              </h2>
+              <p className={styles.sectionBody}>
+                This will remove the doctor from accepting patients and log the
+                admin action.
+              </p>
+
+              <label className={styles.modalField}>
+                <span className={styles.fieldLabel}>Termination reason</span>
+                <textarea
+                  className={styles.modalTextArea}
+                  value={terminateReason}
+                  onChange={(event) => setTerminateReason(event.target.value)}
+                  placeholder="Document the reason for terminating doctor access."
+                  rows={5}
+                />
+              </label>
+
+              {terminateError ? (
+                <p className={styles.modalError} role="alert">
+                  {terminateError}
+                </p>
+              ) : null}
+
+              <div className={styles.actionRow}>
+                <button
+                  type="button"
+                  className={styles.secondaryButton}
+                  onClick={() => {
+                    setTerminateTarget(null);
+                    setTerminateReason("");
+                    setTerminateError(null);
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={styles.dangerButton}
+                  onClick={() => void handleTerminateDoctor()}
+                >
+                  Confirm termination
+                </button>
+              </div>
             </div>
           </div>
         ) : null}

@@ -378,6 +378,7 @@
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
 .dangerButton:focus-visible,
+.reviewActionCard:focus-visible,
 .actionSelectorButton:focus-visible,
 .tableRow:focus-visible,
 .popupMenuItem:focus-visible {
@@ -1520,7 +1521,7 @@
 
 .availabilityBoardGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -2120,6 +2121,233 @@
 .actionSummaryBody {
   color: var(--admin-text-soft);
   line-height: 1.6;
+}
+
+.reviewDecisionCard {
+  gap: 18px;
+}
+
+.reviewDecisionHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: 14px;
+}
+
+.reviewDecisionSummary,
+.reviewDecisionRecommendation,
+.reviewActionSummary,
+.reviewFooter {
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(12, 7, 21, 0.72);
+}
+
+.reviewDecisionSummary,
+.reviewDecisionRecommendation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.reviewDecisionTitleRow,
+.reviewChecklistTopline,
+.reviewFooter {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reviewDecisionTitle,
+.reviewRecommendationLabel,
+.reviewChecklistHeading,
+.reviewActionHeading,
+.reviewFooterTitle {
+  margin: 0;
+  color: var(--admin-text-strong);
+}
+
+.reviewDecisionTitle {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.reviewDecisionBody,
+.reviewRecommendationBody,
+.reviewChecklistBody,
+.reviewActionHelper,
+.reviewActionEffect,
+.reviewFooterBody {
+  margin: 0;
+  color: var(--admin-text-soft);
+  line-height: 1.6;
+}
+
+.reviewDecisionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reviewDecisionCta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.reviewDecisionSecondaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.reviewRecommendationLabel {
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.reviewChecklistSection,
+.reviewActionSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reviewChecklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.reviewChecklistItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+}
+
+.reviewChecklistItemPassed {
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.reviewChecklistItemPending {
+  background: rgba(251, 191, 36, 0.08);
+}
+
+.reviewChecklistLabel,
+.reviewChecklistState,
+.reviewActionLabel {
+  margin: 0;
+}
+
+.reviewChecklistLabel,
+.reviewActionLabel {
+  color: var(--admin-text-strong);
+  font-weight: 700;
+}
+
+.reviewChecklistState {
+  color: var(--admin-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reviewActionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.reviewActionCard {
+  display: flex;
+  min-height: 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--admin-panel-border-soft);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.reviewActionCard:hover {
+  transform: translateY(-1px);
+}
+
+.reviewActionCardSelected {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+}
+
+.reviewActionCardPositive {
+  border-color: rgba(74, 222, 128, 0.2);
+}
+
+.reviewActionCardWarning {
+  border-color: rgba(251, 191, 36, 0.24);
+}
+
+.reviewActionCardDanger {
+  border-color: rgba(248, 113, 113, 0.22);
+}
+
+.reviewActionCardNeutral {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.reviewActionCardPositive.reviewActionCardSelected {
+  background: rgba(74, 222, 128, 0.12);
+  border-color: rgba(74, 222, 128, 0.42);
+}
+
+.reviewActionCardWarning.reviewActionCardSelected {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.44);
+}
+
+.reviewActionCardDanger.reviewActionCardSelected {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.44);
+}
+
+.reviewActionCardNeutral.reviewActionCardSelected {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(174, 135, 239, 0.4);
+}
+
+.reviewActionSummary {
+  gap: 6px;
+  padding: 15px 16px;
+}
+
+.reviewFooter {
+  padding: 16px;
+}
+
+.reviewFooterCopy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .primaryButton,
@@ -3413,12 +3641,18 @@
   .doctorProfileHero,
   .detailContentGrid,
   .availabilityBoardHeader,
+  .reviewDecisionHeader,
   .readinessAuditLayout {
     grid-template-columns: 1fr;
   }
 
   .availabilityBoardGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .reviewChecklist,
+  .reviewActionGrid {
+    grid-template-columns: 1fr;
   }
 
   .readinessAuditWheelColumn {
@@ -3445,6 +3679,9 @@
   .scheduleGrid,
   .availabilityBoardHeader,
   .availabilityBoardGrid,
+  .reviewDecisionHeader,
+  .reviewChecklist,
+  .reviewActionGrid,
   .appointmentHeroMetrics,
   .appointmentPeopleGrid,
   .appointmentCompactGrid,
@@ -3459,6 +3696,11 @@
   .cancellationActionRowSummary {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .reviewDecisionTitleRow,
+  .reviewFooter {
+    flex-direction: column;
   }
 
   .cancellationActionRowSummary time {

@@ -27,7 +27,7 @@ test("doctor detail hero renders screenshot-style profile and pricing structure"
 test("doctor detail renders a weekly availability board", () => {
   const component = readComponent();
 
-  assert.match(component, /<h2 className=\{styles\.sectionTitle\}>Availability<\/h2>/);
+  assert.match(component, /<h2 className=\{styles\.sectionTitle\}>Doctor Availability<\/h2>/);
   assert.match(component, /Weekly booking schedule/);
   assert.match(component, /Doctor Bio/);
   assert.match(component, /styles\.availabilityBoard/);
@@ -42,8 +42,7 @@ test("doctor detail renders an audit-style readiness card and about rail", () =>
 
   assert.match(component, /Directory and compliance audit/);
   assert.match(component, /Profile Checkpoints/);
-  assert.match(component, /Profile Ready/);
-  assert.match(component, /Needs attention/);
+  assert.match(component, /readinessAudit\.statusLabel/);
   assert.doesNotMatch(component, /Ready for directory/);
   assert.match(component, /styles\.readinessAuditCard/);
   assert.match(component, /styles\.readinessAuditLayout/);
@@ -55,4 +54,20 @@ test("doctor detail renders an audit-style readiness card and about rail", () =>
   assert.match(component, /styles\.aboutRailList/);
   assert.match(component, /styles\.aboutRailItem/);
   assert.match(component, /styles\.aboutRailIcon/);
+});
+
+test("doctor detail renders a simple approval-focused admin review card", () => {
+  const component = readComponent();
+
+  assert.match(component, /Review doctor profile/);
+  assert.match(component, /Approval status/);
+  assert.match(component, /Approve doctor/);
+  assert.match(component, /Restrict doctor/);
+  assert.match(component, /This doctor is ready to be approved for directory visibility and booking\./);
+  assert.match(component, /styles\.reviewDecisionCard/);
+  assert.match(component, /styles\.reviewDecisionSummary/);
+  assert.match(component, /styles\.reviewDecisionCta/);
+  assert.match(component, /styles\.reviewDecisionMeta/);
+  assert.match(component, /styles\.reviewDecisionSecondaryActions/);
+  assert.doesNotMatch(component, /styles\.reviewActionGrid/);
 });
