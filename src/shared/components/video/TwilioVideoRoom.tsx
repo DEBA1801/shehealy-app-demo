@@ -149,7 +149,7 @@ export default function TwilioVideoRoom({
   expectedRoomName,
   sidePanelContent = null,
 }: TwilioVideoRoomProps) {
-  const stageRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const localMediaRef = useRef<HTMLDivElement | null>(null);
   const remoteMediaRef = useRef<HTMLDivElement | null>(null);
   const roomRef = useRef<TwilioRoom | null>(null);

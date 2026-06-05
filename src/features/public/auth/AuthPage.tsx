@@ -338,7 +338,7 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
           >
             <span className={styles.roleImageWrap}>
               <Image
-                src="/auth-assets/patient-login.png"
+                src="/images/auth/patient-login.png"
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, 360px"
@@ -364,7 +364,7 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
           >
             <span className={styles.roleImageWrap}>
               <Image
-                src="/auth-assets/doctor-login.png"
+                src="/images/auth/doctor-login.png"
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, 360px"

@@ -7,14 +7,7 @@ import { useMemo, useState } from 'react';
 
 import { homepageEase } from '@/src/features/public/homepage/motion';
 import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
-
-const eivaNavLinks = [
-  { label: 'Home', href: '/' },
-  { label: 'How It Works', href: '/#how-it-works' },
-  { label: 'Eiva', href: '/eiva' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/about' },
-] as const;
+import { PublicSiteHeader, publicMarketingNavLinks } from '@/src/features/public/homepage/PublicSiteHeader';
 
 const feelingBullets = [
   'The overthinking.',
@@ -294,7 +287,7 @@ function MascotCard({
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.85),transparent_34%)]" />
       <div className="relative aspect-[4/5]">
         <Image
-          src="/eiva/eiva-mascot.png"
+          src="/images/eiva/eiva-mascot.png"
           alt={alt}
           fill
           sizes="(max-width: 768px) 90vw, 34rem"
@@ -369,7 +362,7 @@ export function EivaPage() {
   }, [selectedPlacement, selectedReaction]);
 
   return (
-    <main className="overflow-x-hidden bg-[linear-gradient(180deg,#fffdfd_0%,#fbf6ff_24%,#f9f3ff_56%,#fffdfd_100%)] text-shehealy-ink">
+    <main className="text-shehealy-ink bg-[linear-gradient(180deg,#fffdfd_0%,#fbf6ff_24%,#f9f3ff_56%,#fffdfd_100%)]">
       <section className="relative overflow-hidden border-b border-white/45">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_18%,rgba(228,214,255,0.7),transparent_24%),radial-gradient(circle_at_85%_20%,rgba(220,203,255,0.78),transparent_20%),radial-gradient(circle_at_86%_28%,rgba(255,255,255,0.95),transparent_12%),linear-gradient(180deg,#fffefd_0%,#f7efff_52%,#f6efff_100%)]" />
         <motion.div
@@ -384,45 +377,9 @@ export function EivaPage() {
         />
 
         <div className="relative mx-auto max-w-7xl px-6 pb-12 pt-6 sm:px-8 lg:px-10 lg:pb-0">
-          <header className="rounded-full border border-white/70 bg-white/70 px-5 py-4 shadow-[0_18px_45px_rgba(168,142,215,0.08)] backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-4">
-              <Link href="/" className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-[0.26em] text-shehealy-ink">
-                <span className="text-[#b58cff]">
-                  <HeartIcon />
-                </span>
-                SheHealy
-              </Link>
+          <PublicSiteHeader navLinks={publicMarketingNavLinks as unknown as { label: string; href: string }[]} currentPath="/eiva" />
 
-              <nav className="hidden items-center gap-2 md:flex">
-                {eivaNavLinks.map((link) => {
-                  const isCurrent = link.href === '/eiva';
-
-                  return (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                        isCurrent
-                          ? 'bg-[#efe3ff] text-[#8d64e9] shadow-sm'
-                          : 'text-shehealy-muted hover:bg-white hover:text-shehealy-ink'
-                      }`.trim()}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              <Link
-                href="/auth?type=patient"
-                className="inline-flex min-h-11 items-center rounded-full border border-[#d7c0ff] bg-white/82 px-5 text-sm font-semibold text-[#9467f1] shadow-sm transition hover:bg-white"
-              >
-                Sign In
-              </Link>
-            </div>
-          </header>
-
-          <div className="grid items-center gap-10 py-14 lg:min-h-[calc(100vh-7rem)] lg:grid-cols-[0.84fr_1.16fr] lg:py-8">
+          <div className="grid items-center gap-8 py-10 lg:min-h-[calc(70vh-7rem)] lg:grid-cols-[0.95fr_1.05fr] lg:gap-8 lg:py-8">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -445,7 +402,7 @@ export function EivaPage() {
                 Eiva is an AI-powered companion designed to listen, understand, and support you any time you need a gentle presence.
               </p>
 
-              <div className="mt-10 flex flex-col gap-4 sm:flex-row">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="#interest" label="Talk to Eiva" />
                 <ButtonLink href="#story" label="Learn More" variant="secondary" />
               </div>
@@ -462,7 +419,7 @@ export function EivaPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: homepageEase }}
-              className="relative"
+              className="relative max-h-[calc(70vh-7rem)]"
             >
               <div className="absolute inset-0 rounded-[3rem] bg-[radial-gradient(circle_at_center,rgba(218,199,255,0.42),transparent_58%)] blur-3xl" />
               <div className="absolute inset-y-[10%] right-[5%] w-[78%] rounded-full border border-white/45" />
@@ -475,7 +432,7 @@ export function EivaPage() {
               >
                 <MascotCard
                   alt="Eiva holding a lavender heart"
-                  className="mx-auto max-w-[42rem] rounded-[3.2rem] border-none bg-transparent shadow-none"
+                  className="mx-auto max-w-[36rem] rounded-[3.2rem] border-none bg-transparent shadow-none"
                   imageClassName="p-0 sm:p-4"
                 />
               </motion.div>
@@ -487,9 +444,9 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="story"
-        className="px-6 py-20 sm:px-8 lg:px-10 lg:py-24"
+        className="px-6 py-14 sm:px-8 lg:px-10 lg:py-18"
       >
-        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.92fr_0.78fr] lg:items-center">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.92fr_0.78fr] lg:items-stretch">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
               Some feelings are hard to sut loud
@@ -513,7 +470,7 @@ export function EivaPage() {
             </div>
           </div>
 
-          <div className="mx-auto w-full max-w-lg rounded-[2.6rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.94),rgba(247,239,255,0.94))] p-8 shadow-[0_28px_70px_rgba(155,125,212,0.1)]">
+          <div className="mx-auto w-full max-w-lg rounded-[2.6rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.94),rgba(247,239,255,0.94))] p-6 shadow-[0_28px_70px_rgba(155,125,212,0.1)] h-full">
             <div className="text-[#b58cff]">
               <QuoteIcon />
             </div>
@@ -529,7 +486,7 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-14 sm:px-8 lg:px-10 lg:py-20">
+      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
         <div className="mx-auto max-w-6xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
             Talk to Eiva
@@ -539,12 +496,12 @@ export function EivaPage() {
           </h2>
         </div>
 
-        <div className="mx-auto mt-10 grid max-w-6xl gap-6 lg:grid-cols-[0.28fr_0.5fr_0.22fr] lg:items-center">
-          <div className="rounded-[2rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(245,236,255,0.92))] p-5 text-left shadow-[0_24px_55px_rgba(157,125,216,0.08)]">
+        <div className="mx-auto mt-8 grid max-w-6xl gap-5 lg:grid-cols-[0.28fr_0.5fr_0.22fr] lg:items-stretch">
+          <div className="rounded-[2rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(245,236,255,0.92))] p-5 text-left shadow-[0_24px_55px_rgba(157,125,216,0.08)] h-full">
             <div className="flex items-center gap-3">
               <div className="relative h-12 w-12 overflow-hidden rounded-full border border-white/70 bg-[#f4eaff]">
                 <Image
-                  src="/eiva/eiva-mascot.png"
+                  src="/images/eiva/eiva-mascot.png"
                   alt="Eiva profile icon"
                   fill
                   sizes="3rem"
@@ -568,7 +525,7 @@ export function EivaPage() {
             </p>
           </div>
 
-          <div className="rounded-[2.4rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,244,255,0.96))] p-6 shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-xl sm:p-8">
+          <div className="rounded-[2.4rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,244,255,0.96))] p-6 shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-xl sm:p-8 h-full">
             <div className="space-y-3 text-left">
               <div className="text-[#b58cff]">
                 <SparkleIcon />
@@ -645,7 +602,7 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-14 sm:px-8 lg:px-10 lg:py-18">
+      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
         <div className="mx-auto max-w-6xl">
           <p className="text-center text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
             What makes Eiva different?
@@ -670,9 +627,9 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-14 sm:px-8 lg:px-10 lg:py-20">
-        <div className="mx-auto grid max-w-6xl gap-10 rounded-[2.8rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.9),rgba(243,233,255,0.96),rgba(232,216,255,0.92))] px-8 py-10 shadow-[0_28px_80px_rgba(157,125,216,0.12)] lg:grid-cols-[0.92fr_1.08fr] lg:px-12 lg:py-12">
-          <div className="relative flex items-center justify-center overflow-hidden rounded-[2.3rem] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.76),rgba(255,255,255,0)_62%)] py-8">
+      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
+        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.9),rgba(243,233,255,0.96),rgba(232,216,255,0.92))] px-8 py-10 shadow-[0_28px_80px_rgba(157,125,216,0.12)] lg:grid-cols-[0.92fr_1.08fr] lg:items-stretch lg:px-12 lg:py-12">
+          <div className="relative flex h-full items-center justify-center overflow-hidden rounded-[2.3rem] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.76),rgba(255,255,255,0)_62%)] py-8">
             <div className="absolute left-10 top-10 h-2.5 w-2.5 rounded-full bg-white/80 shadow-[0_0_20px_rgba(255,255,255,0.95)]" />
             <div className="absolute right-16 top-16 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
             <div className="absolute bottom-12 left-20 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
@@ -686,7 +643,7 @@ export function EivaPage() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-center">
+          <div className="flex h-full flex-col justify-center">
             <div className="text-[#b58cff]">
               <QuoteIcon />
             </div>
@@ -704,9 +661,9 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-14 sm:px-8 lg:px-10 lg:py-18">
-        <div className="mx-auto grid max-w-6xl gap-10 rounded-[2.8rem] border border-white/65 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,243,255,0.94))] px-8 py-10 shadow-[0_24px_70px_rgba(157,125,216,0.1)] lg:grid-cols-[0.9fr_1.1fr] lg:px-12 lg:py-12">
-          <div className="max-w-lg">
+      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
+        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/65 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,243,255,0.94))] px-8 py-8 shadow-[0_24px_70px_rgba(157,125,216,0.1)] lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:px-12 lg:py-12">
+          <div className="max-w-lg h-full">
             <p className="inline-flex rounded-full bg-[#f0e6ff] px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
               In Development
             </p>
@@ -732,8 +689,8 @@ export function EivaPage() {
         id="interest"
         className="px-6 pb-12 pt-8 sm:px-8 lg:px-10 lg:pb-16"
       >
-        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.42fr_0.58fr] lg:items-end">
-          <div className="max-w-sm">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:items-stretch">
+          <div className="max-w-sm h-full">
             <MascotCard
               alt="Eiva by the final call to action"
               className="rounded-[2.8rem] border-none bg-transparent shadow-none"
@@ -741,18 +698,14 @@ export function EivaPage() {
             />
           </div>
 
-          <div>
-            <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[1.02] tracking-[-0.06em] text-shehealy-ink sm:text-5xl lg:text-[4.3rem]">
-              The future of support may feel a little more personal.
-            </h2>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-shehealy-muted">
-              We&apos;re building Eiva thoughtfully, responsibly, and with human wellbeing at the heart of everything we do.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <ButtonLink href="/about" label="Join the Waitlist" />
-              <ButtonLink href="#share-thoughts" label="Share Your Thoughts" variant="secondary" />
-            </div>
+          <div className="flex h-full flex-col justify-between">
+            <div>
+              <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[1.02] tracking-[-0.06em] text-shehealy-ink sm:text-5xl lg:text-[4.3rem]">
+                The future of support may feel a little more personal.
+              </h2>
+              <p className="mt-6 max-w-xl text-lg leading-8 text-shehealy-muted">
+                We&apos;re building Eiva thoughtfully, responsibly, and with human wellbeing at the heart of everything we do.
+              </p>
 
             <div
               id="share-thoughts"
@@ -818,9 +771,15 @@ export function EivaPage() {
                 </p>
                 <p className="mt-3 text-sm leading-7 text-shehealy-muted">{feedbackSummary}</p>
               </div>
+
+              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+                <ButtonLink href="/about" label="Join the Waitlist" />
+                <ButtonLink href="#share-thoughts" label="Share Your Thoughts" variant="secondary" />
+              </div>
             </div>
           </div>
         </div>
+      </div>
 
         <div className="mx-auto mt-12 max-w-6xl border-t border-white/60 pt-6 text-center text-sm text-shehealy-muted">
           <span className="inline-flex items-center gap-2">

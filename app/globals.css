@@ -61,8 +61,16 @@ html {
 body {
   min-height: 100vh;
   background:
-    radial-gradient(circle at top left, rgba(199, 174, 255, 0.35), transparent 24%),
-    radial-gradient(circle at top right, rgba(247, 216, 234, 0.42), transparent 22%),
+    radial-gradient(
+      circle at top left,
+      rgba(199, 174, 255, 0.35),
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at top right,
+      rgba(247, 216, 234, 0.42),
+      transparent 22%
+    ),
     linear-gradient(180deg, #fffdfd 0%, #f7f3fb 52%, #f2e8f7 100%);
   color: var(--color-shehealy-ink);
 }
