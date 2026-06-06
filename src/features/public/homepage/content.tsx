@@ -146,7 +146,7 @@ export const homepageSteps: HomepageStep[] = [
     number: "02",
     title: "Get Matched with the Right Expert",
     description: "We connect you with a doctor who truly fits your needs.",
-    href: "/auth?next=/patient/doctors&type=patient",
+    href: "/auth?next=/healie/doctors&type=patient",
   },
   {
     number: "03",

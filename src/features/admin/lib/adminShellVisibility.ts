@@ -10,7 +10,7 @@ export function shouldBypassAdminShell(pathname: string | null | undefined): boo
     pathname.startsWith("/admin/auth") ||
     pathname.startsWith("/admin/onboarding") ||
     pathname.startsWith("/doctor") ||
-    pathname.startsWith("/patient")
+    pathname.startsWith("/healie")
   );
 }
 

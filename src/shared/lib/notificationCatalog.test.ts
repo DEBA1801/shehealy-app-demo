@@ -12,7 +12,7 @@ test('buildUserNotificationDraftForEvent creates patient appointment requested c
     recipientRole: 'patient',
     notificationId: 'appointment-requested:appointment-1',
     timestamp: '2026-05-14T10:00:00.000Z',
-    href: '/patient/consultations/appointment-1',
+    href: '/healie/consultations/appointment-1',
     counterpartName: 'Dr. Maya Kapoor',
     consultationMode: 'video',
     startsAt: '2026-05-20T10:30:00.000Z',
@@ -22,7 +22,7 @@ test('buildUserNotificationDraftForEvent creates patient appointment requested c
   assert.equal(draft.title, 'Consultation booked');
   assert.match(draft.message, /video/i);
   assert.match(draft.message, /Dr\. Maya Kapoor/);
-  assert.equal(draft.href, '/patient/consultations/appointment-1');
+  assert.equal(draft.href, '/healie/consultations/appointment-1');
 });
 
 test('buildUserNotificationDraftForEvent creates admin doctor review copy', () => {

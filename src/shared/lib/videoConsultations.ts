@@ -130,7 +130,7 @@ export function getAppointmentVideoJoinPath(params: {
   role: AppointmentVideoRole;
 }): string {
   const basePath =
-    params.role === 'doctor' ? '/doctor/consultations' : '/patient/consultations';
+    params.role === 'doctor' ? '/doctor/consultations' : '/healie/consultations';
 
   return `${basePath}/${encodeURIComponent(normalizeAppointmentId(params.appointmentId))}/video`;
 }
@@ -265,7 +265,7 @@ export function getConsultationUrlPathForAppointment(params: {
   role: AppointmentVideoRole;
 }): string {
   const basePath =
-    params.role === 'doctor' ? '/doctor/consultations' : '/patient/consultations';
+    params.role === 'doctor' ? '/doctor/consultations' : '/healie/consultations';
   const appointmentPath = `${basePath}/${encodeURIComponent(params.appointment.id)}`;
 
   return shouldAttemptVideoRoomCreationForAppointment(params.appointment)

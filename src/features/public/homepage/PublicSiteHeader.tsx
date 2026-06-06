@@ -12,7 +12,7 @@ type PublicSiteHeaderProps = {
 const defaultNavLinks = [
   { label: 'About', href: '/about' },
   { label: 'Patient Access', href: '/auth?type=patient' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/patient/doctors&type=patient' },
+  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=patient' },
   { label: 'Doctor Sign In', href: '/doctor/auth' },
 ];
 
@@ -128,7 +128,7 @@ export function PublicSiteHeader({
 export const publicHomepageNavLinks = [
   { label: 'About', href: '/about' },
   { label: 'Patient Access', href: '/auth?type=patient' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/patient/doctors&type=patient' },
+  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=patient' },
   { label: 'Doctor Sign In', href: '/doctor/auth' },
 ] as const;
 
@@ -137,6 +137,6 @@ export const publicMarketingNavLinks = [
   { label: 'Eiva', href: '/eiva' },
   { label: 'About', href: '/about' },
   { label: 'Patient Access', href: '/auth?type=patient' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/patient/doctors&type=patient' },
+  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=patient' },
   { label: 'Doctor Sign In', href: '/doctor/auth' },
 ] as const;

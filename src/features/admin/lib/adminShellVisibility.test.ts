@@ -23,6 +23,7 @@ test("shouldHideAdminShell keeps the shell visible inside the signed-in admin ar
 
 test("shouldBypassAdminShell removes the shell wrapper on admin login routes", () => {
   assert.equal(shouldBypassAdminShell("/admin/login"), true);
+  assert.equal(shouldBypassAdminShell("/healie"), true);
   assert.equal(shouldBypassAdminShell("/admin"), false);
 });
 

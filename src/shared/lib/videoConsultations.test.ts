@@ -45,7 +45,7 @@ test('getAppointmentVideoJoinPath returns role-specific portal video paths', () 
       appointmentId: 'appointment-1',
       role: 'patient',
     }),
-    '/patient/consultations/appointment-1/video'
+    '/healie/consultations/appointment-1/video'
   );
   assert.equal(
     getAppointmentVideoJoinPath({
@@ -138,7 +138,7 @@ test('getVideoAccessStateForAppointment returns join path only when joinable', (
       available: true,
       can_join: true,
       blocked_reason: null,
-      join_path: `/patient/consultations/${baseAppointment.id}/video`,
+      join_path: `/healie/consultations/${baseAppointment.id}/video`,
       room_name: `shehealy-appt-${baseAppointment.id}`,
     }
   );
@@ -220,21 +220,21 @@ test('getConsultationUrlPathForAppointment chooses video paths only for eligible
       appointment: appointment({ status: 'requested' }),
       role: 'patient',
     }),
-    `/patient/consultations/${baseAppointment.id}`
+    `/healie/consultations/${baseAppointment.id}`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'confirmed' }),
       role: 'patient',
     }),
-    `/patient/consultations/${baseAppointment.id}/video`
+    `/healie/consultations/${baseAppointment.id}/video`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'payment_pending' }),
       role: 'patient',
     }),
-    `/patient/consultations/${baseAppointment.id}`
+    `/healie/consultations/${baseAppointment.id}`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({

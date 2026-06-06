@@ -1841,7 +1841,7 @@ export async function queueAppointmentStatusChangedNotification(params: {
     recipientUserId: params.patientUserId,
     notificationId: `${notificationKey}:${params.appointmentId}:${params.nextStatus}`,
     timestamp: params.startsAt,
-    href: `/patient/consultations/${params.appointmentId}`,
+    href: `/healie/consultations/${params.appointmentId}`,
     counterpartName: params.doctorName,
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
@@ -1982,7 +1982,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
       recipientUserId: params.patientUserId,
       notificationId: `appointment_rescheduled:${params.appointmentId}:patient:${params.nextStartsAt}`,
       timestamp: params.nextStartsAt,
-      href: `/patient/consultations/${params.appointmentId}`,
+      href: `/healie/consultations/${params.appointmentId}`,
       counterpartName: params.doctorName,
       consultationMode: params.consultationMode,
       previousStartsAt: params.previousStartsAt,
@@ -2086,7 +2086,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
     recipientUserId: params.patientUserId,
     notificationId: `appointment_refund_initiated:${params.appointmentId}:${params.providerRefundId}:${params.refundStatus}`,
     timestamp: new Date().toISOString(),
-    href: `/patient/consultations/${params.appointmentId}`,
+    href: `/healie/consultations/${params.appointmentId}`,
     refundAmountText,
   });
 
@@ -2107,7 +2107,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
       currency: params.currency,
       refund_status: params.refundStatus,
       provider_refund_id: params.providerRefundId,
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
     },
     idempotencyKey: `appointment_refund_initiated:${params.appointmentId}:${params.providerRefundId}:${params.refundStatus}`,
   });
@@ -2129,7 +2129,7 @@ export async function queueConsultationNoteAvailableNotification(params: {
     recipientUserId: params.patientUserId,
     notificationId: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
     timestamp: params.noteUpdatedAt,
-    href: `/patient/consultations/${params.appointmentId}`,
+    href: `/healie/consultations/${params.appointmentId}`,
     counterpartName: params.doctorName,
   });
 
@@ -2154,7 +2154,7 @@ export async function queueConsultationNoteAvailableNotification(params: {
       patient_name: params.patientName ?? patient.full_name ?? 'SheHealy patient',
       doctor_name: params.doctorName,
       starts_at: params.startsAt,
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
       follow_up_plan: params.followUpPlan?.trim() || null,
     },
     idempotencyKey: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
@@ -2190,7 +2190,7 @@ export async function queuePatientPrescriptionPdfNotification(params: {
       recipientUserId: params.patientUserId,
       notificationId: `patient_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
       timestamp: params.prescriptionUpdatedAt,
-      href: `/patient/consultations/${params.appointmentId}`,
+      href: `/healie/consultations/${params.appointmentId}`,
       counterpartName: params.doctorName,
     }),
     persistUserNotificationEvent({
@@ -2226,7 +2226,7 @@ export async function queuePatientPrescriptionPdfNotification(params: {
       additional_notes: params.additionalNotes?.trim() || null,
       follow_up_at: params.followUpAt ?? null,
       medications: params.medications,
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
     },
     idempotencyKey: `patient_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
   });
@@ -2302,7 +2302,7 @@ export async function queueAppointmentCancellationRequestDeclinedNotification(pa
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       reason: params.reason.trim() || 'The consultation will continue as scheduled.',
-      consultation_url: buildAppUrl(`/patient/consultations/${params.appointmentId}`),
+      consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
     },
     idempotencyKey: `appointment_cancellation_request_declined:${params.appointmentId}:${params.reviewedAt}`,
   });
@@ -2429,7 +2429,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
         recipientUserId: appointment.patient_user_id,
         notificationId: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
         timestamp: appointment.starts_at,
-        href: `/patient/consultations/${appointment.id}`,
+        href: `/healie/consultations/${appointment.id}`,
         counterpartName: doctorName,
         consultationMode: appointment.mode,
         startsAt: appointment.starts_at,
@@ -2523,8 +2523,8 @@ async function queueDueFollowUpReminderNotifications(): Promise<void> {
         notificationId: `follow_up_reminder:${task.id}:${window.key}:${task.due_at}`,
         timestamp: task.due_at,
         href: task.appointment_id
-          ? `/patient/consultations/${task.appointment_id}`
-          : '/patient/consultations',
+          ? `/healie/consultations/${task.appointment_id}`
+          : '/healie/consultations',
         counterpartName: doctorName,
         followUpTitle: task.title,
       });
@@ -2545,8 +2545,8 @@ async function queueDueFollowUpReminderNotifications(): Promise<void> {
           follow_up_title: task.title,
           follow_up_notes: task.notes?.trim() || null,
           consultation_url: task.appointment_id
-            ? buildAppUrl(`/patient/consultations/${task.appointment_id}`)
-            : buildAppUrl('/patient/consultations'),
+            ? buildAppUrl(`/healie/consultations/${task.appointment_id}`)
+            : buildAppUrl('/healie/consultations'),
         },
         idempotencyKey: `follow_up_reminder:${task.id}:${window.key}:${task.due_at}`,
       });
@@ -2650,7 +2650,7 @@ export const emailTemplatePreviewExamples: {
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2673,7 +2673,7 @@ export const emailTemplatePreviewExamples: {
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       status: 'confirmed',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2698,7 +2698,7 @@ export const emailTemplatePreviewExamples: {
       previous_starts_at: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
       next_starts_at: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
       consultation_mode: 'video',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2711,7 +2711,7 @@ export const emailTemplatePreviewExamples: {
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       reminder_window: '24h',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2725,7 +2725,7 @@ export const emailTemplatePreviewExamples: {
       currency: 'INR',
       refund_status: 'initiated',
       provider_refund_id: 'rfnd_demo_123',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2735,7 +2735,7 @@ export const emailTemplatePreviewExamples: {
       patient_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
       follow_up_plan: 'Follow the care plan and check back in one week.',
     },
   },
@@ -2765,7 +2765,7 @@ export const emailTemplatePreviewExamples: {
           duration: '14 days',
         },
       ],
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2777,7 +2777,7 @@ export const emailTemplatePreviewExamples: {
       due_at: new Date().toISOString(),
       follow_up_title: 'One-week emotional check-in',
       follow_up_notes: 'Please review your care plan and come prepared with any symptom changes.',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
@@ -2816,7 +2816,7 @@ export const emailTemplatePreviewExamples: {
       consultation_mode: 'video',
       reason:
         'The consultation is too close to the scheduled time, so the admin team kept it in place.',
-      consultation_url: buildAppUrl('/patient/consultations/demo'),
+      consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {

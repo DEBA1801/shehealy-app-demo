@@ -316,7 +316,7 @@ export default function DoctorAuthPage({ nextPath }: DoctorAuthPageProps) {
             </p>
           </div>
           <div className={styles.heroActions}>
-            <Link className={styles.secondaryAction} href="/patient/doctors">
+            <Link className={styles.secondaryAction} href="/healie/doctors">
               View patient-facing directory
             </Link>
             <button className={styles.primaryAction} type="button" onClick={() => void handleSignOut()}>

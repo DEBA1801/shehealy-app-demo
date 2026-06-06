@@ -47,7 +47,7 @@ export function FinalCtaSection() {
                 whileTap={{ scale: 0.98 }}
               >
                 <Link
-                  href="/auth?next=/patient/doctors&type=patient"
+                  href="/auth?next=/healie/doctors&type=patient"
                   className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/80 px-8 text-base font-semibold text-shehealy-ink transition duration-300 hover:bg-white"
                 >
                   Talk to an Expert
