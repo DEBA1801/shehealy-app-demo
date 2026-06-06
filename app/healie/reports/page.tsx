@@ -1,8 +1,8 @@
-import PatientReportsIndexPage from '@/src/features/healie/components/PatientReportsIndexPage';
+import HealieReportsIndexPage from '@/src/features/healie/components/PatientReportsIndexPage';
 import { getPatientAssessmentHistory } from '@/src/features/healie/lib/healiePortal';
 import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
 
-export default async function PatientReportsRoute() {
+export default async function HealieReportsRoute() {
   const { user } = await requirePatientPageSession('/healie/reports');
   const [completedReports, inProgressAssessments] = await Promise.all([
     getPatientAssessmentHistory({
@@ -18,7 +18,7 @@ export default async function PatientReportsRoute() {
   ]);
 
   return (
-    <PatientReportsIndexPage
+    <HealieReportsIndexPage
       initialCompletedReports={completedReports}
       initialInProgressAssessments={inProgressAssessments}
     />

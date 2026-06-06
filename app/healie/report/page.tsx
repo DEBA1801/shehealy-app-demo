@@ -1,20 +1,20 @@
 import { Suspense } from 'react';
 
 import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
-import PatientReportPage from '@/src/features/healie/components/PatientReportPage';
+import HealieReportPage from '@/src/features/healie/components/PatientReportPage';
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
 export const dynamic = 'force-dynamic';
 
-type PatientReportRouteProps = {
+type HealieReportRouteProps = {
   searchParams?: Promise<{
     assessment_session_id?: string;
   }>;
 };
 
-async function PatientReportContent({
+async function HealieReportContent({
   searchParams,
-}: PatientReportRouteProps) {
+}: HealieReportRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const assessmentSessionId = resolvedSearchParams?.assessment_session_id ?? '';
   const nextPath = assessmentSessionId
@@ -24,32 +24,32 @@ async function PatientReportContent({
   return (
     <RequireAuthenticatedSession
       nextPath={nextPath}
-      authType="patient"
+      authType="healie"
       fallback={
         <DetailScreenLoadingState
-          eyebrow="Patient Report"
+          eyebrow="Healie Report"
           title="Preparing your report"
           body="Pulling together your session summary and next-step guidance."
         />
       }
     >
-      <PatientReportPage assessmentSessionId={assessmentSessionId} />
+      <HealieReportPage assessmentSessionId={assessmentSessionId} />
     </RequireAuthenticatedSession>
   );
 }
 
-export default function PatientReportRoute(props: PatientReportRouteProps) {
+export default function HealieReportRoute(props: HealieReportRouteProps) {
   return (
     <Suspense
       fallback={
         <DetailScreenLoadingState
-          eyebrow="Patient Report"
+          eyebrow="Healie Report"
           title="Preparing your report"
           body="Pulling together your session summary and next-step guidance."
         />
       }
     >
-      <PatientReportContent {...props} />
+      <HealieReportContent {...props} />
     </Suspense>
   );
 }

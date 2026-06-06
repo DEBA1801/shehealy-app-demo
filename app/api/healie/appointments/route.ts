@@ -179,9 +179,9 @@ export async function POST(
       slotId: body.slot_id.trim(),
       bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
       couponCode: typeof body.coupon_code === 'string' ? body.coupon_code : null,
-      patientName: getPatientFullNameFromUser(user) ?? 'SheHealy patient',
-      patientEmail: user.email ?? null,
-      patientPhone: user.phone ?? null,
+      healieName: getPatientFullNameFromUser(user) ?? 'SheHealy patient',
+      healieEmail: user.email ?? null,
+      healiePhone: user.phone ?? null,
     });
 
     return NextResponse.json(booking, { status: 201 });

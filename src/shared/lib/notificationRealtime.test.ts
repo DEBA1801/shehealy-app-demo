@@ -19,7 +19,7 @@ test('patient notification realtime watches persisted notifications and appointm
     },
     {
       table: 'appointments',
-      filter: `patient_user_id=eq.${USER_ID}`,
+      filter: `healie_user_id=eq.${USER_ID}`,
     },
   ]);
 });
@@ -43,7 +43,7 @@ test('doctor notification realtime watches persisted notifications and workflow 
       filter: `doctor_user_id=eq.${USER_ID}`,
     },
     {
-      table: 'doctor_patient_care_statuses',
+      table: 'doctor_healie_care_statuses',
       filter: `doctor_user_id=eq.${USER_ID}`,
     },
   ]);

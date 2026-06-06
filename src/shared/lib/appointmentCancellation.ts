@@ -8,12 +8,12 @@ type AppointmentCancellationNotificationInput = {
 type AppointmentCancellationEligibilityInput = {
   status: string;
   starts_at: string;
-  patient_cancellation_requested_at: string | null | undefined;
+  healie_cancellation_requested_at: string | null | undefined;
 };
 
 type AppointmentCancellationStatusInput = {
   status: string;
-  patient_cancellation_requested_at: string | null | undefined;
+  healie_cancellation_requested_at: string | null | undefined;
 };
 
 const CANCELLABLE_PATIENT_APPOINTMENT_STATUSES = new Set([
@@ -27,7 +27,7 @@ export function hasPendingPatientCancellationRequest(
 ): boolean {
   return (
     CANCELLABLE_PATIENT_APPOINTMENT_STATUSES.has(appointment.status) &&
-    Boolean(appointment.patient_cancellation_requested_at)
+    Boolean(appointment.healie_cancellation_requested_at)
   );
 }
 

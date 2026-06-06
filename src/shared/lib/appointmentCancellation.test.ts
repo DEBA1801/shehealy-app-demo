@@ -11,7 +11,7 @@ test("patient cancellation requests are blocked once a request is already pendin
     canPatientRequestAppointmentCancellation({
       status: "confirmed",
       starts_at: "2099-06-01T10:00:00.000Z",
-      patient_cancellation_requested_at: "2099-05-30T09:00:00.000Z",
+      healie_cancellation_requested_at: "2099-05-30T09:00:00.000Z",
     }),
     false,
   );
@@ -22,7 +22,7 @@ test("patient cancellation requests are allowed only for future active consultat
     canPatientRequestAppointmentCancellation({
       status: "confirmed",
       starts_at: "2099-06-01T10:00:00.000Z",
-      patient_cancellation_requested_at: null,
+      healie_cancellation_requested_at: null,
     }),
     true,
   );
@@ -30,7 +30,7 @@ test("patient cancellation requests are allowed only for future active consultat
     canPatientRequestAppointmentCancellation({
       status: "completed",
       starts_at: "2099-06-01T10:00:00.000Z",
-      patient_cancellation_requested_at: null,
+      healie_cancellation_requested_at: null,
     }),
     false,
   );

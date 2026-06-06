@@ -1,4 +1,4 @@
-alter table public.patient_profiles
+alter table public.healie_profiles
   add column if not exists photo_path text;
 
 insert into storage.buckets (

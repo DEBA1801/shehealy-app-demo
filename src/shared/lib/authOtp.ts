@@ -1,4 +1,4 @@
-export type AuthOtpRole = 'patient' | 'doctor';
+export type AuthOtpRole = 'healie' | 'patient' | 'doctor';
 export type AuthOtpChannel = 'email' | 'sms';
 export type AuthOtpMode = 'signin' | 'signup';
 export type AuthOtpIdentifierType = 'email' | 'phone';

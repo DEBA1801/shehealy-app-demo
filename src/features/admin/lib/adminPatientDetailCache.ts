@@ -13,21 +13,21 @@ function isFresh(entry: CachedEntry<unknown>): boolean {
   return entry.expiresAt > Date.now();
 }
 
-function getStorageKey(patientUserId: string): string {
-  return `${ADMIN_PATIENT_DETAIL_CACHE_KEY}${patientUserId}`;
+function getStorageKey(healieUserId: string): string {
+  return `${ADMIN_PATIENT_DETAIL_CACHE_KEY}${healieUserId}`;
 }
 
 export function readCachedAdminPatientDetail<T>(
-  patientUserId: string
+  healieUserId: string
 ): T | null {
-  const cachedEntry = memoryDetailCache.get(patientUserId);
+  const cachedEntry = memoryDetailCache.get(healieUserId);
 
   if (cachedEntry) {
     if (isFresh(cachedEntry)) {
       return cachedEntry.data as T;
     }
 
-    memoryDetailCache.delete(patientUserId);
+    memoryDetailCache.delete(healieUserId);
   }
 
   if (typeof window === 'undefined') {
@@ -35,7 +35,7 @@ export function readCachedAdminPatientDetail<T>(
   }
 
   try {
-    const rawEntry = window.sessionStorage.getItem(getStorageKey(patientUserId));
+    const rawEntry = window.sessionStorage.getItem(getStorageKey(healieUserId));
 
     if (!rawEntry) {
       return null;
@@ -44,11 +44,11 @@ export function readCachedAdminPatientDetail<T>(
     const entry = JSON.parse(rawEntry) as CachedEntry<T>;
 
     if (!entry?.data || !isFresh(entry)) {
-      window.sessionStorage.removeItem(getStorageKey(patientUserId));
+      window.sessionStorage.removeItem(getStorageKey(healieUserId));
       return null;
     }
 
-    memoryDetailCache.set(patientUserId, entry as CachedEntry<unknown>);
+    memoryDetailCache.set(healieUserId, entry as CachedEntry<unknown>);
     return entry.data;
   } catch {
     return null;
@@ -56,7 +56,7 @@ export function readCachedAdminPatientDetail<T>(
 }
 
 export function cacheAdminPatientDetail<T>(
-  patientUserId: string,
+  healieUserId: string,
   data: T
 ): void {
   const entry: CachedEntry<T> = {
@@ -64,26 +64,26 @@ export function cacheAdminPatientDetail<T>(
     expiresAt: Date.now() + ADMIN_PATIENT_DETAIL_CACHE_TTL_MS,
   };
 
-  memoryDetailCache.set(patientUserId, entry as CachedEntry<unknown>);
+  memoryDetailCache.set(healieUserId, entry as CachedEntry<unknown>);
 
   if (typeof window === 'undefined') {
     return;
   }
 
   try {
-    window.sessionStorage.setItem(getStorageKey(patientUserId), JSON.stringify(entry));
+    window.sessionStorage.setItem(getStorageKey(healieUserId), JSON.stringify(entry));
   } catch {
     // Perceived-speed cache only.
   }
 }
 
-export function clearCachedAdminPatientDetail(patientUserId?: string): void {
-  if (patientUserId) {
-    memoryDetailCache.delete(patientUserId);
+export function clearCachedAdminPatientDetail(healieUserId?: string): void {
+  if (healieUserId) {
+    memoryDetailCache.delete(healieUserId);
 
     if (typeof window !== 'undefined') {
       try {
-        window.sessionStorage.removeItem(getStorageKey(patientUserId));
+        window.sessionStorage.removeItem(getStorageKey(healieUserId));
       } catch {
         // Ignore storage limits.
       }
@@ -116,16 +116,16 @@ export function clearCachedAdminPatientDetail(patientUserId?: string): void {
 }
 
 export async function getCachedOrLoadAdminPatientDetail<T>(
-  patientUserId: string,
+  healieUserId: string,
   loader: () => Promise<T>
 ): Promise<T> {
-  const cached = readCachedAdminPatientDetail<T>(patientUserId);
+  const cached = readCachedAdminPatientDetail<T>(healieUserId);
 
   if (cached) {
     return cached;
   }
 
-  const existingRequest = inFlightDetailRequests.get(patientUserId);
+  const existingRequest = inFlightDetailRequests.get(healieUserId);
 
   if (existingRequest) {
     return existingRequest as Promise<T>;
@@ -133,13 +133,13 @@ export async function getCachedOrLoadAdminPatientDetail<T>(
 
   const request = loader()
     .then((data) => {
-      cacheAdminPatientDetail(patientUserId, data);
+      cacheAdminPatientDetail(healieUserId, data);
       return data;
     })
     .finally(() => {
-      inFlightDetailRequests.delete(patientUserId);
+      inFlightDetailRequests.delete(healieUserId);
     });
 
-  inFlightDetailRequests.set(patientUserId, request as Promise<unknown>);
+  inFlightDetailRequests.set(healieUserId, request as Promise<unknown>);
   return request;
 }

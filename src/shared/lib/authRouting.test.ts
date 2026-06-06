@@ -8,9 +8,16 @@ import {
   verifyAdminSession,
 } from './authRouting.ts';
 
-function jsonResponse(body: unknown, ok = true): Response {
+function jsonResponse(
+  body: unknown,
+  ok = true,
+  status = ok ? 200 : 500,
+  url = '',
+): Response {
   return {
     ok,
+    status,
+    url,
     json: async () => body,
   } as Response;
 }
@@ -26,7 +33,7 @@ test('metadata role wins over the selected sign-in tab', async () => {
       accessToken: 'access-token',
       userRole: 'doctor',
       nextPath: '/healie',
-      typeHint: 'patient',
+      typeHint: 'healie',
     });
 
     assert.equal(destination, '/doctor');
@@ -64,6 +71,32 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
     });
 
     assert.equal(destination, '/healie');
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
+test('profile endpoint server errors surface instead of silently returning to auth', async () => {
+  const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    assert.equal(String(input), '/api/healie/me?view=route');
+    return jsonResponse(
+      { error: 'relation "healie_profiles" does not exist' },
+      false,
+      500,
+      '/api/healie/me?view=route',
+    );
+  });
+
+  try {
+    await assert.rejects(
+      resolveAuthenticatedDestination({
+        accessToken: 'access-token',
+        userRole: 'healie',
+        nextPath: '/healie',
+        typeHint: 'healie',
+      }),
+      /healie_profiles/,
+    );
   } finally {
     fetchMock.mock.restore();
   }

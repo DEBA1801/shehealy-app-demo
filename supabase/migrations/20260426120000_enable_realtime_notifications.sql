@@ -6,7 +6,7 @@ declare
     'appointments',
     'doctor_consultation_notes',
     'doctor_follow_up_tasks',
-    'doctor_patient_care_statuses'
+    'doctor_healie_care_statuses'
   ];
 begin
   if to_regclass('public.appointments') is not null then
@@ -24,7 +24,7 @@ begin
         on public.appointments
         for select
         to authenticated
-        using (auth.uid() = patient_user_id);
+        using (auth.uid() = healie_user_id);
     end if;
 
     if not exists (

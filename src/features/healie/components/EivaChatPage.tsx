@@ -142,7 +142,7 @@ function getStatusCopy(message: ChatMessageRecord | null): {
   ) {
     return {
       title: "EIVA recommendation",
-      body: "It may help to speak with a SheHealy doctor or a licensed mental health professional soon. You do not have to carry this alone.",
+      body: "It may help to speak with an Eiva doctor or a licensed mental health professional soon. You do not have to carry this alone.",
       toneClass: styles.statusDoctor,
     };
   }
@@ -488,7 +488,7 @@ export default function EivaChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [doctorSummary, setDoctorSummary] =
     useState<DoctorSupportSummary | null>(null);
-  const [patientProfile, setPatientProfile] =
+  const [healieProfile, setPatientProfile] =
     useState<PatientProfileSummary | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
@@ -1130,10 +1130,10 @@ export default function EivaChatPage() {
                         </span>
                       ) : (
                         <ProfilePhoto
-                          src={patientProfile?.photo_url ?? null}
+                          src={healieProfile?.photo_url ?? null}
                           alt={
-                            patientProfile?.full_name
-                              ? `${patientProfile.full_name} profile photo`
+                            healieProfile?.full_name
+                              ? `${healieProfile.full_name} profile photo`
                               : "Your profile photo"
                           }
                           size="sm"

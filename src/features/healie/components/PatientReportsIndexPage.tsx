@@ -44,15 +44,15 @@ function getAssessmentStatusCopy(
   return assessment.status.replace(/_/g, " ");
 }
 
-type PatientReportsIndexPageProps = {
+type HealieReportsIndexPageProps = {
   initialCompletedReports?: PatientPaginatedCollection<PatientDashboardAssessment> | null;
   initialInProgressAssessments?: PatientPaginatedCollection<PatientDashboardAssessment> | null;
 };
 
-export default function PatientReportsIndexPage({
+export default function HealieReportsIndexPage({
   initialCompletedReports = null,
   initialInProgressAssessments = null,
-}: PatientReportsIndexPageProps) {
+}: HealieReportsIndexPageProps) {
   const completedReports =
     usePatientPaginatedCollection<PatientDashboardAssessment>({
       endpoint: "/api/healie/assessments",

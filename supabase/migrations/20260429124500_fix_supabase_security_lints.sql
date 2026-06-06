@@ -41,7 +41,7 @@ declare
   service_function_names text[] := array[
     'record_route_monitoring_event',
     'sync_auth_user_profile',
-    'sync_doctor_patient_assignment_from_appointment',
+    'sync_doctor_healie_assignment_from_appointment',
     'sync_slot_status_from_appointment',
     'sync_user_directory_from_auth_user',
     'validate_appointment_slot'

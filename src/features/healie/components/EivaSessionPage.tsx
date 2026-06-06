@@ -23,11 +23,11 @@ type EivaSessionPageProps = {
 
 function formatErrorMessage(message: string): string {
   if (message.includes("Please sign in to continue.")) {
-    return "Please sign in with your patient account before starting an Eiva session.";
+    return "Please sign in with your Healie account before starting an Eiva session.";
   }
 
-  if (message.includes("Complete patient onboarding")) {
-    return "Finish patient onboarding first so your Eiva session can be tied to your profile.";
+  if (message.includes("Complete Healie onboarding")) {
+    return "Finish Healie onboarding first so your Eiva session can be tied to your profile.";
   }
 
   return message;

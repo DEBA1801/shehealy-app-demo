@@ -13,7 +13,7 @@ test('patient cancellation request queues a doctor email and admin decline queue
 
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPatientCancellationRequestedNotification[\s\S]*templateKey: 'patient_cancellation_requested'/
+    /export async function queueDoctorPatientCancellationRequestedNotification[\s\S]*templateKey: 'healie_cancellation_requested'/
   );
   assert.match(
     notificationsSource,
@@ -37,7 +37,7 @@ test('email inventory documentation covers auth ownership and active template ke
   const inventorySource = readSource('docs/email-template-inventory.md');
   const authAuditSource = readSource('docs/auth-email-audit.md');
 
-  assert.match(inventorySource, /patient_cancellation_requested/);
+  assert.match(inventorySource, /healie_cancellation_requested/);
   assert.match(inventorySource, /appointment_cancellation_request_declined/);
   assert.match(inventorySource, /doctor_review_required/);
   assert.match(authAuditSource, /Supabase/);

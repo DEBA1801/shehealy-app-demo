@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 import styles from "@/src/features/healie/components/PatientPortalPage.module.css";
 
-type PatientConsultationActionMenuProps = {
+type HealieConsultationActionMenuProps = {
   appointmentHref: string;
   doctorProfileHref: string;
   doctorName: string;
@@ -22,11 +22,11 @@ const ACTION_MENU_ESTIMATED_HEIGHT = 132;
 const ACTION_MENU_GAP = 8;
 const ACTION_MENU_VIEWPORT_PADDING = 16;
 
-export default function PatientConsultationActionMenu({
+export default function HealieConsultationActionMenu({
   appointmentHref,
   doctorProfileHref,
   doctorName,
-}: PatientConsultationActionMenuProps) {
+}: HealieConsultationActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<ActionMenuPosition | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
@@ -126,13 +126,13 @@ export default function PatientConsultationActionMenu({
   return (
     <div
       ref={triggerRef}
-      className={styles.patientActionMenuWrap}
+      className={styles.healieActionMenuWrap}
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
       <button
         type="button"
-        className={styles.patientActionButton}
+        className={styles.healieActionButton}
         aria-label={`Open actions for consultation with ${doctorName}`}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
@@ -148,7 +148,7 @@ export default function PatientConsultationActionMenu({
         ? createPortal(
             <div
               ref={popupRef}
-              className={styles.patientActionMenu}
+              className={styles.healieActionMenu}
               role="menu"
               aria-label="Consultation actions"
               style={{
@@ -157,10 +157,10 @@ export default function PatientConsultationActionMenu({
                 visibility: position ? "visible" : "hidden",
               }}
             >
-              <p className={styles.patientActionMenuTitle}>Actions</p>
+              <p className={styles.healieActionMenuTitle}>Actions</p>
               <Link
                 href={appointmentHref}
-                className={styles.patientActionMenuItem}
+                className={styles.healieActionMenuItem}
                 role="menuitem"
                 onClick={() => setOpen(false)}
               >
@@ -168,7 +168,7 @@ export default function PatientConsultationActionMenu({
               </Link>
               <Link
                 href={doctorProfileHref}
-                className={styles.patientActionMenuItem}
+                className={styles.healieActionMenuItem}
                 role="menuitem"
                 onClick={() => setOpen(false)}
               >

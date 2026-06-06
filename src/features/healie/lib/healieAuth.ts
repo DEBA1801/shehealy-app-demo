@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import {
-  canUsePatientAccount,
+  canUseHealieAccount,
   getAuthAccountType,
 } from "../../../shared/lib/authAccountType.ts";
 import {
@@ -44,8 +44,8 @@ type LegacyPatientProfileRecord = {
   created_at?: string;
 };
 
-let patientProfilesSupportConsultationFields = true;
-let patientProfilesSupportPhotoPath = true;
+let healieProfilesSupportConsultationFields = true;
+let healieProfilesSupportPhotoPath = true;
 
 function isMissingPatientConsultationProfileColumnError(
   error: {
@@ -57,11 +57,11 @@ function isMissingPatientConsultationProfileColumnError(
     `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return (
-    combinedMessage.includes("patient_profiles.date_of_birth") ||
-    combinedMessage.includes("patient_profiles.gender") ||
-    combinedMessage.includes("patient_profiles.gender_self_describe") ||
-    combinedMessage.includes("patient_profiles.phone_number") ||
-    combinedMessage.includes("patient_profiles.updated_at") ||
+    combinedMessage.includes("healie_profiles.date_of_birth") ||
+    combinedMessage.includes("healie_profiles.gender") ||
+    combinedMessage.includes("healie_profiles.gender_self_describe") ||
+    combinedMessage.includes("healie_profiles.phone_number") ||
+    combinedMessage.includes("healie_profiles.updated_at") ||
     combinedMessage.includes("column date_of_birth does not exist") ||
     combinedMessage.includes("column gender does not exist") ||
     combinedMessage.includes("column gender_self_describe does not exist") ||
@@ -80,7 +80,7 @@ function isMissingPatientProfilePhotoColumnError(
     `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return (
-    combinedMessage.includes("patient_profiles.photo_path") ||
+    combinedMessage.includes("healie_profiles.photo_path") ||
     combinedMessage.includes("column photo_path does not exist")
   );
 }
@@ -148,9 +148,9 @@ export async function requireAuthenticatedUserFromRequest(
 
   const accountType = getAuthAccountType(user);
 
-  if (!canUsePatientAccount(accountType)) {
+  if (!canUseHealieAccount(accountType)) {
     throw new PatientAuthError(
-      "Please sign in with a patient account to continue.",
+      "Please sign in with a Healie account to continue.",
       403,
     );
   }
@@ -208,14 +208,14 @@ export async function requirePatientFeatureAccess(params: {
 export async function getPatientProfileByUserId(
   userId: string,
 ): Promise<PatientProfileRecord | null> {
-  if (patientProfilesSupportConsultationFields) {
-    const selectColumns = patientProfilesSupportPhotoPath
+  if (healieProfilesSupportConsultationFields) {
+    const selectColumns = healieProfilesSupportPhotoPath
       ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
       : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("patient_profiles")
+          .from("healie_profiles")
           .select(selectColumns)
           .eq("user_id", userId)
           .maybeSingle<PatientProfileRecord>())(),
@@ -227,7 +227,7 @@ export async function getPatientProfileByUserId(
     }
 
     if (isMissingPatientProfilePhotoColumnError(error)) {
-      patientProfilesSupportPhotoPath = false;
+      healieProfilesSupportPhotoPath = false;
       return getPatientProfileByUserId(userId);
     }
 
@@ -235,13 +235,13 @@ export async function getPatientProfileByUserId(
       throw new Error(error.message || "Failed to load the patient profile.");
     }
 
-    patientProfilesSupportConsultationFields = false;
+    healieProfilesSupportConsultationFields = false;
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("patient_profiles")
+        .from("healie_profiles")
         .select(
           "user_id, consent_to_ai, consent_to_data_processing, created_at",
         )
@@ -263,7 +263,7 @@ export async function upsertPatientProfile(params: {
   consentToDataProcessing: boolean;
   photoPath?: string | null;
 }): Promise<PatientProfileRecord> {
-  if (patientProfilesSupportConsultationFields) {
+  if (healieProfilesSupportConsultationFields) {
     const updatePayload: Record<string, unknown> = {
       user_id: params.userId,
       consent_to_ai: params.consentToAi,
@@ -271,17 +271,17 @@ export async function upsertPatientProfile(params: {
       updated_at: new Date().toISOString(),
     };
 
-    if (patientProfilesSupportPhotoPath && params.photoPath !== undefined) {
+    if (healieProfilesSupportPhotoPath && params.photoPath !== undefined) {
       updatePayload.photo_path = params.photoPath;
     }
 
-    const selectColumns = patientProfilesSupportPhotoPath
+    const selectColumns = healieProfilesSupportPhotoPath
       ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
       : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("patient_profiles")
+          .from("healie_profiles")
           .upsert(updatePayload, {
             onConflict: "user_id",
           })
@@ -295,7 +295,7 @@ export async function upsertPatientProfile(params: {
     }
 
     if (isMissingPatientProfilePhotoColumnError(error)) {
-      patientProfilesSupportPhotoPath = false;
+      healieProfilesSupportPhotoPath = false;
       return upsertPatientProfile(params);
     }
 
@@ -303,13 +303,13 @@ export async function upsertPatientProfile(params: {
       throw new Error(error.message || "Failed to save the patient profile.");
     }
 
-    patientProfilesSupportConsultationFields = false;
+    healieProfilesSupportConsultationFields = false;
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("patient_profiles")
+        .from("healie_profiles")
         .upsert(
           {
             user_id: params.userId,
@@ -342,7 +342,7 @@ export async function upsertPatientConsultationProfile(params: {
   phoneNumber: string;
   photoPath?: string | null;
 }): Promise<PatientProfileRecord> {
-  if (!patientProfilesSupportConsultationFields) {
+  if (!healieProfilesSupportConsultationFields) {
     throw new Error(
       "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
     );
@@ -357,17 +357,17 @@ export async function upsertPatientConsultationProfile(params: {
     updated_at: new Date().toISOString(),
   };
 
-  if (patientProfilesSupportPhotoPath && params.photoPath !== undefined) {
+  if (healieProfilesSupportPhotoPath && params.photoPath !== undefined) {
     updatePayload.photo_path = params.photoPath;
   }
 
-  const selectColumns = patientProfilesSupportPhotoPath
+  const selectColumns = healieProfilesSupportPhotoPath
     ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
     : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("patient_profiles")
+        .from("healie_profiles")
         .upsert(updatePayload, {
           onConflict: "user_id",
         })
@@ -378,12 +378,12 @@ export async function upsertPatientConsultationProfile(params: {
 
   if (error) {
     if (isMissingPatientProfilePhotoColumnError(error)) {
-      patientProfilesSupportPhotoPath = false;
+      healieProfilesSupportPhotoPath = false;
       return upsertPatientConsultationProfile(params);
     }
 
     if (isMissingPatientConsultationProfileColumnError(error)) {
-      patientProfilesSupportConsultationFields = false;
+      healieProfilesSupportConsultationFields = false;
       throw new Error(
         "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
       );
@@ -498,7 +498,7 @@ export async function updatePatientUserMetadata(params: {
       user_metadata: {
         ...existingMetadata,
         full_name: normalizedFullName,
-        role: "patient",
+        role: "healie",
       },
     }),
     8000,

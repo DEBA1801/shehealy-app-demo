@@ -19,7 +19,7 @@ type QuickFilter =
   | "high_attention"
   | "awaiting_response";
 type ActionMenuState = {
-  patientUserId: string;
+  healieUserId: string;
   top: number;
   left: number;
   opensUpward: boolean;
@@ -88,19 +88,19 @@ function formatDateLabel(dateString: string | null): string {
 
 function formatPatientDemographics(patient: DoctorAssignedPatient): string {
   const ageLabel =
-    patient.patient_age !== null ? String(patient.patient_age) : "Age N/A";
-  const genderLabel = patient.patient_gender ?? "Gender N/A";
+    patient.healie_age !== null ? String(patient.healie_age) : "Age N/A";
+  const genderLabel = patient.healie_gender ?? "Gender N/A";
 
   return `${ageLabel} • ${genderLabel}`;
 }
 
 function formatPatientContact(patient: DoctorAssignedPatient): string {
-  if (patient.patient_email?.trim()) {
-    return patient.patient_email.trim();
+  if (patient.healie_email?.trim()) {
+    return patient.healie_email.trim();
   }
 
-  if (patient.patient_phone_number?.trim()) {
-    return patient.patient_phone_number.trim();
+  if (patient.healie_phone_number?.trim()) {
+    return patient.healie_phone_number.trim();
   }
 
   return "No contact details";
@@ -179,9 +179,9 @@ function matchesSearch(
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const haystack = [
-    patient.patient_name,
-    patient.patient_email,
-    patient.patient_phone_number,
+    patient.healie_name,
+    patient.healie_email,
+    patient.healie_phone_number,
   ]
     .filter(Boolean)
     .join(" ")
@@ -260,15 +260,15 @@ function getCareStatusClass(
 ): string {
   switch (status) {
     case "high_attention":
-      return styles.patientStatusCritical;
+      return styles.healieStatusCritical;
     case "awaiting_response":
-      return styles.patientStatusWaiting;
+      return styles.healieStatusWaiting;
     case "completed_care":
-      return styles.patientStatusComplete;
+      return styles.healieStatusComplete;
     case "new_patient":
-      return styles.patientStatusNew;
+      return styles.healieStatusNew;
     default:
-      return styles.patientStatusActive;
+      return styles.healieStatusActive;
   }
 }
 
@@ -572,8 +572,8 @@ export default function DoctorPatientsPage({
                 </div>
               </div>
 
-              <div className={styles.patientRosterToolbar}>
-                <label className={styles.patientSearchField}>
+              <div className={styles.healieRosterToolbar}>
+                <label className={styles.healieSearchField}>
                   <span className={styles.inputLabel}>Search patients</span>
                   <input
                     className={styles.input}
@@ -584,7 +584,7 @@ export default function DoctorPatientsPage({
                   />
                 </label>
 
-                <label className={styles.patientSelectField}>
+                <label className={styles.healieSelectField}>
                   <span className={styles.inputLabel}>Filter</span>
                   <select
                     className={styles.input}
@@ -601,7 +601,7 @@ export default function DoctorPatientsPage({
                   </select>
                 </label>
 
-                <label className={styles.patientSelectField}>
+                <label className={styles.healieSelectField}>
                   <span className={styles.inputLabel}>Sort by</span>
                   <select
                     className={styles.input}
@@ -618,7 +618,7 @@ export default function DoctorPatientsPage({
                 </label>
               </div>
 
-              <div className={styles.patientRosterMetaRow}>
+              <div className={styles.healieRosterMetaRow}>
                 <p className={styles.utilityMeta}>
                   Showing {visiblePatients.length} of {patients.length} assigned
                   patient
@@ -636,8 +636,8 @@ export default function DoctorPatientsPage({
               </div>
 
               {visiblePatients.length > 0 ? (
-                <div className={styles.patientTableWrap}>
-                  <table className={styles.patientTable}>
+                <div className={styles.healieTableWrap}>
+                  <table className={styles.healieTable}>
                     <thead>
                       <tr>
                         <th>Patient</th>
@@ -652,16 +652,16 @@ export default function DoctorPatientsPage({
                     <tbody>
                       {visiblePatients.map((patient) => {
                         const actionMenuOpen =
-                          actionMenuState?.patientUserId ===
-                          patient.patient_user_id;
-                        const patientSummary = truncateCopy(
+                          actionMenuState?.healieUserId ===
+                          patient.healie_user_id;
+                        const healieSummary = truncateCopy(
                           getPatientSummary(patient),
                           108,
                         );
 
                         return (
                           <tr
-                            key={patient.patient_user_id}
+                            key={patient.healie_user_id}
                             className={styles.clickableRow}
                             onClick={(event) => {
                               const target = event.target as HTMLElement;
@@ -670,39 +670,39 @@ export default function DoctorPatientsPage({
                                 !target.closest("button")
                               ) {
                                 router.push(
-                                  `/doctor/patients/${patient.patient_user_id}`,
+                                  `/doctor/patients/${patient.healie_user_id}`,
                                 );
                               }
                             }}
                           >
                             <td>
-                              <div className={styles.patientIdentityCell}>
+                              <div className={styles.healieIdentityCell}>
                                 <PhotoInitialsAvatar
-                                  src={patient.patient_photo_url}
+                                  src={patient.healie_photo_url}
                                   initials={getPatientInitials(
-                                    patient.patient_name,
+                                    patient.healie_name,
                                   )}
-                                  className={styles.patientAvatar}
+                                  className={styles.healieAvatar}
                                   imageClassName={styles.scheduleAvatarImage}
                                 />
-                                <div className={styles.patientIdentityCopy}>
-                                  <p className={styles.patientTableName}>
-                                    {patient.patient_name}
+                                <div className={styles.healieIdentityCopy}>
+                                  <p className={styles.healieTableName}>
+                                    {patient.healie_name}
                                   </p>
-                                  <p className={styles.patientTableMeta}>
+                                  <p className={styles.healieTableMeta}>
                                     {formatPatientContact(patient)}
                                   </p>
                                 </div>
                               </div>
                             </td>
                             <td>
-                              <p className={styles.patientTableValue}>
+                              <p className={styles.healieTableValue}>
                                 {formatPatientDemographics(patient)}
                               </p>
                             </td>
                             <td>
                               <span
-                                className={`${styles.patientStatusBadge} ${getCareStatusClass(
+                                className={`${styles.healieStatusBadge} ${getCareStatusClass(
                                   patient.care_status,
                                 )}`.trim()}
                               >
@@ -710,28 +710,28 @@ export default function DoctorPatientsPage({
                               </span>
                             </td>
                             <td>
-                              <p className={styles.patientTableValue}>
+                              <p className={styles.healieTableValue}>
                                 {formatDateLabel(patient.last_contact_at)}
                               </p>
-                              <p className={styles.patientTableMeta}>
+                              <p className={styles.healieTableMeta}>
                                 Review{" "}
                                 {formatDateLabel(patient.last_reviewed_at)}
                               </p>
                             </td>
                             <td>
-                              <p className={styles.patientSummaryText}>
-                                {patientSummary}
+                              <p className={styles.healieSummaryText}>
+                                {healieSummary}
                               </p>
-                              <p className={styles.patientTableMeta}>
+                              <p className={styles.healieTableMeta}>
                                 Assessment{" "}
                                 {formatDateLabel(patient.latest_assessment_at)}
                               </p>
                             </td>
                             <td>
-                              <p className={styles.patientTableValue}>
+                              <p className={styles.healieTableValue}>
                                 {getWorkflowSummary(patient)}
                               </p>
-                              <p className={styles.patientTableMeta}>
+                              <p className={styles.healieTableMeta}>
                                 {getWorkflowMeta(patient)}
                               </p>
                             </td>
@@ -744,7 +744,7 @@ export default function DoctorPatientsPage({
                                   type="button"
                                   className={styles.actionButton}
                                   data-patient-action-button="true"
-                                  aria-label={`Open actions for ${patient.patient_name}`}
+                                  aria-label={`Open actions for ${patient.healie_name}`}
                                   aria-expanded={actionMenuOpen}
                                   onClick={(event) => {
                                     if (actionMenuOpen) {
@@ -772,7 +772,7 @@ export default function DoctorPatientsPage({
                                     );
 
                                     setActionMenuState({
-                                      patientUserId: patient.patient_user_id,
+                                      healieUserId: patient.healie_user_id,
                                       top: opensUpward
                                         ? rect.top - 10
                                         : rect.bottom + 10,
@@ -830,7 +830,7 @@ export default function DoctorPatientsPage({
               ? (() => {
                   const activePatient = visiblePatients.find(
                     (patient) =>
-                      patient.patient_user_id === actionMenuState.patientUserId,
+                      patient.healie_user_id === actionMenuState.healieUserId,
                   );
 
                   if (!activePatient) {
@@ -855,7 +855,7 @@ export default function DoctorPatientsPage({
                       <p className={styles.actionMenuTitle}>Actions</p>
 
                       <Link
-                        href={`/doctor/patients/${activePatient.patient_user_id}`}
+                        href={`/doctor/patients/${activePatient.healie_user_id}`}
                         className={styles.actionMenuItem}
                         onClick={() => setActionMenuState(null)}
                       >

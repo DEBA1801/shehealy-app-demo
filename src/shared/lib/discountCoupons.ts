@@ -247,7 +247,7 @@ async function countCouponRedemptions(couponId: string): Promise<number> {
 
 async function hasPatientRedeemedCoupon(params: {
   couponId: string;
-  patientUserId: string;
+  healieUserId: string;
 }): Promise<boolean> {
   const { data, error } = await withTimeout(
     (async () =>
@@ -255,7 +255,7 @@ async function hasPatientRedeemedCoupon(params: {
         .from('discount_coupon_redemptions')
         .select('id')
         .eq('coupon_id', params.couponId)
-        .eq('patient_user_id', params.patientUserId)
+        .eq('healie_user_id', params.healieUserId)
         .limit(1)
         .maybeSingle<{ id: string }>())(),
     8000
@@ -316,7 +316,7 @@ async function loadSlotPricing(params: {
 }
 
 export async function previewAppointmentCoupon(params: {
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
   slotId: string;
   couponCode: string;
@@ -331,7 +331,7 @@ export async function previewAppointmentCoupon(params: {
   const alreadyRedeemed = coupon
     ? await hasPatientRedeemedCoupon({
         couponId: coupon.id,
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
       })
     : false;
   const validation = validateCouponRecord({

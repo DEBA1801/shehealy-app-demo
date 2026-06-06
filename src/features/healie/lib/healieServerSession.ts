@@ -2,7 +2,7 @@ import type { User } from '@supabase/supabase-js';
 
 import type { PatientProfileRecord } from './healieAuth.ts';
 import { buildAuthHref, buildOnboardingHref } from '../../../shared/lib/authRouting.ts';
-import { canUsePatientAccount, getAuthAccountType, type AuthAccountType } from '../../../shared/lib/authAccountType.ts';
+import { canUseHealieAccount, getAuthAccountType, type AuthAccountType } from '../../../shared/lib/authAccountType.ts';
 import { getAccessTokenFromRequestCookies } from '../../../shared/lib/serverSupabaseSession.ts';
 
 type PatientServerSession = {
@@ -28,8 +28,8 @@ export function getPatientPortalRedirectTarget(input: {
   if (
     !input.authenticated ||
     input.accessSuspended ||
-    !canUsePatientAccount(
-      input.userRole === 'patient' || input.userRole === 'doctor' || input.userRole === 'admin'
+    !canUseHealieAccount(
+      input.userRole === 'healie' || input.userRole === 'patient' || input.userRole === 'doctor' || input.userRole === 'admin'
         ? input.userRole
         : null
     )
@@ -38,7 +38,7 @@ export function getPatientPortalRedirectTarget(input: {
   }
 
   if (!input.profileComplete) {
-    return buildOnboardingHref('patient', input.nextPath);
+    return buildOnboardingHref('healie', input.nextPath);
   }
 
   return null;
@@ -64,7 +64,7 @@ export async function requirePatientPageSession(
 
   if (!accessToken) {
     redirect(authHref);
-    throw new Error('Redirecting to patient sign-in.');
+    throw new Error('Redirecting to Healie sign-in.');
   }
 
   const [
@@ -84,7 +84,7 @@ export async function requirePatientPageSession(
 
   if (error || !data.user) {
     redirect(authHref);
-    throw new Error('Redirecting to patient sign-in.');
+    throw new Error('Redirecting to Healie sign-in.');
   }
 
   const user = data.user;

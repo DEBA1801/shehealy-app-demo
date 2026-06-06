@@ -32,7 +32,7 @@ create index if not exists doctor_consultation_notes_follow_up_at_idx
 create table if not exists public.doctor_follow_up_tasks (
   id uuid primary key default gen_random_uuid(),
   doctor_user_id uuid not null references auth.users (id) on delete cascade,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   appointment_id uuid references public.appointments (id) on delete set null,
   task_type text not null
     check (
@@ -58,8 +58,8 @@ create table if not exists public.doctor_follow_up_tasks (
 create index if not exists doctor_follow_up_tasks_doctor_user_id_idx
   on public.doctor_follow_up_tasks (doctor_user_id);
 
-create index if not exists doctor_follow_up_tasks_patient_user_id_idx
-  on public.doctor_follow_up_tasks (patient_user_id);
+create index if not exists doctor_follow_up_tasks_healie_user_id_idx
+  on public.doctor_follow_up_tasks (healie_user_id);
 
 create index if not exists doctor_follow_up_tasks_due_at_idx
   on public.doctor_follow_up_tasks (due_at);
@@ -96,10 +96,10 @@ before update on public.doctor_follow_up_tasks
 for each row
 execute function public.set_updated_at();
 
-create table if not exists public.doctor_patient_care_statuses (
+create table if not exists public.doctor_healie_care_statuses (
   id uuid primary key default gen_random_uuid(),
   doctor_user_id uuid not null references auth.users (id) on delete cascade,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   latest_appointment_id uuid references public.appointments (id) on delete set null,
   care_status text not null default 'new_patient'
     check (
@@ -116,37 +116,37 @@ create table if not exists public.doctor_patient_care_statuses (
   next_review_due_at timestamptz,
   created_at timestamptz not null default timezone('utc', now()),
   updated_at timestamptz not null default timezone('utc', now()),
-  constraint doctor_patient_care_statuses_doctor_patient_unique
-    unique (doctor_user_id, patient_user_id)
+  constraint doctor_healie_care_statuses_doctor_healie_unique
+    unique (doctor_user_id, healie_user_id)
 );
 
-create index if not exists doctor_patient_care_statuses_doctor_user_id_idx
-  on public.doctor_patient_care_statuses (doctor_user_id);
+create index if not exists doctor_healie_care_statuses_doctor_user_id_idx
+  on public.doctor_healie_care_statuses (doctor_user_id);
 
-create index if not exists doctor_patient_care_statuses_patient_user_id_idx
-  on public.doctor_patient_care_statuses (patient_user_id);
+create index if not exists doctor_healie_care_statuses_healie_user_id_idx
+  on public.doctor_healie_care_statuses (healie_user_id);
 
-create index if not exists doctor_patient_care_statuses_care_status_idx
-  on public.doctor_patient_care_statuses (care_status);
+create index if not exists doctor_healie_care_statuses_care_status_idx
+  on public.doctor_healie_care_statuses (care_status);
 
-create index if not exists doctor_patient_care_statuses_next_review_due_at_idx
-  on public.doctor_patient_care_statuses (next_review_due_at);
+create index if not exists doctor_healie_care_statuses_next_review_due_at_idx
+  on public.doctor_healie_care_statuses (next_review_due_at);
 
-grant select, insert, update, delete on table public.doctor_patient_care_statuses to authenticated;
-grant select, insert, update, delete on table public.doctor_patient_care_statuses to service_role;
+grant select, insert, update, delete on table public.doctor_healie_care_statuses to authenticated;
+grant select, insert, update, delete on table public.doctor_healie_care_statuses to service_role;
 
-alter table public.doctor_patient_care_statuses enable row level security;
+alter table public.doctor_healie_care_statuses enable row level security;
 
 do $$
 begin
   if not exists (
     select 1 from pg_policies
     where schemaname = 'public'
-      and tablename = 'doctor_patient_care_statuses'
+      and tablename = 'doctor_healie_care_statuses'
       and policyname = 'Doctors can manage their own patient care statuses'
   ) then
     create policy "Doctors can manage their own patient care statuses"
-      on public.doctor_patient_care_statuses
+      on public.doctor_healie_care_statuses
       for all
       to authenticated
       using (auth.uid() = doctor_user_id)
@@ -154,9 +154,9 @@ begin
   end if;
 end $$;
 
-drop trigger if exists doctor_patient_care_statuses_set_updated_at on public.doctor_patient_care_statuses;
+drop trigger if exists doctor_healie_care_statuses_set_updated_at on public.doctor_healie_care_statuses;
 
-create trigger doctor_patient_care_statuses_set_updated_at
-before update on public.doctor_patient_care_statuses
+create trigger doctor_healie_care_statuses_set_updated_at
+before update on public.doctor_healie_care_statuses
 for each row
 execute function public.set_updated_at();

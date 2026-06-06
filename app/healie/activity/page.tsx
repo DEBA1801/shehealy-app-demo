@@ -1,8 +1,8 @@
-import PatientActivityPage from '@/src/features/healie/components/PatientActivityPage';
+import HealieActivityPage from '@/src/features/healie/components/PatientActivityPage';
 import { getPatientActivityFeed } from '@/src/features/healie/lib/healiePortal';
 import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
 
-export default async function PatientActivityRoute() {
+export default async function HealieActivityRoute() {
   const { user } = await requirePatientPageSession('/healie/activity');
   const initialActivity = await getPatientActivityFeed({
     userId: user.id,
@@ -10,5 +10,5 @@ export default async function PatientActivityRoute() {
     filter: 'all',
   });
 
-  return <PatientActivityPage initialActivity={initialActivity} />;
+  return <HealieActivityPage initialActivity={initialActivity} />;
 }

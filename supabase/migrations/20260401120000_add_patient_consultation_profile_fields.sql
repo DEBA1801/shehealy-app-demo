@@ -1,4 +1,4 @@
-alter table if exists public.patient_profiles
+alter table if exists public.healie_profiles
   add column if not exists date_of_birth date,
   add column if not exists gender text,
   add column if not exists gender_self_describe text,

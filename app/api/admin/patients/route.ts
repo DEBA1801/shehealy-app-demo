@@ -14,7 +14,7 @@ import { listAdminPatientList, mutateAdminPatient } from '@/src/features/admin/l
 import type { PatientOutreachStatus } from '@/src/features/healie/lib/healieAdminControls';
 
 type AdminPatientMutationBody = {
-  patient_user_id?: unknown;
+  healie_user_id?: unknown;
   action?: unknown;
   reason?: unknown;
   outreach_status?: unknown;
@@ -84,9 +84,9 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  if (typeof body.patient_user_id !== 'string' || !body.patient_user_id.trim()) {
+  if (typeof body.healie_user_id !== 'string' || !body.healie_user_id.trim()) {
     return NextResponse.json(
-      { error: 'patient_user_id is required.' },
+      { error: 'healie_user_id is required.' },
       { status: 400 }
     );
   }
@@ -164,7 +164,7 @@ export async function PATCH(
     const adminUser = await requireAdminUserFromRequest(request);
     await mutateAdminPatient({
       adminUserId: adminUser.id,
-      patientUserId: body.patient_user_id.trim(),
+      healieUserId: body.healie_user_id.trim(),
       action: body.action as AdminPatientMutationAction,
       reason: typeof body.reason === 'string' ? body.reason : null,
       outreachStatus: body.outreach_status as PatientOutreachStatus | undefined,

@@ -2,23 +2,23 @@ import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-type PatientAuthRouteProps = {
+type HealieAuthRouteProps = {
   searchParams?: Promise<{
     next?: string;
   }>;
 };
 
-async function PatientAuthPageContent({
+async function HealieAuthPageContent({
   searchParams,
-}: PatientAuthRouteProps) {
+}: HealieAuthRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const nextQuery = resolvedSearchParams?.next
     ? `&next=${encodeURIComponent(resolvedSearchParams.next)}`
     : '';
 
-  redirect(`/auth?type=patient${nextQuery}`);
+  redirect(`/auth?type=healie${nextQuery}`);
 }
 
-export default function PatientAuthRoute(props: PatientAuthRouteProps) {
-  return PatientAuthPageContent(props);
+export default function HealieAuthRoute(props: HealieAuthRouteProps) {
+  return HealieAuthPageContent(props);
 }

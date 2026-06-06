@@ -15,7 +15,7 @@ export type ChatSenderRole = "assistant" | "patient";
 
 export type ChatSessionRecord = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   title: string | null;
   context_summary: string | null;
   status: string | null;
@@ -165,7 +165,7 @@ export async function getChatSession(
       supabaseServer
         .from("ai_chat_sessions")
         .select(
-          "id, patient_user_id, title, context_summary, status, created_at, last_message_at",
+          "id, healie_user_id, title, context_summary, status, created_at, last_message_at",
         )
         .eq("id", chatSessionId)
         .maybeSingle<ChatSessionRecord>())(),
@@ -227,7 +227,7 @@ async function getRecentChatMessages(
 
 export async function createChatSessionFromAssessment(
   assessmentSessionId: string,
-  patientUserId: string,
+  healieUserId: string,
 ): Promise<{
   session: ChatSessionRecord;
   initialMessage: ChatMessageRecord;
@@ -238,7 +238,7 @@ export async function createChatSessionFromAssessment(
     throw new Error("assessment_session_id was not found.");
   }
 
-  if (assessmentSession.patient_user_id !== patientUserId) {
+  if (assessmentSession.healie_user_id !== healieUserId) {
     throw new Error("You do not have access to this assessment session.");
   }
 
@@ -250,7 +250,7 @@ export async function createChatSessionFromAssessment(
       supabaseServer
         .from("ai_chat_sessions")
         .insert({
-          patient_user_id: patientUserId,
+          healie_user_id: healieUserId,
           journey_id: assessmentSession.journey_id ?? null,
           status: "active",
           title: "EIVA support chat",
@@ -258,7 +258,7 @@ export async function createChatSessionFromAssessment(
           last_message_at: new Date().toISOString(),
         })
         .select(
-          "id, patient_user_id, title, context_summary, status, created_at, last_message_at",
+          "id, healie_user_id, title, context_summary, status, created_at, last_message_at",
         )
         .single<ChatSessionRecord>())(),
     8000,
@@ -296,7 +296,7 @@ export async function createChatSessionFromAssessment(
 
 export async function addUserMessageAndRespond(params: {
   chatSessionId: string;
-  patientUserId: string;
+  healieUserId: string;
   message: string;
 }): Promise<ChatMessageRecord> {
   const chatSession = await getChatSession(params.chatSessionId);
@@ -305,7 +305,7 @@ export async function addUserMessageAndRespond(params: {
     throw new Error("chat_session_id was not found.");
   }
 
-  if (chatSession.patient_user_id !== params.patientUserId) {
+  if (chatSession.healie_user_id !== params.healieUserId) {
     throw new Error("You do not have access to this chat session.");
   }
 
@@ -316,7 +316,7 @@ export async function addUserMessageAndRespond(params: {
       supabaseServer.from("ai_chat_messages").insert({
         chat_session_id: params.chatSessionId,
         sender_role: "patient",
-        sender_user_id: params.patientUserId,
+        sender_user_id: params.healieUserId,
         content: params.message,
       }))(),
     8000,

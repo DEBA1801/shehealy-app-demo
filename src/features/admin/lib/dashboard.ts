@@ -45,7 +45,7 @@ export interface DashboardMetrics {
 export interface DashboardAppointment {
   id: string;
   doctorName: string;
-  patientName: string;
+  healieName: string;
   startsAt: string;
   status: DashboardAppointmentStatus;
 }
@@ -87,7 +87,7 @@ export type SystemHealthStatus = 'healthy' | 'watch' | 'degraded';
 export interface SystemHealthCheck {
   key:
     | 'auth'
-    | 'patient_portal'
+    | 'healie_portal'
     | 'doctor_portal'
     | 'admin_portal'
     | 'payments'
@@ -248,7 +248,7 @@ type SpecializationAssignmentLookup = {
 type AppointmentLookup = {
   id: string;
   doctor_user_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   starts_at: string;
   status: DashboardAppointmentStatus;
   created_at?: string;
@@ -257,13 +257,13 @@ type AppointmentLookup = {
 type ConsultationLookup = {
   id: string;
   doctor_user_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   created_at: string;
 };
 
 type PaymentLookup = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   amount_subunits: number;
   status: string;
   captured_at: string | null;
@@ -664,8 +664,8 @@ function buildActivityFeed(params: {
   const activities: ActivityLog[] = [];
 
   for (const payment of params.payments) {
-    const patientName =
-      params.profilesById.get(payment.patient_user_id)?.full_name?.trim() ?? 'A patient';
+    const healieName =
+      params.profilesById.get(payment.healie_user_id)?.full_name?.trim() ?? 'A patient';
     const amount = payment.amount_subunits / 100;
 
     activities.push({
@@ -673,8 +673,8 @@ function buildActivityFeed(params: {
       type: payment.status === 'captured' ? 'payment' : 'alert',
       title:
         payment.status === 'captured'
-          ? `${patientName} payment captured for ${formatAmountInRupees(amount)}`
-          : `Payment ${payment.status.replace(/_/g, ' ')} for ${patientName}`,
+          ? `${healieName} payment captured for ${formatAmountInRupees(amount)}`
+          : `Payment ${payment.status.replace(/_/g, ' ')} for ${healieName}`,
       timestamp: payment.captured_at ?? payment.created_at,
     });
   }
@@ -698,28 +698,28 @@ function buildActivityFeed(params: {
       params.profilesById.get(appointment.doctor_user_id)?.full_name,
       undefined
     );
-    const patientName =
-      params.profilesById.get(appointment.patient_user_id)?.full_name?.trim() ?? 'A patient';
+    const healieName =
+      params.profilesById.get(appointment.healie_user_id)?.full_name?.trim() ?? 'A patient';
 
     activities.push({
       id: `appointment-${appointment.id}`,
       type: appointment.status === 'cancelled' ? 'alert' : 'check',
       title:
         appointment.status === 'cancelled'
-          ? `${patientName} appointment with ${doctorName} was cancelled`
-          : `${patientName} booked with ${doctorName}`,
+          ? `${healieName} appointment with ${doctorName} was cancelled`
+          : `${healieName} booked with ${doctorName}`,
       timestamp: appointment.created_at ?? appointment.starts_at,
     });
   }
 
   for (const patient of params.recentPatients) {
-    const patientName =
+    const healieName =
       params.profilesById.get(patient.user_id)?.full_name?.trim() ?? 'A patient';
 
     activities.push({
       id: `patient-${patient.user_id}`,
       type: 'user',
-      title: `${patientName} joined SheHealy`,
+      title: `${healieName} joined SheHealy`,
       timestamp: patient.created_at ?? new Date().toISOString(),
     });
   }
@@ -750,7 +750,7 @@ export async function getAdminDashboardData(params: {
   const systemHealthPromise = getAdminSystemHealthSummary();
 
   const [
-    patientProfiles,
+    healieProfiles,
     doctorTotalResponse,
     doctorCurrentResponse,
     doctorPreviousResponse,
@@ -786,7 +786,7 @@ export async function getAdminDashboardData(params: {
       .lte('created_at', previousRange.end.toISOString()),
     supabaseServer
       .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at', {
+      .select('id, doctor_user_id, healie_user_id, starts_at, status, created_at', {
         count: 'exact',
       })
       .gte('created_at', currentRange.start.toISOString())
@@ -795,7 +795,7 @@ export async function getAdminDashboardData(params: {
       .range(0, 4999),
     supabaseServer
       .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at', {
+      .select('id, doctor_user_id, healie_user_id, starts_at, status, created_at', {
         count: 'exact',
       })
       .gte('created_at', previousRange.start.toISOString())
@@ -804,7 +804,7 @@ export async function getAdminDashboardData(params: {
       .range(0, 4999),
     supabaseServer
       .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at')
+      .select('id, doctor_user_id, healie_user_id, starts_at, status, created_at')
       .in('status', ['payment_pending', 'requested', 'confirmed'])
       .gte('starts_at', now.toISOString())
       .order('starts_at', { ascending: true })
@@ -824,17 +824,17 @@ export async function getAdminDashboardData(params: {
       .eq('verification_status', 'pending'),
     supabaseServer
       .from('appointments')
-      .select('id, doctor_user_id, patient_user_id, starts_at, status, created_at')
+      .select('id, doctor_user_id, healie_user_id, starts_at, status, created_at')
       .order('created_at', { ascending: false })
       .limit(5),
     supabaseServer
       .from('doctor_consultation_notes')
-      .select('id, doctor_user_id, patient_user_id, created_at')
+      .select('id, doctor_user_id, healie_user_id, created_at')
       .order('created_at', { ascending: false })
       .limit(5),
     supabaseServer
       .from('appointment_payments')
-      .select('id, patient_user_id, amount_subunits, status, captured_at, created_at')
+      .select('id, healie_user_id, amount_subunits, status, captured_at, created_at')
       .order('created_at', { ascending: false })
       .limit(5),
   ]);
@@ -865,14 +865,14 @@ export async function getAdminDashboardData(params: {
   const recentAppointments = (recentAppointmentsResponse.data ?? []) as AppointmentLookup[];
   const recentConsultations =
     (recentConsultationsResponse.data ?? []) as ConsultationLookup[];
-  const patientProfileIds = patientProfiles.map((profile) => profile.user_id);
-  const [patientDirectory, doctorUserIdsForPatientProfiles] = await Promise.all([
-    getUserDirectoryEntries(patientProfileIds),
-    getDashboardDoctorUserIds(patientProfileIds),
+  const healieProfileIds = healieProfiles.map((profile) => profile.user_id);
+  const [healieDirectory, doctorUserIdsForPatientProfiles] = await Promise.all([
+    getUserDirectoryEntries(healieProfileIds),
+    getDashboardDoctorUserIds(healieProfileIds),
   ]);
   const filteredPatients = filterDashboardPatientProfiles({
-    patients: patientProfiles,
-    userDirectory: patientDirectory,
+    patients: healieProfiles,
+    userDirectory: healieDirectory,
     doctorUserIds: doctorUserIdsForPatientProfiles,
     adminEmails: parseAdminRosterEmailBlocklist(process.env.SHEHEALY_ADMIN_EMAILS),
   });
@@ -887,7 +887,7 @@ export async function getAdminDashboardData(params: {
   );
 
   const doctorIds = new Set<string>();
-  const patientIds = new Set<string>();
+  const healieIds = new Set<string>();
 
   for (const appointment of [
     ...currentAppointments,
@@ -896,16 +896,16 @@ export async function getAdminDashboardData(params: {
     ...recentAppointments,
   ]) {
     doctorIds.add(appointment.doctor_user_id);
-    patientIds.add(appointment.patient_user_id);
+    healieIds.add(appointment.healie_user_id);
   }
 
   for (const consultation of recentConsultations) {
     doctorIds.add(consultation.doctor_user_id);
-    patientIds.add(consultation.patient_user_id);
+    healieIds.add(consultation.healie_user_id);
   }
 
   for (const patient of recentPatients) {
-    patientIds.add(patient.user_id);
+    healieIds.add(patient.user_id);
   }
 
   let paymentRows: PaymentLookup[] = [];
@@ -928,7 +928,7 @@ export async function getAdminDashboardData(params: {
   let specializationByDoctorId = new Map<string, string>();
 
   const doctorIdsArray = Array.from(doctorIds);
-  const profileIds = Array.from(new Set([...doctorIds, ...patientIds]));
+  const profileIds = Array.from(new Set([...doctorIds, ...healieIds]));
 
   if (doctorIdsArray.length > 0 || profileIds.length > 0) {
     const [doctorProfilesResponse, profilesResponse, specializationsResponse] = await Promise.all([
@@ -1085,8 +1085,8 @@ export async function getAdminDashboardData(params: {
         profilesById.get(appointment.doctor_user_id)?.full_name,
         undefined
       ),
-      patientName:
-        profilesById.get(appointment.patient_user_id)?.full_name?.trim() ??
+      healieName:
+        profilesById.get(appointment.healie_user_id)?.full_name?.trim() ??
         'Patient pending profile',
       startsAt: appointment.starts_at,
       status: appointment.status,

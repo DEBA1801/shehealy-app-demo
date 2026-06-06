@@ -24,7 +24,7 @@ export type AppointmentVideoBlockedReason =
 
 export type VideoConsultationAppointment = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   mode: AppointmentVideoMode;
   status: AppointmentVideoStatus;
@@ -45,7 +45,7 @@ export type AppointmentVideoRoomStatus = 'pending' | 'created' | 'failed' | 'clo
 export type AppointmentVideoRoomRecord = {
   id: string;
   appointment_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   provider: 'twilio';
   room_name: string;
@@ -323,7 +323,7 @@ async function loadVideoConsultationAppointment(
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, doctor_user_id, starts_at, ends_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id, starts_at, ends_at, mode, status')
         .eq('id', appointmentId)
         .maybeSingle<VideoConsultationAppointment>())(),
     8000
@@ -345,7 +345,7 @@ async function getAppointmentVideoRoomByAppointmentId(
       supabaseServer
         .from('appointment_video_rooms')
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
+          'id, appointment_id, healie_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
         )
         .eq('appointment_id', appointmentId)
         .maybeSingle<AppointmentVideoRoomRecord>())(),
@@ -408,7 +408,7 @@ async function upsertAppointmentVideoRoom(params: {
   const nowIso = new Date().toISOString();
   const payload = {
     appointment_id: params.appointment.id,
-    patient_user_id: params.appointment.patient_user_id,
+    healie_user_id: params.appointment.healie_user_id,
     doctor_user_id: params.appointment.doctor_user_id,
     provider: 'twilio',
     room_name: params.roomName,
@@ -424,7 +424,7 @@ async function upsertAppointmentVideoRoom(params: {
         .from('appointment_video_rooms')
         .upsert(payload, { onConflict: 'appointment_id' })
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
+          'id, appointment_id, healie_user_id, doctor_user_id, provider, room_name, room_sid, room_status, created_for_status, last_error, created_at, updated_at'
         )
         .single<AppointmentVideoRoomRecord>())(),
     8000
@@ -490,7 +490,7 @@ export async function getAppointmentVideoAccessForUser(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  if (params.role === 'patient' && appointment.patient_user_id !== params.userId) {
+  if (params.role === 'patient' && appointment.healie_user_id !== params.userId) {
     throw new Error('appointment_id was not found.');
   }
 
@@ -515,7 +515,7 @@ export async function createAppointmentVideoToken(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  if (params.role === 'patient' && appointment.patient_user_id !== params.userId) {
+  if (params.role === 'patient' && appointment.healie_user_id !== params.userId) {
     throw new Error('appointment_id was not found.');
   }
 

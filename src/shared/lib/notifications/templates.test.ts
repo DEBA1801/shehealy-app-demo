@@ -23,12 +23,12 @@ const ACTIVE_TEMPLATE_KEYS = [
   'appointment_refund_initiated',
   'appointment_reminder',
   'consultation_note_available',
-  'patient_prescription_pdf',
+  'healie_prescription_pdf',
   'follow_up_reminder',
   'doctor_payout_processed',
-  'patient_cancellation_requested',
+  'healie_cancellation_requested',
   'appointment_cancellation_request_declined',
-  'urgent_patient_case_opened',
+  'urgent_healie_case_opened',
   'appointment_exception_opened',
 ] as const;
 
@@ -48,11 +48,11 @@ test('cancellation request email templates include the expected payload fields',
   const typesSource = readSource('src/shared/lib/notifications/types.ts');
   const templatesSource = readSource('src/shared/lib/notifications/templates.tsx');
 
-  assert.match(typesSource, /patient_cancellation_requested:\s*\{/);
+  assert.match(typesSource, /healie_cancellation_requested:\s*\{/);
   assert.match(typesSource, /appointment_cancellation_request_declined:\s*\{/);
-  assert.match(templatesSource, /case 'patient_cancellation_requested'/);
+  assert.match(templatesSource, /case 'healie_cancellation_requested'/);
   assert.match(templatesSource, /case 'appointment_cancellation_request_declined'/);
-  assert.match(templatesSource, /patient_name/);
+  assert.match(templatesSource, /healie_name/);
   assert.match(templatesSource, /consultation_mode/);
   assert.match(templatesSource, /reason/);
 });

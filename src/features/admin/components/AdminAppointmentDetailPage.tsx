@@ -171,7 +171,7 @@ function getCancellationEventCopy(eventType: string): string {
       return "Refund could not be completed.";
     case "appointment_cancelled":
       return "Appointment was cancelled.";
-    case "patient_notified":
+    case "healie_notified":
       return "Patient was notified.";
     case "doctor_notified":
       return "Doctor was notified.";
@@ -449,7 +449,7 @@ export default function AdminAppointmentDetailPage({
     pendingCancellationRequest ?? latestCancellationRequest;
   const cancellationRequestedAt =
     cancellationCaseRequest?.requested_at ??
-    detail.patient_cancellation_requested_at;
+    detail.healie_cancellation_requested_at;
   const cancellationEventUpdates =
     cancellationCaseRequest?.events.filter(
       (event) =>
@@ -466,8 +466,8 @@ export default function AdminAppointmentDetailPage({
     ) ?? [];
   const hasPendingCancellationRequest = hasPendingPatientCancellationRequest({
     status: detail.status,
-    patient_cancellation_requested_at:
-      detail.patient_cancellation_requested_at,
+    healie_cancellation_requested_at:
+      detail.healie_cancellation_requested_at,
   }) || Boolean(pendingCancellationRequest);
   const shouldShowCancellationCase =
     detail.cancellation_requests.length > 0 || hasPendingCancellationRequest;

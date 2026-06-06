@@ -70,32 +70,32 @@ set
   full_name = excluded.full_name,
   updated_at = timezone('utc', now());
 
-create index if not exists appointments_patient_starts_idx
-  on public.appointments (patient_user_id, starts_at desc);
+create index if not exists appointments_healie_starts_idx
+  on public.appointments (healie_user_id, starts_at desc);
 
-create index if not exists appointments_patient_status_starts_idx
-  on public.appointments (patient_user_id, status, starts_at desc);
+create index if not exists appointments_healie_status_starts_idx
+  on public.appointments (healie_user_id, status, starts_at desc);
 
 create index if not exists appointments_doctor_starts_idx
   on public.appointments (doctor_user_id, starts_at desc);
 
-create index if not exists appointments_doctor_patient_starts_idx
-  on public.appointments (doctor_user_id, patient_user_id, starts_at desc);
+create index if not exists appointments_doctor_healie_starts_idx
+  on public.appointments (doctor_user_id, healie_user_id, starts_at desc);
 
 create index if not exists assessment_answers_session_answered_idx
   on public.assessment_answers (assessment_session_id, answered_at);
 
-create index if not exists assessment_sessions_patient_last_activity_idx
-  on public.assessment_sessions (patient_user_id, last_activity_at desc);
+create index if not exists assessment_sessions_healie_last_activity_idx
+  on public.assessment_sessions (healie_user_id, last_activity_at desc);
 
-create index if not exists assessment_sessions_patient_completed_idx
-  on public.assessment_sessions (patient_user_id, completed_at);
+create index if not exists assessment_sessions_healie_completed_idx
+  on public.assessment_sessions (healie_user_id, completed_at);
 
-create index if not exists ai_chat_sessions_patient_last_message_idx
-  on public.ai_chat_sessions (patient_user_id, last_message_at desc);
+create index if not exists ai_chat_sessions_healie_last_message_idx
+  on public.ai_chat_sessions (healie_user_id, last_message_at desc);
 
-create index if not exists ai_chat_sessions_patient_journey_created_idx
-  on public.ai_chat_sessions (patient_user_id, journey_id, created_at desc);
+create index if not exists ai_chat_sessions_healie_journey_created_idx
+  on public.ai_chat_sessions (healie_user_id, journey_id, created_at desc);
 
 create index if not exists ai_chat_messages_chat_session_created_idx
   on public.ai_chat_messages (chat_session_id, created_at desc);

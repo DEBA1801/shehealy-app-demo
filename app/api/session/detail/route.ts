@@ -52,7 +52,7 @@ export async function GET(
       );
     }
 
-    if (session.patient_user_id !== user.id) {
+    if (session.healie_user_id !== user.id) {
       return NextResponse.json(
         { error: 'You do not have access to this assessment session.' },
         { status: 403 }

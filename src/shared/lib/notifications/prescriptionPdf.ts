@@ -3,7 +3,7 @@ import type {
   PrescriptionMedicationEmailValue,
 } from '@/src/shared/lib/notifications/types';
 
-type PrescriptionPayload = EmailNotificationPayloadMap['patient_prescription_pdf'];
+type PrescriptionPayload = EmailNotificationPayloadMap['healie_prescription_pdf'];
 
 type PdfLine = {
   text: string;
@@ -166,7 +166,7 @@ function buildPrescriptionLines(payload: PrescriptionPayload): PdfLine[] {
     lines,
     'Appointment Summary',
     [
-      `Patient: ${payload.patient_name}`,
+      `Patient: ${payload.healie_name}`,
       `Doctor: ${payload.doctor_name}`,
       `Date and time: ${formatPdfDateTime(payload.starts_at)}${
         payload.ends_at ? ` to ${formatPdfDateTime(payload.ends_at)}` : ''
@@ -313,7 +313,7 @@ export function buildPrescriptionPdfBuffer(payload: PrescriptionPayload): Buffer
 }
 
 export function buildPrescriptionPdfFilename(payload: PrescriptionPayload): string {
-  const patientSlug = sanitizeFilenamePart(payload.patient_name) || 'patient';
+  const healieSlug = sanitizeFilenamePart(payload.healie_name) || 'patient';
   const appointmentSlug = payload.appointment_id.slice(0, 8).toLowerCase();
-  return `SheHealy-prescription-${patientSlug}-${appointmentSlug}.pdf`;
+  return `SheHealy-prescription-${healieSlug}-${appointmentSlug}.pdf`;
 }

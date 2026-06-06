@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
-import PatientConsultationPage from '@/src/features/healie/components/PatientConsultationPage';
+import HealieConsultationPage from '@/src/features/healie/components/PatientConsultationPage';
 import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
 import { getAppointmentById } from '@/src/shared/lib/appointments';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
@@ -27,7 +27,7 @@ async function ConsultationRouteContent({ params }: ConsultationRouteProps) {
   return (
     <>
       <ScrollToTopOnMount />
-      <PatientConsultationPage
+      <HealieConsultationPage
         appointmentId={appointmentId}
         initialConsultation={initialConsultation}
       />

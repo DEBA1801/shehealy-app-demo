@@ -971,16 +971,16 @@ export default function DoctorConsultationDetailPage({
 
                 <div className={detailStyles.identityBlock}>
                   <PhotoInitialsAvatar
-                    src={detail.appointment.patient_photo_url}
+                    src={detail.appointment.healie_photo_url}
                     initials={getPatientInitials(
-                      detail.appointment.patient_name,
+                      detail.appointment.healie_name,
                     )}
                     className={detailStyles.avatar}
                     imageClassName={detailStyles.avatarImage}
                   />
                   <div>
                     <p className={detailStyles.identityName}>
-                      {detail.appointment.patient_name}
+                      {detail.appointment.healie_name}
                     </p>
                     <p className={detailStyles.identityMeta}>
                       {formatPatientDemographics(detail)}
@@ -1000,7 +1000,7 @@ export default function DoctorConsultationDetailPage({
                       </svg>
                     </span>
                     <p className={detailStyles.contactValue}>
-                      {detail.appointment.patient_email ?? "Email unavailable"}
+                      {detail.appointment.healie_email ?? "Email unavailable"}
                     </p>
                   </div>
                   <div className={detailStyles.contactRow}>
@@ -1013,7 +1013,7 @@ export default function DoctorConsultationDetailPage({
                       </svg>
                     </span>
                     <p className={detailStyles.contactValue}>
-                      {detail.appointment.patient_phone_number ??
+                      {detail.appointment.healie_phone_number ??
                         "Phone unavailable"}
                     </p>
                   </div>
@@ -1233,7 +1233,7 @@ export default function DoctorConsultationDetailPage({
                         </div>
                         <div className={styles.prescriptionMeta}>
                           <p className={styles.prescriptionMetaLine}>
-                            Patient: {detail.appointment.patient_name}
+                            Patient: {detail.appointment.healie_name}
                           </p>
                           <p className={styles.prescriptionMetaLine}>
                             Consultation:{" "}

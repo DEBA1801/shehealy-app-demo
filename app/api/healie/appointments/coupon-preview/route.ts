@@ -42,7 +42,7 @@ export const POST = withRouteMonitoring(
         feature: 'bookings',
       });
       const preview = await previewAppointmentCoupon({
-        patientUserId: user.id,
+        healieUserId: user.id,
         doctorUserId: body.doctor_user_id?.trim() ?? '',
         slotId: body.slot_id?.trim() ?? '',
         couponCode: body.coupon_code?.trim() ?? '',

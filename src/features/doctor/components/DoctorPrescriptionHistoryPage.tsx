@@ -259,7 +259,7 @@ export default function DoctorPrescriptionHistoryPage(
           <div className={pageStyles.metaItem}>
             <p className={pageStyles.metaLabel}>Patient</p>
             <p className={pageStyles.metaValue}>
-              {detail.appointment.patient_name}
+              {detail.appointment.healie_name}
             </p>
           </div>
           <div className={pageStyles.metaItem}>

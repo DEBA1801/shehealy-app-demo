@@ -51,7 +51,7 @@ export function buildNotificationRealtimeWatches(
     table: 'appointments',
     filter:
       role === 'patient'
-        ? `patient_user_id=eq.${userId}`
+        ? `healie_user_id=eq.${userId}`
         : `doctor_user_id=eq.${userId}`,
   });
 
@@ -66,7 +66,7 @@ export function buildNotificationRealtimeWatches(
         filter: `doctor_user_id=eq.${userId}`,
       },
       {
-        table: 'doctor_patient_care_statuses',
+        table: 'doctor_healie_care_statuses',
         filter: `doctor_user_id=eq.${userId}`,
       }
     );

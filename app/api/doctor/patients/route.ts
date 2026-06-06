@@ -38,7 +38,7 @@ export async function PATCH(
   request: NextRequest
 ): Promise<NextResponse<{ success: true } | { error: string }>> {
   let body: {
-    patient_user_id?: unknown;
+    healie_user_id?: unknown;
     latest_appointment_id?: unknown;
     care_status?: unknown;
     notes?: unknown;
@@ -52,7 +52,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  if (typeof body.patient_user_id !== 'string' || body.patient_user_id.trim().length === 0) {
+  if (typeof body.healie_user_id !== 'string' || body.healie_user_id.trim().length === 0) {
     return NextResponse.json({ error: 'A valid patient user id is required.' }, { status: 400 });
   }
 
@@ -78,7 +78,7 @@ export async function PATCH(
 
     await updateDoctorPatientCareStatus({
       doctorUserId: user.id,
-      patientUserId: body.patient_user_id.trim(),
+      healieUserId: body.healie_user_id.trim(),
       latestAppointmentId:
         typeof body.latest_appointment_id === 'string' ? body.latest_appointment_id : null,
       careStatus:

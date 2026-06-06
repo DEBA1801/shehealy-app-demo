@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaChatPage from "@/src/features/healie/components/EivaChatPage";
-import PatientPortalHeader from "@/src/features/healie/components/PatientPortalHeader";
+import HealiePortalHeader from "@/src/features/healie/components/PatientPortalHeader";
 import RequireAuthenticatedSession from "@/src/shared/components/RequireAuthenticatedSession";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ async function ChatPageContent({ searchParams }: ChatRouteProps) {
   return (
     <RequireAuthenticatedSession
       nextPath={nextPath}
-      authType="patient"
+      authType="healie"
       fallback={
         <ChatScreenLoadingState
           eyebrow="Eiva Chat"
@@ -52,7 +52,7 @@ async function ChatPageContent({ searchParams }: ChatRouteProps) {
 export default function ChatPage(props: ChatRouteProps) {
   return (
     <>
-      <PatientPortalHeader />
+      <HealiePortalHeader />
       <Suspense
         fallback={
           <ChatScreenLoadingState

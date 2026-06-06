@@ -2393,7 +2393,7 @@ export default function AdminPaymentsPage({
                               <td>
                                 {formatAdminDateTime(payment.captured_at)}
                               </td>
-                              <td>{payment.patient_name}</td>
+                              <td>{payment.healie_name}</td>
                               <td>Consultation</td>
                               <td>
                                 {formatMoneySubunits(

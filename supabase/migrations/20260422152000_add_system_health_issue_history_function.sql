@@ -28,7 +28,7 @@ as $$
     select
       case
         when route_key = 'auth_session_start' then 'auth'
-        when route_key = 'patient_dashboard' then 'patient_portal'
+        when route_key = 'healie_dashboard' then 'healie_portal'
         when route_key = 'doctor_dashboard' then 'doctor_portal'
         when route_key = 'admin_dashboard' then 'admin_portal'
         when route_key in ('payment_verify', 'payment_webhook') then 'payments'
@@ -48,7 +48,7 @@ as $$
     from public.technical_monitoring_hourly
     where route_key in (
       'auth_session_start',
-      'patient_dashboard',
+      'healie_dashboard',
       'doctor_dashboard',
       'admin_dashboard',
       'payment_verify',

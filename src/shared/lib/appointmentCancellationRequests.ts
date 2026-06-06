@@ -12,7 +12,7 @@ import type {
 export type AppointmentCancellationRequestRecord = {
   id: string;
   appointment_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   requested_by_role: Exclude<AdminAppointmentCancellationActor, 'system'>;
   requested_by_user_id: string | null;
@@ -29,7 +29,7 @@ export type AppointmentCancellationRequestRecord = {
 
 type AppointmentCancellationRequestInput = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
 };
 
@@ -46,11 +46,11 @@ type CancellationRequestEventType =
   | 'refund_completed'
   | 'refund_failed'
   | 'appointment_cancelled'
-  | 'patient_notified'
+  | 'healie_notified'
   | 'doctor_notified';
 
 const CANCELLATION_REQUEST_SELECT =
-  'id, appointment_id, patient_user_id, doctor_user_id, requested_by_role, requested_by_user_id, request_reason, status, admin_decision_reason, admin_notes, reviewed_by_admin_user_id, reviewed_at, requested_at, created_at, updated_at';
+  'id, appointment_id, healie_user_id, doctor_user_id, requested_by_role, requested_by_user_id, request_reason, status, admin_decision_reason, admin_notes, reviewed_by_admin_user_id, reviewed_at, requested_at, created_at, updated_at';
 
 const CANCELLATION_EVENT_SELECT =
   'id, request_id, appointment_id, actor_user_id, actor_role, event_type, event_note, metadata, created_at';
@@ -267,10 +267,10 @@ export async function createPatientAppointmentCancellationRequest(params: {
         .from('appointment_cancellation_requests')
         .insert({
           appointment_id: params.appointment.id,
-          patient_user_id: params.appointment.patient_user_id,
+          healie_user_id: params.appointment.healie_user_id,
           doctor_user_id: params.appointment.doctor_user_id,
           requested_by_role: 'patient',
-          requested_by_user_id: params.appointment.patient_user_id,
+          requested_by_user_id: params.appointment.healie_user_id,
           request_reason: params.reason?.trim() || null,
           status: 'pending_review',
           requested_at: params.requestedAt,
@@ -296,7 +296,7 @@ export async function createPatientAppointmentCancellationRequest(params: {
   await insertCancellationRequestEvent({
     requestId: request.id,
     appointmentId: request.appointment_id,
-    actorUserId: params.appointment.patient_user_id,
+    actorUserId: params.appointment.healie_user_id,
     actorRole: 'patient',
     eventType: 'request_created',
     eventNote: params.reason?.trim() || 'Patient requested appointment cancellation.',
@@ -419,7 +419,7 @@ export async function declineAppointmentCancellationRequest(params: {
       supabaseServer
         .from('appointments')
         .update({
-          patient_cancellation_requested_at: null,
+          healie_cancellation_requested_at: null,
           updated_at: new Date().toISOString(),
         })
         .eq('id', params.appointmentId))(),

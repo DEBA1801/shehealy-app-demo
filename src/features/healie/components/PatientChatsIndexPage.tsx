@@ -42,13 +42,13 @@ function getChatTone(chat: PatientDashboardChat): string {
   return "";
 }
 
-type PatientChatsIndexPageProps = {
+type HealieChatsIndexPageProps = {
   initialChats?: PatientPaginatedCollection<PatientDashboardChat> | null;
 };
 
-export default function PatientChatsIndexPage({
+export default function HealieChatsIndexPage({
   initialChats = null,
-}: PatientChatsIndexPageProps) {
+}: HealieChatsIndexPageProps) {
   const chats = usePatientPaginatedCollection<PatientDashboardChat>({
     endpoint: "/api/healie/chats",
     nextPath: "/healie/chats",

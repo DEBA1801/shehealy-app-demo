@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
-import PatientShell from '@/src/features/healie/components/PatientShell';
+import HealieShell from '@/src/features/healie/components/PatientShell';
 
-export default function PatientLayout({ children }: { children: ReactNode }) {
+export default function HealieLayout({ children }: { children: ReactNode }) {
   return (
-    <PatientShell>{children}</PatientShell>
+    <HealieShell>{children}</HealieShell>
   );
 }

@@ -291,7 +291,7 @@ export default function DoctorEarningsPage({
                   ) : (
                     earnings.consultations.map((consultation) => (
                       <tr key={consultation.payment_id}>
-                        <td>{consultation.patient_name}</td>
+                        <td>{consultation.healie_name}</td>
                         <td>{formatDateTime(consultation.starts_at)}</td>
                         <td>{formatDateTime(consultation.captured_at)}</td>
                         <td>{formatModeLabel(consultation.consultation_mode)}</td>

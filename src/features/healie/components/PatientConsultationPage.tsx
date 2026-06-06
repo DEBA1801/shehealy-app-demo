@@ -24,7 +24,7 @@ import {
 } from "@/src/features/healie/lib/consultationPreviewCache";
 import { hasInitialPatientConsultationDetailData } from "@/src/features/healie/lib/healiePortalInitialState";
 
-type PatientConsultationPageProps = {
+type HealieConsultationPageProps = {
   appointmentId: string;
   initialConsultation?: AppointmentDetail | null;
 };
@@ -326,8 +326,8 @@ function getPaymentDetailRows(
 function getStatusMessage(appointment: AppointmentRecord): string {
   const pendingCancellationMessage = getPatientAppointmentStatusMessage({
     status: appointment.status,
-    patient_cancellation_requested_at:
-      appointment.patient_cancellation_requested_at,
+    healie_cancellation_requested_at:
+      appointment.healie_cancellation_requested_at,
   });
 
   if (pendingCancellationMessage) {
@@ -453,15 +453,15 @@ function canRequestCancellation(appointment: AppointmentRecord): boolean {
   return canPatientRequestAppointmentCancellation({
     status: appointment.status,
     starts_at: appointment.starts_at,
-    patient_cancellation_requested_at:
-      appointment.patient_cancellation_requested_at,
+    healie_cancellation_requested_at:
+      appointment.healie_cancellation_requested_at,
   });
 }
 
-export default function PatientConsultationPage({
+export default function HealieConsultationPage({
   appointmentId,
   initialConsultation = null,
-}: PatientConsultationPageProps) {
+}: HealieConsultationPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const hasPaymentSuccessNotice = searchParams.get("payment") === "success";
@@ -582,8 +582,8 @@ export default function PatientConsultationPage({
   const hasPendingCancellation = consultation
     ? hasPendingPatientCancellationRequest({
         status: consultation.appointment.status,
-        patient_cancellation_requested_at:
-          consultation.appointment.patient_cancellation_requested_at,
+        healie_cancellation_requested_at:
+          consultation.appointment.healie_cancellation_requested_at,
       })
     : false;
   const consultationNote = consultation?.consultation_note ?? null;
@@ -978,7 +978,7 @@ export default function PatientConsultationPage({
                 <h2 className={styles.sectionTitle}>About this consultation</h2>
                 <p className={styles.longBody}>
                   {consultation.doctor.bio?.trim() ||
-                    "This verified doctor is available for follow-up support through the SheHealy patient portal."}
+                    "This verified doctor is available for follow-up support through the Eiva Healie portal."}
                 </p>
 
                 <div className={styles.heroActions}>

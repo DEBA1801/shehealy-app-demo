@@ -15,9 +15,9 @@ grant select, insert, update, delete
   to service_role;
 
 grant select, insert, update, delete
-  on table public.doctor_patient_care_statuses
+  on table public.doctor_healie_care_statuses
   to authenticated;
 
 grant select, insert, update, delete
-  on table public.doctor_patient_care_statuses
+  on table public.doctor_healie_care_statuses
   to service_role;

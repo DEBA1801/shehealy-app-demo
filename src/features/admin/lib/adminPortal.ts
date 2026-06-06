@@ -84,7 +84,7 @@ type AppointmentStatus =
 
 type RawAppointment = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   status: AppointmentStatus;
 };
@@ -661,7 +661,7 @@ async function getAllAppointments(
   const uniqueDoctorUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
   let query = supabaseServer
     .from('appointments')
-    .select('id, patient_user_id, doctor_user_id, status')
+    .select('id, healie_user_id, doctor_user_id, status')
     .order('starts_at', { ascending: false });
 
   if (uniqueDoctorUserIds.length > 0) {
@@ -759,10 +759,10 @@ async function buildDoctorPerformanceMap(
       continue;
     }
 
-    const patientSet =
+    const healieSet =
       uniquePatientsByDoctor.get(appointment.doctor_user_id) ?? new Set<string>();
-    patientSet.add(appointment.patient_user_id);
-    uniquePatientsByDoctor.set(appointment.doctor_user_id, patientSet);
+    healieSet.add(appointment.healie_user_id);
+    uniquePatientsByDoctor.set(appointment.doctor_user_id, healieSet);
 
     switch (appointment.status) {
       case 'requested':

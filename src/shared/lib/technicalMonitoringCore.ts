@@ -2,7 +2,7 @@ export type MonitoringOutcome = 'success' | 'client_error' | 'server_error' | 't
 
 export type MonitoredRouteKey =
   | 'auth_session_start'
-  | 'patient_dashboard'
+  | 'healie_dashboard'
   | 'doctor_dashboard'
   | 'admin_dashboard'
   | 'payment_verify'

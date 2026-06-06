@@ -12,7 +12,7 @@ export type PatientOutreachStatus =
 export type PatientRiskStatus = 'normal' | 'flagged';
 
 export type PatientAdminControlsRecord = {
-  patient_user_id: string;
+  healie_user_id: string;
   access_status: PatientAccessStatus;
   access_reason: string | null;
   access_updated_at: string | null;
@@ -76,9 +76,9 @@ export const DEFAULT_PATIENT_ADMIN_CONTROLS = {
   risk_updated_by: null,
   created_at: null,
   updated_at: null,
-} as const satisfies Omit<PatientAdminControlsRecord, 'patient_user_id'>;
+} as const satisfies Omit<PatientAdminControlsRecord, 'healie_user_id'>;
 
-let patientAdminControlsTableAvailable = true;
+let healieAdminControlsTableAvailable = true;
 
 function isMissingPatientAdminControlsTableError(error: {
   message?: string | null;
@@ -87,43 +87,43 @@ function isMissingPatientAdminControlsTableError(error: {
   const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
 
   return (
-    combinedMessage.includes("could not find the table 'public.patient_admin_controls'") ||
-    combinedMessage.includes('relation "public.patient_admin_controls" does not exist') ||
-    combinedMessage.includes('relation "patient_admin_controls" does not exist')
+    combinedMessage.includes("could not find the table 'public.healie_admin_controls'") ||
+    combinedMessage.includes('relation "public.healie_admin_controls" does not exist') ||
+    combinedMessage.includes('relation "healie_admin_controls" does not exist')
   );
 }
 
 export function buildDefaultPatientAdminControls(
-  patientUserId: string
+  healieUserId: string
 ): PatientAdminControlsRecord {
   return {
-    patient_user_id: patientUserId,
+    healie_user_id: healieUserId,
     ...DEFAULT_PATIENT_ADMIN_CONTROLS,
   };
 }
 
 export async function getPatientAdminControlsByUserId(
-  patientUserId: string
+  healieUserId: string
 ): Promise<PatientAdminControlsRecord | null> {
-  if (!patientAdminControlsTableAvailable) {
+  if (!healieAdminControlsTableAvailable) {
     return null;
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_admin_controls')
+        .from('healie_admin_controls')
         .select(
-          'patient_user_id, access_status, access_reason, access_updated_at, access_updated_by, duplicate_status, duplicate_reason, duplicate_updated_at, duplicate_updated_by, bookings_status, bookings_reason, bookings_updated_at, bookings_updated_by, chat_status, chat_reason, chat_updated_at, chat_updated_by, manual_review_required, manual_review_reason, manual_review_updated_at, manual_review_updated_by, outreach_status, outreach_note, outreach_updated_at, outreach_updated_by, risk_status, risk_reason, risk_updated_at, risk_updated_by, created_at, updated_at'
+          'healie_user_id, access_status, access_reason, access_updated_at, access_updated_by, duplicate_status, duplicate_reason, duplicate_updated_at, duplicate_updated_by, bookings_status, bookings_reason, bookings_updated_at, bookings_updated_by, chat_status, chat_reason, chat_updated_at, chat_updated_by, manual_review_required, manual_review_reason, manual_review_updated_at, manual_review_updated_by, outreach_status, outreach_note, outreach_updated_at, outreach_updated_by, risk_status, risk_reason, risk_updated_at, risk_updated_by, created_at, updated_at'
         )
-        .eq('patient_user_id', patientUserId)
+        .eq('healie_user_id', healieUserId)
         .maybeSingle<PatientAdminControlsRecord>())(),
     8000
   );
 
   if (error) {
     if (isMissingPatientAdminControlsTableError(error)) {
-      patientAdminControlsTableAvailable = false;
+      healieAdminControlsTableAvailable = false;
       return null;
     }
 
@@ -134,10 +134,10 @@ export async function getPatientAdminControlsByUserId(
 }
 
 export async function getEffectivePatientAdminControls(
-  patientUserId: string
+  healieUserId: string
 ): Promise<PatientAdminControlsRecord> {
   return (
-    (await getPatientAdminControlsByUserId(patientUserId)) ??
-    buildDefaultPatientAdminControls(patientUserId)
+    (await getPatientAdminControlsByUserId(healieUserId)) ??
+    buildDefaultPatientAdminControls(healieUserId)
   );
 }

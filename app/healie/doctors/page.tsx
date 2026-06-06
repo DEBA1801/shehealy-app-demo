@@ -3,7 +3,7 @@ import { requirePatientConsultationProfile } from '@/src/features/healie/lib/hea
 
 export const dynamic = 'force-dynamic';
 
-export default async function PatientDoctorsRoute() {
+export default async function HealieDoctorsRoute() {
   await requirePatientConsultationProfile('/healie/doctors');
 
   return <DoctorListingPage />;

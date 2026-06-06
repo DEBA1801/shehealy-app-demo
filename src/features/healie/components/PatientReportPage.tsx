@@ -8,7 +8,7 @@ import styles from "@/src/features/healie/components/PatientReportPage.module.cs
 import type { PatientAssessmentReport } from "@/src/features/healie/lib/healiePortal";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
-type PatientReportPageProps = {
+type HealieReportPageProps = {
   assessmentSessionId: string;
 };
 
@@ -29,9 +29,9 @@ function formatDateTime(dateString: string | null): string {
   }).format(date);
 }
 
-export default function PatientReportPage({
+export default function HealieReportPage({
   assessmentSessionId,
-}: PatientReportPageProps) {
+}: HealieReportPageProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

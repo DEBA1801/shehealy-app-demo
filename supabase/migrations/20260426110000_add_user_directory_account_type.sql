@@ -58,8 +58,8 @@ set raw_user_meta_data =
 where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is null
   and exists (
     select 1
-    from public.patient_profiles as patient_profiles
-    where patient_profiles.user_id = users.id
+    from public.healie_profiles as healie_profiles
+    where healie_profiles.user_id = users.id
   )
   and not exists (
     select 1
@@ -78,8 +78,8 @@ where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is nul
   )
   and not exists (
     select 1
-    from public.patient_profiles as patient_profiles
-    where patient_profiles.user_id = users.id
+    from public.healie_profiles as healie_profiles
+    where healie_profiles.user_id = users.id
   );
 
 insert into public.user_directory (

@@ -102,7 +102,7 @@ async function getPatientProfilesMap(): Promise<Map<string, RawPatientProfile>> 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_profiles')
+        .from('healie_profiles')
         .select('user_id, phone_number, updated_at'))(),
     8000
   );
@@ -144,7 +144,7 @@ export async function listAdminUsers(params: {
   const limit = Math.min(parsePageParam(params.limit, 20), 50);
   const normalizedSearch = params.search.trim().toLowerCase();
 
-  const [authUsers, patientProfiles, doctorProfiles] = await Promise.all([
+  const [authUsers, healieProfiles, doctorProfiles] = await Promise.all([
     listAuthUsers(),
     getPatientProfilesMap(),
     getDoctorProfilesMap(),
@@ -164,7 +164,7 @@ export async function listAdminUsers(params: {
       const directoryEntry = directoryEntries.get(user.id);
       const profilePhone =
         role === 'patient'
-          ? patientProfiles.get(user.id)?.phone_number ?? null
+          ? healieProfiles.get(user.id)?.phone_number ?? null
           : role === 'doctor'
             ? doctorProfiles.get(user.id)?.phone_number ?? null
             : null;
@@ -306,7 +306,7 @@ async function updateUserProfileRecord(params: {
     const { error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('patient_profiles')
+          .from('healie_profiles')
           .update({
             phone_number: params.phoneNumber.trim() || null,
             updated_at: new Date().toISOString(),
@@ -633,7 +633,7 @@ export async function mutateAdminUser(params: {
 
   await withTimeout(
     Promise.all([
-      supabaseServer.from('patient_profiles').delete().eq('user_id', params.userId),
+      supabaseServer.from('healie_profiles').delete().eq('user_id', params.userId),
       supabaseServer.from('doctor_profiles').delete().eq('user_id', params.userId),
       supabaseServer.from('profiles').delete().eq('id', params.userId),
       supabaseServer.from('user_directory').delete().eq('user_id', params.userId),

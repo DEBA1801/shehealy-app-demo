@@ -19,7 +19,7 @@ test('recordMonitoringEvent swallows Supabase write failures', async () => {
   try {
     await assert.doesNotReject(
       monitoringModule.recordMonitoringEvent({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T09:00:00.000Z',
         durationMs: 420,
         outcome: 'success',

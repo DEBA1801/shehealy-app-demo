@@ -8,8 +8,8 @@ import { usePathname } from 'next/navigation';
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import type { PatientNotification } from '@/src/features/healie/lib/healiePortal';
 import {
-  patientCheckInNavItems,
-  patientPrimaryNavItems,
+  healieCheckInNavItems,
+  healiePrimaryNavItems,
   type PatientNavItem,
 } from '@/src/features/healie/lib/healieNav';
 import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
@@ -57,7 +57,7 @@ function formatNotificationTimestamp(dateString: string): string {
   }).format(date);
 }
 
-function PatientNavIcon({ icon }: Pick<PatientNavItem, 'icon'>) {
+function HealieNavIcon({ icon }: Pick<PatientNavItem, 'icon'>) {
   switch (icon) {
     case 'dashboard':
       return (
@@ -123,7 +123,7 @@ function PatientNavIcon({ icon }: Pick<PatientNavItem, 'icon'>) {
   }
 }
 
-function PatientBrandIcon() {
+function HealieBrandIcon() {
   return (
     <svg className={styles.brandIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
@@ -143,7 +143,7 @@ function NavLink({ item, pathname }: { item: PatientNavItem; pathname: string })
       href={item.href}
       className={`${styles.navLink} ${isActive(pathname, item.href) ? styles.navLinkActive : ''}`.trim()}
     >
-      <PatientNavIcon icon={item.icon} />
+      <HealieNavIcon icon={item.icon} />
       <span>{item.label}</span>
     </Link>
   );
@@ -169,7 +169,7 @@ function NotificationBell(params: {
       <button
         type="button"
         aria-expanded={params.notificationsOpen}
-        aria-label="Open patient notifications"
+        aria-label="Open Healie notifications"
         className={styles.notificationButton}
         onClick={params.toggleNotifications}
       >
@@ -273,7 +273,7 @@ function NotificationBell(params: {
   );
 }
 
-export default function PatientShell({ children }: { children: ReactNode }) {
+export default function HealieShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -327,7 +327,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         userRole: session.user.user_metadata?.role,
         userEmail: session.user.email,
         nextPath: pathname,
-        typeHint: 'patient',
+        typeHint: 'healie',
         trustTypeHint: true,
       });
 
@@ -560,7 +560,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
       {mobileMenuOpen ? (
         <button
           type="button"
-          aria-label="Close patient navigation"
+          aria-label="Close Healie navigation"
           className={styles.overlay}
           onClick={() => setMobileMenuOpen(false)}
         />
@@ -591,9 +591,9 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         <div className={styles.brandBlock}>
           <Link className={styles.brand} href="/healie">
             <span className={styles.brandMark}>
-              <PatientBrandIcon />
+              <HealieBrandIcon />
             </span>
-            <span>SheHealy Patient</span>
+            <span>Healie</span>
           </Link>
           <p className={styles.caption}>Care workspace</p>
         </div>
@@ -601,7 +601,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         <section className={styles.navSection}>
           <p className={styles.navLabel}>Workspace</p>
           <div className={styles.navList}>
-            {patientPrimaryNavItems.map((item) => (
+            {healiePrimaryNavItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
           </div>
@@ -610,7 +610,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         <section className={styles.navSection}>
           <p className={styles.navLabel}>Check-in</p>
           <div className={styles.navList}>
-            {patientCheckInNavItems.map((item) => (
+            {healieCheckInNavItems.map((item) => (
               <NavLink key={item.href} item={item} pathname={pathname} />
             ))}
           </div>
@@ -618,7 +618,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
 
         <div className={styles.utilityBlock}>
           <div className={styles.profileCard}>
-            <p className={styles.profileName}>Patient space</p>
+            <p className={styles.profileName}>Healie space</p>
             <p className={styles.profileRole}>Track consultations, continue check-ins, and keep your care history in one place.</p>
           </div>
 
@@ -632,9 +632,9 @@ export default function PatientShell({ children }: { children: ReactNode }) {
         <div className={styles.mobileBar}>
           <Link className={styles.brand} href="/healie">
             <span className={styles.brandMark}>
-              <PatientBrandIcon />
+              <HealieBrandIcon />
             </span>
-            <span>SheHealy Patient</span>
+            <span>Healie</span>
           </Link>
           <div className={styles.mobileBarActions}>
             {notificationsAccessAllowed ? (
@@ -657,7 +657,7 @@ export default function PatientShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close patient navigation menu' : 'Open patient navigation menu'}
+              aria-label={mobileMenuOpen ? 'Close Healie navigation menu' : 'Open Healie navigation menu'}
               className={styles.menuButton}
               onClick={() => setMobileMenuOpen((open) => !open)}
             >

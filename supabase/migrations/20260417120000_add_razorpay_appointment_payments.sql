@@ -68,7 +68,7 @@ end $$;
 create table if not exists public.appointment_payments (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments (id) on delete cascade,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   doctor_user_id uuid not null references auth.users (id) on delete cascade,
   provider text not null default 'razorpay' check (provider = 'razorpay'),
   status text not null default 'order_created'
@@ -94,8 +94,8 @@ create table if not exists public.appointment_payments (
 create index if not exists appointment_payments_appointment_id_idx
   on public.appointment_payments (appointment_id);
 
-create index if not exists appointment_payments_patient_status_idx
-  on public.appointment_payments (patient_user_id, status, created_at desc);
+create index if not exists appointment_payments_healie_status_idx
+  on public.appointment_payments (healie_user_id, status, created_at desc);
 
 create index if not exists appointment_payments_expires_idx
   on public.appointment_payments (status, expires_at);

@@ -65,7 +65,7 @@ type AppointmentQueryOptions = {
 
 export type AppointmentRecord = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   doctor_slug: string | null;
   doctor_name: string;
@@ -87,7 +87,7 @@ export type AppointmentRecord = {
   ends_at: string | null;
   status: AppointmentStatus;
   cancelled_by_role: AppointmentCancellationActor | null;
-  patient_cancellation_requested_at: string | null;
+  healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -131,7 +131,7 @@ export type AppointmentDetail = {
 
 type RawAppointmentRecord = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   slot_id: string | null;
   starts_at: string;
@@ -149,7 +149,7 @@ type RawAppointmentRecord = {
   consultation_charge_type: ConsultationChargeType | null;
   status: AppointmentStatus;
   cancelled_by_role: AppointmentCancellationActor | null;
-  patient_cancellation_requested_at: string | null;
+  healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -215,7 +215,7 @@ type PrescriptionEmailNotificationLookup = {
 };
 
 type OverdueAppointmentScope = {
-  patientUserId?: string;
+  healieUserId?: string;
   doctorUserId?: string;
   appointmentId?: string;
 };
@@ -223,7 +223,7 @@ type OverdueAppointmentScope = {
 let appointmentsSupportPricingColumns = true;
 
 function baseAppointmentsSelect(): string {
-  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
@@ -273,8 +273,8 @@ function normalizeRawAppointmentRecord(
     currency: entry.currency ?? null,
     consultation_charge_type: entry.consultation_charge_type ?? null,
     cancelled_by_role: entry.cancelled_by_role ?? null,
-    patient_cancellation_requested_at:
-      entry.patient_cancellation_requested_at ?? null,
+    healie_cancellation_requested_at:
+      entry.healie_cancellation_requested_at ?? null,
   };
 }
 
@@ -283,7 +283,7 @@ function appointmentRecordToVideoConsultationAppointment(
 ): VideoConsultationAppointment {
   return {
     id: appointment.id,
-    patient_user_id: appointment.patient_user_id,
+    healie_user_id: appointment.healie_user_id,
     doctor_user_id: appointment.doctor_user_id,
     mode: appointment.consultation_mode,
     status: appointment.status,
@@ -317,8 +317,8 @@ async function markOverdueAppointmentsAsNoShowForScope(
     .in('status', ['requested', 'confirmed'])
     .lt('starts_at', new Date().toISOString());
 
-  if (scope.patientUserId) {
-    query = query.eq('patient_user_id', scope.patientUserId);
+  if (scope.healieUserId) {
+    query = query.eq('healie_user_id', scope.healieUserId);
   }
 
   if (scope.doctorUserId) {
@@ -589,15 +589,15 @@ async function getConsultationNoteByAppointmentId(
 
 async function getLatestPrescriptionEmailNote(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
 }): Promise<AppointmentDetail['consultation_note']> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('email_notifications')
         .select('payload, status, queue_status, sent_at, created_at, updated_at')
-        .eq('template_key', 'patient_prescription_pdf')
-        .eq('recipient_user_id', params.patientUserId)
+        .eq('template_key', 'healie_prescription_pdf')
+        .eq('recipient_user_id', params.healieUserId)
         .contains('payload', { appointment_id: params.appointmentId })
         .order('created_at', { ascending: false })
         .limit(10))(),
@@ -626,7 +626,7 @@ async function getLatestPrescriptionEmailNote(params: {
 }
 
 async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmentRecord[]> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: userId });
+  await normalizeOverdueAppointmentsStatus({ healieUserId: userId });
 
   if (appointmentsSupportPricingColumns) {
     const { data, error } = await withTimeout(
@@ -634,7 +634,7 @@ async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmen
         supabaseServer
           .from('appointments')
           .select(pricingAppointmentsSelect())
-          .eq('patient_user_id', userId)
+          .eq('healie_user_id', userId)
           .order('starts_at', { ascending: true }))(),
       8000
     );
@@ -657,7 +657,7 @@ async function selectAppointmentsByUserId(userId: string): Promise<RawAppointmen
       supabaseServer
         .from('appointments')
         .select(baseAppointmentsSelect())
-        .eq('patient_user_id', userId)
+        .eq('healie_user_id', userId)
         .order('starts_at', { ascending: true }))(),
     8000
   );
@@ -699,7 +699,7 @@ async function selectAppointmentsPageByUserId(params: {
   normalizeStatuses?: boolean;
 }): Promise<RawAppointmentRecord[]> {
   if (params.normalizeStatuses !== false) {
-    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+    await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
   }
 
   const offset = params.offset ?? 0;
@@ -711,7 +711,7 @@ async function selectAppointmentsPageByUserId(params: {
     let query = supabaseServer
       .from('appointments')
       .select(pricingAppointmentsSelect())
-      .eq('patient_user_id', params.userId);
+      .eq('healie_user_id', params.userId);
 
     query = applyAppointmentHistoryBucket(query, bucket, nowIso)
       .order('starts_at', { ascending })
@@ -735,7 +735,7 @@ async function selectAppointmentsPageByUserId(params: {
   let query = supabaseServer
     .from('appointments')
     .select(baseAppointmentsSelect())
-    .eq('patient_user_id', params.userId);
+    .eq('healie_user_id', params.userId);
 
   query = applyAppointmentHistoryBucket(query, bucket, nowIso)
     .order('starts_at', { ascending })
@@ -758,7 +758,7 @@ export async function countAppointmentsByUserId(params: {
   normalizeStatuses?: boolean;
 }): Promise<number> {
   if (params.normalizeStatuses !== false) {
-    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+    await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
   }
 
   const bucket = params.bucket ?? 'all';
@@ -767,7 +767,7 @@ export async function countAppointmentsByUserId(params: {
   let query = supabaseServer
     .from('appointments')
     .select('id', { count: 'exact', head: true })
-    .eq('patient_user_id', params.userId);
+    .eq('healie_user_id', params.userId);
 
   query = applyAppointmentHistoryBucket(query, bucket, nowIso);
 
@@ -785,7 +785,7 @@ async function selectAppointmentById(params: {
   appointmentId: string;
 }): Promise<RawAppointmentRecord | null> {
   await normalizeOverdueAppointmentsStatus({
-    patientUserId: params.userId,
+    healieUserId: params.userId,
     appointmentId: params.appointmentId,
   });
 
@@ -796,7 +796,7 @@ async function selectAppointmentById(params: {
           .from('appointments')
           .select(pricingAppointmentsSelect())
           .eq('id', params.appointmentId)
-          .eq('patient_user_id', params.userId)
+          .eq('healie_user_id', params.userId)
           .maybeSingle<RawAppointmentRecord>())(),
       8000
     );
@@ -818,7 +818,7 @@ async function selectAppointmentById(params: {
         .from('appointments')
         .select(baseAppointmentsSelect())
         .eq('id', params.appointmentId)
-        .eq('patient_user_id', params.userId)
+        .eq('healie_user_id', params.userId)
         .maybeSingle<RawAppointmentRecordWithoutPricing>())(),
     8000
   );
@@ -834,7 +834,7 @@ async function insertAppointment(
   insertPayload: {
     slot_id: string;
     doctor_user_id: string;
-    patient_user_id: string;
+    healie_user_id: string;
     starts_at: string;
     ends_at: string;
     mode: DoctorConsultationMode;
@@ -883,7 +883,7 @@ async function insertAppointment(
   const fallbackPayload = {
     slot_id: insertPayload.slot_id,
     doctor_user_id: insertPayload.doctor_user_id,
-    patient_user_id: insertPayload.patient_user_id,
+    healie_user_id: insertPayload.healie_user_id,
     starts_at: insertPayload.starts_at,
     ends_at: insertPayload.ends_at,
     mode: insertPayload.mode,
@@ -919,7 +919,7 @@ async function updateAppointmentStatusRecord(params: {
   userId: string;
   status: AppointmentStatus;
   cancelledByRole?: AppointmentCancellationActor | null;
-  patientCancellationRequestedAt?: string | null;
+  healieCancellationRequestedAt?: string | null;
 }): Promise<RawAppointmentRecord> {
   const updatePayload: Record<string, string | null> = {
     status: params.status,
@@ -930,9 +930,9 @@ async function updateAppointmentStatusRecord(params: {
     updatePayload.cancelled_by_role = params.cancelledByRole;
   }
 
-  if (params.patientCancellationRequestedAt !== undefined) {
-    updatePayload.patient_cancellation_requested_at =
-      params.patientCancellationRequestedAt;
+  if (params.healieCancellationRequestedAt !== undefined) {
+    updatePayload.healie_cancellation_requested_at =
+      params.healieCancellationRequestedAt;
   }
 
   if (appointmentsSupportPricingColumns) {
@@ -942,7 +942,7 @@ async function updateAppointmentStatusRecord(params: {
           .from('appointments')
           .update(updatePayload)
           .eq('id', params.appointmentId)
-          .eq('patient_user_id', params.userId)
+          .eq('healie_user_id', params.userId)
           .select(pricingAppointmentsSelect())
           .single<RawAppointmentRecord>())(),
       8000
@@ -965,7 +965,7 @@ async function updateAppointmentStatusRecord(params: {
         .from('appointments')
         .update(updatePayload)
         .eq('id', params.appointmentId)
-        .eq('patient_user_id', params.userId)
+        .eq('healie_user_id', params.userId)
         .select(baseAppointmentsSelect())
         .single<RawAppointmentRecordWithoutPricing>())(),
     8000
@@ -1028,7 +1028,7 @@ async function enrichAppointments(
 
     return {
       id: entry.id,
-      patient_user_id: entry.patient_user_id,
+      healie_user_id: entry.healie_user_id,
       doctor_user_id: entry.doctor_user_id,
       doctor_slug: doctorProfile?.slug ?? null,
       doctor_name: formatDoctorDisplayName(profile?.full_name),
@@ -1054,8 +1054,8 @@ async function enrichAppointments(
       ends_at: entry.ends_at,
       status: entry.status,
       cancelled_by_role: entry.cancelled_by_role,
-      patient_cancellation_requested_at:
-        entry.patient_cancellation_requested_at,
+      healie_cancellation_requested_at:
+        entry.healie_cancellation_requested_at,
       booking_notes: entry.booking_notes,
       booked_at: entry.booked_at,
       created_at: entry.created_at,
@@ -1101,11 +1101,11 @@ export async function getAppointmentById(params: {
     getConsultationNoteByAppointmentId(appointment.id),
     getLatestPrescriptionEmailNote({
       appointmentId: appointment.id,
-      patientUserId: appointment.patient_user_id,
+      healieUserId: appointment.healie_user_id,
     }),
     getLatestAppointmentPaymentSummary({
       appointmentId: appointment.id,
-      patientUserId: appointment.patient_user_id,
+      healieUserId: appointment.healie_user_id,
     }),
   ]);
   const mergedConsultationNote = mergeConsultationNotes({
@@ -1146,9 +1146,9 @@ export async function createAppointment(params: {
   slotId: string;
   bookingNotes?: string | null;
   couponCode?: string | null;
-  patientName: string;
-  patientEmail?: string | null;
-  patientPhone?: string | null;
+  healieName: string;
+  healieEmail?: string | null;
+  healiePhone?: string | null;
 }): Promise<CreateAppointmentResult> {
   const expiredPaymentHolds = await expirePendingPaymentHolds();
 
@@ -1185,7 +1185,7 @@ export async function createAppointment(params: {
         supabaseServer
           .from('appointments')
           .select('id')
-          .eq('patient_user_id', params.userId)
+          .eq('healie_user_id', params.userId)
           .eq('starts_at', slot.starts_at)
           .in('status', ['payment_pending', 'requested', 'confirmed'])
           .limit(1)
@@ -1222,7 +1222,7 @@ export async function createAppointment(params: {
   const couponPreview =
     params.couponCode && normalizedPriceAmount && normalizedPriceAmount > 0
       ? await previewAppointmentCoupon({
-          patientUserId: params.userId,
+          healieUserId: params.userId,
           doctorUserId: params.doctorUserId,
           slotId: params.slotId,
           couponCode: params.couponCode,
@@ -1241,7 +1241,7 @@ export async function createAppointment(params: {
   const insertPayload = {
     slot_id: slot.id,
     doctor_user_id: slot.doctor_user_id,
-    patient_user_id: params.userId,
+    healie_user_id: params.userId,
     starts_at: slot.starts_at,
     ends_at: slot.ends_at,
     mode: slot.mode,
@@ -1290,11 +1290,11 @@ export async function createAppointment(params: {
     try {
       const payment = await createAppointmentPayment({
         appointmentId: createdAppointment.id,
-        patientUserId: createdAppointment.patient_user_id,
+        healieUserId: createdAppointment.healie_user_id,
         doctorUserId: createdAppointment.doctor_user_id,
-        patientName: params.patientName,
-        patientEmail: params.patientEmail ?? null,
-        patientPhone: params.patientPhone ?? null,
+        healieName: params.healieName,
+        healieEmail: params.healieEmail ?? null,
+        healiePhone: params.healiePhone ?? null,
         doctorName: createdAppointment.doctor_name,
         amount: finalPriceAmount ?? 0,
         baseAmount: normalizedPriceAmount,
@@ -1359,7 +1359,7 @@ export async function createAppointment(params: {
       (async () =>
         supabaseServer.from('discount_coupon_redemptions').insert({
           coupon_id: couponPreview.couponId,
-          patient_user_id: params.userId,
+          healie_user_id: params.userId,
           appointment_id: createdAppointment.id,
           coupon_code: couponPreview.couponCode,
           discount_type: couponPreview.discountType,
@@ -1401,7 +1401,7 @@ export async function createAppointment(params: {
     try {
       await queueAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,
-        patientUserId: createdAppointment.patient_user_id,
+        healieUserId: createdAppointment.healie_user_id,
         doctorUserId: createdAppointment.doctor_user_id,
         doctorName: createdAppointment.doctor_name,
         startsAt: createdAppointment.starts_at,
@@ -1415,9 +1415,9 @@ export async function createAppointment(params: {
       await queueDoctorAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,
         doctorUserId: createdAppointment.doctor_user_id,
-        patientUserId: createdAppointment.patient_user_id,
+        healieUserId: createdAppointment.healie_user_id,
         doctorName: createdAppointment.doctor_name,
-        patientName: null,
+        healieName: null,
         startsAt: createdAppointment.starts_at,
         consultationMode: createdAppointment.consultation_mode,
         appointmentStatus: createdAppointment.status,
@@ -1470,7 +1470,7 @@ export async function cancelAppointment(params: {
     userId: params.userId,
     status: 'cancelled',
     cancelledByRole: params.cancelledByRole ?? 'patient',
-    patientCancellationRequestedAt: null,
+    healieCancellationRequestedAt: null,
   });
 
   if (appointment.slot_id) {
@@ -1501,7 +1501,7 @@ export async function cancelAppointment(params: {
   try {
     await queueAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
-      patientUserId: cancelledAppointment.patient_user_id,
+      healieUserId: cancelledAppointment.healie_user_id,
       doctorName: cancelledAppointment.doctor_name,
       startsAt: cancelledAppointment.starts_at,
       consultationMode: cancelledAppointment.consultation_mode,
@@ -1511,7 +1511,7 @@ export async function cancelAppointment(params: {
     await queueDoctorAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
       doctorUserId: cancelledAppointment.doctor_user_id,
-      patientUserId: cancelledAppointment.patient_user_id,
+      healieUserId: cancelledAppointment.healie_user_id,
       doctorName: cancelledAppointment.doctor_name,
       startsAt: cancelledAppointment.starts_at,
       consultationMode: cancelledAppointment.consultation_mode,
@@ -1564,14 +1564,14 @@ export async function requestAppointmentCancellation(params: {
   if (
     hasPendingPatientCancellationRequest({
       status: appointment.status,
-      patient_cancellation_requested_at:
-        appointment.patient_cancellation_requested_at,
+      healie_cancellation_requested_at:
+        appointment.healie_cancellation_requested_at,
     })
   ) {
     await createPatientAppointmentCancellationRequest({
       appointment,
       requestedAt:
-        appointment.patient_cancellation_requested_at ?? new Date().toISOString(),
+        appointment.healie_cancellation_requested_at ?? new Date().toISOString(),
     });
     const enrichedAppointment = await enrichAppointments([appointment]);
     return enrichedAppointment[0];
@@ -1586,7 +1586,7 @@ export async function requestAppointmentCancellation(params: {
       appointmentId: appointment.id,
       userId: params.userId,
       status: appointment.status,
-      patientCancellationRequestedAt: pendingRequest.requested_at,
+      healieCancellationRequestedAt: pendingRequest.requested_at,
     });
     const enrichedAppointment = await enrichAppointments([updatedAppointment]);
     return enrichedAppointment[0];
@@ -1596,8 +1596,8 @@ export async function requestAppointmentCancellation(params: {
     !canPatientRequestAppointmentCancellation({
       status: appointment.status,
       starts_at: appointment.starts_at,
-      patient_cancellation_requested_at:
-        appointment.patient_cancellation_requested_at,
+      healie_cancellation_requested_at:
+        appointment.healie_cancellation_requested_at,
     })
   ) {
     if (
@@ -1618,7 +1618,7 @@ export async function requestAppointmentCancellation(params: {
     appointmentId: appointment.id,
     userId: params.userId,
     status: appointment.status,
-    patientCancellationRequestedAt: requestTimestamp,
+    healieCancellationRequestedAt: requestTimestamp,
   });
   await createPatientAppointmentCancellationRequest({
     appointment,
@@ -1628,15 +1628,15 @@ export async function requestAppointmentCancellation(params: {
   invalidateAdminWorkspaceCache();
   const enriched = await enrichAppointments([updatedAppointment]);
   const requestedAppointment = enriched[0];
-  const patientName =
-    (await getUserDirectoryEntry(requestedAppointment.patient_user_id))?.full_name?.trim() ||
+  const healieName =
+    (await getUserDirectoryEntry(requestedAppointment.healie_user_id))?.full_name?.trim() ||
     'SheHealy patient';
 
   try {
     await queueDoctorPatientCancellationRequestedNotification({
       appointmentId: requestedAppointment.id,
       doctorUserId: requestedAppointment.doctor_user_id,
-      patientName,
+      healieName,
       startsAt: requestedAppointment.starts_at,
       consultationMode: requestedAppointment.consultation_mode,
       requestedAt: requestTimestamp,

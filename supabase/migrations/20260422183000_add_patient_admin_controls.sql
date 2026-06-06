@@ -1,5 +1,5 @@
-create table if not exists public.patient_admin_controls (
-  patient_user_id uuid primary key references auth.users (id) on delete cascade,
+create table if not exists public.healie_admin_controls (
+  healie_user_id uuid primary key references auth.users (id) on delete cascade,
   access_status text not null default 'active'
     check (access_status in ('active', 'suspended')),
   access_reason text,
@@ -38,22 +38,22 @@ create table if not exists public.patient_admin_controls (
   updated_at timestamptz not null default timezone('utc', now())
 );
 
-create index if not exists patient_admin_controls_access_status_idx
-  on public.patient_admin_controls (access_status, updated_at desc);
+create index if not exists healie_admin_controls_access_status_idx
+  on public.healie_admin_controls (access_status, updated_at desc);
 
-create index if not exists patient_admin_controls_manual_review_idx
-  on public.patient_admin_controls (manual_review_required, updated_at desc);
+create index if not exists healie_admin_controls_manual_review_idx
+  on public.healie_admin_controls (manual_review_required, updated_at desc);
 
-create index if not exists patient_admin_controls_risk_status_idx
-  on public.patient_admin_controls (risk_status, updated_at desc);
+create index if not exists healie_admin_controls_risk_status_idx
+  on public.healie_admin_controls (risk_status, updated_at desc);
 
-grant select, insert, update, delete on table public.patient_admin_controls to service_role;
+grant select, insert, update, delete on table public.healie_admin_controls to service_role;
 
-alter table public.patient_admin_controls enable row level security;
+alter table public.healie_admin_controls enable row level security;
 
-drop trigger if exists patient_admin_controls_set_updated_at on public.patient_admin_controls;
+drop trigger if exists healie_admin_controls_set_updated_at on public.healie_admin_controls;
 
-create trigger patient_admin_controls_set_updated_at
-before update on public.patient_admin_controls
+create trigger healie_admin_controls_set_updated_at
+before update on public.healie_admin_controls
 for each row
 execute function public.set_updated_at();

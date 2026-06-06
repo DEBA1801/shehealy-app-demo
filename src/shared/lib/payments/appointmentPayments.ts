@@ -78,7 +78,7 @@ export type AppointmentPaymentSummary = {
 type PaymentRecord = {
   id: string;
   appointment_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   status: AppointmentPaymentStatus;
   amount_subunits: number;
@@ -98,7 +98,7 @@ function buildEarningsSplitSnapshot(amountSubunits: number, calculatedAt: string
 
 type PaymentAppointmentRecord = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   slot_id: string | null;
   starts_at: string;
@@ -122,7 +122,7 @@ export type ExpirePendingPaymentHoldsResult = {
 
 export type ManualAppointmentPaymentCaptureResult = {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
   paymentId: string;
   razorpayOrderId: string;
@@ -176,7 +176,7 @@ function paymentAppointmentToVideoConsultationAppointment(
 ): VideoConsultationAppointment {
   return {
     id: appointment.id,
-    patient_user_id: appointment.patient_user_id,
+    healie_user_id: appointment.healie_user_id,
     doctor_user_id: appointment.doctor_user_id,
     mode: appointment.mode as VideoConsultationAppointment['mode'],
     status: appointment.status as VideoConsultationAppointment['status'],
@@ -292,11 +292,11 @@ export function amountToSubunits(amount: number): number {
 
 export async function createAppointmentPayment(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
-  patientName: string;
-  patientEmail: string | null;
-  patientPhone: string | null;
+  healieName: string;
+  healieEmail: string | null;
+  healiePhone: string | null;
   doctorName: string;
   amount: number;
   baseAmount?: number | null;
@@ -317,7 +317,7 @@ export async function createAppointmentPayment(params: {
   const expiresAt = getPaymentExpiry();
   const notes = {
     appointment_id: params.appointmentId,
-    patient_user_id: params.patientUserId,
+    healie_user_id: params.healieUserId,
     doctor_user_id: params.doctorUserId,
   };
   const order = await createRazorpayOrder({
@@ -331,7 +331,7 @@ export async function createAppointmentPayment(params: {
     (async () =>
       supabaseServer.from('appointment_payments').insert({
         appointment_id: params.appointmentId,
-        patient_user_id: params.patientUserId,
+        healie_user_id: params.healieUserId,
         doctor_user_id: params.doctorUserId,
         provider: 'razorpay',
         status: 'order_created',
@@ -364,9 +364,9 @@ export async function createAppointmentPayment(params: {
       name: 'SheHealy',
       description: `Consultation with ${params.doctorName}`,
       prefill: {
-        name: params.patientName,
-        email: params.patientEmail ?? '',
-        contact: params.patientPhone ?? '',
+        name: params.healieName,
+        email: params.healieEmail ?? '',
+        contact: params.healiePhone ?? '',
       },
       notes,
       timeout: PAYMENT_HOLD_MINUTES * 60,
@@ -382,7 +382,7 @@ async function getLatestPaymentByAppointment(
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at'
+          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at'
         )
         .eq('appointment_id', appointmentId)
         .order('created_at', { ascending: false })
@@ -611,7 +611,7 @@ export async function captureAppointmentPaymentManually(params: {
 
   return {
     appointmentId: appointment.id,
-    patientUserId: appointment.patient_user_id,
+    healieUserId: appointment.healie_user_id,
     doctorUserId: appointment.doctor_user_id,
     paymentId: payment.id,
     razorpayOrderId: payment.razorpay_order_id,
@@ -631,7 +631,7 @@ async function getPaymentByRazorpayOrderId(
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
         )
         .eq('razorpay_order_id', orderId)
         .maybeSingle<PaymentRecord>())(),
@@ -661,7 +661,7 @@ export async function isAppointmentPaymentCapturedOrNotRequired(
 
 export async function getLatestAppointmentPaymentSummary(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
 }): Promise<AppointmentPaymentSummary | null> {
   const { data, error } = await withTimeout(
     (async () =>
@@ -671,7 +671,7 @@ export async function getLatestAppointmentPaymentSummary(params: {
           'provider, status, amount_subunits, base_amount_subunits, discount_amount_subunits, discount_coupon_code, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at, captured_at, failed_at, created_at, updated_at'
         )
         .eq('appointment_id', params.appointmentId)
-        .eq('patient_user_id', params.patientUserId)
+        .eq('healie_user_id', params.healieUserId)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle<AppointmentPaymentSummaryRow>())(),
@@ -701,7 +701,7 @@ export async function getLatestAppointmentPaymentSummary(params: {
 export async function getLatestAppointmentPaymentSummaryMap(params: {
   appointmentIds: string[];
   doctorUserId?: string;
-  patientUserId?: string;
+  healieUserId?: string;
 }): Promise<Map<string, AppointmentPaymentSummary>> {
   const appointmentIds = [...new Set(params.appointmentIds)].filter(Boolean);
 
@@ -721,8 +721,8 @@ export async function getLatestAppointmentPaymentSummaryMap(params: {
     query = query.eq('doctor_user_id', params.doctorUserId);
   }
 
-  if (params.patientUserId) {
-    query = query.eq('patient_user_id', params.patientUserId);
+  if (params.healieUserId) {
+    query = query.eq('healie_user_id', params.healieUserId);
   }
 
   const { data, error } = await withTimeout((async () => query)(), 8000);
@@ -754,14 +754,14 @@ export async function getLatestAppointmentPaymentSummaryMap(params: {
 
 export async function verifyAppointmentCheckoutPayment(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   razorpayPaymentId: string;
   razorpayOrderId: string;
   razorpaySignature: string;
 }): Promise<void> {
   const payment = await getLatestPaymentByAppointment(params.appointmentId);
 
-  if (!payment || payment.patient_user_id !== params.patientUserId) {
+  if (!payment || payment.healie_user_id !== params.healieUserId) {
     throw new Error('payment was not found for this appointment.');
   }
 
@@ -825,7 +825,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
           updated_at: nowIso,
         })
         .eq('id', params.appointmentId)
-        .eq('patient_user_id', params.patientUserId)
+        .eq('healie_user_id', params.healieUserId)
         .eq('status', 'payment_pending'))(),
     8000
   );
@@ -841,7 +841,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
       (async () =>
         supabaseServer.from('discount_coupon_redemptions').insert({
           coupon_id: appointment.discount_coupon_id,
-          patient_user_id: appointment.patient_user_id,
+          healie_user_id: appointment.healie_user_id,
           appointment_id: appointment.id,
           coupon_code: appointment.discount_coupon_code,
           discount_type: appointment.discount_type,
@@ -882,7 +882,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
     try {
       await queueAppointmentRequestedNotification({
         appointmentId: appointment.id,
-        patientUserId: appointment.patient_user_id,
+        healieUserId: appointment.healie_user_id,
         doctorUserId: appointment.doctor_user_id,
         doctorName: null,
         startsAt: appointment.starts_at,
@@ -897,9 +897,9 @@ export async function verifyAppointmentCheckoutPayment(params: {
       await queueDoctorAppointmentRequestedNotification({
         appointmentId: appointment.id,
         doctorUserId: appointment.doctor_user_id,
-        patientUserId: appointment.patient_user_id,
+        healieUserId: appointment.healie_user_id,
         doctorName: null,
-        patientName: null,
+        healieName: null,
         startsAt: appointment.starts_at,
         consultationMode: appointment.mode,
         appointmentStatus: appointment.status,
@@ -931,7 +931,7 @@ async function loadPaymentAppointment(
       supabaseServer
         .from('appointments')
         .select(
-          'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
+          'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
         )
         .eq('id', appointmentId)
         .maybeSingle<PaymentAppointmentRecord>())(),
@@ -949,7 +949,7 @@ async function queueConfirmedNotifications(params: {
   appointment: PaymentAppointmentRecord;
   previousStatus: string;
 }): Promise<void> {
-  const [doctorProfileResult, patientProfileResult] = await Promise.all([
+  const [doctorProfileResult, healieProfileResult] = await Promise.all([
     withTimeout(
       (async () =>
         supabaseServer
@@ -964,7 +964,7 @@ async function queueConfirmedNotifications(params: {
         supabaseServer
           .from('profiles')
           .select('full_name')
-          .eq('id', params.appointment.patient_user_id)
+          .eq('id', params.appointment.healie_user_id)
           .maybeSingle<{ full_name: string | null }>())(),
       8000
     ),
@@ -974,16 +974,16 @@ async function queueConfirmedNotifications(params: {
     throw new Error(doctorProfileResult.error.message || 'Failed to load doctor name.');
   }
 
-  if (patientProfileResult.error) {
-    throw new Error(patientProfileResult.error.message || 'Failed to load patient name.');
+  if (healieProfileResult.error) {
+    throw new Error(healieProfileResult.error.message || 'Failed to load patient name.');
   }
 
   const doctorName = formatDoctorDisplayName(doctorProfileResult.data?.full_name);
-  const patientName = patientProfileResult.data?.full_name?.trim() || null;
+  const healieName = healieProfileResult.data?.full_name?.trim() || null;
 
   await queueAppointmentStatusChangedNotification({
     appointmentId: params.appointment.id,
-    patientUserId: params.appointment.patient_user_id,
+    healieUserId: params.appointment.healie_user_id,
     doctorName,
     startsAt: params.appointment.starts_at,
     consultationMode: params.appointment.mode,
@@ -993,9 +993,9 @@ async function queueConfirmedNotifications(params: {
   await queueDoctorAppointmentStatusChangedNotification({
     appointmentId: params.appointment.id,
     doctorUserId: params.appointment.doctor_user_id,
-    patientUserId: params.appointment.patient_user_id,
+    healieUserId: params.appointment.healie_user_id,
     doctorName,
-    patientName,
+    healieName,
     startsAt: params.appointment.starts_at,
     consultationMode: params.appointment.mode,
     previousStatus: params.previousStatus,
@@ -1162,7 +1162,7 @@ export async function expirePendingPaymentHolds(params?: {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+      'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
     )
     .eq('status', 'order_created')
     .lte('expires_at', nowIso);

@@ -1,35 +1,35 @@
 import { Suspense } from 'react';
 
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
-import PatientAuthPage from '@/src/features/healie/components/PatientAuthPage';
+import HealieAuthPage from '@/src/features/healie/components/PatientAuthPage';
 
 export const dynamic = 'force-dynamic';
 
-type PatientOnboardingRouteProps = {
+type HealieOnboardingRouteProps = {
   searchParams?: Promise<{
     next?: string;
   }>;
 };
 
-async function PatientOnboardingPageContent({
+async function HealieOnboardingPageContent({
   searchParams,
-}: PatientOnboardingRouteProps) {
+}: HealieOnboardingRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
-  return <PatientAuthPage nextPath={resolvedSearchParams?.next} />;
+  return <HealieAuthPage nextPath={resolvedSearchParams?.next} />;
 }
 
-export default function PatientOnboardingRoute(props: PatientOnboardingRouteProps) {
+export default function HealieOnboardingRoute(props: HealieOnboardingRouteProps) {
   return (
     <Suspense
       fallback={
         <AuthLoadingState
           title="Preparing onboarding"
-          body="Checking your account so we can continue your patient setup."
+          body="Checking your account so we can continue your Healie setup."
         />
       }
     >
-      <PatientOnboardingPageContent {...props} />
+      <HealieOnboardingPageContent {...props} />
     </Suspense>
   );
 }

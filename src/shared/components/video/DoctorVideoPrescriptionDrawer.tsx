@@ -193,7 +193,7 @@ export default function DoctorVideoPrescriptionDrawer({
                   Create during consultation
                 </h2>
                 <p className={styles.drawerBodyText}>
-                  Patient: {detail.appointment.patient_name} •{" "}
+                  Patient: {detail.appointment.healie_name} •{" "}
                   {formatDateTime(detail.appointment.starts_at)}
                 </p>
               </div>

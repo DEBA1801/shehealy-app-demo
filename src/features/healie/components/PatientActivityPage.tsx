@@ -217,13 +217,13 @@ function getRelativeDateGroupLabel(
   }).format(date);
 }
 
-type PatientActivityPageProps = {
+type HealieActivityPageProps = {
   initialActivity?: PatientPaginatedCollection<PatientDashboardTimelineEvent> | null;
 };
 
-export default function PatientActivityPage({
+export default function HealieActivityPage({
   initialActivity = null,
-}: PatientActivityPageProps) {
+}: HealieActivityPageProps) {
   const [activityFilter, setActivityFilter] =
     useState<PatientActivityFilter>("all");
   const activity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>(

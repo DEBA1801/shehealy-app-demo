@@ -8,7 +8,7 @@ export type NotificationCatalogEventKey =
   | 'appointment_refund_initiated'
   | 'appointment_reminder'
   | 'consultation_note_available'
-  | 'patient_prescription_pdf'
+  | 'healie_prescription_pdf'
   | 'prescription_sent_confirmation'
   | 'follow_up_reminder'
   | 'doctor_review_submitted'
@@ -19,9 +19,9 @@ export type NotificationCatalogEventKey =
   | 'doctor_access_terminated'
   | 'doctor_review_required'
   | 'doctor_payout_processed'
-  | 'urgent_patient_case_opened'
+  | 'urgent_healie_case_opened'
   | 'appointment_exception_opened'
-  | 'patient_cancellation_requested';
+  | 'healie_cancellation_requested';
 
 export type BuildUserNotificationDraftForEventParams = {
   key: NotificationCatalogEventKey;
@@ -169,10 +169,10 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'patient_prescription_pdf':
+    case 'healie_prescription_pdf':
       return {
         id: params.notificationId,
-        kind: 'patient_prescription_pdf',
+        kind: 'healie_prescription_pdf',
         title: 'Prescription shared',
         message: `${counterpartName} shared your prescription and consultation summary.`,
         timestamp: params.timestamp,
@@ -278,10 +278,10 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'urgent_patient_case_opened':
+    case 'urgent_healie_case_opened':
       return {
         id: params.notificationId,
-        kind: 'urgent_patient_case_opened',
+        kind: 'urgent_healie_case_opened',
         title: 'Urgent patient case opened',
         message: params.summary?.trim()
           ? `${actorName} was flagged for urgent review: ${params.summary.trim()}`
@@ -300,10 +300,10 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'patient_cancellation_requested':
+    case 'healie_cancellation_requested':
       return {
         id: params.notificationId,
-        kind: 'patient_cancellation_requested',
+        kind: 'healie_cancellation_requested',
         title: 'Patient requested cancellation',
         message: `${counterpartName} asked to cancel the ${modeLabel} consultation scheduled for ${startsAtLabel}.`,
         timestamp: params.timestamp,

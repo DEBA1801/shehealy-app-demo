@@ -19,10 +19,10 @@ import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Patient Access", href: "/auth?type=patient" },
+  { label: "Healie Access", href: "/auth?type=healie" },
   {
     label: "Talk to a Doctor",
-    href: "/auth?next=/healie/doctors&type=patient",
+    href: "/auth?next=/healie/doctors&type=healie",
   },
   { label: "Doctor Sign In", href: "/doctor/auth" },
 ];
@@ -358,7 +358,7 @@ export function AboutPage() {
 
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
                   <Link
-                    href="/auth?next=/healie/doctors&type=patient"
+                    href="/auth?next=/healie/doctors&type=healie"
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                   >
                     Book a Consultation
@@ -558,7 +558,7 @@ export function AboutPage() {
                 SheHealy was built by people who saw the gaps in care up close.
               </h2>
               <p className="mt-6 text-base leading-8 text-shehealy-muted">
-                Behind the platform are real clinical journeys, real patient
+                Behind the platform are real clinical journeys, real healie
                 conversations, and a shared belief that women deserve care that
                 feels more understanding from the very beginning.
               </p>
@@ -721,16 +721,16 @@ export function AboutPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/auth?next=/healie/doctors&type=patient"
+                  href="/auth?next=/healie/doctors&type=healie"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
                   Find a Doctor
                 </Link>
                 <Link
-                  href="/auth?type=patient"
+                  href="/auth?type=healie"
                   className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-7 text-base font-semibold text-shehealy-ink transition duration-300 hover:-translate-y-0.5 hover:bg-white"
                 >
-                  Patient Access
+                  Healie Access
                 </Link>
               </div>
             </div>

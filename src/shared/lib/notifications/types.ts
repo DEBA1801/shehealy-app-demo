@@ -16,12 +16,12 @@ export type EmailTemplateKey =
   | 'appointment_refund_initiated'
   | 'appointment_reminder'
   | 'consultation_note_available'
-  | 'patient_prescription_pdf'
+  | 'healie_prescription_pdf'
   | 'follow_up_reminder'
   | 'doctor_payout_processed'
-  | 'patient_cancellation_requested'
+  | 'healie_cancellation_requested'
   | 'appointment_cancellation_request_declined'
-  | 'urgent_patient_case_opened'
+  | 'urgent_healie_case_opened'
   | 'appointment_exception_opened';
 
 export type EmailRecipientRole = 'doctor' | 'patient' | 'admin';
@@ -99,7 +99,7 @@ export type EmailNotificationPayloadMap = {
     admin_doctor_url: string;
   };
   appointment_requested: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     starts_at: string;
     consultation_mode: string;
@@ -107,13 +107,13 @@ export type EmailNotificationPayloadMap = {
   };
   doctor_appointment_requested: {
     doctor_name: string;
-    patient_name: string;
+    healie_name: string;
     starts_at: string;
     consultation_mode: string;
     consultation_url: string;
   };
   appointment_status_changed: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     starts_at: string;
     consultation_mode: string;
@@ -122,7 +122,7 @@ export type EmailNotificationPayloadMap = {
   };
   doctor_appointment_status_changed: {
     doctor_name: string;
-    patient_name: string;
+    healie_name: string;
     starts_at: string;
     consultation_mode: string;
     status: AppointmentStatusEmailValue;
@@ -138,7 +138,7 @@ export type EmailNotificationPayloadMap = {
     consultation_url: string;
   };
   appointment_refund_initiated: {
-    patient_name: string;
+    healie_name: string;
     starts_at: string;
     consultation_mode: string;
     refund_amount_subunits: number;
@@ -157,14 +157,14 @@ export type EmailNotificationPayloadMap = {
     consultation_url: string;
   };
   consultation_note_available: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     starts_at: string;
     consultation_url: string;
     follow_up_plan: string | null;
   };
-  patient_prescription_pdf: {
-    patient_name: string;
+  healie_prescription_pdf: {
+    healie_name: string;
     doctor_name: string;
     prescription_event: PrescriptionEmailEvent;
     appointment_id: string;
@@ -183,7 +183,7 @@ export type EmailNotificationPayloadMap = {
     consultation_url: string;
   };
   follow_up_reminder: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     due_at: string;
     follow_up_title: string;
@@ -202,27 +202,27 @@ export type EmailNotificationPayloadMap = {
     period_to: string | null;
     doctor_earnings_url: string;
   };
-  patient_cancellation_requested: {
-    patient_name: string;
+  healie_cancellation_requested: {
+    healie_name: string;
     starts_at: string;
     consultation_mode: string;
     consultation_url: string;
   };
   appointment_cancellation_request_declined: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     starts_at: string;
     consultation_mode: string;
     reason: string;
     consultation_url: string;
   };
-  urgent_patient_case_opened: {
-    patient_name: string;
-    admin_patient_url: string;
+  urgent_healie_case_opened: {
+    healie_name: string;
+    admin_healie_url: string;
     summary: string;
   };
   appointment_exception_opened: {
-    patient_name: string;
+    healie_name: string;
     doctor_name: string;
     admin_appointment_url: string;
     summary: string;

@@ -29,7 +29,7 @@ const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
   { id: "past", label: "Past" },
 ];
 
-type PatientConsultationsIndexPageProps = {
+type HealieConsultationsIndexPageProps = {
   initialConsultations?: PatientConsultationsIndexData | null;
 };
 
@@ -218,9 +218,9 @@ function getConsultationCount(params: {
   }
 }
 
-export default function PatientConsultationsIndexPage({
+export default function HealieConsultationsIndexPage({
   initialConsultations = null,
-}: PatientConsultationsIndexPageProps) {
+}: HealieConsultationsIndexPageProps) {
   const router = useRouter();
   const [consultationView, setConsultationView] =
     useState<ConsultationView>("next");

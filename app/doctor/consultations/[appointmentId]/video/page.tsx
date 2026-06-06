@@ -29,7 +29,7 @@ export default async function DoctorConsultationVideoRoute({
         appointmentId={appointmentId}
         access={detail.video_access}
         counterpartLabel="Patient"
-        counterpartName={detail.appointment.patient_name}
+        counterpartName={detail.appointment.healie_name}
         startsAt={detail.appointment.starts_at}
         status={detail.appointment.status}
         mode={detail.appointment.mode}

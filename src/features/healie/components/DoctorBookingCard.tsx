@@ -489,7 +489,7 @@ export default function DoctorBookingCard({
           ? `/healie/doctors/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`
           : `/healie/doctors/${doctor.id}`;
 
-        router.push(buildAuthHref({ nextPath, type: 'patient' }));
+        router.push(buildAuthHref({ nextPath, type: 'healie' }));
         return;
       }
 
@@ -611,7 +611,7 @@ export default function DoctorBookingCard({
                     updated_at: data.appointment.updated_at,
                     status: 'requested',
                     cancelled_by_role: null,
-                    patient_cancellation_requested_at: null,
+                    healie_cancellation_requested_at: null,
                     booking_notes: data.appointment.booking_notes,
                   },
                 ]);
@@ -671,8 +671,8 @@ export default function DoctorBookingCard({
           updated_at: data.appointment.updated_at,
           status: data.appointment.status,
           cancelled_by_role: data.appointment.cancelled_by_role,
-          patient_cancellation_requested_at:
-            data.appointment.patient_cancellation_requested_at,
+          healie_cancellation_requested_at:
+            data.appointment.healie_cancellation_requested_at,
           booking_notes: data.appointment.booking_notes,
         },
       ]);
@@ -870,7 +870,7 @@ export default function DoctorBookingCard({
         <div className={styles.successCard}>
           <p className={styles.successText}>{successMessage}</p>
           <Link className={styles.successLink} href="/healie">
-            View in patient portal
+            View in Healie portal
           </Link>
         </div>
       ) : null}

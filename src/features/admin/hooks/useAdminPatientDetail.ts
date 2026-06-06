@@ -32,18 +32,18 @@ type DeletePatientUserInput = {
   phoneNumber?: string | null;
 };
 
-function getPatientDetailNextPath(patientUserId: string): string {
-  return `/admin/patients/${patientUserId}`;
+function getPatientDetailNextPath(healieUserId: string): string {
+  return `/admin/patients/${healieUserId}`;
 }
 
 async function requestAdminPatientDetail(
-  patientUserId: string
+  healieUserId: string
 ): Promise<AdminPatientDetail> {
   const data = await adminFetchJson<AdminPatientDetailResponse>(
-    `/api/admin/patients/${patientUserId}`,
+    `/api/admin/patients/${healieUserId}`,
     {
       method: 'GET',
-      nextPath: getPatientDetailNextPath(patientUserId),
+      nextPath: getPatientDetailNextPath(healieUserId),
     }
   );
 
@@ -55,34 +55,34 @@ async function requestAdminPatientDetail(
 }
 
 export async function prefetchAdminPatientDetail(
-  patientUserId: string
+  healieUserId: string
 ): Promise<void> {
-  if (!patientUserId) {
+  if (!healieUserId) {
     return;
   }
 
   try {
-    await getCachedOrLoadAdminPatientDetail(patientUserId, () =>
-      requestAdminPatientDetail(patientUserId)
+    await getCachedOrLoadAdminPatientDetail(healieUserId, () =>
+      requestAdminPatientDetail(healieUserId)
     );
   } catch {
     // Prefetch should not block navigation.
   }
 }
 
-export function useAdminPatientDetail(patientUserId: string | null | undefined) {
-  const initialDetail = patientUserId
-    ? readCachedAdminPatientDetail<AdminPatientDetail>(patientUserId)
+export function useAdminPatientDetail(healieUserId: string | null | undefined) {
+  const initialDetail = healieUserId
+    ? readCachedAdminPatientDetail<AdminPatientDetail>(healieUserId)
     : null;
   const [detail, setDetail] = useState<AdminPatientDetail | null>(initialDetail);
-  const [loading, setLoading] = useState(() => Boolean(patientUserId) && !initialDetail);
+  const [loading, setLoading] = useState(() => Boolean(healieUserId) && !initialDetail);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [notePending, setNotePending] = useState(false);
 
   useEffect(() => {
-    if (!patientUserId) {
+    if (!healieUserId) {
       setDetail(null);
       setLoading(false);
       setRefreshing(false);
@@ -91,7 +91,7 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
     }
 
     let active = true;
-    const currentPatientUserId = patientUserId;
+    const currentPatientUserId = healieUserId;
 
     const cachedDetail = readCachedAdminPatientDetail<AdminPatientDetail>(
       currentPatientUserId
@@ -147,10 +147,10 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
     return () => {
       active = false;
     };
-  }, [patientUserId]);
+  }, [healieUserId]);
 
   async function reloadDetail() {
-    if (!patientUserId) {
+    if (!healieUserId) {
       return;
     }
 
@@ -158,9 +158,9 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
     setRefreshing(true);
 
     try {
-      const data = await requestAdminPatientDetail(patientUserId);
+      const data = await requestAdminPatientDetail(healieUserId);
 
-      cacheAdminPatientDetail(patientUserId, data);
+      cacheAdminPatientDetail(healieUserId, data);
       setDetail(data);
     } catch (caughtError) {
       setError(
@@ -175,8 +175,8 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
   }
 
   async function runAction(mutation: PatientMutation) {
-    if (!patientUserId) {
-      throw new Error('patientUserId is required.');
+    if (!healieUserId) {
+      throw new Error('healieUserId is required.');
     }
 
     setActionPending(true);
@@ -187,12 +187,12 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
         '/api/admin/patients',
         {
           method: 'PATCH',
-          nextPath: `/admin/patients/${patientUserId}`,
+          nextPath: `/admin/patients/${healieUserId}`,
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            patient_user_id: patientUserId,
+            healie_user_id: healieUserId,
             action: mutation.action,
             reason: mutation.reason ?? null,
             outreach_status: mutation.outreachStatus,
@@ -220,8 +220,8 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
   }
 
   async function addNote(noteText: string) {
-    if (!patientUserId) {
-      throw new Error('patientUserId is required.');
+    if (!healieUserId) {
+      throw new Error('healieUserId is required.');
     }
 
     setNotePending(true);
@@ -229,10 +229,10 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
 
     try {
       const response = await adminFetchJson<AdminPatientNoteResponse>(
-        `/api/admin/patients/${patientUserId}/notes`,
+        `/api/admin/patients/${healieUserId}/notes`,
         {
           method: 'POST',
-          nextPath: getPatientDetailNextPath(patientUserId),
+          nextPath: getPatientDetailNextPath(healieUserId),
           headers: {
             'Content-Type': 'application/json',
           },
@@ -260,8 +260,8 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
   }
 
   async function deleteUser(input: DeletePatientUserInput) {
-    if (!patientUserId) {
-      throw new Error('patientUserId is required.');
+    if (!healieUserId) {
+      throw new Error('healieUserId is required.');
     }
 
     setActionPending(true);
@@ -272,13 +272,13 @@ export function useAdminPatientDetail(patientUserId: string | null | undefined) 
         '/api/admin/users',
         {
           method: 'PATCH',
-          nextPath: getPatientDetailNextPath(patientUserId),
+          nextPath: getPatientDetailNextPath(healieUserId),
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
             action: 'delete_account',
-            user_id: patientUserId,
+            user_id: healieUserId,
             role: 'patient',
             full_name: input.fullName,
             email: input.email ?? null,

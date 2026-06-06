@@ -12,7 +12,7 @@ $$;
 create table if not exists public.appointment_video_rooms (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null unique references public.appointments (id) on delete cascade,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   doctor_user_id uuid not null references auth.users (id) on delete cascade,
   provider text not null default 'twilio' check (provider in ('twilio')),
   room_name text not null unique,
@@ -25,8 +25,8 @@ create table if not exists public.appointment_video_rooms (
   updated_at timestamptz not null default timezone('utc', now())
 );
 
-create index if not exists appointment_video_rooms_patient_created_idx
-  on public.appointment_video_rooms (patient_user_id, created_at desc);
+create index if not exists appointment_video_rooms_healie_created_idx
+  on public.appointment_video_rooms (healie_user_id, created_at desc);
 
 create index if not exists appointment_video_rooms_doctor_created_idx
   on public.appointment_video_rooms (doctor_user_id, created_at desc);
@@ -49,7 +49,7 @@ begin
       on public.appointment_video_rooms
       for select
       to authenticated
-      using (auth.uid() = patient_user_id);
+      using (auth.uid() = healie_user_id);
   end if;
 end $$;
 

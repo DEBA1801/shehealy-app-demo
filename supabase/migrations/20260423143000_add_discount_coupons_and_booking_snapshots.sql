@@ -23,7 +23,7 @@ create table if not exists public.discount_coupons (
 create table if not exists public.discount_coupon_redemptions (
   id uuid primary key default gen_random_uuid(),
   coupon_id uuid not null references public.discount_coupons (id) on delete restrict,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   appointment_id uuid not null references public.appointments (id) on delete cascade,
   coupon_code text not null,
   discount_type text not null,
@@ -35,8 +35,8 @@ create table if not exists public.discount_coupon_redemptions (
   redeemed_at timestamptz not null default now()
 );
 
-create unique index if not exists discount_coupon_redemptions_coupon_patient_unique
-  on public.discount_coupon_redemptions (coupon_id, patient_user_id);
+create unique index if not exists discount_coupon_redemptions_coupon_healie_unique
+  on public.discount_coupon_redemptions (coupon_id, healie_user_id);
 
 create unique index if not exists discount_coupon_redemptions_appointment_unique
   on public.discount_coupon_redemptions (appointment_id);

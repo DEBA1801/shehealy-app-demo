@@ -66,7 +66,7 @@ type PatientPhotoUploadResponse =
       error: string;
     };
 
-type PatientProfilePageProps = {
+type HealieProfilePageProps = {
   nextPath?: string;
   initialPatientMe?: InitialPatientMeData | null;
 };
@@ -200,10 +200,10 @@ function buildPatientProfileState(
   };
 }
 
-export default function PatientProfilePage({
+export default function HealieProfilePage({
   nextPath,
   initialPatientMe = null,
-}: PatientProfilePageProps) {
+}: HealieProfilePageProps) {
   const router = useRouter();
   const userIdCopyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -314,10 +314,10 @@ export default function PatientProfilePage({
           await clientAuthedFetchJson("/api/healie/me", {
             onMissingSession: () => {
               router.replace(
-                buildAuthHref({ nextPath: currentPath, type: "patient" }),
+                buildAuthHref({ nextPath: currentPath, type: "healie" }),
               );
             },
-            defaultErrorMessage: "Unable to load your patient profile.",
+            defaultErrorMessage: "Unable to load your Healie profile.",
           });
 
         if (!active) {
@@ -407,7 +407,7 @@ export default function PatientProfilePage({
     }
   }
 
-  const patientDisplayName = fullName.trim() || "Your patient profile";
+  const healieDisplayName = fullName.trim() || "Your Healie profile";
   const age = computeAgeFromDateOfBirth(dateOfBirth);
   const genderLabel =
     formatPatientGenderLabel(gender || null, genderSelfDescribe) ??
@@ -483,7 +483,7 @@ export default function PatientProfilePage({
 
       if (!accessToken) {
         router.replace(
-          buildAuthHref({ nextPath: currentPath, type: "patient" }),
+          buildAuthHref({ nextPath: currentPath, type: "healie" }),
         );
         throw new Error("Please sign in again to upload your photo.");
       }
@@ -502,7 +502,7 @@ export default function PatientProfilePage({
 
       if (!response.ok || "error" in data) {
         throw new Error(
-          "error" in data ? data.error : "Failed to upload the patient photo.",
+          "error" in data ? data.error : "Failed to upload the Healie photo.",
         );
       }
 
@@ -513,7 +513,7 @@ export default function PatientProfilePage({
       setPhotoError(
         caughtError instanceof Error
           ? caughtError.message
-          : "Failed to upload the patient photo.",
+          : "Failed to upload the Healie photo.",
       );
     } finally {
       setUploadingPhoto(false);
@@ -655,7 +655,7 @@ export default function PatientProfilePage({
                     <div className={styles.photoFrame}>
                       <ProfilePhoto
                         src={photoUrl}
-                        alt={`${patientDisplayName} profile photo`}
+                        alt={`${healieDisplayName} profile photo`}
                         size="lg"
                         className={styles.profilePhoto}
                       />
@@ -665,7 +665,7 @@ export default function PatientProfilePage({
                           className={styles.photoRemoveButton}
                           onClick={handlePhotoRemoval}
                           disabled={saving || uploadingPhoto}
-                          aria-label="Remove patient profile photo"
+                          aria-label="Remove Healie profile photo"
                         >
                           <svg
                             viewBox="0 0 20 20"
@@ -858,13 +858,13 @@ export default function PatientProfilePage({
               <div className={styles.profileViewIdentity}>
                 <PhotoInitialsAvatar
                   src={photoUrl}
-                  initials={getPatientInitials(patientDisplayName)}
+                  initials={getPatientInitials(healieDisplayName)}
                   className={styles.profileAvatar}
                   imageClassName={styles.profileAvatarImage}
                 />
                 <div className={styles.profileViewIdentityCopy}>
                   <h3 className={styles.profileViewName}>
-                    {patientDisplayName}
+                    {healieDisplayName}
                   </h3>
                   {userId ? (
                     <p className={styles.profileViewUserId}>

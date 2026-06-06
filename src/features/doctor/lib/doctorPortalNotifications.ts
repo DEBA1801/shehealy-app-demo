@@ -84,7 +84,7 @@ function hasStructuredConsultationNoteContent(
 
 export function buildDoctorConsultationNotification(params: {
   appointment: NotificationAppointmentLike;
-  patientName: string;
+  healieName: string;
 }): {
   id: string;
   kind: "consultation_request" | "consultation_status";
@@ -102,7 +102,7 @@ export function buildDoctorConsultationNotification(params: {
         id: `doctor-consultation-request-${params.appointment.id}-${params.appointment.updated_at}`,
         kind: "consultation_request",
         title: "New consultation request",
-        message: `${params.patientName} requested a ${consultationLabel.toLowerCase()}.`,
+        message: `${params.healieName} requested a ${consultationLabel.toLowerCase()}.`,
         timestamp:
           params.appointment.updated_at || params.appointment.created_at,
         href: `/doctor/consultations/${params.appointment.id}`,
@@ -113,7 +113,7 @@ export function buildDoctorConsultationNotification(params: {
         id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
         kind: "consultation_status",
         title: "New appointment scheduled",
-        message: `${params.patientName}'s ${consultationLabel.toLowerCase()} is confirmed.`,
+        message: `${params.healieName}'s ${consultationLabel.toLowerCase()} is confirmed.`,
         timestamp: params.appointment.updated_at,
         href: `/doctor/consultations/${params.appointment.id}`,
         tone: "attention",
@@ -123,7 +123,7 @@ export function buildDoctorConsultationNotification(params: {
         id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
         kind: "consultation_status",
         title: "Consultation cancelled",
-        message: `${params.patientName}'s ${consultationLabel.toLowerCase()} was cancelled.`,
+        message: `${params.healieName}'s ${consultationLabel.toLowerCase()} was cancelled.`,
         timestamp: params.appointment.updated_at,
         href: `/doctor/consultations/${params.appointment.id}`,
         tone: "default",
@@ -133,7 +133,7 @@ export function buildDoctorConsultationNotification(params: {
         id: `doctor-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
         kind: "consultation_status",
         title: "Patient missed consultation",
-        message: `${params.patientName} was marked as missed for the ${consultationLabel.toLowerCase()}.`,
+        message: `${params.healieName} was marked as missed for the ${consultationLabel.toLowerCase()}.`,
         timestamp: params.appointment.updated_at,
         href: `/doctor/consultations/${params.appointment.id}`,
         tone: "attention",
@@ -144,7 +144,7 @@ export function buildDoctorConsultationNotification(params: {
 }
 
 export function buildDoctorFollowUpNotification(params: {
-  patientName: string;
+  healieName: string;
   task: NotificationTaskLike;
 }): {
   id: string;
@@ -165,7 +165,7 @@ export function buildDoctorFollowUpNotification(params: {
   return {
     id: `doctor-follow-up-${params.task.id}-${params.task.updated_at}`,
     kind: "follow_up_due",
-    title: `Follow-up due for ${params.patientName}`,
+    title: `Follow-up due for ${params.healieName}`,
     message: `${params.task.title} is overdue. Review the patient plan and decide the next outreach step.`,
     timestamp: params.task.due_at,
     href: params.task.appointment_id
@@ -177,7 +177,7 @@ export function buildDoctorFollowUpNotification(params: {
 
 export function buildDoctorDocumentationPendingNotification(params: {
   appointment: NotificationAppointmentLike;
-  patientName: string;
+  healieName: string;
   note: NotificationNoteLike | null;
   careStatus: NotificationCareStatusLike | undefined;
 }): {
@@ -222,7 +222,7 @@ export function buildDoctorDocumentationPendingNotification(params: {
     id: `doctor-documentation-${params.appointment.id}`,
     kind: "documentation_pending",
     title: "Consultation documentation pending",
-    message: `${params.patientName}'s consultation still needs ${missingParts.join(" and ")} updates.`,
+    message: `${params.healieName}'s consultation still needs ${missingParts.join(" and ")} updates.`,
     timestamp: params.appointment.starts_at,
     href: `/doctor/consultations/${params.appointment.id}`,
     tone: "attention",
@@ -230,15 +230,15 @@ export function buildDoctorDocumentationPendingNotification(params: {
 }
 
 export function buildDoctorPatientAttentionNotification(params: {
-  patientUserId: string;
-  patientName: string;
+  healieUserId: string;
+  healieName: string;
   latestAppointment: NotificationAppointmentLike | null;
   careStatus: NotificationCareStatusLike | undefined;
   chat: NotificationChatLike | undefined;
   dueFollowUpCount: number;
 }): {
   id: string;
-  kind: "patient_attention";
+  kind: "healie_attention";
   title: string;
   message: string;
   timestamp: string;
@@ -272,10 +272,10 @@ export function buildDoctorPatientAttentionNotification(params: {
   }
 
   return {
-    id: `doctor-patient-attention-${params.patientUserId}`,
-    kind: "patient_attention",
+    id: `doctor-patient-attention-${params.healieUserId}`,
+    kind: "healie_attention",
     title: "Patient needs attention",
-    message: `${params.patientName} requires review because ${reasons.join(", ")}.`,
+    message: `${params.healieName} requires review because ${reasons.join(", ")}.`,
     timestamp:
       pickLatestTimestamp([
         params.chat?.last_chat_activity_at,

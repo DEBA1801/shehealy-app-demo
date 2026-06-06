@@ -37,7 +37,7 @@ alter table public.doctor_profiles
 alter table public.user_directory
   add column if not exists phone_number text;
 
-update public.patient_profiles
+update public.healie_profiles
 set phone_number = public.normalize_auth_phone(phone_number)
 where phone_number is not null;
 
@@ -46,10 +46,10 @@ set phone_number = public.normalize_auth_phone(phone_number)
 where phone_number is not null;
 
 update auth.users as users
-set phone = public.normalize_auth_phone(patient_profiles.phone_number)
-from public.patient_profiles as patient_profiles
-where patient_profiles.user_id = users.id
-  and public.normalize_auth_phone(patient_profiles.phone_number) is not null
+set phone = public.normalize_auth_phone(healie_profiles.phone_number)
+from public.healie_profiles as healie_profiles
+where healie_profiles.user_id = users.id
+  and public.normalize_auth_phone(healie_profiles.phone_number) is not null
   and coalesce(nullif(trim(users.phone), ''), '') = '';
 
 update auth.users as users

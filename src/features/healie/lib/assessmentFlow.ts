@@ -18,7 +18,7 @@ export type AssessmentSessionRecord = {
   flow_version_id: string;
   status?: 'in_progress' | 'completed' | string;
   current_question_id: string | null;
-  patient_user_id?: string;
+  healie_user_id?: string;
   journey_id?: string | null;
   started_at?: string;
   last_activity_at?: string;
@@ -111,7 +111,7 @@ export async function getAssessmentSession(
       supabaseServer
         .from('assessment_sessions')
         .select(
-          'id, flow_version_id, status, current_question_id, patient_user_id, journey_id, started_at, last_activity_at, completed_at'
+          'id, flow_version_id, status, current_question_id, healie_user_id, journey_id, started_at, last_activity_at, completed_at'
         )
         .eq('id', sessionId)
         .maybeSingle<AssessmentSessionRecord>())(),

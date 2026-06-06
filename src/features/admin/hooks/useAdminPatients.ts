@@ -291,11 +291,11 @@ export function useAdminPatients(
   }
 
   async function patchPatient(
-    patientUserId: string,
+    healieUserId: string,
     body: Record<string, unknown>
   ) {
     setError(null);
-    setActioningPatientId(patientUserId);
+    setActioningPatientId(healieUserId);
     setRefreshing(true);
 
     try {
@@ -308,7 +308,7 @@ export function useAdminPatients(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          patient_user_id: patientUserId,
+          healie_user_id: healieUserId,
           ...body,
         }),
       });

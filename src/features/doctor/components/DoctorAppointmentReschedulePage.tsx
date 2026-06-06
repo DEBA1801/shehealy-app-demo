@@ -367,14 +367,14 @@ export default function DoctorAppointmentReschedulePage({
 
               <div className={styles.identityRow}>
                 <PhotoInitialsAvatar
-                  src={data.appointment.patient_photo_url}
-                  initials={getPatientInitials(data.appointment.patient_name)}
+                  src={data.appointment.healie_photo_url}
+                  initials={getPatientInitials(data.appointment.healie_name)}
                   className={styles.avatar}
                   imageClassName={styles.avatarImage}
                 />
                 <div>
                   <p className={styles.detailLabel}>Patient</p>
-                  <p className={styles.detailValue}>{data.appointment.patient_name}</p>
+                  <p className={styles.detailValue}>{data.appointment.healie_name}</p>
                 </div>
               </div>
 

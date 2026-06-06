@@ -91,7 +91,7 @@ type UserDirectoryContact = {
 
 type AppointmentLookup = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   starts_at: string;
   mode: string;
@@ -101,7 +101,7 @@ type AppointmentLookup = {
 type FollowUpTaskLookup = {
   id: string;
   doctor_user_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   appointment_id: string | null;
   title: string;
   notes: string | null;
@@ -153,8 +153,8 @@ function getEmailAttachments(
   record: EmailNotificationRow
 ): Attachment[] | undefined {
   switch (record.template_key) {
-    case 'patient_prescription_pdf': {
-      const payload = record.payload as EmailNotificationPayloadMap['patient_prescription_pdf'];
+    case 'healie_prescription_pdf': {
+      const payload = record.payload as EmailNotificationPayloadMap['healie_prescription_pdf'];
       return [
         {
           filename: buildPrescriptionPdfFilename(payload),
@@ -249,7 +249,7 @@ function buildAppointmentConsultationUrl(params: {
     getConsultationUrlPathForAppointment({
       appointment: {
         id: params.appointmentId,
-        patient_user_id: '',
+        healie_user_id: '',
         doctor_user_id: '',
         mode: params.consultationMode as AppointmentVideoMode,
         status: params.appointmentStatus as AppointmentVideoStatus,
@@ -396,7 +396,7 @@ async function getAppointmentLookup(appointmentId: string): Promise<AppointmentL
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
         .eq('id', appointmentId)
         .maybeSingle<AppointmentLookup>())(),
     8000
@@ -415,7 +415,7 @@ async function listUpcomingAppointmentsForReminderScan(): Promise<AppointmentLoo
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
         .in('status', ['requested', 'confirmed'])
         .gte('starts_at', new Date().toISOString())
         .lte('starts_at', upperBound)
@@ -436,7 +436,7 @@ async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskL
     (async () =>
       supabaseServer
         .from('doctor_follow_up_tasks')
-        .select('id, doctor_user_id, patient_user_id, appointment_id, title, notes, due_at, status')
+        .select('id, doctor_user_id, healie_user_id, appointment_id, title, notes, due_at, status')
         .eq('status', 'open')
         .gte('due_at', new Date().toISOString())
         .lte('due_at', upperBound)
@@ -1685,7 +1685,7 @@ async function persistDoctorReviewOutcomeInAppNotification(params: {
 
 export async function queueAppointmentRequestedNotification(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId?: string;
   doctorName?: string | null;
   startsAt: string;
@@ -1694,13 +1694,13 @@ export async function queueAppointmentRequestedNotification(params: {
   consultationUrlPath?: string;
   idempotencyKey?: string;
 }): Promise<void> {
-  const patient = await getAuthUserContact(params.patientUserId);
+  const patient = await getAuthUserContact(params.healieUserId);
   const consultationUrlPath =
     params.consultationUrlPath ??
     getConsultationUrlPathForAppointment({
       appointment: {
         id: params.appointmentId,
-        patient_user_id: params.patientUserId,
+        healie_user_id: params.healieUserId,
         doctor_user_id: params.doctorUserId ?? '',
         mode: params.consultationMode as AppointmentVideoMode,
         status: (params.appointmentStatus ?? 'requested') as AppointmentVideoStatus,
@@ -1714,7 +1714,7 @@ export async function queueAppointmentRequestedNotification(params: {
   await persistUserNotificationEvent({
     key: 'appointment_requested',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     notificationId: `appointment_requested:${params.appointmentId}`,
     timestamp: params.startsAt,
     href: consultationUrlPath,
@@ -1734,10 +1734,10 @@ export async function queueAppointmentRequestedNotification(params: {
   await queueEmailNotification({
     templateKey: 'appointment_requested',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: patient.full_name ?? 'SheHealy patient',
+      healie_name: patient.full_name ?? 'SheHealy patient',
       doctor_name:
         params.doctorName?.trim() ||
         (params.doctorUserId
@@ -1755,9 +1755,9 @@ export async function queueAppointmentRequestedNotification(params: {
 export async function queueDoctorAppointmentRequestedNotification(params: {
   appointmentId: string;
   doctorUserId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorName?: string | null;
-  patientName?: string | null;
+  healieName?: string | null;
   startsAt: string;
   consultationMode: string;
   appointmentStatus?: string;
@@ -1770,7 +1770,7 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
     getConsultationUrlPathForAppointment({
       appointment: {
         id: params.appointmentId,
-        patient_user_id: params.patientUserId,
+        healie_user_id: params.healieUserId,
         doctor_user_id: params.doctorUserId,
         mode: params.consultationMode as AppointmentVideoMode,
         status: (params.appointmentStatus ?? 'requested') as AppointmentVideoStatus,
@@ -1780,9 +1780,9 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
       role: 'doctor',
     });
   const consultationUrl = buildAppUrl(consultationUrlPath);
-  const patientName =
-    params.patientName?.trim() ||
-    (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient'));
+  const healieName =
+    params.healieName?.trim() ||
+    (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient'));
 
   await persistUserNotificationEvent({
     key: 'appointment_requested',
@@ -1791,7 +1791,7 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
     notificationId: `doctor_appointment_requested:${params.appointmentId}`,
     timestamp: params.startsAt,
     href: consultationUrlPath,
-    counterpartName: patientName,
+    counterpartName: healieName,
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
   });
@@ -1809,7 +1809,7 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
       doctor_name:
         params.doctorName?.trim() ||
         (await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')),
-      patient_name: patientName,
+      healie_name: healieName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       consultation_url: consultationUrl,
@@ -1822,7 +1822,7 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
 
 export async function queueAppointmentStatusChangedNotification(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorName: string;
   startsAt: string;
   consultationMode: string;
@@ -1838,7 +1838,7 @@ export async function queueAppointmentStatusChangedNotification(params: {
   await persistUserNotificationEvent({
     key: notificationKey,
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     notificationId: `${notificationKey}:${params.appointmentId}:${params.nextStatus}`,
     timestamp: params.startsAt,
     href: `/healie/consultations/${params.appointmentId}`,
@@ -1858,7 +1858,7 @@ export async function queueAppointmentStatusChangedNotification(params: {
     return;
   }
 
-  const patient = await getAuthUserContact(params.patientUserId);
+  const patient = await getAuthUserContact(params.healieUserId);
 
   if (!patient?.email) {
     return;
@@ -1867,10 +1867,10 @@ export async function queueAppointmentStatusChangedNotification(params: {
   await queueEmailNotification({
     templateKey: 'appointment_status_changed',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: patient.full_name ?? 'SheHealy patient',
+      healie_name: patient.full_name ?? 'SheHealy patient',
       doctor_name: params.doctorName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
@@ -1890,9 +1890,9 @@ export async function queueAppointmentStatusChangedNotification(params: {
 export async function queueDoctorAppointmentStatusChangedNotification(params: {
   appointmentId: string;
   doctorUserId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorName: string;
-  patientName?: string | null;
+  healieName?: string | null;
   startsAt: string;
   consultationMode: string;
   previousStatus: string;
@@ -1910,8 +1910,8 @@ export async function queueDoctorAppointmentStatusChangedNotification(params: {
     timestamp: params.startsAt,
     href: `/doctor/consultations/${params.appointmentId}`,
     counterpartName:
-      params.patientName?.trim() ||
-      (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient')),
+      params.healieName?.trim() ||
+      (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient')),
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
     status:
@@ -1939,9 +1939,9 @@ export async function queueDoctorAppointmentStatusChangedNotification(params: {
     toEmail: doctor.email,
     payload: {
       doctor_name: params.doctorName,
-      patient_name:
-        params.patientName?.trim() ||
-        (await getDisplayNameForUser(params.patientUserId, 'SheHealy patient')),
+      healie_name:
+        params.healieName?.trim() ||
+        (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient')),
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       status: params.nextStatus as AppointmentStatusEmailValue,
@@ -1959,9 +1959,9 @@ export async function queueDoctorAppointmentStatusChangedNotification(params: {
 
 export async function queueAppointmentRescheduledNotifications(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
-  patientName: string;
+  healieName: string;
   doctorName: string;
   previousStartsAt: string;
   nextStartsAt: string;
@@ -1970,7 +1970,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
   notifyDoctor?: boolean;
 }): Promise<QueueEmailNotificationResult[]> {
   const [patient, doctor] = await Promise.all([
-    getAuthUserContact(params.patientUserId),
+    getAuthUserContact(params.healieUserId),
     getAuthUserContact(params.doctorUserId),
   ]);
   const results: QueueEmailNotificationResult[] = [];
@@ -1979,7 +1979,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
     await persistUserNotificationEvent({
       key: 'appointment_rescheduled',
       recipientRole: 'patient',
-      recipientUserId: params.patientUserId,
+      recipientUserId: params.healieUserId,
       notificationId: `appointment_rescheduled:${params.appointmentId}:patient:${params.nextStartsAt}`,
       timestamp: params.nextStartsAt,
       href: `/healie/consultations/${params.appointmentId}`,
@@ -1998,7 +1998,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
       notificationId: `appointment_rescheduled:${params.appointmentId}:doctor:${params.nextStartsAt}`,
       timestamp: params.nextStartsAt,
       href: `/doctor/consultations/${params.appointmentId}`,
-      counterpartName: params.patientName,
+      counterpartName: params.healieName,
       consultationMode: params.consultationMode,
       previousStartsAt: params.previousStartsAt,
       nextStartsAt: params.nextStartsAt,
@@ -2010,11 +2010,11 @@ export async function queueAppointmentRescheduledNotifications(params: {
       await queueEmailNotification({
         templateKey: 'appointment_rescheduled',
         recipientRole: 'patient',
-        recipientUserId: params.patientUserId,
+        recipientUserId: params.healieUserId,
         toEmail: patient.email,
         payload: {
           audience: 'patient',
-          recipient_name: patient.full_name ?? params.patientName,
+          recipient_name: patient.full_name ?? params.healieName,
           counterpart_name: params.doctorName,
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
@@ -2042,7 +2042,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
         payload: {
           audience: 'doctor',
           recipient_name: params.doctorName,
-          counterpart_name: params.patientName,
+          counterpart_name: params.healieName,
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
           consultation_mode: params.consultationMode,
@@ -2064,7 +2064,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
 
 export async function queueAppointmentRefundInitiatedNotification(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
   startsAt: string;
   consultationMode: string;
@@ -2073,7 +2073,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
   refundStatus: 'initiated' | 'completed';
   providerRefundId: string;
 }): Promise<QueueEmailNotificationResult | null> {
-  const patient = await getAuthUserContact(params.patientUserId);
+  const patient = await getAuthUserContact(params.healieUserId);
   const refundAmountText = new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: params.currency || 'INR',
@@ -2083,7 +2083,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
   await persistUserNotificationEvent({
     key: 'appointment_refund_initiated',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     notificationId: `appointment_refund_initiated:${params.appointmentId}:${params.providerRefundId}:${params.refundStatus}`,
     timestamp: new Date().toISOString(),
     href: `/healie/consultations/${params.appointmentId}`,
@@ -2097,10 +2097,10 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
   return queueEmailNotification({
     templateKey: 'appointment_refund_initiated',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: patient.full_name ?? 'SheHealy patient',
+      healie_name: patient.full_name ?? 'SheHealy patient',
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       refund_amount_subunits: params.refundAmountSubunits,
@@ -2115,9 +2115,9 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
 
 export async function queueConsultationNoteAvailableNotification(params: {
   appointmentId: string;
-  patientUserId: string;
-  patientName?: string | null;
-  patientEmail?: string | null;
+  healieUserId: string;
+  healieName?: string | null;
+  healieEmail?: string | null;
   doctorName: string;
   startsAt: string;
   followUpPlan?: string | null;
@@ -2126,20 +2126,20 @@ export async function queueConsultationNoteAvailableNotification(params: {
   await persistUserNotificationEvent({
     key: 'consultation_note_available',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     notificationId: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
     timestamp: params.noteUpdatedAt,
     href: `/healie/consultations/${params.appointmentId}`,
     counterpartName: params.doctorName,
   });
 
-  const patient = params.patientEmail
+  const patient = params.healieEmail
     ? {
-        id: params.patientUserId,
-        email: params.patientEmail,
-        full_name: params.patientName ?? null,
+        id: params.healieUserId,
+        email: params.healieEmail,
+        full_name: params.healieName ?? null,
       }
-    : await getAuthUserContact(params.patientUserId);
+    : await getAuthUserContact(params.healieUserId);
 
   if (!patient?.email) {
     return null;
@@ -2148,10 +2148,10 @@ export async function queueConsultationNoteAvailableNotification(params: {
   return queueEmailNotification({
     templateKey: 'consultation_note_available',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: params.patientName ?? patient.full_name ?? 'SheHealy patient',
+      healie_name: params.healieName ?? patient.full_name ?? 'SheHealy patient',
       doctor_name: params.doctorName,
       starts_at: params.startsAt,
       consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
@@ -2164,9 +2164,9 @@ export async function queueConsultationNoteAvailableNotification(params: {
 export async function queuePatientPrescriptionPdfNotification(params: {
   appointmentId: string;
   doctorUserId?: string | null;
-  patientUserId: string;
-  patientEmail: string;
-  patientName: string;
+  healieUserId: string;
+  healieEmail: string;
+  healieName: string;
   doctorName: string;
   prescriptionEvent: PrescriptionEmailEvent;
   prescriptionUpdatedAt: string;
@@ -2185,10 +2185,10 @@ export async function queuePatientPrescriptionPdfNotification(params: {
 }): Promise<QueueEmailNotificationResult> {
   await Promise.all([
     persistUserNotificationEvent({
-      key: 'patient_prescription_pdf',
+      key: 'healie_prescription_pdf',
       recipientRole: 'patient',
-      recipientUserId: params.patientUserId,
-      notificationId: `patient_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
+      recipientUserId: params.healieUserId,
+      notificationId: `healie_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
       timestamp: params.prescriptionUpdatedAt,
       href: `/healie/consultations/${params.appointmentId}`,
       counterpartName: params.doctorName,
@@ -2200,17 +2200,17 @@ export async function queuePatientPrescriptionPdfNotification(params: {
       notificationId: `prescription_sent_confirmation:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
       timestamp: params.prescriptionUpdatedAt,
       href: `/doctor/consultations/${params.appointmentId}`,
-      counterpartName: params.patientName,
+      counterpartName: params.healieName,
     }),
   ]);
 
   return queueEmailNotification({
-    templateKey: 'patient_prescription_pdf',
+    templateKey: 'healie_prescription_pdf',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
-    toEmail: params.patientEmail,
+    recipientUserId: params.healieUserId,
+    toEmail: params.healieEmail,
     payload: {
-      patient_name: params.patientName,
+      healie_name: params.healieName,
       doctor_name: params.doctorName,
       prescription_event: params.prescriptionEvent,
       appointment_id: params.appointmentId,
@@ -2228,14 +2228,14 @@ export async function queuePatientPrescriptionPdfNotification(params: {
       medications: params.medications,
       consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
     },
-    idempotencyKey: `patient_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
+    idempotencyKey: `healie_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
   });
 }
 
 export async function queueDoctorPatientCancellationRequestedNotification(params: {
   appointmentId: string;
   doctorUserId: string;
-  patientName: string;
+  healieName: string;
   startsAt: string;
   consultationMode: string;
   requestedAt: string;
@@ -2243,13 +2243,13 @@ export async function queueDoctorPatientCancellationRequestedNotification(params
   const doctor = await getAuthUserContact(params.doctorUserId);
 
   await persistUserNotificationEvent({
-    key: 'patient_cancellation_requested',
+    key: 'healie_cancellation_requested',
     recipientRole: 'doctor',
     recipientUserId: params.doctorUserId,
-    notificationId: `patient_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
+    notificationId: `healie_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
     timestamp: params.requestedAt,
     href: `/doctor/consultations/${params.appointmentId}`,
-    counterpartName: params.patientName,
+    counterpartName: params.healieName,
     startsAt: params.startsAt,
     consultationMode: params.consultationMode,
   });
@@ -2259,23 +2259,23 @@ export async function queueDoctorPatientCancellationRequestedNotification(params
   }
 
   await queueEmailNotification({
-    templateKey: 'patient_cancellation_requested',
+    templateKey: 'healie_cancellation_requested',
     recipientRole: 'doctor',
     recipientUserId: params.doctorUserId,
     toEmail: doctor.email,
     payload: {
-      patient_name: params.patientName,
+      healie_name: params.healieName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
     },
-    idempotencyKey: `patient_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
+    idempotencyKey: `healie_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
   });
 }
 
 export async function queueAppointmentCancellationRequestDeclinedNotification(params: {
   appointmentId: string;
-  patientUserId: string;
+  healieUserId: string;
   doctorUserId: string;
   startsAt: string;
   consultationMode: string;
@@ -2283,7 +2283,7 @@ export async function queueAppointmentCancellationRequestDeclinedNotification(pa
   reviewedAt: string;
 }): Promise<QueueEmailNotificationResult | null> {
   const [patient, doctorName] = await Promise.all([
-    getAuthUserContact(params.patientUserId),
+    getAuthUserContact(params.healieUserId),
     getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor'),
   ]);
 
@@ -2294,10 +2294,10 @@ export async function queueAppointmentCancellationRequestDeclinedNotification(pa
   return queueEmailNotification({
     templateKey: 'appointment_cancellation_request_declined',
     recipientRole: 'patient',
-    recipientUserId: params.patientUserId,
+    recipientUserId: params.healieUserId,
     toEmail: patient.email,
     payload: {
-      patient_name: patient.full_name ?? 'SheHealy patient',
+      healie_name: patient.full_name ?? 'SheHealy patient',
       doctor_name: doctorName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
@@ -2309,7 +2309,7 @@ export async function queueAppointmentCancellationRequestDeclinedNotification(pa
 }
 
 export async function queueUrgentPatientCaseOpenedNotification(params: {
-  patientUserId: string;
+  healieUserId: string;
   summary: string;
   caseUpdatedAt: string;
 }): Promise<void> {
@@ -2319,28 +2319,28 @@ export async function queueUrgentPatientCaseOpenedNotification(params: {
     return;
   }
 
-  const patientName = await getDisplayNameForUser(params.patientUserId, 'SheHealy patient');
+  const healieName = await getDisplayNameForUser(params.healieUserId, 'SheHealy patient');
 
   await persistAdminNotificationEvent({
-    key: 'urgent_patient_case_opened',
-    notificationId: `urgent_patient_case_opened:${params.patientUserId}:${params.caseUpdatedAt}`,
+    key: 'urgent_healie_case_opened',
+    notificationId: `urgent_healie_case_opened:${params.healieUserId}:${params.caseUpdatedAt}`,
     timestamp: params.caseUpdatedAt,
-    href: `/admin/patients/${params.patientUserId}`,
-    actorName: patientName,
+    href: `/admin/patients/${params.healieUserId}`,
+    actorName: healieName,
     summary: params.summary,
   });
 
   for (const adminEmail of adminEmails) {
     await queueEmailNotification({
-      templateKey: 'urgent_patient_case_opened',
+      templateKey: 'urgent_healie_case_opened',
       recipientRole: 'admin',
       toEmail: adminEmail,
       payload: {
-        patient_name: patientName,
-        admin_patient_url: buildAppUrl(`/admin/patients/${params.patientUserId}`),
+        healie_name: healieName,
+        admin_healie_url: buildAppUrl(`/admin/patients/${params.healieUserId}`),
         summary: params.summary,
       },
-      idempotencyKey: `urgent_patient_case_opened:${params.patientUserId}:${adminEmail}:${params.caseUpdatedAt}`,
+      idempotencyKey: `urgent_healie_case_opened:${params.healieUserId}:${adminEmail}:${params.caseUpdatedAt}`,
     });
   }
 }
@@ -2362,8 +2362,8 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
     return;
   }
 
-  const patientName = await getDisplayNameForUser(
-    appointment.patient_user_id,
+  const healieName = await getDisplayNameForUser(
+    appointment.healie_user_id,
     'SheHealy patient'
   );
   const doctorName = await getDisplayNameForUser(
@@ -2376,7 +2376,7 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
     notificationId: `appointment_exception_opened:${params.appointmentId}:${params.caseUpdatedAt}`,
     timestamp: params.caseUpdatedAt,
     href: `/admin/appointments/${params.appointmentId}`,
-    actorName: `${patientName} / ${doctorName}`,
+    actorName: `${healieName} / ${doctorName}`,
     summary: params.summary,
   });
 
@@ -2386,7 +2386,7 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
       recipientRole: 'admin',
       toEmail: adminEmail,
       payload: {
-        patient_name: patientName,
+        healie_name: healieName,
         doctor_name: doctorName,
         admin_appointment_url: buildAppUrl(`/admin/appointments/${params.appointmentId}`),
         summary: params.summary,
@@ -2412,21 +2412,21 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
       }
 
       const [patient, doctor] = await Promise.all([
-        getAuthUserContact(appointment.patient_user_id),
+        getAuthUserContact(appointment.healie_user_id),
         getAuthUserContact(appointment.doctor_user_id),
       ]);
       const doctorName = await getDisplayNameForUser(
         appointment.doctor_user_id,
         'SheHealy doctor'
       );
-      const patientName =
+      const healieName =
         patient?.full_name ??
-        (await getDisplayNameForUser(appointment.patient_user_id, 'SheHealy patient'));
+        (await getDisplayNameForUser(appointment.healie_user_id, 'SheHealy patient'));
 
       await persistUserNotificationEvent({
         key: 'appointment_reminder',
         recipientRole: 'patient',
-        recipientUserId: appointment.patient_user_id,
+        recipientUserId: appointment.healie_user_id,
         notificationId: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
         timestamp: appointment.starts_at,
         href: `/healie/consultations/${appointment.id}`,
@@ -2443,7 +2443,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
         notificationId: `appointment_reminder:${appointment.id}:doctor:${window.key}:${appointment.starts_at}`,
         timestamp: appointment.starts_at,
         href: `/doctor/consultations/${appointment.id}`,
-        counterpartName: patientName,
+        counterpartName: healieName,
         consultationMode: appointment.mode,
         startsAt: appointment.starts_at,
         reminderWindow: window.key,
@@ -2453,11 +2453,11 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
         await queueEmailNotification({
           templateKey: 'appointment_reminder',
           recipientRole: 'patient',
-          recipientUserId: appointment.patient_user_id,
+          recipientUserId: appointment.healie_user_id,
           toEmail: patient.email,
           payload: {
             audience: 'patient',
-            recipient_name: patient.full_name ?? patientName,
+            recipient_name: patient.full_name ?? healieName,
             counterpart_name: doctorName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
@@ -2483,7 +2483,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
           payload: {
             audience: 'doctor',
             recipient_name: formatDoctorDisplayName(doctor.full_name ?? doctorName),
-            counterpart_name: patientName,
+            counterpart_name: healieName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
             reminder_window: window.key,
@@ -2513,13 +2513,13 @@ async function queueDueFollowUpReminderNotifications(): Promise<void> {
         continue;
       }
 
-      const patient = await getAuthUserContact(task.patient_user_id);
+      const patient = await getAuthUserContact(task.healie_user_id);
       const doctorName = await getDisplayNameForUser(task.doctor_user_id, 'SheHealy doctor');
 
       await persistUserNotificationEvent({
         key: 'follow_up_reminder',
         recipientRole: 'patient',
-        recipientUserId: task.patient_user_id,
+        recipientUserId: task.healie_user_id,
         notificationId: `follow_up_reminder:${task.id}:${window.key}:${task.due_at}`,
         timestamp: task.due_at,
         href: task.appointment_id
@@ -2536,10 +2536,10 @@ async function queueDueFollowUpReminderNotifications(): Promise<void> {
       await queueEmailNotification({
         templateKey: 'follow_up_reminder',
         recipientRole: 'patient',
-        recipientUserId: task.patient_user_id,
+        recipientUserId: task.healie_user_id,
         toEmail: patient.email,
         payload: {
-          patient_name: patient.full_name ?? 'SheHealy patient',
+          healie_name: patient.full_name ?? 'SheHealy patient',
           doctor_name: doctorName,
           due_at: task.due_at,
           follow_up_title: task.title,
@@ -2646,7 +2646,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'appointment_requested',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
@@ -2658,7 +2658,7 @@ export const emailTemplatePreviewExamples: {
     recipientRole: 'doctor',
     payload: {
       doctor_name: 'Dr. Maya Kapoor',
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       consultation_url: buildAppUrl('/doctor/consultations/demo'),
@@ -2668,7 +2668,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'appointment_status_changed',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
@@ -2681,7 +2681,7 @@ export const emailTemplatePreviewExamples: {
     recipientRole: 'doctor',
     payload: {
       doctor_name: 'Dr. Maya Kapoor',
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       status: 'confirmed',
@@ -2718,7 +2718,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'appointment_refund_initiated',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       refund_amount_subunits: 120000,
@@ -2732,7 +2732,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'consultation_note_available',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_url: buildAppUrl('/healie/consultations/demo'),
@@ -2740,10 +2740,10 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
-    templateKey: 'patient_prescription_pdf',
+    templateKey: 'healie_prescription_pdf',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       appointment_id: 'demo-appointment',
       appointment_type: 'Follow-up',
@@ -2772,7 +2772,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'follow_up_reminder',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       due_at: new Date().toISOString(),
       follow_up_title: 'One-week emotional check-in',
@@ -2797,10 +2797,10 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
-    templateKey: 'patient_cancellation_requested',
+    templateKey: 'healie_cancellation_requested',
     recipientRole: 'doctor',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
       consultation_mode: 'video',
       consultation_url: buildAppUrl('/doctor/consultations/demo'),
@@ -2810,7 +2810,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'appointment_cancellation_request_declined',
     recipientRole: 'patient',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
       consultation_mode: 'video',
@@ -2820,11 +2820,11 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
-    templateKey: 'urgent_patient_case_opened',
+    templateKey: 'urgent_healie_case_opened',
     recipientRole: 'admin',
     payload: {
-      patient_name: 'Aanya',
-      admin_patient_url: buildAppUrl('/admin/patients/demo'),
+      healie_name: 'Aanya',
+      admin_healie_url: buildAppUrl('/admin/patients/demo'),
       summary: 'Patient was flagged for urgent manual follow-up after a high-risk assessment signal.',
     },
   },
@@ -2832,7 +2832,7 @@ export const emailTemplatePreviewExamples: {
     templateKey: 'appointment_exception_opened',
     recipientRole: 'admin',
     payload: {
-      patient_name: 'Aanya',
+      healie_name: 'Aanya',
       doctor_name: 'Dr. Maya Kapoor',
       admin_appointment_url: buildAppUrl('/admin/appointments/demo'),
       summary: 'Patient requested cancellation. Review payment handling before cancelling the consultation.',

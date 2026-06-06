@@ -3,15 +3,15 @@ import { requirePatientPageSession } from '@/src/features/healie/lib/healieServe
 import { getAppointmentById } from '@/src/shared/lib/appointments';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
-type PatientConsultationVideoRouteProps = {
+type HealieConsultationVideoRouteProps = {
   params: Promise<{
     appointmentId: string;
   }>;
 };
 
-export default async function PatientConsultationVideoRoute({
+export default async function HealieConsultationVideoRoute({
   params,
-}: PatientConsultationVideoRouteProps) {
+}: HealieConsultationVideoRouteProps) {
   const resolvedParams = await params;
   const appointmentId = resolvedParams.appointmentId.trim();
   const nextPath = `/healie/consultations/${appointmentId}/video`;

@@ -20,5 +20,5 @@ export function getSignupNoSessionMessage(params: {
 
   return params.userType === 'doctor'
     ? 'Your doctor account was created. Please confirm your email, then sign in to continue to doctor onboarding.'
-    : 'Your account was created. Please confirm your email, then sign in to continue to patient onboarding.';
+    : 'Your account was created. Please confirm your email, then sign in to continue to Healie onboarding.';
 }

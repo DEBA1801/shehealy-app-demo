@@ -16,7 +16,7 @@ import {
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type DoctorPatientProfilePageProps = {
-  patientUserId: string;
+  healieUserId: string;
   initialDetail?: DoctorPatientProfileDetail | null;
 };
 
@@ -98,7 +98,7 @@ function formatConsultationStatusLabel(status: string): string {
 }
 
 export default function DoctorPatientProfilePage({
-  patientUserId,
+  healieUserId,
   initialDetail = null,
 }: DoctorPatientProfilePageProps) {
   const [loading, setLoading] = useState(
@@ -125,10 +125,10 @@ export default function DoctorPatientProfilePage({
 
       try {
         const data = (await clientAuthedFetchJson(
-          `/api/doctor/patients/${patientUserId}`,
+          `/api/doctor/patients/${healieUserId}`,
           {
             onMissingSession: () => {
-              window.location.href = `/auth?type=doctor&next=%2Fdoctor%2Fpatients%2F${patientUserId}`;
+              window.location.href = `/auth?type=doctor&next=%2Fdoctor%2Fpatients%2F${healieUserId}`;
             },
             defaultErrorMessage: "Failed to load the patient profile.",
           },
@@ -165,7 +165,7 @@ export default function DoctorPatientProfilePage({
     return () => {
       active = false;
     };
-  }, [initialDetail, patientUserId]);
+  }, [initialDetail, healieUserId]);
 
   const latestConsultation = useMemo(
     () => detail?.consultations[0] ?? null,

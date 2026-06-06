@@ -68,7 +68,7 @@ test('buildSystemHealthSummary marks repeated timeouts as degraded', () => {
         maxDurationMs: 6200,
       }),
       buildRow({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T10:00:00.000Z',
         requestCount: 14,
         successCount: 14,
@@ -134,7 +134,7 @@ test('buildSystemHealthSummary keeps email-only failures at overall watch', () =
         maxDurationMs: 1100,
       }),
       buildRow({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T10:00:00.000Z',
         requestCount: 8,
         successCount: 8,
@@ -162,7 +162,7 @@ test('buildSystemHealthSummary prioritizes critical degraded incidents ahead of 
         totalDurationMs: 3200,
       }),
       buildRow({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T10:00:00.000Z',
         requestCount: 6,
         successCount: 0,
@@ -173,7 +173,7 @@ test('buildSystemHealthSummary prioritizes critical degraded incidents ahead of 
     now
   );
 
-  assert.equal(summary.incidents[0]?.area, 'patient_portal');
+  assert.equal(summary.incidents[0]?.area, 'healie_portal');
   assert.equal(summary.overallStatus, 'degraded');
 });
 
@@ -192,7 +192,7 @@ test('buildSystemHealthSummary falls back to current incidents when recent issue
   const summary = buildSystemHealthSummary(
     [
       buildRow({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T10:00:00.000Z',
         requestCount: 6,
         successCount: 0,
@@ -205,7 +205,7 @@ test('buildSystemHealthSummary falls back to current incidents when recent issue
 
   assert.equal(summary.incidents.length > 0, true);
   assert.equal(summary.recentIssues.length > 0, true);
-  assert.equal(summary.recentIssues[0]?.area, 'patient_portal');
+  assert.equal(summary.recentIssues[0]?.area, 'healie_portal');
 });
 
 test('buildFallbackSystemHealthIssuePage returns current issues for the first page when history is empty', () => {
@@ -213,7 +213,7 @@ test('buildFallbackSystemHealthIssuePage returns current issues for the first pa
   const issuePage = buildFallbackSystemHealthIssuePage({
     rows: [
       buildRow({
-        routeKey: 'patient_dashboard',
+        routeKey: 'healie_dashboard',
         bucketStart: '2026-04-22T10:00:00.000Z',
         requestCount: 6,
         successCount: 0,
@@ -230,7 +230,7 @@ test('buildFallbackSystemHealthIssuePage returns current issues for the first pa
   assert.equal(issuePage.limit, 20);
   assert.equal(issuePage.hasMore, false);
   assert.equal(issuePage.issues.length > 0, true);
-  assert.equal(issuePage.issues[0]?.area, 'patient_portal');
+  assert.equal(issuePage.issues[0]?.area, 'healie_portal');
 });
 
 test('buildPaginatedSystemHealthIssuePageFromRows paginates seven-day issue history', () => {

@@ -58,13 +58,17 @@ function resolveSignedInDestination(
   nextPath: string | undefined,
   profileComplete: boolean,
 ): string {
+  const normalizedRole = role === "doctor" ? "doctor" : "healie";
+
   if (!profileComplete) {
-    return buildOnboardingHref(role, nextPath);
+    return buildOnboardingHref(normalizedRole, nextPath);
   }
 
   const allowedPrefixes =
-    role === "doctor" ? ["/doctor"] : ["/healie", "/chat", "/eiva-session"];
-  const defaultPath = role === "doctor" ? "/doctor" : "/healie";
+    normalizedRole === "doctor"
+      ? ["/doctor"]
+      : ["/healie", "/chat", "/eiva-session"];
+  const defaultPath = normalizedRole === "doctor" ? "/doctor" : "/healie";
 
   if (
     isSafeNextPath(nextPath) &&
@@ -141,7 +145,7 @@ export async function prepareOtpRequest(params: {
     throw new Error(
       params.role === "doctor"
         ? "We could not find a doctor account for that identifier."
-        : "We could not find a patient account for that identifier.",
+        : "We could not find a Healie account for that identifier.",
     );
   }
 
@@ -207,7 +211,7 @@ export async function ensureOtpSignupIsAllowed(params: {
       throw new Error(
         params.role === "doctor"
           ? "A doctor account already exists for that email or phone number. Try signing in instead."
-          : "A patient account already exists for that email or phone number. Try signing in instead.",
+          : "A Healie account already exists for that email or phone number. Try signing in instead.",
       );
     }
   }
@@ -257,7 +261,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
   });
 
   if (!onboardingStatus.complete) {
-    return buildOnboardingHref("patient", params.nextPath);
+    return buildOnboardingHref("healie", params.nextPath);
   }
 
   const consultationStatus = getPatientConsultationProfileStatus({
@@ -266,7 +270,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
   });
 
   return resolveSignedInDestination(
-    "patient",
+    "healie",
     params.nextPath,
     consultationStatus.complete,
   );

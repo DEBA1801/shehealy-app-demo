@@ -38,7 +38,7 @@ export type AdminAppointmentListItem = {
   ends_at: string | null;
   consultation_mode: DoctorConsultationMode;
   status: AdminAppointmentStatus;
-  patient_cancellation_requested_at: string | null;
+  healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
   created_at: string;
   updated_at: string;

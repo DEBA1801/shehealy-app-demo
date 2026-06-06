@@ -75,7 +75,7 @@ create table if not exists public.admin_cases (
     check (entity_type in ('doctor', 'patient', 'appointment')),
   entity_id uuid not null,
   queue_type text not null
-    check (queue_type in ('doctor_review', 'patient_risk', 'appointment_exception')),
+    check (queue_type in ('doctor_review', 'healie_risk', 'appointment_exception')),
   status text not null default 'open'
     check (status in ('open', 'in_progress', 'resolved')),
   priority text not null default 'medium'

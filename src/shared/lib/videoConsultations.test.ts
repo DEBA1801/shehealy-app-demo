@@ -15,7 +15,7 @@ import {
 
 const baseAppointment: VideoConsultationAppointment = {
   id: '4b2dbf54-a2a4-4de0-93ce-77f27f3f9df6',
-  patient_user_id: 'patient-1',
+  healie_user_id: 'patient-1',
   doctor_user_id: 'doctor-1',
   mode: 'video',
   status: 'confirmed',

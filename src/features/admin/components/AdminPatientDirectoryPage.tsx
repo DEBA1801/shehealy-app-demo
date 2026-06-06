@@ -168,9 +168,9 @@ export default function AdminPatientDirectoryPage({
     [roster.summary],
   );
 
-  function warmPatientWorkspace(patientUserId: string) {
-    void prefetchAdminPatientDetail(patientUserId);
-    void router.prefetch(`/admin/patients/${patientUserId}`);
+  function warmPatientWorkspace(healieUserId: string) {
+    void prefetchAdminPatientDetail(healieUserId);
+    void router.prefetch(`/admin/patients/${healieUserId}`);
   }
 
   return (

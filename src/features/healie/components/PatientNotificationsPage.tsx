@@ -87,7 +87,7 @@ function mergeNotifications(
   return next;
 }
 
-export default function PatientNotificationsPage() {
+export default function HealieNotificationsPage() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);

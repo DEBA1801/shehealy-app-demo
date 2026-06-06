@@ -14,7 +14,7 @@ type PatientDashboardResponse =
 
 export const GET = withRouteMonitoring(
   {
-    routeKey: 'patient_dashboard',
+    routeKey: 'healie_dashboard',
     slowThresholdMs: 2500,
   },
   async (request: NextRequest): Promise<NextResponse<PatientDashboardResponse>> => {

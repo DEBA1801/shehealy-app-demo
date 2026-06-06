@@ -290,10 +290,10 @@ export function formatPatientDemographics(
   detail: DoctorConsultationDetail,
 ): string {
   const parts = [
-    detail.appointment.patient_age !== null
-      ? `${detail.appointment.patient_age} years`
+    detail.appointment.healie_age !== null
+      ? `${detail.appointment.healie_age} years`
       : "Age unavailable",
-    detail.appointment.patient_gender ?? "Gender unavailable",
+    detail.appointment.healie_gender ?? "Gender unavailable",
   ];
 
   return parts.join(" • ");

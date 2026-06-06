@@ -9,7 +9,7 @@ import {
 test("google calendar event payload keeps patient details privacy-safe", () => {
   const payload = buildGoogleCalendarEventPayload({
     appointmentId: "appointment-123",
-    patientName: "Maya Sharma",
+    healieName: "Maya Sharma",
     startsAt: "2099-06-01T10:00:00.000Z",
     endsAt: "2099-06-01T10:30:00.000Z",
     consultationMode: "video",
@@ -31,7 +31,7 @@ test("google calendar event payload keeps patient details privacy-safe", () => {
 test("google calendar event payload includes location only for in-person consultations", () => {
   const payload = buildGoogleCalendarEventPayload({
     appointmentId: "appointment-123",
-    patientName: "Asha",
+    healieName: "Asha",
     startsAt: "2099-06-01T10:00:00.000Z",
     endsAt: null,
     consultationMode: "in_person",

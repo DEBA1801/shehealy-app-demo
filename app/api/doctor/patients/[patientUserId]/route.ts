@@ -25,7 +25,7 @@ export async function GET(
     const { patientUserId } = await context.params;
     const detail = await getDoctorPatientProfileDetail({
       doctorUserId: user.id,
-      patientUserId,
+      healieUserId: patientUserId,
     });
 
     return NextResponse.json(detail, { status: 200 });

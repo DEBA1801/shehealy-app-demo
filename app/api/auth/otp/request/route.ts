@@ -37,7 +37,7 @@ type AuthOtpRequestResponse =
     };
 
 function isOtpRole(value: unknown): value is AuthOtpRole {
-  return value === 'patient' || value === 'doctor';
+  return value === 'healie' || value === 'patient' || value === 'doctor';
 }
 
 function isOtpMode(value: unknown): value is AuthOtpMode {
@@ -59,7 +59,11 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const role = isOtpRole(body.role) ? body.role : null;
+  const role = isOtpRole(body.role)
+    ? body.role === 'patient'
+      ? 'healie'
+      : body.role
+    : null;
   const mode = isOtpMode(body.mode) ? body.mode : null;
   const identifier = typeof body.identifier === 'string' ? body.identifier.trim() : '';
   const channel = isOtpChannel(body.channel) ? body.channel : null;

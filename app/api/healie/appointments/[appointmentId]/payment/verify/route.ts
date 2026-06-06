@@ -64,7 +64,7 @@ export const POST = withRouteMonitoring(
 
       await verifyAppointmentCheckoutPayment({
         appointmentId: appointmentId.trim(),
-        patientUserId: user.id,
+        healieUserId: user.id,
         razorpayPaymentId: body.razorpay_payment_id.trim(),
         razorpayOrderId: body.razorpay_order_id.trim(),
         razorpaySignature: body.razorpay_signature.trim(),

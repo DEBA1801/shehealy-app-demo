@@ -60,7 +60,7 @@ export async function POST(
     });
     const assistantMessage = await addUserMessageAndRespond({
       chatSessionId: body.chat_session_id.trim(),
-      patientUserId: user.id,
+      healieUserId: user.id,
       message: body.message.trim(),
     });
 

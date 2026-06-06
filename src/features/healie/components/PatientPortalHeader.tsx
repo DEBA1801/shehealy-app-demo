@@ -108,7 +108,7 @@ function renderNotificationBell(params: {
       <button
         type="button"
         aria-expanded={params.notificationsOpen}
-        aria-label="Open patient notifications"
+        aria-label="Open Healie notifications"
         className={styles.notificationButton}
         onClick={params.toggleNotifications}
       >
@@ -140,11 +140,7 @@ function renderNotificationBell(params: {
       </button>
 
       {params.notificationsOpen ? (
-        <div
-          className={styles.notificationPanel}
-          role="dialog"
-          aria-label="Doctor updates"
-        >
+        <div className={styles.notificationPanel} role="dialog" aria-label="Healie notifications">
           <div className={styles.notificationPanelHeader}>
             <div>
               <p className={styles.notificationEyebrow}>Notifications</p>
@@ -216,7 +212,7 @@ function renderNotificationBell(params: {
   );
 }
 
-export default function PatientPortalHeader() {
+export default function HealiePortalHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [checkInMenuOpen, setCheckInMenuOpen] = useState(false);
@@ -574,9 +570,9 @@ export default function PatientPortalHeader() {
         <div className={styles.topRow}>
           <div className={styles.brandBlock}>
             <Link className={styles.brand} scroll href="/healie">
-              SheHealy
+              Healie
             </Link>
-            <p className={styles.caption}>Patient portal navigation</p>
+            <p className={styles.caption}>Healie portal navigation</p>
           </div>
           <div className={styles.topActions}>
             <div className={styles.mobileNotificationOnly}>
@@ -587,8 +583,8 @@ export default function PatientPortalHeader() {
               aria-expanded={mobileMenuOpen}
               aria-label={
                 mobileMenuOpen
-                  ? "Close patient navigation menu"
-                  : "Open patient navigation menu"
+                  ? "Close Healie navigation menu"
+                  : "Open Healie navigation menu"
               }
               className={styles.menuButton}
               onClick={() =>
@@ -620,7 +616,7 @@ export default function PatientPortalHeader() {
 
         <nav
           className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ""}`.trim()}
-          aria-label="Patient portal sections"
+          aria-label="Healie portal sections"
         >
           {NAV_ITEMS.map((item) => (
             <div key={item.href} className={styles.navGroup}>

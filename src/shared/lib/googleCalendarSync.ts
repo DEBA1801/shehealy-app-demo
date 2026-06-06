@@ -124,7 +124,7 @@ type GoogleCalendarSyncJobRow = {
 
 type AppointmentSyncLookup = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   slot_id: string | null;
   starts_at: string;
@@ -345,8 +345,8 @@ function toConnectionSummary(
   };
 }
 
-function getPatientFirstName(patientName: string | null | undefined): string {
-  const trimmed = patientName?.trim();
+function getPatientFirstName(healieName: string | null | undefined): string {
+  const trimmed = healieName?.trim();
 
   if (!trimmed) {
     return "Patient";
@@ -367,7 +367,7 @@ function normalizeDateTime(value: string, label: string): Date {
 
 export function buildGoogleCalendarEventPayload(params: {
   appointmentId: string;
-  patientName?: string | null;
+  healieName?: string | null;
   startsAt: string;
   endsAt?: string | null;
   consultationMode: string;
@@ -384,7 +384,7 @@ export function buildGoogleCalendarEventPayload(params: {
   }
 
   const payload: GoogleCalendarEventPayload = {
-    summary: `SheHealy: ${getPatientFirstName(params.patientName)} - ${params.consultationMode}`,
+    summary: `SheHealy: ${getPatientFirstName(params.healieName)} - ${params.consultationMode}`,
     description: [
       "SheHealy appointment.",
       "",
@@ -996,7 +996,7 @@ async function getAppointmentSyncLookup(
       supabaseServer
         .from("appointments")
         .select(
-          "id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status",
+          "id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status",
         )
         .eq("id", appointmentId)
         .maybeSingle<AppointmentSyncLookup>())(),
@@ -1035,14 +1035,14 @@ async function getAppointmentLocationLabel(
   return data?.location_label?.trim() || null;
 }
 
-async function getPatientDisplayName(patientUserId: string): Promise<string | null> {
+async function getPatientDisplayName(healieUserId: string): Promise<string | null> {
   try {
     const { getUserDirectoryEntry } = await import("@/src/shared/lib/userDirectory");
-    const user = await getUserDirectoryEntry(patientUserId);
+    const user = await getUserDirectoryEntry(healieUserId);
     return user?.full_name?.trim() || null;
   } catch (error) {
     console.warn("Failed to load patient name for Google Calendar sync.", {
-      patientUserId,
+      healieUserId,
       error: getSafeErrorMessage(error),
     });
     return null;
@@ -1116,15 +1116,15 @@ async function upsertAppointmentCalendarEvent(params: {
     throw new Error("No Google calendar has been selected.");
   }
 
-  const [patientName, locationLabel, existingEvent] = await Promise.all([
-    getPatientDisplayName(params.appointment.patient_user_id),
+  const [healieName, locationLabel, existingEvent] = await Promise.all([
+    getPatientDisplayName(params.appointment.healie_user_id),
     getAppointmentLocationLabel(params.appointment.slot_id),
     getAppointmentCalendarEvent(params.appointment.id, params.appointment.doctor_user_id),
   ]);
   const accessToken = await refreshGoogleAccessToken(params.connection);
   const payload = buildGoogleCalendarEventPayload({
     appointmentId: params.appointment.id,
-    patientName,
+    healieName,
     startsAt: params.appointment.starts_at,
     endsAt: params.appointment.ends_at,
     consultationMode: params.appointment.mode,

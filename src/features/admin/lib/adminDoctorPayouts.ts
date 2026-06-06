@@ -91,8 +91,8 @@ export type AdminDoctorBankAccountDetails =
 export type AdminDoctorPayoutPayment = {
   payment_id: string;
   appointment_id: string;
-  patient_user_id: string;
-  patient_name: string;
+  healie_user_id: string;
+  healie_name: string;
   captured_at: string;
   starts_at: string | null;
   amount_subunits: number;
@@ -173,7 +173,7 @@ type PayoutPaymentLike = {
 type RawPayoutPaymentRow = {
   id: string;
   appointment_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   status: string | null;
   amount_subunits: number;
@@ -222,7 +222,7 @@ type RawDoctorBankAccountRow = {
 
 type RawAppointmentRow = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   starts_at: string | null;
 };
 
@@ -942,7 +942,7 @@ async function getCapturedPayoutPaymentRowsForRange(params: {
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
         )
         .eq('status', 'captured')
         .eq('currency', DEFAULT_PAYOUT_CURRENCY)
@@ -1021,7 +1021,7 @@ async function getCapturedPayoutPaymentRows(params: {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'id, appointment_id, patient_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+      'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
     )
     .eq('doctor_user_id', params.doctorUserId)
     .eq('status', 'captured')
@@ -1075,27 +1075,27 @@ async function hydratePayoutPayments(
 ): Promise<AdminDoctorPayoutPayment[]> {
   const appointmentIds = rows.map((row) => row.appointment_id);
   const appointmentsById = await getAppointmentsById(appointmentIds);
-  const patientIds =
-    'patient_user_id' in (rows[0] ?? {})
-      ? (rows as RawPayoutPaymentRow[]).map((row) => row.patient_user_id)
+  const healieIds =
+    'healie_user_id' in (rows[0] ?? {})
+      ? (rows as RawPayoutPaymentRow[]).map((row) => row.healie_user_id)
       : rows
-          .map((row) => appointmentsById.get(row.appointment_id)?.patient_user_id)
+          .map((row) => appointmentsById.get(row.appointment_id)?.healie_user_id)
           .filter((userId): userId is string => Boolean(userId));
-  const profilesById = await getProfilesById(patientIds);
+  const profilesById = await getProfilesById(healieIds);
 
   return rows.map((row) => {
     const split = getPayoutSplitForPayment(row);
     const appointment = appointmentsById.get(row.appointment_id);
-    const patientUserId =
-      'patient_user_id' in row ? row.patient_user_id : appointment?.patient_user_id ?? '';
-    const patientName =
-      profilesById.get(patientUserId)?.full_name?.trim() || 'SheHealy patient';
+    const healieUserId =
+      'healie_user_id' in row ? row.healie_user_id : appointment?.healie_user_id ?? '';
+    const healieName =
+      profilesById.get(healieUserId)?.full_name?.trim() || 'SheHealy patient';
 
     return {
       payment_id: 'payment_id' in row ? row.payment_id : row.id,
       appointment_id: row.appointment_id,
-      patient_user_id: patientUserId,
-      patient_name: patientName,
+      healie_user_id: healieUserId,
+      healie_name: healieName,
       captured_at: row.captured_at ?? appointment?.starts_at ?? '',
       starts_at: appointment?.starts_at ?? null,
       amount_subunits: row.amount_subunits,
@@ -1119,7 +1119,7 @@ async function getAppointmentsById(
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, starts_at')
+        .select('id, healie_user_id, starts_at')
         .in('id', uniqueAppointmentIds))(),
     8000
   );

@@ -3,6 +3,7 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '../../../lib/withTimeout.ts';
 
 const CLIENT_SESSION_CACHE_TTL_MS = 30_000;
 
@@ -42,11 +43,21 @@ export async function getClientSession(options?: {
     return inFlightSessionPromise;
   }
 
-  inFlightSessionPromise = supabase.auth
-    .getSession()
+  inFlightSessionPromise = withTimeout(supabase.auth.getSession(), 5000)
     .then(({ data: { session } }) => {
       setCachedSession(session);
       return session;
+    })
+    .catch((error) => {
+      if (
+        error instanceof Error &&
+        error.message === 'Supabase request timed out.'
+      ) {
+        setCachedSession(null);
+        return null;
+      }
+
+      throw error;
     })
     .finally(() => {
       inFlightSessionPromise = null;

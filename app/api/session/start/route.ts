@@ -31,11 +31,11 @@ async function createSession(
       userId: user.id,
       feature: "chat",
     });
-    const patientProfile = await getPatientProfileByUserId(user.id);
+    const healieProfile = await getPatientProfileByUserId(user.id);
     const flowVersionId = await getPublishedMentalFlowVersionId();
     const firstQuestion = await getFirstFlowQuestion(flowVersionId);
 
-    if (!patientProfile) {
+    if (!healieProfile) {
       return NextResponse.json(
         {
           error: "Complete patient onboarding before starting a Eiva session.",
@@ -68,7 +68,7 @@ async function createSession(
         supabaseServer
           .from("assessment_sessions")
           .insert({
-            patient_user_id: user.id,
+            healie_user_id: user.id,
             flow_version_id: flowVersionId,
             status: "in_progress",
             current_question_id: firstQuestion.id,

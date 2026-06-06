@@ -39,7 +39,7 @@ export type DoctorEarningsSummary = {
 
 export type DoctorEarningsConsultation = {
   appointment_id: string;
-  patient_name: string;
+  healie_name: string;
   starts_at: string;
   ends_at: string | null;
   consultation_mode: string;
@@ -162,7 +162,7 @@ export type DoctorBankAccountsResponse = {
 type EarningsPaymentRow = {
   id: string;
   appointment_id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   status: 'captured';
   amount_subunits: number;
   service_charge_subunits: number | null;
@@ -173,7 +173,7 @@ type EarningsPaymentRow = {
 
 type EarningsAppointmentRow = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   starts_at: string;
   ends_at: string | null;
   mode: string;
@@ -482,7 +482,7 @@ export async function getDoctorEarningsData(params: {
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, patient_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+          'id, appointment_id, healie_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
         )
         .eq('doctor_user_id', params.doctorUserId)
         .eq('status', 'captured')
@@ -506,18 +506,18 @@ export async function getDoctorEarningsData(params: {
   );
   const [appointmentsById, profilesById] = await Promise.all([
     getEarningsAppointmentsById(payments.map((payment) => payment.appointment_id)),
-    getEarningsProfilesById(payments.map((payment) => payment.patient_user_id)),
+    getEarningsProfilesById(payments.map((payment) => payment.healie_user_id)),
   ]);
 
   const consultations = payments.map<DoctorEarningsConsultation>((payment) => {
     const appointment = appointmentsById.get(payment.appointment_id);
-    const patientName =
-      profilesById.get(payment.patient_user_id)?.full_name?.trim() || 'SheHealy patient';
+    const healieName =
+      profilesById.get(payment.healie_user_id)?.full_name?.trim() || 'SheHealy patient';
     const split = getDoctorEarningsSplitForPayment(payment);
 
     return {
       appointment_id: payment.appointment_id,
-      patient_name: patientName,
+      healie_name: healieName,
       starts_at: appointment?.starts_at ?? payment.captured_at,
       ends_at: appointment?.ends_at ?? null,
       consultation_mode: appointment?.mode ?? 'consultation',
@@ -892,7 +892,7 @@ async function getEarningsAppointmentsById(
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, patient_user_id, starts_at, ends_at, mode')
+        .select('id, healie_user_id, starts_at, ends_at, mode')
         .in('id', uniqueAppointmentIds))(),
     8000
   );

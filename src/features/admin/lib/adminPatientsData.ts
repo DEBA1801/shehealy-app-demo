@@ -65,7 +65,7 @@ type RawPatientProfile = {
 
 type RawAssessmentSession = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   started_at: string;
   last_activity_at: string | null;
   completed_at: string | null;
@@ -73,7 +73,7 @@ type RawAssessmentSession = {
 
 type RawChatSession = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   title: string | null;
   context_summary: string | null;
   created_at: string;
@@ -93,7 +93,7 @@ type RawChatMessage = {
 type RawAdminCase = {
   id: string;
   entity_id: string;
-  queue_type: "patient_risk";
+  queue_type: "healie_risk";
   status: "open" | "in_progress" | "resolved";
   priority: "low" | "medium" | "high" | "urgent";
   updated_at: string;
@@ -169,7 +169,7 @@ async function getPatientProfiles(): Promise<RawPatientProfile[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("patient_profiles")
+        .from("healie_profiles")
         .select(
           "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at",
         )
@@ -185,9 +185,9 @@ async function getPatientProfiles(): Promise<RawPatientProfile[]> {
 }
 
 async function getDoctorUserIds(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Set<string>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Set();
@@ -214,9 +214,9 @@ async function getDoctorUserIds(
 }
 
 async function getPatientAdminControlsMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, PatientAdminControlsRecord>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Map();
@@ -225,11 +225,11 @@ async function getPatientAdminControlsMap(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("patient_admin_controls")
+        .from("healie_admin_controls")
         .select(
-          "patient_user_id, access_status, access_reason, access_updated_at, access_updated_by, duplicate_status, duplicate_reason, duplicate_updated_at, duplicate_updated_by, bookings_status, bookings_reason, bookings_updated_at, bookings_updated_by, chat_status, chat_reason, chat_updated_at, chat_updated_by, manual_review_required, manual_review_reason, manual_review_updated_at, manual_review_updated_by, outreach_status, outreach_note, outreach_updated_at, outreach_updated_by, risk_status, risk_reason, risk_updated_at, risk_updated_by, created_at, updated_at",
+          "healie_user_id, access_status, access_reason, access_updated_at, access_updated_by, duplicate_status, duplicate_reason, duplicate_updated_at, duplicate_updated_by, bookings_status, bookings_reason, bookings_updated_at, bookings_updated_by, chat_status, chat_reason, chat_updated_at, chat_updated_by, manual_review_required, manual_review_reason, manual_review_updated_at, manual_review_updated_by, outreach_status, outreach_note, outreach_updated_at, outreach_updated_by, risk_status, risk_reason, risk_updated_at, risk_updated_by, created_at, updated_at",
         )
-        .in("patient_user_id", uniquePatientUserIds))(),
+        .in("healie_user_id", uniquePatientUserIds))(),
     8000,
   );
 
@@ -238,14 +238,14 @@ async function getPatientAdminControlsMap(
       `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
     if (
       message.includes(
-        "could not find the table 'public.patient_admin_controls'",
+        "could not find the table 'public.healie_admin_controls'",
       ) ||
-      message.includes('relation "patient_admin_controls" does not exist')
+      message.includes('relation "healie_admin_controls" does not exist')
     ) {
       return new Map(
-        uniquePatientUserIds.map((patientUserId) => [
-          patientUserId,
-          buildDefaultPatientAdminControls(patientUserId),
+        uniquePatientUserIds.map((healieUserId) => [
+          healieUserId,
+          buildDefaultPatientAdminControls(healieUserId),
         ]),
       );
     }
@@ -256,14 +256,14 @@ async function getPatientAdminControlsMap(
   const result = new Map<string, PatientAdminControlsRecord>();
 
   for (const row of (data ?? []) as PatientAdminControlsRecord[]) {
-    result.set(row.patient_user_id, row);
+    result.set(row.healie_user_id, row);
   }
 
-  for (const patientUserId of uniquePatientUserIds) {
-    if (!result.has(patientUserId)) {
+  for (const healieUserId of uniquePatientUserIds) {
+    if (!result.has(healieUserId)) {
       result.set(
-        patientUserId,
-        buildDefaultPatientAdminControls(patientUserId),
+        healieUserId,
+        buildDefaultPatientAdminControls(healieUserId),
       );
     }
   }
@@ -272,9 +272,9 @@ async function getPatientAdminControlsMap(
 }
 
 async function getAssessmentSessionsMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, RawAssessmentSession[]>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Map();
@@ -285,9 +285,9 @@ async function getAssessmentSessionsMap(
       supabaseServer
         .from("assessment_sessions")
         .select(
-          "id, patient_user_id, started_at, last_activity_at, completed_at",
+          "id, healie_user_id, started_at, last_activity_at, completed_at",
         )
-        .in("patient_user_id", uniquePatientUserIds)
+        .in("healie_user_id", uniquePatientUserIds)
         .order("last_activity_at", { ascending: false, nullsFirst: false }))(),
     8000,
   );
@@ -299,18 +299,18 @@ async function getAssessmentSessionsMap(
   const result = new Map<string, RawAssessmentSession[]>();
 
   for (const row of (data ?? []) as RawAssessmentSession[]) {
-    const current = result.get(row.patient_user_id) ?? [];
+    const current = result.get(row.healie_user_id) ?? [];
     current.push(row);
-    result.set(row.patient_user_id, current);
+    result.set(row.healie_user_id, current);
   }
 
   return result;
 }
 
 async function getChatSessionsMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, RawChatSession[]>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Map();
@@ -321,9 +321,9 @@ async function getChatSessionsMap(
       supabaseServer
         .from("ai_chat_sessions")
         .select(
-          "id, patient_user_id, title, context_summary, created_at, last_message_at",
+          "id, healie_user_id, title, context_summary, created_at, last_message_at",
         )
-        .in("patient_user_id", uniquePatientUserIds)
+        .in("healie_user_id", uniquePatientUserIds)
         .order("last_message_at", { ascending: false, nullsFirst: false }))(),
     8000,
   );
@@ -335,9 +335,9 @@ async function getChatSessionsMap(
   const result = new Map<string, RawChatSession[]>();
 
   for (const row of (data ?? []) as RawChatSession[]) {
-    const current = result.get(row.patient_user_id) ?? [];
+    const current = result.get(row.healie_user_id) ?? [];
     current.push(row);
-    result.set(row.patient_user_id, current);
+    result.set(row.healie_user_id, current);
   }
 
   return result;
@@ -385,11 +385,11 @@ async function getLatestChatMessagesMap(
 }
 
 async function getLatestChatSignalMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, LatestChatSignal | null>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
   const result = new Map<string, LatestChatSignal | null>(
-    uniquePatientUserIds.map((patientUserId) => [patientUserId, null]),
+    uniquePatientUserIds.map((healieUserId) => [healieUserId, null]),
   );
 
   if (uniquePatientUserIds.length === 0) {
@@ -400,8 +400,8 @@ async function getLatestChatSignalMap(
     (async () =>
       supabaseServer
         .from("ai_chat_sessions")
-        .select("id, patient_user_id")
-        .in("patient_user_id", uniquePatientUserIds)
+        .select("id, healie_user_id")
+        .in("healie_user_id", uniquePatientUserIds)
         .order("last_message_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false }))(),
     8000,
@@ -415,31 +415,31 @@ async function getLatestChatSignalMap(
 
   for (const row of (data ?? []) as Array<{
     id: string | null;
-    patient_user_id: string | null;
+    healie_user_id: string | null;
   }>) {
     if (
       !row.id ||
-      !row.patient_user_id ||
-      latestSessionIdByPatient.has(row.patient_user_id)
+      !row.healie_user_id ||
+      latestSessionIdByPatient.has(row.healie_user_id)
     ) {
       continue;
     }
 
-    latestSessionIdByPatient.set(row.patient_user_id, row.id);
+    latestSessionIdByPatient.set(row.healie_user_id, row.id);
   }
 
   const latestMessagesBySession = await getLatestChatMessagesMap([
     ...latestSessionIdByPatient.values(),
   ]);
 
-  for (const [patientUserId, chatSessionId] of latestSessionIdByPatient) {
+  for (const [healieUserId, chatSessionId] of latestSessionIdByPatient) {
     const message = latestMessagesBySession.get(chatSessionId) ?? null;
 
     if (!message) {
       continue;
     }
 
-    result.set(patientUserId, {
+    result.set(healieUserId, {
       risk_level: message.risk_level,
       escalation_recommended: message.escalation_recommended,
     });
@@ -449,7 +449,7 @@ async function getLatestChatSignalMap(
 }
 
 async function getAppointmentsMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<
   Map<string, Awaited<ReturnType<typeof listAppointmentsPageByUserId>>>
 > {
@@ -459,14 +459,14 @@ async function getAppointmentsMap(
   >();
 
   await Promise.all(
-    patientUserIds.map(async (patientUserId) => {
+    healieUserIds.map(async (healieUserId) => {
       const appointments = await listAppointmentsPageByUserId({
-        userId: patientUserId,
+        userId: healieUserId,
         limit: 12,
         offset: 0,
         bucket: "all",
       });
-      result.set(patientUserId, appointments);
+      result.set(healieUserId, appointments);
     }),
   );
 
@@ -474,12 +474,12 @@ async function getAppointmentsMap(
 }
 
 async function getAppointmentRosterSummaryMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, AppointmentRosterSummary>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
   const result = new Map<string, AppointmentRosterSummary>(
-    uniquePatientUserIds.map((patientUserId) => [
-      patientUserId,
+    uniquePatientUserIds.map((healieUserId) => [
+      healieUserId,
       { latest_updated_at: null, upcoming_count: 0 },
     ]),
   );
@@ -492,8 +492,8 @@ async function getAppointmentRosterSummaryMap(
     (async () =>
       supabaseServer
         .from("appointments")
-        .select("patient_user_id, status, updated_at")
-        .in("patient_user_id", uniquePatientUserIds))(),
+        .select("healie_user_id, status, updated_at")
+        .in("healie_user_id", uniquePatientUserIds))(),
     8000,
   );
 
@@ -504,15 +504,15 @@ async function getAppointmentRosterSummaryMap(
   }
 
   for (const row of (data ?? []) as Array<{
-    patient_user_id: string | null;
+    healie_user_id: string | null;
     status: string | null;
     updated_at: string | null;
   }>) {
-    if (!row.patient_user_id) {
+    if (!row.healie_user_id) {
       continue;
     }
 
-    const summary = result.get(row.patient_user_id) ?? {
+    const summary = result.get(row.healie_user_id) ?? {
       latest_updated_at: null,
       upcoming_count: 0,
     };
@@ -532,16 +532,16 @@ async function getAppointmentRosterSummaryMap(
       summary.upcoming_count += 1;
     }
 
-    result.set(row.patient_user_id, summary);
+    result.set(row.healie_user_id, summary);
   }
 
   return result;
 }
 
 async function getPatientRiskCasesMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, RawAdminCase>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Map();
@@ -553,7 +553,7 @@ async function getPatientRiskCasesMap(
         .from("admin_cases")
         .select("id, entity_id, queue_type, status, priority, updated_at")
         .eq("entity_type", "patient")
-        .eq("queue_type", "patient_risk")
+        .eq("queue_type", "healie_risk")
         .in("entity_id", uniquePatientUserIds))(),
     8000,
   );
@@ -568,9 +568,9 @@ async function getPatientRiskCasesMap(
 }
 
 async function getPatientNotificationsMap(
-  patientUserIds: string[],
+  healieUserIds: string[],
 ): Promise<Map<string, RawEmailNotification[]>> {
-  const uniquePatientUserIds = [...new Set(patientUserIds.filter(Boolean))];
+  const uniquePatientUserIds = [...new Set(healieUserIds.filter(Boolean))];
 
   if (uniquePatientUserIds.length === 0) {
     return new Map();
@@ -881,8 +881,8 @@ export async function listAdminPatientList(params: {
 }> {
   const page = Math.max(1, params.page);
   const limit = Math.max(1, Math.min(params.limit, PATIENT_ROSTER_LIMIT_MAX));
-  const patientProfiles = await getPatientProfiles();
-  const candidateUserIds = patientProfiles.map((profile) => profile.user_id);
+  const healieProfiles = await getPatientProfiles();
+  const candidateUserIds = healieProfiles.map((profile) => profile.user_id);
   const adminEmails = parseAdminRosterEmailBlocklist(
     process.env.SHEHEALY_ADMIN_EMAILS,
   );
@@ -890,7 +890,7 @@ export async function listAdminPatientList(params: {
     getUserDirectoryEntries(candidateUserIds),
     getDoctorUserIds(candidateUserIds),
   ]);
-  const rosterProfiles = patientProfiles.filter((profile) =>
+  const rosterProfiles = healieProfiles.filter((profile) =>
     shouldIncludeAdminPatientRosterAccount({
       userId: profile.user_id,
       email: userDirectory.get(profile.user_id)?.email ?? null,
@@ -898,10 +898,10 @@ export async function listAdminPatientList(params: {
       adminEmails,
     }),
   );
-  const patientUserIds = rosterProfiles.map((profile) => profile.user_id);
+  const healieUserIds = rosterProfiles.map((profile) => profile.user_id);
   const [adminControlsMap, latestChatSignalMap] = await Promise.all([
-    getPatientAdminControlsMap(patientUserIds),
-    getLatestChatSignalMap(patientUserIds),
+    getPatientAdminControlsMap(healieUserIds),
+    getLatestChatSignalMap(healieUserIds),
   ]);
 
   const rosterCandidates = rosterProfiles.map((profile) =>
@@ -939,7 +939,7 @@ export async function listAdminPatientList(params: {
 }
 
 async function getPatientRiskSignals(params: {
-  patientUserId: string;
+  healieUserId: string;
   assessmentSessions: RawAssessmentSession[];
   chatSessions: RawChatSession[];
   latestChatMessagesMap: Map<string, RawChatMessage | null>;
@@ -1024,7 +1024,7 @@ async function getPatientRiskSignals(params: {
 }
 
 export async function getAdminPatientDetail(
-  patientUserId: string,
+  healieUserId: string,
 ): Promise<AdminPatientDetail> {
   const [
     profile,
@@ -1038,37 +1038,37 @@ export async function getAdminPatientDetail(
     riskCasesMap,
     notificationsMap,
   ] = await Promise.all([
-    getPatientProfileByUserId(patientUserId),
-    getUserDirectoryEntries([patientUserId]).then(
-      (entries) => entries.get(patientUserId) ?? null,
+    getPatientProfileByUserId(healieUserId),
+    getUserDirectoryEntries([healieUserId]).then(
+      (entries) => entries.get(healieUserId) ?? null,
     ),
-    getEffectivePatientAdminControls(patientUserId),
-    listAdminNotes({ entityType: "patient", entityId: patientUserId }),
-    listAdminActions({ entityType: "patient", entityId: patientUserId }),
-    getAssessmentSessionsMap([patientUserId]),
-    getChatSessionsMap([patientUserId]),
-    getAppointmentsMap([patientUserId]),
-    getPatientRiskCasesMap([patientUserId]),
-    getPatientNotificationsMap([patientUserId]),
+    getEffectivePatientAdminControls(healieUserId),
+    listAdminNotes({ entityType: "patient", entityId: healieUserId }),
+    listAdminActions({ entityType: "patient", entityId: healieUserId }),
+    getAssessmentSessionsMap([healieUserId]),
+    getChatSessionsMap([healieUserId]),
+    getAppointmentsMap([healieUserId]),
+    getPatientRiskCasesMap([healieUserId]),
+    getPatientNotificationsMap([healieUserId]),
   ]);
 
   if (!profile) {
-    throw new Error("patient_user_id was not found.");
+    throw new Error("healie_user_id was not found.");
   }
 
   const [photoUrl, latestChatMessagesMap] = await Promise.all([
     createPatientProfilePhotoSignedUrl(profile.photo_path),
     getLatestChatMessagesMap(
-      (chatSessionsMap.get(patientUserId) ?? []).map((session) => session.id),
+      (chatSessionsMap.get(healieUserId) ?? []).map((session) => session.id),
     ),
   ]);
 
-  const appointments = appointmentsMap.get(patientUserId) ?? [];
+  const appointments = appointmentsMap.get(healieUserId) ?? [];
   const paymentsMap = await getLatestAppointmentPaymentSummaryMap({
     appointmentIds: appointments.map((appointment) => appointment.id),
-    patientUserId,
+    healieUserId,
   });
-  const safetyCase = buildCaseSummary(riskCasesMap.get(patientUserId));
+  const safetyCase = buildCaseSummary(riskCasesMap.get(healieUserId));
   const { age, genderLabel } = formatAdminPatientDemographics({
     dateOfBirth: profile.date_of_birth,
     gender: profile.gender,
@@ -1080,11 +1080,11 @@ export async function getAdminPatientDetail(
   });
   const latestChatMessage =
     latestChatMessagesMap.get(
-      (chatSessionsMap.get(patientUserId) ?? [])[0]?.id ?? "",
+      (chatSessionsMap.get(healieUserId) ?? [])[0]?.id ?? "",
     ) ?? null;
 
   const patient: AdminPatientRecord = {
-    user_id: patientUserId,
+    user_id: healieUserId,
     full_name: userEntry?.full_name?.trim() || "Patient",
     email: userEntry?.email ?? null,
     photo_url: photoUrl,
@@ -1092,10 +1092,10 @@ export async function getAdminPatientDetail(
     updated_at: profile.updated_at ?? null,
     last_activity_at: getLastActivityAt({
       profile,
-      assessmentSessions: assessmentSessionsMap.get(patientUserId) ?? [],
-      chatSessions: chatSessionsMap.get(patientUserId) ?? [],
+      assessmentSessions: assessmentSessionsMap.get(healieUserId) ?? [],
+      chatSessions: chatSessionsMap.get(healieUserId) ?? [],
       appointments,
-      notifications: notificationsMap.get(patientUserId) ?? [],
+      notifications: notificationsMap.get(healieUserId) ?? [],
     }),
     age,
     gender_label: genderLabel,
@@ -1108,16 +1108,16 @@ export async function getAdminPatientDetail(
     controls: toControlsSnapshot(controls),
     metrics: {
       completed_assessments: (
-        assessmentSessionsMap.get(patientUserId) ?? []
+        assessmentSessionsMap.get(healieUserId) ?? []
       ).filter((session) => session.completed_at).length,
-      active_chats: (chatSessionsMap.get(patientUserId) ?? []).length,
+      active_chats: (chatSessionsMap.get(healieUserId) ?? []).length,
       total_appointments: appointments.length,
       upcoming_appointments: appointments.filter((appointment) =>
         ["payment_pending", "requested", "confirmed"].includes(
           appointment.status,
         ),
       ).length,
-      failed_notifications: (notificationsMap.get(patientUserId) ?? []).filter(
+      failed_notifications: (notificationsMap.get(healieUserId) ?? []).filter(
         (notification) =>
           notification.queue_status === "failed" ||
           notification.delivery_status === "bounced" ||
@@ -1138,8 +1138,8 @@ export async function getAdminPatientDetail(
         doctor_name: appointment.doctor_name,
         starts_at: appointment.starts_at,
         status: appointment.status,
-        patient_cancellation_requested_at:
-          appointment.patient_cancellation_requested_at,
+        healie_cancellation_requested_at:
+          appointment.healie_cancellation_requested_at,
         consultation_mode: appointment.consultation_mode,
         payment_status: payment?.status ?? null,
         payment_source_label: payment?.payment_source_label ?? null,
@@ -1149,7 +1149,7 @@ export async function getAdminPatientDetail(
   );
 
   const notifications: AdminPatientNotificationItem[] = (
-    notificationsMap.get(patientUserId) ?? []
+    notificationsMap.get(healieUserId) ?? []
   )
     .slice(0, 10)
     .map((notification) => ({
@@ -1165,9 +1165,9 @@ export async function getAdminPatientDetail(
     }));
 
   const risk_signals = await getPatientRiskSignals({
-    patientUserId,
-    assessmentSessions: assessmentSessionsMap.get(patientUserId) ?? [],
-    chatSessions: chatSessionsMap.get(patientUserId) ?? [],
+    healieUserId,
+    assessmentSessions: assessmentSessionsMap.get(healieUserId) ?? [],
+    chatSessions: chatSessionsMap.get(healieUserId) ?? [],
     latestChatMessagesMap,
     caseSummary: safetyCase,
   });
@@ -1185,7 +1185,7 @@ export async function getAdminPatientDetail(
 
 async function upsertPatientRiskCase(params: {
   adminUserId: string;
-  patientUserId: string;
+  healieUserId: string;
   status: "open" | "in_progress" | "resolved";
   priority: "medium" | "high" | "urgent";
 }): Promise<void> {
@@ -1193,12 +1193,12 @@ async function upsertPatientRiskCase(params: {
     (async () =>
       supabaseServer.from("admin_cases").upsert(
         {
-          case_type: "patient_risk",
+          case_type: "healie_risk",
           subject_type: "patient",
-          subject_id: params.patientUserId,
+          subject_id: params.healieUserId,
           entity_type: "patient",
-          entity_id: params.patientUserId,
-          queue_type: "patient_risk",
+          entity_id: params.healieUserId,
+          queue_type: "healie_risk",
           status: params.status,
           priority: params.priority,
           assigned_admin_user_id: params.adminUserId,
@@ -1224,18 +1224,18 @@ async function upsertPatientRiskCase(params: {
 }
 
 async function patchPatientAdminControls(params: {
-  patientUserId: string;
+  healieUserId: string;
   patch: Record<string, unknown>;
 }): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
-      supabaseServer.from("patient_admin_controls").upsert(
+      supabaseServer.from("healie_admin_controls").upsert(
         {
-          patient_user_id: params.patientUserId,
+          healie_user_id: params.healieUserId,
           ...params.patch,
         },
         {
-          onConflict: "patient_user_id",
+          onConflict: "healie_user_id",
         },
       ))(),
     8000,
@@ -1250,7 +1250,7 @@ async function patchPatientAdminControls(params: {
 
 export async function mutateAdminPatient(params: {
   adminUserId: string;
-  patientUserId: string;
+  healieUserId: string;
   action: AdminPatientMutationAction;
   reason?: string | null;
   outreachStatus?: PatientAdminControlsRecord["outreach_status"];
@@ -1267,7 +1267,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           access_status: "suspended",
           access_reason: normalizedReason,
@@ -1277,10 +1277,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_access_suspended",
+        actionType: "healie_access_suspended",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1291,7 +1291,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           access_status: "active",
           access_reason: normalizedReason,
@@ -1301,10 +1301,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_access_restored",
+        actionType: "healie_access_restored",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1317,7 +1317,7 @@ export async function mutateAdminPatient(params: {
 
       const isPause = params.action === "pause_bookings";
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           bookings_status: isPause ? "paused" : "active",
           bookings_reason: normalizedReason,
@@ -1328,11 +1328,11 @@ export async function mutateAdminPatient(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: isPause
-          ? "patient_bookings_paused"
-          : "patient_bookings_resumed",
+          ? "healie_bookings_paused"
+          : "healie_bookings_resumed",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1345,7 +1345,7 @@ export async function mutateAdminPatient(params: {
 
       const isPause = params.action === "pause_chat";
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           chat_status: isPause ? "paused" : "active",
           chat_reason: normalizedReason,
@@ -1355,10 +1355,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: isPause ? "patient_chat_paused" : "patient_chat_resumed",
+        actionType: isPause ? "healie_chat_paused" : "healie_chat_resumed",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1371,7 +1371,7 @@ export async function mutateAdminPatient(params: {
 
       const requiresReview = params.action === "require_manual_review";
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           manual_review_required: requiresReview,
           manual_review_reason: normalizedReason,
@@ -1382,11 +1382,11 @@ export async function mutateAdminPatient(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: requiresReview
-          ? "patient_manual_review_required"
-          : "patient_manual_review_cleared",
+          ? "healie_manual_review_required"
+          : "healie_manual_review_cleared",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1399,7 +1399,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           risk_status: "flagged",
           risk_reason: normalizedReason,
@@ -1409,28 +1409,28 @@ export async function mutateAdminPatient(params: {
       });
       await upsertPatientRiskCase({
         adminUserId: params.adminUserId,
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         status: "open",
         priority: "urgent",
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_risk_flagged",
+        actionType: "healie_risk_flagged",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
 
       try {
         await queueUrgentPatientCaseOpenedNotification({
-          patientUserId: params.patientUserId,
+          healieUserId: params.healieUserId,
           summary: normalizedReason,
           caseUpdatedAt: now,
         });
       } catch (error) {
         console.error("Failed to queue urgent patient case notification.", {
-          patientUserId: params.patientUserId,
+          healieUserId: params.healieUserId,
           error:
             error instanceof Error
               ? error.message
@@ -1447,7 +1447,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           risk_status: "normal",
           risk_reason: normalizedReason,
@@ -1457,16 +1457,16 @@ export async function mutateAdminPatient(params: {
       });
       await upsertPatientRiskCase({
         adminUserId: params.adminUserId,
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         status: "resolved",
         priority: "high",
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_risk_resolved",
+        actionType: "healie_risk_resolved",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1479,7 +1479,7 @@ export async function mutateAdminPatient(params: {
 
       const isFlagged = params.action === "flag_duplicate";
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           duplicate_status: isFlagged ? "flagged" : "clear",
           duplicate_reason: normalizedReason,
@@ -1490,11 +1490,11 @@ export async function mutateAdminPatient(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: isFlagged
-          ? "patient_duplicate_flagged"
-          : "patient_duplicate_cleared",
+          ? "healie_duplicate_flagged"
+          : "healie_duplicate_cleared",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
       });
       break;
@@ -1505,7 +1505,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await patchPatientAdminControls({
-        patientUserId: params.patientUserId,
+        healieUserId: params.healieUserId,
         patch: {
           outreach_status: params.outreachStatus,
           outreach_note: normalizedReason,
@@ -1515,10 +1515,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: `patient_outreach_${params.outreachStatus}`,
+        actionType: `healie_outreach_${params.outreachStatus}`,
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
         metadata: {
           outreach_status: params.outreachStatus,
@@ -1536,7 +1536,7 @@ export async function mutateAdminPatient(params: {
       }
 
       await cancelAppointment({
-        userId: params.patientUserId,
+        userId: params.healieUserId,
         appointmentId: params.appointmentId.trim(),
         cancelledByRole: "admin",
       });
@@ -1547,10 +1547,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_appointment_cancelled_by_admin",
+        actionType: "healie_appointment_cancelled_by_admin",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
         metadata: {
           appointment_id: params.appointmentId.trim(),
@@ -1569,10 +1569,10 @@ export async function mutateAdminPatient(params: {
       });
       await logAdminAction({
         adminUserId: params.adminUserId,
-        actionType: "patient_notification_retried",
+        actionType: "healie_notification_retried",
         entityType: "patient",
-        entityId: params.patientUserId,
-        targetUserId: params.patientUserId,
+        entityId: params.healieUserId,
+        targetUserId: params.healieUserId,
         reason: normalizedReason,
         metadata: {
           notification_id: params.notificationId.trim(),

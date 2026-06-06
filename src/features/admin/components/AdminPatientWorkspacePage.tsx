@@ -12,7 +12,7 @@ import type { PatientOutreachStatus } from "@/src/features/healie/lib/healieAdmi
 import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 type AdminPatientWorkspacePageProps = {
-  patientUserId: string;
+  healieUserId: string;
 };
 
 type DetailSection =
@@ -379,10 +379,10 @@ function PatientDetailSkeleton() {
 }
 
 export default function AdminPatientWorkspacePage({
-  patientUserId,
+  healieUserId,
 }: AdminPatientWorkspacePageProps) {
   const router = useRouter();
-  const detailState = useAdminPatientDetail(patientUserId);
+  const detailState = useAdminPatientDetail(healieUserId);
   const selectedPatient = detailState.detail?.patient ?? null;
   const [activeSection, setActiveSection] = useState<DetailSection>("overview");
   const [pendingModalTarget, setPendingModalTarget] =
@@ -431,16 +431,16 @@ export default function AdminPatientWorkspacePage({
           notificationId: pendingModalTarget.notificationId,
         });
       } else if (pendingModalTarget.kind === "delete_user") {
-        const patientToDelete = selectedPatient;
+        const healieToDelete = selectedPatient;
 
-        if (!patientToDelete) {
+        if (!healieToDelete) {
           throw new Error("Patient record is unavailable.");
         }
 
         await detailState.deleteUser({
-          fullName: patientToDelete.full_name,
-          email: patientToDelete.email,
-          phoneNumber: patientToDelete.phone_number,
+          fullName: healieToDelete.full_name,
+          email: healieToDelete.email,
+          phoneNumber: healieToDelete.phone_number,
         });
         router.push("/admin?workspace=patients");
         return;
@@ -879,8 +879,8 @@ export default function AdminPatientWorkspacePage({
                     const hasPendingCancellation =
                       hasPendingPatientCancellationRequest({
                         status: consultation.status,
-                        patient_cancellation_requested_at:
-                          consultation.patient_cancellation_requested_at,
+                        healie_cancellation_requested_at:
+                          consultation.healie_cancellation_requested_at,
                       });
 
                     return (
@@ -914,7 +914,7 @@ export default function AdminPatientWorkspacePage({
                             <p className={styles.actionSummaryBody}>
                               Cancellation requested:{" "}
                               {formatAdminDateTime(
-                                consultation.patient_cancellation_requested_at,
+                                consultation.healie_cancellation_requested_at,
                               )}{" "}
                               • Review payment and refund handling before
                               cancelling.

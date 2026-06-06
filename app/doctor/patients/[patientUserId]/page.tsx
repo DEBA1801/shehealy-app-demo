@@ -5,7 +5,7 @@ import { requireDoctorPageSession } from '@/src/features/doctor/lib/doctorServer
 
 type DoctorPatientProfileRouteProps = {
   params: Promise<{
-    patientUserId: string;
+    healieUserId: string;
   }>;
 };
 
@@ -13,18 +13,18 @@ export default async function DoctorPatientProfileRoute({
   params,
 }: DoctorPatientProfileRouteProps) {
   const resolvedParams = await params;
-  const nextPath = `/doctor/patients/${resolvedParams.patientUserId}`;
+  const nextPath = `/doctor/patients/${resolvedParams.healieUserId}`;
   const { user } = await requireDoctorPageSession(nextPath);
   const initialDetail = await getDoctorPatientProfileDetail({
     doctorUserId: user.id,
-    patientUserId: resolvedParams.patientUserId,
+    healieUserId: resolvedParams.healieUserId,
   });
 
   return (
     <>
       <ScrollToTopOnMount />
       <DoctorPatientProfilePage
-        patientUserId={resolvedParams.patientUserId}
+        healieUserId={resolvedParams.healieUserId}
         initialDetail={initialDetail}
       />
     </>

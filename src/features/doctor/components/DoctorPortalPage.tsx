@@ -411,8 +411,8 @@ function getNextSevenDayPatientAppointments(
     (left, right) =>
       getAppointmentTimestamp(left) - getAppointmentTimestamp(right),
   )) {
-    if (!rowsByPatient.has(appointment.patient_user_id)) {
-      rowsByPatient.set(appointment.patient_user_id, appointment);
+    if (!rowsByPatient.has(appointment.healie_user_id)) {
+      rowsByPatient.set(appointment.healie_user_id, appointment);
     }
   }
 
@@ -1046,16 +1046,16 @@ export default function DoctorPortalPage({
                                 }
                               >
                                 <PhotoInitialsAvatar
-                                  src={appointment.patient_photo_url}
+                                  src={appointment.healie_photo_url}
                                   initials={getPatientInitials(
-                                    appointment.patient_name,
+                                    appointment.healie_name,
                                   )}
                                   className={styles.scheduleAvatar}
                                   imageClassName={styles.scheduleAvatarImage}
                                 />
                                 <span className={styles.scheduleIdentity}>
                                   <span className={styles.schedulePatientName}>
-                                    {appointment.patient_name}
+                                    {appointment.healie_name}
                                   </span>
                                   <span className={styles.schedulePatientMeta}>
                                     <span>
@@ -1167,7 +1167,7 @@ export default function DoctorPortalPage({
                             >
                               <div className={styles.upcomingScheduleCopy}>
                                 <h3 className={styles.itemTitle}>
-                                  {appointment.patient_name}
+                                  {appointment.healie_name}
                                 </h3>
                                 <p className={styles.itemMeta}>
                                   {formatScheduleDateTime(
@@ -1240,10 +1240,10 @@ export default function DoctorPortalPage({
 
                   {overviewPatientRows.length > 0 ? (
                     <div
-                      className={`${styles.patientTableWrap} ${styles.overviewPatientTableWrap}`}
+                      className={`${styles.healieTableWrap} ${styles.overviewPatientTableWrap}`}
                     >
                       <table
-                        className={`${styles.patientTable} ${styles.overviewPatientTable}`}
+                        className={`${styles.healieTable} ${styles.overviewPatientTable}`}
                       >
                         <thead>
                           <tr>
@@ -1273,24 +1273,24 @@ export default function DoctorPortalPage({
                               pendingActionId === `${appointment.id}:confirm`;
 
                             return (
-                              <tr key={appointment.patient_user_id}>
+                              <tr key={appointment.healie_user_id}>
                                 <td>
-                                  <div className={styles.patientIdentityCell}>
+                                  <div className={styles.healieIdentityCell}>
                                     <PhotoInitialsAvatar
-                                      src={appointment.patient_photo_url}
+                                      src={appointment.healie_photo_url}
                                       initials={getPatientInitials(
-                                        appointment.patient_name,
+                                        appointment.healie_name,
                                       )}
-                                      className={styles.patientAvatar}
+                                      className={styles.healieAvatar}
                                       imageClassName={
                                         styles.scheduleAvatarImage
                                       }
                                     />
-                                    <div className={styles.patientIdentityCopy}>
-                                      <p className={styles.patientTableName}>
-                                        {appointment.patient_name}
+                                    <div className={styles.healieIdentityCopy}>
+                                      <p className={styles.healieTableName}>
+                                        {appointment.healie_name}
                                       </p>
-                                      <p className={styles.patientTableMeta}>
+                                      <p className={styles.healieTableMeta}>
                                         {formatScheduleTime(
                                           appointment.starts_at,
                                         )}
@@ -1299,12 +1299,12 @@ export default function DoctorPortalPage({
                                   </div>
                                 </td>
                                 <td>
-                                  <p className={styles.patientTableValue}>
+                                  <p className={styles.healieTableValue}>
                                     {formatScheduleDateTime(
                                       appointment.starts_at,
                                     )}
                                   </p>
-                                  <p className={styles.patientTableMeta}>
+                                  <p className={styles.healieTableMeta}>
                                     {formatDurationLabel(
                                       appointment.duration_minutes,
                                     )}

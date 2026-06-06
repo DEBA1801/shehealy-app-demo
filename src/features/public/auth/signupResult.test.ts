@@ -31,7 +31,7 @@ test('isDuplicateSignupResult does not flag new users with an identity', () => {
 test('getSignupNoSessionMessage tells existing emails to sign in instead of confirming email', () => {
   assert.equal(
     getSignupNoSessionMessage({
-      userType: 'patient',
+      userType: 'healie',
       duplicateSignup: true,
     }),
     'An account already exists for this email. Please sign in with the account type you originally created.'

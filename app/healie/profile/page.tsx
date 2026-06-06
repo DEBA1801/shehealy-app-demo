@@ -1,19 +1,19 @@
 import { Suspense } from 'react';
 
-import PatientProfilePage from '@/src/features/healie/components/PatientProfilePage';
+import HealieProfilePage from '@/src/features/healie/components/PatientProfilePage';
 import { createPatientProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
 import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
 import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export const dynamic = 'force-dynamic';
 
-type PatientProfileRouteProps = {
+type HealieProfileRouteProps = {
   searchParams?: Promise<{
     next?: string;
   }>;
 };
 
-async function PatientProfileRouteContent({ searchParams }: PatientProfileRouteProps) {
+async function HealieProfileRouteContent({ searchParams }: HealieProfileRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const currentPath = resolvedSearchParams?.next
     ? `/healie/profile?next=${encodeURIComponent(resolvedSearchParams.next)}`
@@ -23,7 +23,7 @@ async function PatientProfileRouteContent({ searchParams }: PatientProfileRouteP
   const photoUrl = await createPatientProfilePhotoSignedUrl(profile.photo_path);
 
   return (
-    <PatientProfilePage
+    <HealieProfilePage
       nextPath={resolvedSearchParams?.next}
       initialPatientMe={{
         authenticated: true,
@@ -51,7 +51,7 @@ async function PatientProfileRouteContent({ searchParams }: PatientProfileRouteP
   );
 }
 
-export default function PatientProfileRoute(props: PatientProfileRouteProps) {
+export default function HealieProfileRoute(props: HealieProfileRouteProps) {
   return (
     <Suspense
       fallback={
@@ -62,7 +62,7 @@ export default function PatientProfileRoute(props: PatientProfileRouteProps) {
         />
       }
     >
-      <PatientProfileRouteContent {...props} />
+      <HealieProfileRouteContent {...props} />
     </Suspense>
   );
 }

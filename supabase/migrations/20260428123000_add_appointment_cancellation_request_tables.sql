@@ -3,7 +3,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.appointment_cancellation_requests (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments (id) on delete cascade,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   doctor_user_id uuid not null references auth.users (id) on delete cascade,
   requested_by_role text not null default 'patient'
     check (requested_by_role in ('patient', 'doctor', 'admin')),
@@ -49,7 +49,7 @@ create table if not exists public.appointment_cancellation_request_events (
         'refund_completed',
         'refund_failed',
         'appointment_cancelled',
-        'patient_notified',
+        'healie_notified',
         'doctor_notified'
       )
     ),
@@ -79,7 +79,7 @@ create table if not exists public.appointment_refund_records (
 
 insert into public.appointment_cancellation_requests (
   appointment_id,
-  patient_user_id,
+  healie_user_id,
   doctor_user_id,
   requested_by_role,
   requested_by_user_id,
@@ -90,22 +90,22 @@ insert into public.appointment_cancellation_requests (
 )
 select
   appointment.id,
-  appointment.patient_user_id,
+  appointment.healie_user_id,
   appointment.doctor_user_id,
   'patient',
-  appointment.patient_user_id,
+  appointment.healie_user_id,
   'pending_review',
-  appointment.patient_cancellation_requested_at,
-  appointment.patient_cancellation_requested_at,
+  appointment.healie_cancellation_requested_at,
+  appointment.healie_cancellation_requested_at,
   timezone('utc', now())
 from public.appointments appointment
-where appointment.patient_cancellation_requested_at is not null
+where appointment.healie_cancellation_requested_at is not null
   and appointment.status in ('payment_pending', 'requested', 'confirmed')
   and not exists (
     select 1
     from public.appointment_cancellation_requests request
     where request.appointment_id = appointment.id
-      and request.requested_at = appointment.patient_cancellation_requested_at
+      and request.requested_at = appointment.healie_cancellation_requested_at
   );
 
 insert into public.appointment_cancellation_request_events (
@@ -124,8 +124,8 @@ select
   request.requested_by_user_id,
   request.requested_by_role,
   'request_created',
-  'Backfilled from appointments.patient_cancellation_requested_at.',
-  jsonb_build_object('source', 'appointments.patient_cancellation_requested_at'),
+  'Backfilled from appointments.healie_cancellation_requested_at.',
+  jsonb_build_object('source', 'appointments.healie_cancellation_requested_at'),
   request.requested_at
 from public.appointment_cancellation_requests request
 where not exists (
@@ -146,8 +146,8 @@ create unique index if not exists appointment_cancellation_requests_approved_uni
 create index if not exists appointment_cancellation_requests_appointment_idx
   on public.appointment_cancellation_requests (appointment_id, requested_at desc);
 
-create index if not exists appointment_cancellation_requests_patient_idx
-  on public.appointment_cancellation_requests (patient_user_id, requested_at desc);
+create index if not exists appointment_cancellation_requests_healie_idx
+  on public.appointment_cancellation_requests (healie_user_id, requested_at desc);
 
 create index if not exists appointment_cancellation_requests_doctor_idx
   on public.appointment_cancellation_requests (doctor_user_id, requested_at desc);

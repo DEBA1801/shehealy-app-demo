@@ -29,7 +29,7 @@ export default async function DoctorProfileRoute({
             )}`
           : `/healie/doctors/${resolvedParams.doctorId}`
       }
-      authType="patient"
+      authType="healie"
     >
       <ScrollToTopOnMount />
       <DoctorProfilePage

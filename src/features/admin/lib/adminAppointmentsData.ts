@@ -41,14 +41,14 @@ import { queueAppointmentCancellationRequestDeclinedNotification } from '@/src/s
 
 type RawAdminAppointment = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   doctor_user_id: string;
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
   mode: DoctorConsultationMode;
   status: AdminAppointmentStatus;
-  patient_cancellation_requested_at: string | null;
+  healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
   booked_at: string | null;
   created_at: string;
@@ -85,7 +85,7 @@ const APPOINTMENT_FILTERS: AdminAppointmentStatusFilter[] = [
 ];
 
 function baseAppointmentSelect(): string {
-  return 'id, patient_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, patient_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentSelect(): string {
@@ -100,8 +100,8 @@ function applyAppointmentStatusFilter(query: any, status: AdminAppointmentStatus
 function normalizeRawAppointment(row: RawAdminAppointment): RawAdminAppointment {
   return {
     ...row,
-    patient_cancellation_requested_at:
-      row.patient_cancellation_requested_at ?? null,
+    healie_cancellation_requested_at:
+      row.healie_cancellation_requested_at ?? null,
     price_amount: row.price_amount ?? null,
     base_price_amount: row.base_price_amount ?? null,
     discount_coupon_code: row.discount_coupon_code ?? null,
@@ -280,7 +280,7 @@ async function buildAppointmentSummary(): Promise<AdminAppointmentSummary> {
 async function hydrateAppointmentRows(
   rows: RawAdminAppointment[]
 ): Promise<AdminAppointmentListItem[]> {
-  const userIds = rows.flatMap((row) => [row.patient_user_id, row.doctor_user_id]);
+  const userIds = rows.flatMap((row) => [row.healie_user_id, row.doctor_user_id]);
   const appointmentIds = rows.map((row) => row.id);
   const [
     directory,
@@ -298,8 +298,8 @@ async function hydrateAppointmentRows(
     buildAppointmentListItem({
       row,
       payment: paymentsMap.get(row.id) ?? null,
-      patientName: directory.get(row.patient_user_id)?.full_name?.trim() || 'Patient',
-      patientEmail: directory.get(row.patient_user_id)?.email ?? null,
+      healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Patient',
+      healieEmail: directory.get(row.healie_user_id)?.email ?? null,
       doctorName: directory.get(row.doctor_user_id)?.full_name?.trim() || 'Doctor',
       doctorEmail: directory.get(row.doctor_user_id)?.email ?? null,
       doctorSlug: doctorProfiles.get(row.doctor_user_id)?.slug ?? null,
@@ -342,8 +342,8 @@ async function getDoctorSlugs(
 function buildAppointmentListItem(params: {
   row: RawAdminAppointment;
   payment: AppointmentPaymentSummary | null;
-  patientName: string;
-  patientEmail: string | null;
+  healieName: string;
+  healieEmail: string | null;
   doctorName: string;
   doctorEmail: string | null;
   doctorSlug: string | null;
@@ -352,9 +352,9 @@ function buildAppointmentListItem(params: {
   return {
     id: params.row.id,
     patient: {
-      user_id: params.row.patient_user_id,
-      full_name: params.patientName,
-      email: params.patientEmail,
+      user_id: params.row.healie_user_id,
+      full_name: params.healieName,
+      email: params.healieEmail,
     },
     doctor: {
       user_id: params.row.doctor_user_id,
@@ -366,8 +366,8 @@ function buildAppointmentListItem(params: {
     ends_at: params.row.ends_at,
     consultation_mode: params.row.mode,
     status: params.row.status,
-    patient_cancellation_requested_at:
-      params.row.patient_cancellation_requested_at,
+    healie_cancellation_requested_at:
+      params.row.healie_cancellation_requested_at,
     booking_notes: params.row.booking_notes,
     created_at: params.row.created_at,
     updated_at: params.row.updated_at,
@@ -498,18 +498,18 @@ export async function getAdminAppointmentDetail(
   const [
     directory,
     doctorDetail,
-    patientProfile,
+    healieProfile,
     payment,
     consultationNote,
     doctorSlugs,
     cancellationRequests,
   ] = await Promise.all([
-    getUserDirectoryEntries([row.patient_user_id, row.doctor_user_id]),
+    getUserDirectoryEntries([row.healie_user_id, row.doctor_user_id]),
     getDoctorAppointmentDetailByUserId(row.doctor_user_id),
-    getPatientProfileByUserId(row.patient_user_id),
+    getPatientProfileByUserId(row.healie_user_id),
     getLatestAppointmentPaymentSummary({
       appointmentId: row.id,
-      patientUserId: row.patient_user_id,
+      healieUserId: row.healie_user_id,
     }),
     getConsultationNote(row.id),
     getDoctorSlugs([row.doctor_user_id]),
@@ -521,8 +521,8 @@ export async function getAdminAppointmentDetail(
   const listItem = buildAppointmentListItem({
     row,
     payment,
-    patientName: directory.get(row.patient_user_id)?.full_name?.trim() || 'Patient',
-    patientEmail: directory.get(row.patient_user_id)?.email ?? null,
+    healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Patient',
+    healieEmail: directory.get(row.healie_user_id)?.email ?? null,
     doctorName:
       doctorDetail?.name ??
       directory.get(row.doctor_user_id)?.full_name?.trim() ??
@@ -543,10 +543,10 @@ export async function getAdminAppointmentDetail(
     payment,
     patient: {
       ...listItem.patient,
-      created_at: patientProfile?.created_at ?? null,
-      phone_number: patientProfile?.phone_number ?? null,
-      gender: patientProfile?.gender ?? null,
-      date_of_birth: patientProfile?.date_of_birth ?? null,
+      created_at: healieProfile?.created_at ?? null,
+      phone_number: healieProfile?.phone_number ?? null,
+      gender: healieProfile?.gender ?? null,
+      date_of_birth: healieProfile?.date_of_birth ?? null,
     },
     doctor: {
       ...listItem.doctor,
@@ -585,7 +585,7 @@ export async function markAdminAppointmentPaymentPaid(params: {
     actionType: 'appointment_payment_marked_paid_manually',
     entityType: 'appointment',
     entityId: captureResult.appointmentId,
-    targetUserId: captureResult.patientUserId,
+    targetUserId: captureResult.healieUserId,
     reason: params.reason,
     metadata: {
       payment_id: captureResult.paymentId,
@@ -626,7 +626,7 @@ export async function approveAdminAppointmentCancellationRequest(params: {
   }
 
   await cancelAppointment({
-    userId: row.patient_user_id,
+    userId: row.healie_user_id,
     appointmentId: row.id,
     cancelledByRole: 'admin',
   });
@@ -640,7 +640,7 @@ export async function approveAdminAppointmentCancellationRequest(params: {
     actionType: 'appointment_cancellation_request_approved',
     entityType: 'appointment',
     entityId: row.id,
-    targetUserId: row.patient_user_id,
+    targetUserId: row.healie_user_id,
     reason: normalizedReason,
     metadata: {
       doctor_user_id: row.doctor_user_id,
@@ -680,7 +680,7 @@ export async function declineAdminAppointmentCancellationRequest(params: {
     actionType: 'appointment_cancellation_request_declined',
     entityType: 'appointment',
     entityId: params.appointmentId,
-    targetUserId: request?.patient_user_id ?? null,
+    targetUserId: request?.healie_user_id ?? null,
     reason: normalizedReason,
     metadata: {
       request_id: params.requestId,
@@ -691,7 +691,7 @@ export async function declineAdminAppointmentCancellationRequest(params: {
   try {
     await queueAppointmentCancellationRequestDeclinedNotification({
       appointmentId: row.id,
-      patientUserId: row.patient_user_id,
+      healieUserId: row.healie_user_id,
       doctorUserId: row.doctor_user_id,
       startsAt: row.starts_at,
       consultationMode: row.mode,

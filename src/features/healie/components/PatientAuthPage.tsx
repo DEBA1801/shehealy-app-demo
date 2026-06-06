@@ -50,7 +50,7 @@ type PatientOnboardingResponse =
       error: string;
     };
 
-type PatientAuthPageProps = {
+type HealieAuthPageProps = {
   nextPath?: string;
 };
 
@@ -73,7 +73,7 @@ function normalizeNextPath(nextPath?: string): string {
   return "/healie";
 }
 
-export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
+export default function HealieAuthPage({ nextPath }: HealieAuthPageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(
     () => normalizeNextPath(nextPath),
@@ -99,7 +99,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
 
         if (!session?.access_token) {
           router.replace(
-            buildAuthHref({ nextPath: resolvedNextPath, type: "patient" }),
+            buildAuthHref({ nextPath: resolvedNextPath, type: "healie" }),
           );
           return;
         }
@@ -109,16 +109,16 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
           userRole: session.user.user_metadata?.role,
           userEmail: session.user.email,
           nextPath: resolvedNextPath,
-          typeHint: "patient",
+          typeHint: "healie",
         });
 
-        if (destination !== buildOnboardingHref("patient", resolvedNextPath)) {
+        if (destination !== buildOnboardingHref("healie", resolvedNextPath)) {
           router.replace(destination);
           return;
         }
 
         const data = (await clientAuthedFetchJson("/api/healie/me", {
-          defaultErrorMessage: "Unable to load your patient onboarding state.",
+          defaultErrorMessage: "Unable to load your Healie onboarding state.",
         })) as PatientMeResponse;
 
         if (!active) {
@@ -126,7 +126,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         }
 
         if (!data.authenticated) {
-          throw new Error("Unable to load your patient onboarding state.");
+          throw new Error("Unable to load your Healie onboarding state.");
         }
 
         setFullName(data.user.full_name ?? "");
@@ -139,7 +139,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
             session.user.user_metadata?.consent_to_data_processing === true,
         );
         setInfo(
-          "Finish your patient onboarding so Eiva can personalize the support flow.",
+          "Finish your Healie onboarding so Eiva can personalize the support flow.",
         );
       } catch (caughtError) {
         if (!active) {
@@ -216,7 +216,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
   async function handleSignOut() {
     await performGlobalSignOut();
     router.replace(
-      buildAuthHref({ nextPath: resolvedNextPath, type: "patient" }),
+      buildAuthHref({ nextPath: resolvedNextPath, type: "healie" }),
     );
   }
 
@@ -225,19 +225,19 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
       <div className={styles.layout}>
         <section className={styles.panel}>
           <div>
-            <p className={styles.eyebrow}>Patient Onboarding</p>
+            <p className={styles.eyebrow}>Healie Onboarding</p>
             <h1 className={styles.title}>
-              Finish setting up your patient profile
+              Finish setting up your Healie profile
             </h1>
             <p className={styles.body}>
               This one-time onboarding step connects Eiva sessions, reports, and
-              future care support to the right patient account.
+              future care support to the right Healie account.
             </p>
           </div>
 
           <div className={styles.featureList}>
             <div className={styles.featureCard}>
-              <h2 className={styles.featureTitle}>Patient identity</h2>
+              <h2 className={styles.featureTitle}>Healie identity</h2>
               <p className={styles.featureBody}>
                 Your assessment sessions and AI conversations stay attached to
                 you.
@@ -256,12 +256,12 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         <section className={styles.formCard}>
           <div className={styles.formHeader}>
             <h2 className={styles.formTitle}>
-              {loading ? "Preparing onboarding" : "Complete patient onboarding"}
+              {loading ? "Preparing onboarding" : "Complete Healie onboarding"}
             </h2>
             <p className={styles.formSubtext}>
               {loading
-                ? "Checking your session and existing patient profile."
-                : "A short final step so we can connect your SheHealy activity to your patient profile."}
+                ? "Checking your session and existing Healie profile."
+                : "A short final step so we can connect your Eiva activity to your Healie profile."}
             </p>
           </div>
 
@@ -317,8 +317,8 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
                     disabled={onboardingPending}
                   />
                   <p className={styles.checkboxText}>
-                    I consent to SheHealy securely storing and processing my
-                    patient data for sessions, summaries, and future care
+                    I consent to Eiva securely storing and processing my
+                    Healie data for sessions, summaries, and future care
                     continuity.
                   </p>
                 </label>

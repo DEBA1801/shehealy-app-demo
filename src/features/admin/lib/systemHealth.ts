@@ -75,9 +75,9 @@ const AREA_CONFIG: Array<{
     routeKeys: ['auth_session_start'],
   },
   {
-    key: 'patient_portal',
+    key: 'healie_portal',
     label: 'Patient portal',
-    routeKeys: ['patient_dashboard'],
+    routeKeys: ['healie_dashboard'],
   },
   {
     key: 'doctor_portal',
@@ -104,7 +104,7 @@ const AREA_CONFIG: Array<{
 const CRITICAL_CHECK_KEYS: ReadonlySet<SystemHealthAreaKey> = new Set([
   'auth',
   'database',
-  'patient_portal',
+  'healie_portal',
   'doctor_portal',
   'admin_portal',
   'payments',
@@ -130,7 +130,7 @@ function createEmptyTotals(): AggregateTotals {
 function isSystemHealthAreaKey(value: string): value is SystemHealthAreaKey {
   return (
     value === 'auth' ||
-    value === 'patient_portal' ||
+    value === 'healie_portal' ||
     value === 'doctor_portal' ||
     value === 'admin_portal' ||
     value === 'payments' ||
@@ -198,7 +198,7 @@ function getNoTrafficSummary(key: SystemHealthAreaKey): string {
   switch (key) {
     case 'auth':
       return 'No recent sign-in or session-start activity was detected.';
-    case 'patient_portal':
+    case 'healie_portal':
       return 'No recent patient dashboard activity was detected.';
     case 'doctor_portal':
       return 'No recent doctor dashboard activity was detected.';
@@ -219,7 +219,7 @@ function getNoTrafficDetail(key: SystemHealthAreaKey): string {
   switch (key) {
     case 'auth':
       return 'Measured from real sign-in and session-start requests in the last 24 hours. This will update after new login or session activity is recorded.';
-    case 'patient_portal':
+    case 'healie_portal':
       return 'Measured from patient dashboard requests in the last 24 hours. This will update after patients open or refresh their portal.';
     case 'doctor_portal':
       return 'Measured from doctor dashboard requests in the last 24 hours. This will update after doctors open or refresh their portal.';

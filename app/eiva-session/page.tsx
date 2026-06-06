@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
-import PatientPortalHeader from "@/src/features/healie/components/PatientPortalHeader";
+import HealiePortalHeader from "@/src/features/healie/components/PatientPortalHeader";
 import {
   getAssessmentSession,
   getFlowQuestionById,
@@ -43,7 +43,7 @@ async function getInitialEivaSessionData(
 
   const session = await getAssessmentSession(sessionId);
 
-  if (!session || session.patient_user_id !== userId) {
+  if (!session || session.healie_user_id !== userId) {
     notFound();
   }
 
@@ -117,7 +117,7 @@ async function EivaSessionRouteContent({
 export default function EivaSessionRoute(props: EivaSessionRouteProps) {
   return (
     <>
-      <PatientPortalHeader />
+      <HealiePortalHeader />
       <Suspense
         fallback={
           <ChatScreenLoadingState

@@ -91,7 +91,7 @@ export default function AdminResetPage({
           />
         ) : activeWorkspace === "patients" ? (
           pathPatientUserId ? (
-            <AdminPatientWorkspacePage patientUserId={pathPatientUserId} />
+            <AdminPatientWorkspacePage healieUserId={pathPatientUserId} />
           ) : (
             <AdminPatientDirectoryPage
               initialPatientRoster={

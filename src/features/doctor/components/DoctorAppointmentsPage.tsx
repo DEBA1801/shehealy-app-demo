@@ -606,7 +606,7 @@ export default function DoctorAppointmentsPage({
       const displayStatus = getAppointmentStatusDisplay(appointment);
       const matchesSearch =
         deferredSearchTerm.length === 0 ||
-        appointment.patient_name.toLowerCase().includes(deferredSearchTerm) ||
+        appointment.healie_name.toLowerCase().includes(deferredSearchTerm) ||
         doctorName.toLowerCase().includes(deferredSearchTerm) ||
         appointment.appointment_type
           .toLowerCase()
@@ -678,7 +678,7 @@ export default function DoctorAppointmentsPage({
         const displayStatus = getAppointmentStatusDisplay(appointment);
 
         return [
-          escapeCsvValue(appointment.patient_name),
+          escapeCsvValue(appointment.healie_name),
           escapeCsvValue(doctorName),
           escapeCsvValue(formatDateLabel(appointment.starts_at)),
           escapeCsvValue(formatTimeLabel(appointment.starts_at)),
@@ -1015,16 +1015,16 @@ export default function DoctorAppointmentsPage({
                         <td>
                           <div className={styles.identityCell}>
                             <PhotoInitialsAvatar
-                              src={appointment.patient_photo_url}
+                              src={appointment.healie_photo_url}
                               initials={getPatientInitials(
-                                appointment.patient_name,
+                                appointment.healie_name,
                               )}
                               className={styles.avatar}
                               imageClassName={styles.avatarImage}
                             />
                             <div>
                               <p className={styles.cellTitle}>
-                                {appointment.patient_name}
+                                {appointment.healie_name}
                               </p>
                               <p className={styles.cellMeta}>
                                 {formatModeLabel(appointment.consultation_mode)}
@@ -1100,7 +1100,7 @@ export default function DoctorAppointmentsPage({
                               <button
                                 type="button"
                                 className={styles.actionButton}
-                                aria-label={`Open actions for ${appointment.patient_name}`}
+                                aria-label={`Open actions for ${appointment.healie_name}`}
                                 aria-expanded={actionMenuOpen}
                                 onClick={() =>
                                   setOpenActionMenuId((current) =>

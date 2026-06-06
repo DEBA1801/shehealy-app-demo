@@ -45,7 +45,7 @@ export default async function DoctorListingPage() {
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Doctor Listing</p>
-            <h1 className={styles.title}>Find the right SheHealy doctor</h1>
+            <h1 className={styles.title}>Find the right Eiva doctor</h1>
             <p className={styles.body}>
               Browse doctors with open booking slots by support style, focus
               area, and availability. This page is designed to help patients

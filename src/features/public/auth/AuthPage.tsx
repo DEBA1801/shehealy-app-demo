@@ -42,7 +42,7 @@ type AuthPageProps = {
   typeHint?: string;
 };
 
-type FieldIconName = "doctor" | "email" | "lock" | "patient" | "user";
+type FieldIconName = "doctor" | "email" | "healie" | "lock" | "user";
 
 type OtpRequestResponse =
   | {
@@ -70,9 +70,9 @@ type OtpVerifyResponse =
 
 const publicNavLinks = [
   { label: "Back to home", href: "/" },
-  { label: "What SheHealy does", href: "/#what-shehealy-does" },
+  { label: "What Eiva does", href: "/#what-eiva-does" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "Why women trust SheHealy", href: "/#trust" },
+  { label: "Why women trust Eiva", href: "/#trust" },
 ] as const;
 
 function normalizeNextPath(nextPath?: string): string | undefined {
@@ -170,7 +170,7 @@ function FieldIcon({ name }: { name: FieldIconName }) {
     );
   }
 
-  if (name === "patient") {
+  if (name === "healie") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -317,10 +317,10 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
     <>
       <div className={styles.formHeader}>
         <p className={styles.stepTag}>Choose your path</p>
-        <h1 className={styles.pageTitle}>Patient or Doctor</h1>
+        <h1 className={styles.pageTitle}>Healie or Doctor</h1>
         <h2 className={styles.formTitle}>Start with the role that fits you</h2>
         <p className={styles.formSubtext}>
-          Choose whether you're continuing as a patient or a doctor.
+          Choose whether you're continuing as a healie or a doctor.
         </p>
         <p className={`${styles.formSubtext} ${styles.stepIntro}`}>
           You&apos;ll choose Sign-in or Sign-up next.
@@ -331,10 +331,10 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
         <div className={styles.roleGrid}>
           <button
             className={`${styles.roleCard} ${
-              userType === "patient" ? styles.roleCardActive : ""
+              userType === "healie" ? styles.roleCardActive : ""
             }`.trim()}
             type="button"
-            onClick={() => onSelect("patient")}
+            onClick={() => onSelect("healie")}
           >
             <span className={styles.roleImageWrap}>
               <Image
@@ -346,13 +346,13 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
               />
               <span className={styles.roleImageBadge}>
                 <span className={styles.roleIcon}>
-                  <FieldIcon name="patient" />
+                  <FieldIcon name="healie" />
                 </span>
               </span>
             </span>
-            <span className={styles.roleLabel}>Patient</span>
+            <span className={styles.roleLabel}>Healie</span>
             <span className={styles.roleCopy}>
-              if you're a patient and here to seek professional support.
+              if you're a healie and here to seek professional support.
             </span>
           </button>
           <button
@@ -395,6 +395,7 @@ type RoleAuthStepProps = {
   modeSummary: ReturnType<typeof getModeSummary>;
   onBack: () => void;
   onModeChange: (nextMode: "signin" | "signup") => void;
+  showBackButton: boolean;
   userType: AuthUserType;
 };
 
@@ -406,20 +407,28 @@ function RoleAuthStep({
   modeSummary,
   onBack,
   onModeChange,
+  showBackButton,
   userType,
 }: RoleAuthStepProps) {
+  const stepContext =
+    userType === "healie" ? "Continue as Healie" : "Continue as Doctor";
+
   return (
     <>
       <div className={styles.stepBackRow}>
-        <button
-          type="button"
-          className={styles.stepBackButton}
-          onClick={onBack}
-        >
-          Back
-        </button>
+        {showBackButton ? (
+          <button
+            type="button"
+            className={styles.stepBackButton}
+            onClick={onBack}
+          >
+            Back
+          </button>
+        ) : (
+          <span />
+        )}
         <p className={styles.stepContext}>
-          Continue as {userType === "patient" ? "Patient" : "Doctor"}
+          {stepContext}
         </p>
       </div>
 
@@ -477,6 +486,8 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     () => normalizeNextPath(nextPath),
     [nextPath],
   );
+  const hasExplicitTypeHint =
+    typeHint === "healie" || typeHint === "doctor";
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [authStep, setAuthStep] = useState<AuthStep>("role");
@@ -510,7 +521,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [patientConsentAccepted, setPatientConsentAccepted] = useState(false);
+  const [healieConsentAccepted, setHealieConsentAccepted] = useState(false);
 
   const signInIdentifierType = getOtpIdentifierType(identifier);
   const signInUsesPhoneOtp =
@@ -566,7 +577,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           userRole: session.user.user_metadata?.role,
           userEmail: session.user.email,
           nextPath: resolvedNextPath,
-          typeHint: userType,
+      typeHint: userType,
         });
 
         router.replace(destination);
@@ -620,11 +631,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
     if (
       mode === "signup" &&
-      userType === "patient" &&
-      !patientConsentAccepted
+      userType === "healie" &&
+      !healieConsentAccepted
     ) {
       throw new Error(
-        "Please accept the patient consent checkbox to create your account.",
+        "Please accept the healie consent checkbox to create your account.",
       );
     }
 
@@ -813,13 +824,13 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
       if (
         mode === "signup" &&
-        userType === "patient" &&
-        !patientConsentAccepted
-      ) {
-        throw new Error(
-          "Please accept the patient consent checkbox to create your account.",
-        );
-      }
+      userType === "healie" &&
+      !healieConsentAccepted
+    ) {
+      throw new Error(
+        "Please accept the healie consent checkbox to create your account.",
+      );
+    }
 
       if (mode === "signin") {
         const normalizedEmail = normalizeOtpEmail(identifier);
@@ -870,9 +881,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         options: {
           data: {
             full_name: fullName.trim(),
-            ...(userType === "patient"
+            ...(userType === "healie"
               ? {
-                  role: "patient",
+                  role: "healie",
                   consent_to_ai: true,
                   consent_to_data_processing: true,
                   registration_consent_accepted_at: new Date().toISOString(),
@@ -987,7 +998,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       <div className={styles.utilityBar}>
         <div className={styles.utilityBarTop}>
           <Link href="/" className={styles.brandLink}>
-            SheHealy
+            Eiva
           </Link>
           <button
             type="button"
@@ -1061,6 +1072,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                   modeSummary={modeSummary}
                   onBack={handleBackToRoleSelection}
                   onModeChange={handleModeChange}
+                  showBackButton={!hasExplicitTypeHint}
                   userType={userType}
                 >
                   {mode === "forgot" ? (
@@ -1232,19 +1244,19 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         </button>
                       ) : null}
 
-                      {mode === "signup" && userType === "patient" ? (
+                      {mode === "signup" && userType === "healie" ? (
                         <label className={styles.checkboxRow}>
                           <input
                             className={styles.checkbox}
                             type="checkbox"
-                            checked={patientConsentAccepted}
+                            checked={healieConsentAccepted}
                             onChange={(event) =>
-                              setPatientConsentAccepted(event.target.checked)
+                              setHealieConsentAccepted(event.target.checked)
                             }
                             disabled={pending}
                           />
                           <span className={styles.checkboxText}>
-                            I agree that SheHealy can use my information to
+                            I agree that Eiva can use my information to
                             support AI support, secure storage, and future care
                             continuity.
                           </span>
@@ -1397,19 +1409,19 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                         </div>
                       ) : null}
 
-                      {mode === "signup" && userType === "patient" ? (
+                      {mode === "signup" && userType === "healie" ? (
                         <label className={styles.checkboxRow}>
                           <input
                             className={styles.checkbox}
                             type="checkbox"
-                            checked={patientConsentAccepted}
+                            checked={healieConsentAccepted}
                             onChange={(event) =>
-                              setPatientConsentAccepted(event.target.checked)
+                              setHealieConsentAccepted(event.target.checked)
                             }
                             disabled={pending}
                           />
                           <span className={styles.checkboxText}>
-                            I agree that SheHealy can use my information to
+                            I agree that Eiva can use my information to
                             support AI support, secure storage, and future care
                             continuity.
                           </span>

@@ -1080,13 +1080,13 @@ export default function AdminDashboardEnhanced({
                           >
                             <div className={styles.overviewAppointmentHeader}>
                               <div className={styles.cellAvatar}>
-                                {getInitials(appointment.patientName)}
+                                {getInitials(appointment.healieName)}
                               </div>
                               <div
                                 className={styles.overviewAppointmentIdentity}
                               >
                                 <p className={styles.overviewAppointmentName}>
-                                  {appointment.patientName}
+                                  {appointment.healieName}
                                 </p>
                                 <p
                                   className={styles.overviewAppointmentSubline}

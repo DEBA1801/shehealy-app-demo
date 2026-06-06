@@ -38,7 +38,7 @@ type AssessmentSessionListRecord = {
 
 type ChatSessionListRecord = {
   id: string;
-  patient_user_id: string;
+  healie_user_id: string;
   journey_id: string | null;
   title: string | null;
   context_summary: string | null;
@@ -121,7 +121,7 @@ export type PatientDashboardAppointment = {
   updated_at: string;
   status: string;
   cancelled_by_role: AppointmentRecord["cancelled_by_role"];
-  patient_cancellation_requested_at: string | null;
+  healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
 };
 
@@ -240,7 +240,7 @@ async function mapChatSessionIdsByJourneyId(
       supabaseServer
         .from("ai_chat_sessions")
         .select("id, journey_id, created_at")
-        .eq("patient_user_id", userId)
+        .eq("healie_user_id", userId)
         .in("journey_id", uniqueJourneyIds)
         .order("created_at", { ascending: false }))(),
     8000,
@@ -285,7 +285,7 @@ async function listAssessmentSessions(
         .select(
           "id, status, current_question_id, flow_version_id, journey_id, started_at, last_activity_at, completed_at",
         )
-        .eq("patient_user_id", userId)
+        .eq("healie_user_id", userId)
         .order("last_activity_at", { ascending: false, nullsFirst: false })
         .range(offset, offset + limit - 1);
 
@@ -316,7 +316,7 @@ async function countAssessmentSessions(
       let query = supabaseServer
         .from("assessment_sessions")
         .select("id", { head: true, count: "exact" })
-        .eq("patient_user_id", userId);
+        .eq("healie_user_id", userId);
 
       if (filter === "completed") {
         query = query.not("completed_at", "is", null);
@@ -351,9 +351,9 @@ async function listChatSessions(
       supabaseServer
         .from("ai_chat_sessions")
         .select(
-          "id, patient_user_id, journey_id, title, context_summary, status, created_at, last_message_at",
+          "id, healie_user_id, journey_id, title, context_summary, status, created_at, last_message_at",
         )
-        .eq("patient_user_id", userId)
+        .eq("healie_user_id", userId)
         .order("last_message_at", { ascending: false, nullsFirst: false })
         .range(offset, offset + limit - 1))(),
     8000,
@@ -372,7 +372,7 @@ async function countChatSessions(userId: string): Promise<number> {
       supabaseServer
         .from("ai_chat_sessions")
         .select("id", { head: true, count: "exact" })
-        .eq("patient_user_id", userId))(),
+        .eq("healie_user_id", userId))(),
     8000,
   );
 
@@ -546,7 +546,7 @@ function formatAppointmentListItem(
     updated_at: entry.updated_at,
     status: entry.status,
     cancelled_by_role: entry.cancelled_by_role,
-    patient_cancellation_requested_at: entry.patient_cancellation_requested_at,
+    healie_cancellation_requested_at: entry.healie_cancellation_requested_at,
     booking_notes: entry.booking_notes,
   };
 }
@@ -714,7 +714,7 @@ async function listPatientConsultationNotificationNotes(
       supabaseServer
         .from("doctor_consultation_notes")
         .select("appointment_id, prescription_text, follow_up_plan, updated_at")
-        .eq("patient_user_id", userId)
+        .eq("healie_user_id", userId)
         .order("updated_at", { ascending: false })
         .limit(limit))(),
     8000,
@@ -964,7 +964,7 @@ export async function getPatientConsultationsIndexData(params: {
   userId: string;
   limit: number;
 }): Promise<PatientConsultationsIndexData> {
-  await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+  await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
 
   const [upcomingAppointments, upcomingTotal, pastAppointments, pastTotal] =
     await Promise.all([
@@ -1121,7 +1121,7 @@ export async function getPatientDashboardData(params: {
   options?: PatientDashboardLoadOptions;
 }): Promise<PatientDashboardData> {
   if (shouldNormalizePatientDashboardStatuses(params.options)) {
-    await normalizeOverdueAppointmentsStatus({ patientUserId: params.userId });
+    await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
   }
 
   const appointmentsPromise = Promise.all([
@@ -1301,7 +1301,7 @@ export async function getPatientAssessmentReport(params: {
     throw new Error("assessment_session_id was not found.");
   }
 
-  if (session.patient_user_id !== params.userId) {
+  if (session.healie_user_id !== params.userId) {
     throw new Error("You do not have access to this assessment session.");
   }
 
@@ -1316,7 +1316,7 @@ export async function getPatientAssessmentReport(params: {
             supabaseServer
               .from("ai_chat_sessions")
               .select("id")
-              .eq("patient_user_id", params.userId)
+              .eq("healie_user_id", params.userId)
               .eq("journey_id", session.journey_id)
               .order("created_at", { ascending: false })
               .limit(1)

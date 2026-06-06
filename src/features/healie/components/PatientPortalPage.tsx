@@ -31,7 +31,7 @@ const CONSULTATION_TABS: Array<{ id: ConsultationView; label: string }> = [
   { id: "past", label: "Past" },
 ];
 
-type PatientPortalPageProps = {
+type HealiePortalPageProps = {
   initialDashboard?: PatientDashboardData | null;
 };
 
@@ -246,9 +246,9 @@ function getConsultationCount(params: {
   }
 }
 
-export default function PatientPortalPage({
+export default function HealiePortalPage({
   initialDashboard = null,
-}: PatientPortalPageProps) {
+}: HealiePortalPageProps) {
   const router = useRouter();
   const { loading, error, dashboard } = usePatientDashboardData(
     "/healie",
@@ -348,10 +348,10 @@ export default function PatientPortalPage({
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Patient Portal</p>
+            <p className={styles.eyebrow}>Healie Portal</p>
             <h1 className={styles.title}>{greeting}</h1>
             <p className={styles.body}>
-              This is your SheHealy home for guided check-ins, Eiva
+              This is your Eiva home for guided check-ins, Eiva
               conversations, summaries, and a clearer view of how your support
               journey is unfolding.
             </p>
