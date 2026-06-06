@@ -25,7 +25,7 @@ test('metadata role wins over the selected sign-in tab', async () => {
     const destination = await resolveAuthenticatedDestination({
       accessToken: 'access-token',
       userRole: 'doctor',
-      nextPath: '/patient',
+      nextPath: '/healie',
       typeHint: 'patient',
     });
 
@@ -36,7 +36,7 @@ test('metadata role wins over the selected sign-in tab', async () => {
   }
 });
 
-test('untyped legacy sign-ins prefer an existing patient account over the selected doctor tab', async () => {
+test('untyped legacy sign-ins prefer an existing healie account over the selected doctor tab', async () => {
   const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const url = String(input);
 
@@ -44,7 +44,7 @@ test('untyped legacy sign-ins prefer an existing patient account over the select
       return jsonResponse({ authenticated: false });
     }
 
-    if (url === '/api/patient/me?view=route') {
+    if (url === '/api/healie/me?view=route') {
       return jsonResponse({ authenticated: true, profile_complete: true });
     }
 
@@ -63,7 +63,7 @@ test('untyped legacy sign-ins prefer an existing patient account over the select
       typeHint: 'doctor',
     });
 
-    assert.equal(destination, '/patient');
+    assert.equal(destination, '/healie');
   } finally {
     fetchMock.mock.restore();
   }

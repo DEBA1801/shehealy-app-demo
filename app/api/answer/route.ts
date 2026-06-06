@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
-import { mentalFlow } from '@/src/features/patient/lib/mentalFlow';
+import { getAssessmentSession } from '@/src/features/healie/lib/assessmentFlow';
+import { mentalFlow } from '@/src/features/healie/lib/mentalFlow';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/patient/lib/patientAuth';
-import { saveAnswer } from '@/src/features/patient/lib/saveAnswer';
+} from '@/src/features/healie/lib/patientAuth';
+import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
 
 type AnswerRequestBody = {
   session_id?: unknown;

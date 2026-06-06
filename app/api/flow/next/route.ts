@@ -4,18 +4,18 @@ import {
   mentalFlow,
   type MentalFlowOption,
   type MentalFlowQuestion,
-} from '@/src/features/patient/lib/mentalFlow';
+} from '@/src/features/healie/lib/mentalFlow';
 import {
   getAssessmentSession,
   getFlowQuestionByKey,
   updateAssessmentSessionProgress,
-} from '@/src/features/patient/lib/assessmentFlow';
+} from '@/src/features/healie/lib/assessmentFlow';
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/patient/lib/patientAuth';
-import { saveAnswer } from '@/src/features/patient/lib/saveAnswer';
+} from '@/src/features/healie/lib/patientAuth';
+import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
 
 type FlowNextRequestBody = {
   session_id?: unknown;

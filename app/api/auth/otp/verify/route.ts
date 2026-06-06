@@ -188,8 +188,8 @@ export async function POST(
             ? `/doctor/onboarding?next=${encodeURIComponent(nextPath)}`
             : '/doctor/onboarding'
           : nextPath
-            ? `/patient/onboarding?next=${encodeURIComponent(nextPath)}`
-            : '/patient/onboarding'
+            ? `/healie/onboarding?next=${encodeURIComponent(nextPath)}`
+            : '/healie/onboarding'
         : await resolveOtpAuthenticatedDestination({
             user: data.user,
             role,

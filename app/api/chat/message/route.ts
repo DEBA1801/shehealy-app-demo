@@ -3,12 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   addUserMessageAndRespond,
   type ChatMessageRecord,
-} from "@/src/features/patient/lib/chatStore";
+} from "@/src/features/healie/lib/chatStore";
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/patient/lib/patientAuth";
+} from "@/src/features/healie/lib/patientAuth";
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;

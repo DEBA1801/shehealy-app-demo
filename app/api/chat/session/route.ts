@@ -6,12 +6,12 @@ import {
   getChatSession,
   type ChatMessageRecord,
   type ChatSessionRecord,
-} from "@/src/features/patient/lib/chatStore";
+} from "@/src/features/healie/lib/chatStore";
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/patient/lib/patientAuth";
+} from "@/src/features/healie/lib/patientAuth";
 
 type ChatSessionResponse =
   | {

@@ -26,10 +26,10 @@ type CacheEntry<T> = {
 
 const destinationConfig = {
   patient: {
-    meEndpoint: "/api/patient/me?view=route",
+    meEndpoint: "/api/healie/me?view=route",
     authType: "patient" as const,
-    defaultPath: "/patient",
-    allowedPrefixes: ["/patient", "/chat", "/Eiva-session"],
+    defaultPath: "/healie",
+    allowedPrefixes: ["/healie", "/chat", "/eiva-session"],
   },
   doctor: {
     meEndpoint: "/api/doctor/me?view=route",
@@ -241,7 +241,7 @@ export function buildOnboardingHref(
 
   const query = searchParams.toString();
   const basePath =
-    type === "doctor" ? "/doctor/onboarding" : "/patient/onboarding";
+    type === "doctor" ? "/doctor/onboarding" : "/healie/onboarding";
   return query ? `${basePath}?${query}` : basePath;
 }
 

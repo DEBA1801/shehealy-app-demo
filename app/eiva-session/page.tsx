@@ -2,19 +2,19 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
-import EivaSessionPage from "@/src/features/patient/components/EivaSessionPage";
-import PatientPortalHeader from "@/src/features/patient/components/PatientPortalHeader";
+import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
+import PatientPortalHeader from "@/src/features/healie/components/PatientPortalHeader";
 import {
   getAssessmentSession,
   getFlowQuestionById,
-} from "@/src/features/patient/lib/assessmentFlow";
-import { mentalFlow } from "@/src/features/patient/lib/mentalFlow";
+} from "@/src/features/healie/lib/assessmentFlow";
+import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
-} from "@/src/features/patient/lib/patientAuth";
-import { requirePatientPageSession } from "@/src/features/patient/lib/patientServerSession";
-import type { InitialEivaSessionData } from "@/src/features/patient/lib/patientPortalInitialState";
+} from "@/src/features/healie/lib/patientAuth";
+import { requirePatientPageSession } from "@/src/features/healie/lib/patientServerSession";
+import type { InitialEivaSessionData } from "@/src/features/healie/lib/patientPortalInitialState";
 
 export const dynamic = "force-dynamic";
 

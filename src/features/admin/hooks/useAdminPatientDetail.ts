@@ -13,7 +13,7 @@ import type {
   AdminPatientMutationAction,
 } from '@/src/features/admin/lib/adminPatients';
 import type { AdminNoteRecord } from '@/src/features/admin/lib/adminDoctors';
-import type { PatientOutreachStatus } from '@/src/features/patient/lib/patientAdminControls';
+import type { PatientOutreachStatus } from '@/src/features/healie/lib/patientAdminControls';
 
 type AdminPatientDetailResponse = AdminPatientDetail | { error: string };
 type AdminPatientNoteResponse = { note: AdminNoteRecord } | { error: string };

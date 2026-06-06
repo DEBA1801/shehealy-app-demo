@@ -3,12 +3,12 @@ import OpenAI from "openai";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
-import { getAssessmentSession } from "@/src/features/patient/lib/assessmentFlow";
+import { getAssessmentSession } from "@/src/features/healie/lib/assessmentFlow";
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/patient/lib/patientAuth";
+} from "@/src/features/healie/lib/patientAuth";
 
 type EivaRequestBody = {
   session_id?: unknown;

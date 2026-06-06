@@ -3,13 +3,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   getAssessmentSession,
   getFlowQuestionById,
-} from '@/src/features/patient/lib/assessmentFlow';
-import { mentalFlow, type MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
+} from '@/src/features/healie/lib/assessmentFlow';
+import { mentalFlow, type MentalFlowQuestion } from '@/src/features/healie/lib/mentalFlow';
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/patient/lib/patientAuth';
+} from '@/src/features/healie/lib/patientAuth';
 
 type SessionDetailResponse =
   | {

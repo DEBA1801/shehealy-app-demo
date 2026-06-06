@@ -9,5 +9,5 @@ export function createDoctorProfilePhotoProxyUrl(
   const encodedDoctorId = encodeURIComponent(doctorId);
   const encodedPhotoVersion = encodeURIComponent(photoPath);
 
-  return `/api/patient/doctors/${encodedDoctorId}/photo?v=${encodedPhotoVersion}`;
+  return `/api/healie/doctors/${encodedDoctorId}/photo?v=${encodedPhotoVersion}`;
 }

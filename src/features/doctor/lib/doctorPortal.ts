@@ -27,10 +27,10 @@ import {
   computeAgeFromDateOfBirth,
   formatPatientGenderLabel,
   type PatientConsultationGender,
-} from "@/src/features/patient/lib/patientProfile";
+} from "@/src/features/healie/lib/patientProfile";
 import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
 import { createDoctorProfilePhotoSignedUrl } from "@/src/features/doctor/lib/doctorPhotos";
-import { createPatientProfilePhotoSignedUrl } from "@/src/features/patient/lib/patientPhotos";
+import { createPatientProfilePhotoSignedUrl } from "@/src/features/healie/lib/patientPhotos";
 import {
   dispatchEmailNotificationsByIds,
   queueAppointmentRescheduledNotifications,

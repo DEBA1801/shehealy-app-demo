@@ -5,17 +5,17 @@ import { withTimeout } from "@/lib/withTimeout";
 import {
   getFirstFlowQuestion,
   getPublishedMentalFlowVersionId,
-} from "@/src/features/patient/lib/assessmentFlow";
+} from "@/src/features/healie/lib/assessmentFlow";
 import {
   mentalFlow,
   type MentalFlowQuestion,
-} from "@/src/features/patient/lib/mentalFlow";
+} from "@/src/features/healie/lib/mentalFlow";
 import {
   getPatientProfileByUserId,
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/patient/lib/patientAuth";
+} from "@/src/features/healie/lib/patientAuth";
 import { withRouteMonitoring } from "@/src/shared/lib/technicalMonitoring";
 
 type StartSessionResponse =

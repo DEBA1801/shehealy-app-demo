@@ -4,8 +4,8 @@ import type {
   PatientOutreachStatus,
   PatientRiskStatus,
   PatientSupportToggleStatus,
-} from '@/src/features/patient/lib/patientAdminControls';
-import { computeAgeFromDateOfBirth, formatPatientGenderLabel } from '@/src/features/patient/lib/patientProfile';
+} from '@/src/features/healie/lib/patientAdminControls';
+import { computeAgeFromDateOfBirth, formatPatientGenderLabel } from '@/src/features/healie/lib/patientProfile';
 
 export type AdminPatientView =
   | 'all'

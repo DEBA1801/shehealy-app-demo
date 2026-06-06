@@ -6,8 +6,8 @@ import {
   getPatientConsultationProfileStatus,
   getPatientFullNameFromUser,
   getPatientOnboardingStatus,
-} from "@/src/features/patient/lib/patientAuth";
-import { getPatientProfileByUserId } from "@/src/features/patient/lib/patientAuth";
+} from "@/src/features/healie/lib/patientAuth";
+import { getPatientProfileByUserId } from "@/src/features/healie/lib/patientAuth";
 import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
 import type { User } from "@supabase/supabase-js";
 
@@ -63,8 +63,8 @@ function resolveSignedInDestination(
   }
 
   const allowedPrefixes =
-    role === "doctor" ? ["/doctor"] : ["/patient", "/chat", "/eiva-session"];
-  const defaultPath = role === "doctor" ? "/doctor" : "/patient";
+    role === "doctor" ? ["/doctor"] : ["/healie", "/chat", "/eiva-session"];
+  const defaultPath = role === "doctor" ? "/doctor" : "/healie";
 
   if (
     isSafeNextPath(nextPath) &&
