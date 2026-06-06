@@ -8,7 +8,7 @@ import {
 } from '@/src/shared/lib/payments/appointmentPayments';
 import { getDoctorAppointmentDetailByUserId } from '@/src/shared/lib/doctors';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
-import { getPatientProfileByUserId } from '@/src/features/healie/lib/patientAuth';
+import { getPatientProfileByUserId } from '@/src/features/healie/lib/healieAuth';
 import { cancelAppointment } from '@/src/shared/lib/appointments';
 import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
 import type { AppointmentPaymentSummary } from '@/src/shared/lib/payments/appointmentPayments';

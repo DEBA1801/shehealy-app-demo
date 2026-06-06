@@ -14,7 +14,7 @@ import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/healie/lib/patientAuth';
+} from '@/src/features/healie/lib/healieAuth';
 import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
 
 type FlowNextRequestBody = {

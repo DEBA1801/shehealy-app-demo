@@ -11,7 +11,7 @@ import {
   type AdminPatientView,
 } from '@/src/features/admin/lib/adminPatients';
 import { listAdminPatientList, mutateAdminPatient } from '@/src/features/admin/lib/adminPatientsData';
-import type { PatientOutreachStatus } from '@/src/features/healie/lib/patientAdminControls';
+import type { PatientOutreachStatus } from '@/src/features/healie/lib/healieAdminControls';
 
 type AdminPatientMutationBody = {
   patient_user_id?: unknown;

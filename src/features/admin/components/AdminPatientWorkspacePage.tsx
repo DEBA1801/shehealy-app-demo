@@ -8,7 +8,7 @@ import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminPatientDetail } from "@/src/features/admin/hooks/useAdminPatientDetail";
 import type { AdminPatientMutationAction } from "@/src/features/admin/lib/adminPatients";
 import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
-import type { PatientOutreachStatus } from "@/src/features/healie/lib/patientAdminControls";
+import type { PatientOutreachStatus } from "@/src/features/healie/lib/healieAdminControls";
 import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 type AdminPatientWorkspacePageProps = {

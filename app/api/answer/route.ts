@@ -5,7 +5,7 @@ import { mentalFlow } from '@/src/features/healie/lib/mentalFlow';
 import {
   PatientAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/healie/lib/patientAuth';
+} from '@/src/features/healie/lib/healieAuth';
 import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
 
 type AnswerRequestBody = {

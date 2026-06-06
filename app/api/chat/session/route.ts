@@ -11,7 +11,7 @@ import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/healie/lib/patientAuth";
+} from "@/src/features/healie/lib/healieAuth";
 
 type ChatSessionResponse =
   | {

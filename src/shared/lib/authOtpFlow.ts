@@ -6,8 +6,8 @@ import {
   getPatientConsultationProfileStatus,
   getPatientFullNameFromUser,
   getPatientOnboardingStatus,
-} from "@/src/features/healie/lib/patientAuth";
-import { getPatientProfileByUserId } from "@/src/features/healie/lib/patientAuth";
+} from "@/src/features/healie/lib/healieAuth";
+import { getPatientProfileByUserId } from "@/src/features/healie/lib/healieAuth";
 import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
 import type { User } from "@supabase/supabase-js";
 

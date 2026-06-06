@@ -8,7 +8,7 @@ import {
   PatientAuthError,
   requirePatientFeatureAccess,
   requireAuthenticatedUserFromRequest,
-} from "@/src/features/healie/lib/patientAuth";
+} from "@/src/features/healie/lib/healieAuth";
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;

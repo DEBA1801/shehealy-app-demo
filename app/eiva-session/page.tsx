@@ -12,9 +12,9 @@ import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 import {
   PatientAuthError,
   requirePatientFeatureAccess,
-} from "@/src/features/healie/lib/patientAuth";
-import { requirePatientPageSession } from "@/src/features/healie/lib/patientServerSession";
-import type { InitialEivaSessionData } from "@/src/features/healie/lib/patientPortalInitialState";
+} from "@/src/features/healie/lib/healieAuth";
+import { requirePatientPageSession } from "@/src/features/healie/lib/healieServerSession";
+import type { InitialEivaSessionData } from "@/src/features/healie/lib/healiePortalInitialState";
 
 export const dynamic = "force-dynamic";
 

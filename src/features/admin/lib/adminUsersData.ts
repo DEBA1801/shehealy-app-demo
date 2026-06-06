@@ -1,6 +1,6 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
-import { upsertPatientProfile } from '@/src/features/healie/lib/patientAuth';
+import { upsertPatientProfile } from '@/src/features/healie/lib/healieAuth';
 import {
   type AdminUserListItem,
   type AdminUserAccountStatus,

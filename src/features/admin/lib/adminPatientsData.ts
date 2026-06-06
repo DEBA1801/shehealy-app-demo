@@ -19,13 +19,13 @@ import {
   getPatientConsultationProfileStatus,
   getPatientProfileByUserId,
   type PatientProfileRecord,
-} from "@/src/features/healie/lib/patientAuth";
+} from "@/src/features/healie/lib/healieAuth";
 import {
   buildDefaultPatientAdminControls,
   getEffectivePatientAdminControls,
   type PatientAdminControlsRecord,
-} from "@/src/features/healie/lib/patientAdminControls";
-import { createPatientProfilePhotoSignedUrl } from "@/src/features/healie/lib/patientPhotos";
+} from "@/src/features/healie/lib/healieAdminControls";
+import { createPatientProfilePhotoSignedUrl } from "@/src/features/healie/lib/healiePhotos";
 import {
   parseAdminRosterEmailBlocklist,
   shouldIncludeAdminPatientRosterAccount,
