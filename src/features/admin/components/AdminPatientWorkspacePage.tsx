@@ -190,22 +190,21 @@ function getActionConfig(target: ModalActionTarget): ActionConfig {
       };
     case "pause_chat":
       return {
-        title: "Pause Saheli chat",
-        helper:
-          "This will stop new Saheli chat activity until chat is resumed.",
-        submitLabel: "Pause Saheli",
+        title: "Pause Eiva chat",
+        helper: "This will stop new Eiva chat activity until chat is resumed.",
+        submitLabel: "Pause Eiva",
         reasonLabel: "Required reason",
-        reasonPlaceholder: "Explain why Saheli access is being paused.",
+        reasonPlaceholder: "Explain why Eiva access is being paused.",
         requiresReason: true,
         tone: "default",
       };
     case "resume_chat":
       return {
-        title: "Resume Saheli chat",
-        helper: "This will allow the patient to continue Saheli chat again.",
-        submitLabel: "Resume Saheli",
+        title: "Resume Eiva chat",
+        helper: "This will allow the patient to continue Eiva chat again.",
+        submitLabel: "Resume Eiva",
         reasonLabel: "Restore note",
-        reasonPlaceholder: "Explain why Saheli access is being restored.",
+        reasonPlaceholder: "Explain why Eiva access is being restored.",
         requiresReason: true,
         tone: "default",
       };
@@ -213,7 +212,7 @@ function getActionConfig(target: ModalActionTarget): ActionConfig {
       return {
         title: "Require manual review",
         helper:
-          "This adds a support hold so bookings and Saheli chat wait for care-team review.",
+          "This adds a support hold so bookings and Eiva chat wait for care-team review.",
         submitLabel: "Require review",
         reasonLabel: "Required reason",
         reasonPlaceholder:
@@ -520,11 +519,11 @@ export default function AdminPatientWorkspacePage({
           : "pause_bookings",
     },
     {
-      label: "Allow Saheli chat",
+      label: "Allow Eiva chat",
       description:
         selectedPatient.controls.chat_status === "paused"
-          ? "Saheli chat is paused until support resumes it."
-          : "Patient can continue Saheli chat.",
+          ? "Eiva chat is paused until support resumes it."
+          : "Patient can continue Eiva chat.",
       enabled: selectedPatient.controls.chat_status !== "paused",
       action:
         selectedPatient.controls.chat_status === "paused"
@@ -782,7 +781,7 @@ export default function AdminPatientWorkspacePage({
                   Patient Access & controls
                 </h3>
                 <p className={styles.sectionBody}>
-                  Control patient access to the workspace, bookings, and Saheli
+                  Control patient access to the workspace, bookings, and Eiva
                   chat here.
                 </p>
               </div>
@@ -1038,12 +1037,10 @@ export default function AdminPatientWorkspacePage({
             <section className={styles.panel}>
               <div className={styles.sectionHeader}>
                 <div>
-                  <h3 className={styles.sectionTitle}>
-                    Latest Saheli Activity
-                  </h3>
+                  <h3 className={styles.sectionTitle}>Latest Eiva Activity</h3>
                   <p className={styles.sectionBody}>
-                    Review the latest assessment and Saheli signals before
-                    taking safety actions.
+                    Review the latest assessment and Eiva signals before taking
+                    safety actions.
                   </p>
                 </div>
               </div>
@@ -1055,7 +1052,7 @@ export default function AdminPatientWorkspacePage({
                       No current safety signals
                     </p>
                     <p className={styles.helperText}>
-                      We have not recorded recent assessment or Saheli signals
+                      We have not recorded recent assessment or Eiva signals
                       that need review.
                     </p>
                   </div>

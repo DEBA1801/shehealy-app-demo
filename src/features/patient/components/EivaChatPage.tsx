@@ -12,7 +12,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Copy, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
-import styles from "@/src/features/patient/components/SaheliChatPage.module.css";
+import styles from "@/src/features/patient/components/EivaChatPage.module.css";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
@@ -141,7 +141,7 @@ function getStatusCopy(message: ChatMessageRecord | null): {
     message?.escalation_recommended
   ) {
     return {
-      title: "Saheli recommendation",
+      title: "EIVA recommendation",
       body: "It may help to speak with a SheHealy doctor or a licensed mental health professional soon. You do not have to carry this alone.",
       toneClass: styles.statusDoctor,
     };
@@ -150,14 +150,14 @@ function getStatusCopy(message: ChatMessageRecord | null): {
   if (message?.content_json?.recommend_self_help) {
     return {
       title: "Small support steps can help",
-      body: "Saheli can stay with you here through grounding, reflection, and gentle next steps while you keep checking in with yourself.",
+      body: "EIVA can stay with you here through grounding, reflection, and gentle next steps while you keep checking in with yourself.",
       toneClass: styles.statusSelfHelp,
     };
   }
 
   return {
     title: "Support is here",
-    body: "Saheli will keep this space calm, supportive, and practical as the conversation unfolds.",
+    body: "EIVA will keep this space calm, supportive, and practical as the conversation unfolds.",
     toneClass: styles.statusNeutral,
   };
 }
@@ -469,7 +469,7 @@ function renderAssistantMessageContent(content: string): ReactNode {
   );
 }
 
-export default function SaheliChatPage() {
+export default function EivaChatPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -575,7 +575,7 @@ export default function SaheliChatPage() {
             onMissingSession: () => {
               router.replace(authNext);
             },
-            defaultErrorMessage: "Failed to prepare Saheli chat.",
+            defaultErrorMessage: "Failed to prepare EIVA chat.",
             body: JSON.stringify({
               assessment_session_id: assessmentSessionId,
             }),
@@ -889,7 +889,7 @@ export default function SaheliChatPage() {
               )}`,
             );
           },
-          defaultErrorMessage: "Failed to send message to Saheli.",
+          defaultErrorMessage: "Failed to send message to EIVA.",
           body: JSON.stringify({
             chat_session_id: chatSession.id,
             message: pendingMessage.content,
@@ -935,8 +935,8 @@ export default function SaheliChatPage() {
     latestAssistantMessage?.escalation_recommended,
   );
   const doctorBookingHref = chatSession?.id
-    ? `/patient/doctors?source=saheli-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
-    : "/patient/doctors?source=saheli-chat";
+    ? `/patient/doctors?source=eiva-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
+    : "/patient/doctors?source=eiva-chat";
   const availableDoctorCount = doctorSummary?.available_count ?? 0;
   const doctorCountText =
     doctorSummary === null
@@ -949,7 +949,7 @@ export default function SaheliChatPage() {
         <div className={styles.layout}>
           <aside className={styles.rail}>
             <div>
-              <p className={styles.eyebrow}>Saheli</p>
+              <p className={styles.eyebrow}>EIVA</p>
               <section
                 className={`${styles.moodMeterCard} ${styles.moodMeterSteady}`}
               >
@@ -975,7 +975,7 @@ export default function SaheliChatPage() {
               <div className={`${styles.statusCard} ${styles.statusNeutral}`}>
                 <h2 className={styles.statusTitle}>Support is here</h2>
                 <p className={styles.statusText}>
-                  Preparing your conversation with Saheli.
+                  Preparing your conversation with EIVA.
                 </p>
               </div>
             </div>
@@ -983,7 +983,7 @@ export default function SaheliChatPage() {
 
           <section className={styles.chatCard}>
             <div className={styles.emptyState}>
-              <p>Preparing Saheli...</p>
+              <p>Preparing EIVA...</p>
             </div>
           </section>
         </div>
@@ -996,7 +996,7 @@ export default function SaheliChatPage() {
       <div className={styles.layout}>
         <aside className={styles.rail}>
           <div>
-            <p className={styles.eyebrow}>Saheli</p>
+            <p className={styles.eyebrow}>EIVA</p>
             <section
               className={`${styles.moodMeterCard} ${getMoodToneClass(moodMeter.tone)}`}
               aria-label={`Mood meter score ${moodMeter.score} out of 100`}
@@ -1070,7 +1070,7 @@ export default function SaheliChatPage() {
           <header className={styles.chatHeader}>
             <div>
               <h2 className={styles.chatTitle}>
-                {chatSession?.title ?? "Saheli support chat"}
+                {chatSession?.title ?? "EIVA support chat"}
               </h2>
               <p className={styles.chatSubtext}>
                 Supportive guidance, gentle reflection, and escalation when
@@ -1088,7 +1088,7 @@ export default function SaheliChatPage() {
           <div className={styles.messages} ref={messagesContainerRef}>
             {loading ? (
               <div className={styles.emptyState}>
-                <p>Preparing Saheli...</p>
+                <p>Preparing EIVA...</p>
               </div>
             ) : null}
 
@@ -1125,10 +1125,7 @@ export default function SaheliChatPage() {
                   >
                     <div className={styles.messageAvatarWrap}>
                       {message.sender_role === "assistant" ? (
-                        <span
-                          className={styles.saheliAvatar}
-                          aria-hidden="true"
-                        >
+                        <span className={styles.eivaAvatar} aria-hidden="true">
                           S
                         </span>
                       ) : (
@@ -1165,9 +1162,7 @@ export default function SaheliChatPage() {
                               : `${styles.messageMeta} ${styles.messageMetaPatient}`
                           }
                         >
-                          {message.sender_role === "assistant"
-                            ? "Saheli"
-                            : "You"}
+                          {message.sender_role === "assistant" ? "EIVA" : "You"}
                         </span>
                         {message.sender_role === "assistant"
                           ? renderAssistantMessageContent(message.content)
@@ -1269,7 +1264,7 @@ export default function SaheliChatPage() {
             {!loading && !error && sending ? (
               <div className={styles.messageRowAssistant}>
                 <div className={styles.messageAvatarWrap}>
-                  <span className={styles.saheliAvatar} aria-hidden="true">
+                  <span className={styles.eivaAvatar} aria-hidden="true">
                     S
                   </span>
                 </div>
@@ -1277,9 +1272,9 @@ export default function SaheliChatPage() {
                   <div
                     className={`${styles.messageBubbleAssistant} ${styles.thinkingBubble}`}
                   >
-                    <span className={styles.messageMeta}>Saheli</span>
+                    <span className={styles.messageMeta}>EIVA</span>
                     <span className={styles.thinkingText}>
-                      Saheli is thinking
+                      EIVA is thinking
                       <span className={styles.thinkingDots}>
                         <span />
                         <span />
@@ -1310,7 +1305,7 @@ export default function SaheliChatPage() {
 
               <div className={styles.actions}>
                 <p className={styles.helperText}>
-                  Saheli is only here to support, not diagnose. If the
+                  EIVA is only here to support, not diagnose. If the
                   conversation sounds high concern, she will encourage
                   professional care.
                 </p>
@@ -1319,7 +1314,7 @@ export default function SaheliChatPage() {
                   <button
                     className={styles.secondaryButton}
                     type="button"
-                    onClick={() => router.push("/saheli-session")}
+                    onClick={() => router.push("/eiva-session")}
                     disabled={sending}
                   >
                     Start new session
@@ -1339,7 +1334,7 @@ export default function SaheliChatPage() {
                   >
                     {sending ? (
                       <span className={styles.buttonThinkingText}>
-                        Saheli is thinking
+                        EIVA is thinking
                       </span>
                     ) : (
                       "Send message"
@@ -1358,7 +1353,7 @@ export default function SaheliChatPage() {
             className={styles.feedbackModal}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="saheli-feedback-title"
+            aria-labelledby="eiva-feedback-title"
           >
             <button
               className={styles.feedbackCloseButton}
@@ -1372,7 +1367,7 @@ export default function SaheliChatPage() {
               <X size={18} />
             </button>
 
-            <h2 id="saheli-feedback-title" className={styles.feedbackTitle}>
+            <h2 id="eiva-feedback-title" className={styles.feedbackTitle}>
               {feedbackModal.type === "up"
                 ? "What did you find most useful?"
                 : "What went wrong?"}

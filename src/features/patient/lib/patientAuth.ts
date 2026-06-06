@@ -1,25 +1,25 @@
-import type { User } from '@supabase/supabase-js';
+import type { User } from "@supabase/supabase-js";
 
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
 import {
   canUsePatientAccount,
   getAuthAccountType,
-} from '../../../shared/lib/authAccountType.ts';
+} from "../../../shared/lib/authAccountType.ts";
 import {
   getPatientConsultationProfileMissingFields,
   type PatientConsultationGender,
   type PatientConsultationMissingField,
-} from '@/src/features/patient/lib/patientProfile';
-import { getEffectivePatientAdminControls } from '@/src/features/patient/lib/patientAdminControls';
-import { syncAuthUserPhoneNumber } from '@/src/shared/lib/authOtpServer';
+} from "@/src/features/patient/lib/patientProfile";
+import { getEffectivePatientAdminControls } from "@/src/features/patient/lib/patientAdminControls";
+import { syncAuthUserPhoneNumber } from "@/src/shared/lib/authOtpServer";
 
 export class PatientAuthError extends Error {
   statusCode: number;
 
   constructor(message: string, statusCode = 401) {
     super(message);
-    this.name = 'PatientAuthError';
+    this.name = "PatientAuthError";
     this.statusCode = statusCode;
   }
 }
@@ -47,40 +47,46 @@ type LegacyPatientProfileRecord = {
 let patientProfilesSupportConsultationFields = true;
 let patientProfilesSupportPhotoPath = true;
 
-function isMissingPatientConsultationProfileColumnError(error: {
-  message?: string | null;
-  details?: string | null;
-} | null): boolean {
-  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+function isMissingPatientConsultationProfileColumnError(
+  error: {
+    message?: string | null;
+    details?: string | null;
+  } | null,
+): boolean {
+  const combinedMessage =
+    `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return (
-    combinedMessage.includes('patient_profiles.date_of_birth') ||
-    combinedMessage.includes('patient_profiles.gender') ||
-    combinedMessage.includes('patient_profiles.gender_self_describe') ||
-    combinedMessage.includes('patient_profiles.phone_number') ||
-    combinedMessage.includes('patient_profiles.updated_at') ||
-    combinedMessage.includes('column date_of_birth does not exist') ||
-    combinedMessage.includes('column gender does not exist') ||
-    combinedMessage.includes('column gender_self_describe does not exist') ||
-    combinedMessage.includes('column phone_number does not exist') ||
-    combinedMessage.includes('column updated_at does not exist')
+    combinedMessage.includes("patient_profiles.date_of_birth") ||
+    combinedMessage.includes("patient_profiles.gender") ||
+    combinedMessage.includes("patient_profiles.gender_self_describe") ||
+    combinedMessage.includes("patient_profiles.phone_number") ||
+    combinedMessage.includes("patient_profiles.updated_at") ||
+    combinedMessage.includes("column date_of_birth does not exist") ||
+    combinedMessage.includes("column gender does not exist") ||
+    combinedMessage.includes("column gender_self_describe does not exist") ||
+    combinedMessage.includes("column phone_number does not exist") ||
+    combinedMessage.includes("column updated_at does not exist")
   );
 }
 
-function isMissingPatientProfilePhotoColumnError(error: {
-  message?: string | null;
-  details?: string | null;
-} | null): boolean {
-  const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
+function isMissingPatientProfilePhotoColumnError(
+  error: {
+    message?: string | null;
+    details?: string | null;
+  } | null,
+): boolean {
+  const combinedMessage =
+    `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return (
-    combinedMessage.includes('patient_profiles.photo_path') ||
-    combinedMessage.includes('column photo_path does not exist')
+    combinedMessage.includes("patient_profiles.photo_path") ||
+    combinedMessage.includes("column photo_path does not exist")
   );
 }
 
 function normalizeLegacyPatientProfileRecord(
-  entry: LegacyPatientProfileRecord
+  entry: LegacyPatientProfileRecord,
 ): PatientProfileRecord {
   return {
     user_id: entry.user_id,
@@ -97,18 +103,18 @@ function normalizeLegacyPatientProfileRecord(
 }
 
 function getBearerToken(request: Request): string | null {
-  const authorizationHeader = request.headers.get('authorization');
+  const authorizationHeader = request.headers.get("authorization");
 
-  if (!authorizationHeader?.startsWith('Bearer ')) {
+  if (!authorizationHeader?.startsWith("Bearer ")) {
     return null;
   }
 
-  const token = authorizationHeader.slice('Bearer '.length).trim();
+  const token = authorizationHeader.slice("Bearer ".length).trim();
   return token.length > 0 ? token : null;
 }
 
 export async function getAuthenticatedUserFromRequest(
-  request: Request
+  request: Request,
 ): Promise<User | null> {
   const accessToken = getBearerToken(request);
 
@@ -118,13 +124,13 @@ export async function getAuthenticatedUserFromRequest(
 
   const { data, error } = await withTimeout(
     supabaseServer.auth.getUser(accessToken),
-    8000
+    8000,
   );
 
   if (error) {
     throw new PatientAuthError(
-      error.message || 'Your session is invalid or expired.',
-      401
+      error.message || "Your session is invalid or expired.",
+      401,
     );
   }
 
@@ -132,29 +138,29 @@ export async function getAuthenticatedUserFromRequest(
 }
 
 export async function requireAuthenticatedUserFromRequest(
-  request: Request
+  request: Request,
 ): Promise<User> {
   const user = await getAuthenticatedUserFromRequest(request);
 
   if (!user) {
-    throw new PatientAuthError('Please sign in to continue.', 401);
+    throw new PatientAuthError("Please sign in to continue.", 401);
   }
 
   const accountType = getAuthAccountType(user);
 
   if (!canUsePatientAccount(accountType)) {
     throw new PatientAuthError(
-      'Please sign in with a patient account to continue.',
-      403
+      "Please sign in with a patient account to continue.",
+      403,
     );
   }
 
   const adminControls = await getEffectivePatientAdminControls(user.id);
 
-  if (adminControls.access_status === 'suspended') {
+  if (adminControls.access_status === "suspended") {
     throw new PatientAuthError(
-      'Your access has been paused by the care team. Please contact support to continue.',
-      403
+      "Your access has been paused by the care team. Please contact support to continue.",
+      403,
     );
   }
 
@@ -163,54 +169,57 @@ export async function requireAuthenticatedUserFromRequest(
 
 export async function requirePatientFeatureAccess(params: {
   userId: string;
-  feature: 'bookings' | 'chat';
+  feature: "bookings" | "chat";
 }): Promise<void> {
   const adminControls = await getEffectivePatientAdminControls(params.userId);
 
-  if (adminControls.access_status === 'suspended') {
+  if (adminControls.access_status === "suspended") {
     throw new PatientAuthError(
-      'Your access has been paused by the care team. Please contact support to continue.',
-      403
+      "Your access has been paused by the care team. Please contact support to continue.",
+      403,
     );
   }
 
   if (adminControls.manual_review_required) {
     throw new PatientAuthError(
-      'Your next step needs manual review by the care team before you can continue.',
-      403
+      "Your next step needs manual review by the care team before you can continue.",
+      403,
     );
   }
 
-  if (params.feature === 'bookings' && adminControls.bookings_status === 'paused') {
+  if (
+    params.feature === "bookings" &&
+    adminControls.bookings_status === "paused"
+  ) {
     throw new PatientAuthError(
-      'New bookings are temporarily paused on your account. Please contact support to continue.',
-      403
+      "New bookings are temporarily paused on your account. Please contact support to continue.",
+      403,
     );
   }
 
-  if (params.feature === 'chat' && adminControls.chat_status === 'paused') {
+  if (params.feature === "chat" && adminControls.chat_status === "paused") {
     throw new PatientAuthError(
-      'Saheli chat is temporarily paused on your account. Please contact support to continue.',
-      403
+      "Eiva chat is temporarily paused on your account. Please contact support to continue.",
+      403,
     );
   }
 }
 
 export async function getPatientProfileByUserId(
-  userId: string
+  userId: string,
 ): Promise<PatientProfileRecord | null> {
   if (patientProfilesSupportConsultationFields) {
     const selectColumns = patientProfilesSupportPhotoPath
-      ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
-      : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
+      ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+      : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('patient_profiles')
+          .from("patient_profiles")
           .select(selectColumns)
-          .eq('user_id', userId)
+          .eq("user_id", userId)
           .maybeSingle<PatientProfileRecord>())(),
-      8000
+      8000,
     );
 
     if (!error) {
@@ -223,7 +232,7 @@ export async function getPatientProfileByUserId(
     }
 
     if (!isMissingPatientConsultationProfileColumnError(error)) {
-      throw new Error(error.message || 'Failed to load the patient profile.');
+      throw new Error(error.message || "Failed to load the patient profile.");
     }
 
     patientProfilesSupportConsultationFields = false;
@@ -232,15 +241,17 @@ export async function getPatientProfileByUserId(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_profiles')
-        .select('user_id, consent_to_ai, consent_to_data_processing, created_at')
-        .eq('user_id', userId)
+        .from("patient_profiles")
+        .select(
+          "user_id, consent_to_ai, consent_to_data_processing, created_at",
+        )
+        .eq("user_id", userId)
         .maybeSingle<LegacyPatientProfileRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load the patient profile.');
+    throw new Error(error.message || "Failed to load the patient profile.");
   }
 
   return data ? normalizeLegacyPatientProfileRecord(data) : null;
@@ -265,18 +276,18 @@ export async function upsertPatientProfile(params: {
     }
 
     const selectColumns = patientProfilesSupportPhotoPath
-      ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
-      : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
+      ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+      : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('patient_profiles')
+          .from("patient_profiles")
           .upsert(updatePayload, {
-            onConflict: 'user_id',
+            onConflict: "user_id",
           })
           .select(selectColumns)
           .single<PatientProfileRecord>())(),
-      8000
+      8000,
     );
 
     if (!error) {
@@ -289,7 +300,7 @@ export async function upsertPatientProfile(params: {
     }
 
     if (!isMissingPatientConsultationProfileColumnError(error)) {
-      throw new Error(error.message || 'Failed to save the patient profile.');
+      throw new Error(error.message || "Failed to save the patient profile.");
     }
 
     patientProfilesSupportConsultationFields = false;
@@ -298,7 +309,7 @@ export async function upsertPatientProfile(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_profiles')
+        .from("patient_profiles")
         .upsert(
           {
             user_id: params.userId,
@@ -306,16 +317,18 @@ export async function upsertPatientProfile(params: {
             consent_to_data_processing: params.consentToDataProcessing,
           },
           {
-            onConflict: 'user_id',
-          }
+            onConflict: "user_id",
+          },
         )
-        .select('user_id, consent_to_ai, consent_to_data_processing, created_at')
+        .select(
+          "user_id, consent_to_ai, consent_to_data_processing, created_at",
+        )
         .single<LegacyPatientProfileRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save the patient profile.');
+    throw new Error(error.message || "Failed to save the patient profile.");
   }
 
   return normalizeLegacyPatientProfileRecord(data);
@@ -331,7 +344,7 @@ export async function upsertPatientConsultationProfile(params: {
 }): Promise<PatientProfileRecord> {
   if (!patientProfilesSupportConsultationFields) {
     throw new Error(
-      'Consultation profile fields are not available yet because the latest patient profile migration has not been applied.'
+      "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
     );
   }
 
@@ -349,18 +362,18 @@ export async function upsertPatientConsultationProfile(params: {
   }
 
   const selectColumns = patientProfilesSupportPhotoPath
-    ? 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at'
-    : 'user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at';
+    ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+    : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('patient_profiles')
+        .from("patient_profiles")
         .upsert(updatePayload, {
-          onConflict: 'user_id',
+          onConflict: "user_id",
         })
         .select(selectColumns)
         .single<PatientProfileRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
@@ -372,11 +385,13 @@ export async function upsertPatientConsultationProfile(params: {
     if (isMissingPatientConsultationProfileColumnError(error)) {
       patientProfilesSupportConsultationFields = false;
       throw new Error(
-        'Consultation profile fields are not available yet because the latest patient profile migration has not been applied.'
+        "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
       );
     }
 
-    throw new Error(error.message || 'Failed to save the consultation profile.');
+    throw new Error(
+      error.message || "Failed to save the consultation profile.",
+    );
   }
 
   await syncAuthUserPhoneNumber({
@@ -388,9 +403,9 @@ export async function upsertPatientConsultationProfile(params: {
 }
 
 export function getPatientFullNameFromUser(
-  user: Pick<User, 'user_metadata'>
+  user: Pick<User, "user_metadata">,
 ): string | null {
-  return typeof user.user_metadata?.full_name === 'string'
+  return typeof user.user_metadata?.full_name === "string"
     ? user.user_metadata.full_name
     : null;
 }
@@ -421,26 +436,28 @@ export function getPatientOnboardingStatus(params: {
   profile: PatientProfileRecord | null;
 }): {
   complete: boolean;
-  missingFields: Array<'full_name' | 'consent_to_ai' | 'consent_to_data_processing'>;
+  missingFields: Array<
+    "full_name" | "consent_to_ai" | "consent_to_data_processing"
+  >;
 } {
   const missingFields: Array<
-    'full_name' | 'consent_to_ai' | 'consent_to_data_processing'
+    "full_name" | "consent_to_ai" | "consent_to_data_processing"
   > = [];
 
   if (!params.profile) {
-    missingFields.push('consent_to_ai', 'consent_to_data_processing');
+    missingFields.push("consent_to_ai", "consent_to_data_processing");
   } else {
     if (!params.profile.consent_to_ai) {
-      missingFields.push('consent_to_ai');
+      missingFields.push("consent_to_ai");
     }
 
     if (!params.profile.consent_to_data_processing) {
-      missingFields.push('consent_to_data_processing');
+      missingFields.push("consent_to_data_processing");
     }
   }
 
   if (!params.fullName?.trim()) {
-    missingFields.push('full_name');
+    missingFields.push("full_name");
   }
 
   return {
@@ -461,15 +478,18 @@ export async function updatePatientUserMetadata(params: {
 
   const { data: currentUser, error: currentUserError } = await withTimeout(
     supabaseServer.auth.admin.getUserById(params.userId),
-    8000
+    8000,
   );
 
   if (currentUserError) {
-    throw new Error(currentUserError.message || 'Failed to load the auth user.');
+    throw new Error(
+      currentUserError.message || "Failed to load the auth user.",
+    );
   }
 
   const existingMetadata =
-    currentUser.user?.user_metadata && typeof currentUser.user.user_metadata === 'object'
+    currentUser.user?.user_metadata &&
+    typeof currentUser.user.user_metadata === "object"
       ? currentUser.user.user_metadata
       : {};
 
@@ -478,13 +498,15 @@ export async function updatePatientUserMetadata(params: {
       user_metadata: {
         ...existingMetadata,
         full_name: normalizedFullName,
-        role: 'patient',
+        role: "patient",
       },
     }),
-    8000
+    8000,
   );
 
   if (updateError) {
-    throw new Error(updateError.message || 'Failed to update the auth profile.');
+    throw new Error(
+      updateError.message || "Failed to update the auth profile.",
+    );
   }
 }

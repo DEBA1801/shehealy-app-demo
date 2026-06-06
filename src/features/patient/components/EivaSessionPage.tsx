@@ -1,45 +1,45 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
-import type { MentalFlowQuestion } from '@/src/features/patient/lib/mentalFlow';
+import type { MentalFlowQuestion } from "@/src/features/patient/lib/mentalFlow";
 import {
-  hasInitialSaheliSessionData,
-  type InitialSaheliSessionData,
-} from '@/src/features/patient/lib/patientPortalInitialState';
-import styles from '@/src/features/patient/components/SaheliSessionPage.module.css';
-import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
+  hasInitialEivaSessionData,
+  type InitialEivaSessionData,
+} from "@/src/features/patient/lib/patientPortalInitialState";
+import styles from "@/src/features/patient/components/EivaSessionPage.module.css";
+import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type FlowNextResponse =
   | { done: true }
   | { done: false; question: MentalFlowQuestion }
   | { error: string };
 
-type SaheliSessionPageProps = {
+type EivaSessionPageProps = {
   initialAuthReady?: boolean;
-  initialSessionDetail?: InitialSaheliSessionData | null;
+  initialSessionDetail?: InitialEivaSessionData | null;
 };
 
 function formatErrorMessage(message: string): string {
-  if (message.includes('Please sign in to continue.')) {
-    return 'Please sign in with your patient account before starting a Saheli session.';
+  if (message.includes("Please sign in to continue.")) {
+    return "Please sign in with your patient account before starting an Eiva session.";
   }
 
-  if (message.includes('Complete patient onboarding')) {
-    return 'Finish patient onboarding first so your Saheli session can be tied to your profile.';
+  if (message.includes("Complete patient onboarding")) {
+    return "Finish patient onboarding first so your Eiva session can be tied to your profile.";
   }
 
   return message;
 }
 
-export default function SaheliSessionPage({
+export default function EivaSessionPage({
   initialAuthReady = false,
   initialSessionDetail = null,
-}: SaheliSessionPageProps) {
+}: EivaSessionPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const hasInitialSession = hasInitialSaheliSessionData(initialSessionDetail);
+  const hasInitialSession = hasInitialEivaSessionData(initialSessionDetail);
   const [sessionId, setSessionId] = useState<string | null>(
     hasInitialSession ? initialSessionDetail.session.id : null,
   );
@@ -47,7 +47,7 @@ export default function SaheliSessionPage({
     useState<MentalFlowQuestion | null>(
       hasInitialSession ? initialSessionDetail.question : null,
     );
-  const [textAnswer, setTextAnswer] = useState('');
+  const [textAnswer, setTextAnswer] = useState("");
   const [loading, setLoading] = useState(false);
   const [authLoading, setAuthLoading] = useState(
     !initialAuthReady && !hasInitialSession,
@@ -57,7 +57,7 @@ export default function SaheliSessionPage({
     hasInitialSession ? initialSessionDetail.done : false,
   );
   const [handoffStarted, setHandoffStarted] = useState(false);
-  const requestedSessionId = searchParams.get('session_id');
+  const requestedSessionId = searchParams.get("session_id");
 
   const scaleOptions = useMemo(() => {
     if (!currentQuestion?.scale) {
@@ -66,7 +66,7 @@ export default function SaheliSessionPage({
 
     return Array.from(
       { length: currentQuestion.scale.max - currentQuestion.scale.min + 1 },
-      (_, index) => currentQuestion.scale!.min + index
+      (_, index) => currentQuestion.scale!.min + index,
     );
   }, [currentQuestion]);
 
@@ -75,18 +75,18 @@ export default function SaheliSessionPage({
 
     async function ensurePatientAccess() {
       const nextPath = requestedSessionId
-        ? `/saheli-session?session_id=${requestedSessionId}`
-        : '/saheli-session';
+        ? `/eiva-session?session_id=${requestedSessionId}`
+        : "/eiva-session";
 
       try {
         if (
-          hasInitialSaheliSessionData(initialSessionDetail) &&
+          hasInitialEivaSessionData(initialSessionDetail) &&
           requestedSessionId === initialSessionDetail.session.id
         ) {
           setSessionId(initialSessionDetail.session.id);
           setDone(initialSessionDetail.done);
           setCurrentQuestion(initialSessionDetail.question);
-          setTextAnswer('');
+          setTextAnswer("");
           setHandoffStarted(false);
           setError(null);
           setAuthLoading(false);
@@ -121,8 +121,9 @@ export default function SaheliSessionPage({
               onMissingSession: () => {
                 router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
               },
-              defaultErrorMessage: 'Failed to load your existing assessment session.',
-            }
+              defaultErrorMessage:
+                "Failed to load your existing assessment session.",
+            },
           );
 
           if (!active) {
@@ -132,7 +133,7 @@ export default function SaheliSessionPage({
           setSessionId(detailData.session.id);
           setDone(detailData.done);
           setCurrentQuestion(detailData.question);
-          setTextAnswer('');
+          setTextAnswer("");
           setHandoffStarted(false);
         }
       } catch (caughtError) {
@@ -143,12 +144,12 @@ export default function SaheliSessionPage({
         const message =
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while preparing your session.';
+            : "Something went wrong while preparing your session.";
 
         if (
-          message.includes('Please sign in') ||
-          message.includes('session expired') ||
-          message.includes('JWT')
+          message.includes("Please sign in") ||
+          message.includes("session expired") ||
+          message.includes("JWT")
         ) {
           router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           return;
@@ -184,31 +185,29 @@ export default function SaheliSessionPage({
     current_question_id?: string;
     answer?: string;
   }) {
-    const data: Exclude<FlowNextResponse, { error: string }> = await clientAuthedFetchJson(
-      '/api/flow/next',
-      {
-        method: 'POST',
+    const data: Exclude<FlowNextResponse, { error: string }> =
+      await clientAuthedFetchJson("/api/flow/next", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         onMissingSession: () => {
-          router.replace('/auth?next=%2Fsaheli-session');
+          router.replace("/auth?next=%2Feiva-session");
         },
-        defaultErrorMessage: 'Failed to move to the next question.',
+        defaultErrorMessage: "Failed to move to the next question.",
         body: JSON.stringify(payload),
-      }
-    );
+      });
 
     if (data.done) {
       setDone(true);
       setCurrentQuestion(null);
-      setTextAnswer('');
+      setTextAnswer("");
       return;
     }
 
     setCurrentQuestion(data.question);
     setDone(false);
-    setTextAnswer('');
+    setTextAnswer("");
   }
 
   async function handleStartSession() {
@@ -216,31 +215,28 @@ export default function SaheliSessionPage({
     setError(null);
     setDone(false);
     setCurrentQuestion(null);
-    setTextAnswer('');
+    setTextAnswer("");
     setHandoffStarted(false);
 
     try {
       const data: { session_id: string; question: MentalFlowQuestion } =
-        await clientAuthedFetchJson(
-        '/api/session/start',
-        {
-          method: 'POST',
+        await clientAuthedFetchJson("/api/session/start", {
+          method: "POST",
           onMissingSession: () => {
-            router.replace('/auth?next=%2Fsaheli-session');
+            router.replace("/auth?next=%2Feiva-session");
           },
-          defaultErrorMessage: 'Failed to start session.',
-        }
-      );
+          defaultErrorMessage: "Failed to start session.",
+        });
 
       setSessionId(data.session_id);
       setCurrentQuestion(data.question);
       setDone(false);
-      setTextAnswer('');
+      setTextAnswer("");
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
           ? formatErrorMessage(caughtError.message)
-          : 'Something went wrong while starting the session.'
+          : "Something went wrong while starting the session.",
       );
     } finally {
       setLoading(false);
@@ -265,7 +261,7 @@ export default function SaheliSessionPage({
       setError(
         caughtError instanceof Error
           ? formatErrorMessage(caughtError.message)
-          : 'Something went wrong while saving your answer.'
+          : "Something went wrong while saving your answer.",
       );
     } finally {
       setLoading(false);
@@ -278,10 +274,12 @@ export default function SaheliSessionPage({
         <section className={styles.hero}>
           <div className={styles.heroTop}>
             <div>
-              <p className={styles.eyebrow}>Saheli Session</p>
-              <h1 className={styles.title}>A guided check-in before the chat</h1>
+              <p className={styles.eyebrow}>Eiva Session</p>
+              <h1 className={styles.title}>
+                A guided check-in before the chat
+              </h1>
               <p className={styles.subtitle}>
-                Begin with a calm emotional check-in so Saheli has context, then
+                Begin with a calm emotional check-in so Eiva has context, then
                 continue into the full AI conversation with a gentler starting
                 point.
               </p>
@@ -293,28 +291,28 @@ export default function SaheliSessionPage({
               disabled={loading || authLoading}
             >
               {authLoading
-                ? 'Checking access...'
+                ? "Checking access..."
                 : loading && !sessionId
-                  ? 'Starting session...'
-                  : 'Start Session'}
+                  ? "Starting session..."
+                  : "Start Session"}
             </button>
           </div>
 
           <div className={styles.metaRow}>
             <div className={styles.metaPill}>
               <span className={styles.label}>Session</span>
-              <span>{sessionId ?? 'Not started'}</span>
+              <span>{sessionId ?? "Not started"}</span>
             </div>
             <div className={styles.metaPill}>
               <span className={styles.label}>State</span>
               <span>
                 {done
-                  ? 'Complete'
+                  ? "Complete"
                   : currentQuestion
-                    ? 'In progress'
+                    ? "In progress"
                     : loading
-                      ? 'Loading'
-                      : 'Ready'}
+                      ? "Loading"
+                      : "Ready"}
               </span>
             </div>
           </div>
@@ -331,7 +329,7 @@ export default function SaheliSessionPage({
           <section className={`${styles.statusCard} ${styles.successCard}`}>
             <h2 className={styles.statusTitle}>Assessment Complete</h2>
             <p className={styles.statusBody}>
-              The guided flow reached the end successfully. Opening the Saheli
+              The guided flow reached the end successfully. Opening the Eiva
               chat so the user can continue with live AI support.
             </p>
           </section>
@@ -347,7 +345,7 @@ export default function SaheliSessionPage({
               </p>
             ) : null}
 
-            {currentQuestion.type === 'mcq' && currentQuestion.options ? (
+            {currentQuestion.type === "mcq" && currentQuestion.options ? (
               <div className={styles.optionsGrid}>
                 {currentQuestion.options.map((option) => (
                   <button
@@ -362,10 +360,10 @@ export default function SaheliSessionPage({
               </div>
             ) : null}
 
-            {currentQuestion.type === 'scale' && currentQuestion.scale ? (
+            {currentQuestion.type === "scale" && currentQuestion.scale ? (
               <>
                 <p className={styles.scaleHint}>
-                  {currentQuestion.scale.minLabel} to{' '}
+                  {currentQuestion.scale.minLabel} to{" "}
                   {currentQuestion.scale.maxLabel}
                 </p>
                 <div className={styles.optionsGrid}>
@@ -383,14 +381,14 @@ export default function SaheliSessionPage({
               </>
             ) : null}
 
-            {currentQuestion.type === 'text' ? (
+            {currentQuestion.type === "text" ? (
               <>
                 <textarea
                   className={styles.textArea}
                   value={textAnswer}
                   onChange={(event) => setTextAnswer(event.target.value)}
                   placeholder={
-                    currentQuestion.placeholder || 'Type your answer here'
+                    currentQuestion.placeholder || "Type your answer here"
                   }
                   rows={6}
                   disabled={loading}
@@ -401,7 +399,7 @@ export default function SaheliSessionPage({
                     onClick={() => handleAnswerSubmit(textAnswer)}
                     disabled={loading || textAnswer.trim().length === 0}
                   >
-                    {loading ? 'Saving...' : 'Submit Answer'}
+                    {loading ? "Saving..." : "Submit Answer"}
                   </button>
                   <p className={styles.secondaryText}>
                     Share only what feels comfortable.

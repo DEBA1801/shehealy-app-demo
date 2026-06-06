@@ -57,7 +57,7 @@ export default async function DoctorListingPage() {
             <Link className={styles.primaryAction} href="/patient">
               Back to portal
             </Link>
-            <Link className={styles.secondaryAction} href="/saheli-session">
+            <Link className={styles.secondaryAction} href="/eiva-session">
               Start new assessment
             </Link>
           </div>

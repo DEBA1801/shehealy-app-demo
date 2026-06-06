@@ -7,10 +7,10 @@ import {
   HumanConnectionSection,
   MinimalFooter,
   RelatabilitySection,
-  SaheliShowcaseSection,
+  EivaShowcaseSection,
   TrustSection,
   WhatSheHealyDoesSection,
-} from '@/src/features/public/homepage';
+} from "@/src/features/public/homepage";
 
 export default function HomePage() {
   return (
@@ -20,7 +20,7 @@ export default function HomePage() {
         <EmotionalHookSection />
         <WhatSheHealyDoesSection />
         <HowItWorksSection />
-        <SaheliShowcaseSection />
+        <EivaShowcaseSection />
         <TrustSection />
         <RelatabilitySection />
         <HumanConnectionSection />

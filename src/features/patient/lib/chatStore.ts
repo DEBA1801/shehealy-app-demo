@@ -1,17 +1,17 @@
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
-import { getAssessmentSession } from '@/src/features/patient/lib/assessmentFlow';
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
+import { getAssessmentSession } from "@/src/features/patient/lib/assessmentFlow";
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
-} from '@/src/shared/lib/assessmentSummary';
+} from "@/src/shared/lib/assessmentSummary";
 import {
-  type SaheliChatResult,
-  generateSaheliAssessmentWelcome,
-  generateSaheliChatReply,
-} from './saheli';
+  type EivaChatResult,
+  generateEivaAssessmentWelcome,
+  generateEivaChatReply,
+} from "./eiva";
 
-export type ChatSenderRole = 'assistant' | 'patient';
+export type ChatSenderRole = "assistant" | "patient";
 
 export type ChatSessionRecord = {
   id: string;
@@ -37,7 +37,7 @@ export type ChatMessageRecord = {
   } | null;
 };
 
-function getFallbackWelcome(assessmentSummary: string): SaheliChatResult {
+function getFallbackWelcome(assessmentSummary: string): EivaChatResult {
   return {
     message:
       `Thank you for completing the check-in. I am here with you now. ` +
@@ -45,25 +45,25 @@ function getFallbackWelcome(assessmentSummary: string): SaheliChatResult {
       `We can take this one step at a time, and I can help you think through what feels heaviest first.\n\n` +
       `${assessmentSummary}\n\n` +
       `If you want, start by telling me what feels hardest today. If things feel too heavy to manage alone, I can also guide you toward support through a SheHealy doctor or another trusted mental health professional in India.`,
-    severity: 'medium',
+    severity: "medium",
     recommend_doctor: false,
     recommend_self_help: true,
   };
 }
 
-function getFallbackChatReply(userMessage: string): SaheliChatResult {
+function getFallbackChatReply(userMessage: string): EivaChatResult {
   return {
     message:
       `I am here with you. What you shared matters, and we can take it one small step at a time.\n\n` +
       `From your last message, it sounds like this may feel: "${userMessage}".\n\n` +
       `If it helps, tell me whether this feels most like stress, sadness, overwhelm, or confusion right now, and we can work through that together. If you need more support, I can also nudge you toward a SheHealy doctor or another trusted mental health professional in India.`,
-    severity: 'medium',
+    severity: "medium",
     recommend_doctor: false,
     recommend_self_help: true,
   };
 }
 
-function mapRiskLevel(severity: SaheliChatResult['severity']): string {
+function mapRiskLevel(severity: EivaChatResult["severity"]): string {
   return severity;
 }
 
@@ -71,31 +71,31 @@ async function updateChatSessionActivity(chatSessionId: string): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_sessions')
+        .from("ai_chat_sessions")
         .update({
-          status: 'active',
+          status: "active",
           last_message_at: new Date().toISOString(),
         })
-        .eq('id', chatSessionId))(),
-    8000
+        .eq("id", chatSessionId))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to update the chat session.');
+    throw new Error(error.message || "Failed to update the chat session.");
   }
 }
 
 async function insertAssistantMessage(params: {
   chatSessionId: string;
-  result: SaheliChatResult;
+  result: EivaChatResult;
 }): Promise<ChatMessageRecord> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_messages')
+        .from("ai_chat_messages")
         .insert({
           chat_session_id: params.chatSessionId,
-          sender_role: 'assistant',
+          sender_role: "assistant",
           sender_user_id: null,
           content: params.result.message,
           content_json: {
@@ -103,19 +103,19 @@ async function insertAssistantMessage(params: {
             recommend_doctor: params.result.recommend_doctor,
             recommend_self_help: params.result.recommend_self_help,
           },
-          model_name: 'gpt-5.2',
+          model_name: "gpt-5.2",
           risk_level: mapRiskLevel(params.result.severity),
           escalation_recommended: params.result.recommend_doctor,
         })
         .select(
-          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+          "id, sender_role, content, created_at, risk_level, escalation_recommended, content_json",
         )
         .single<ChatMessageRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save the assistant message.');
+    throw new Error(error.message || "Failed to save the assistant message.");
   }
 
   await updateChatSessionActivity(params.chatSessionId);
@@ -125,12 +125,12 @@ async function insertAssistantMessage(params: {
 
 async function updateAssistantMessage(params: {
   messageId: string;
-  result: SaheliChatResult;
+  result: EivaChatResult;
 }): Promise<ChatMessageRecord> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_messages')
+        .from("ai_chat_messages")
         .update({
           content: params.result.message,
           content_json: {
@@ -138,64 +138,64 @@ async function updateAssistantMessage(params: {
             recommend_doctor: params.result.recommend_doctor,
             recommend_self_help: params.result.recommend_self_help,
           },
-          model_name: 'gpt-5.2',
+          model_name: "gpt-5.2",
           risk_level: mapRiskLevel(params.result.severity),
           escalation_recommended: params.result.recommend_doctor,
         })
-        .eq('id', params.messageId)
+        .eq("id", params.messageId)
         .select(
-          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+          "id, sender_role, content, created_at, risk_level, escalation_recommended, content_json",
         )
         .single<ChatMessageRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to update the assistant message.');
+    throw new Error(error.message || "Failed to update the assistant message.");
   }
 
   return data;
 }
 
 export async function getChatSession(
-  chatSessionId: string
+  chatSessionId: string,
 ): Promise<ChatSessionRecord | null> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_sessions')
+        .from("ai_chat_sessions")
         .select(
-          'id, patient_user_id, title, context_summary, status, created_at, last_message_at'
+          "id, patient_user_id, title, context_summary, status, created_at, last_message_at",
         )
-        .eq('id', chatSessionId)
+        .eq("id", chatSessionId)
         .maybeSingle<ChatSessionRecord>())(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to fetch the chat session.');
+    throw new Error(error.message || "Failed to fetch the chat session.");
   }
 
   return data ?? null;
 }
 
 export async function getChatMessages(
-  chatSessionId: string
+  chatSessionId: string,
 ): Promise<ChatMessageRecord[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_messages')
+        .from("ai_chat_messages")
         .select(
-          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+          "id, sender_role, content, created_at, risk_level, escalation_recommended, content_json",
         )
-        .eq('chat_session_id', chatSessionId)
-        .order('created_at', { ascending: true }))(),
-    8000
+        .eq("chat_session_id", chatSessionId)
+        .order("created_at", { ascending: true }))(),
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to fetch chat messages.');
+    throw new Error(error.message || "Failed to fetch chat messages.");
   }
 
   return (data ?? []) as ChatMessageRecord[];
@@ -203,23 +203,23 @@ export async function getChatMessages(
 
 async function getRecentChatMessages(
   chatSessionId: string,
-  limit = 30
+  limit = 30,
 ): Promise<ChatMessageRecord[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_messages')
+        .from("ai_chat_messages")
         .select(
-          'id, sender_role, content, created_at, risk_level, escalation_recommended, content_json'
+          "id, sender_role, content, created_at, risk_level, escalation_recommended, content_json",
         )
-        .eq('chat_session_id', chatSessionId)
-        .order('created_at', { ascending: false })
+        .eq("chat_session_id", chatSessionId)
+        .order("created_at", { ascending: false })
         .limit(limit))(),
-    8000
+    8000,
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to fetch recent chat messages.');
+    throw new Error(error.message || "Failed to fetch recent chat messages.");
   }
 
   return ((data ?? []) as ChatMessageRecord[]).reverse();
@@ -227,7 +227,7 @@ async function getRecentChatMessages(
 
 export async function createChatSessionFromAssessment(
   assessmentSessionId: string,
-  patientUserId: string
+  patientUserId: string,
 ): Promise<{
   session: ChatSessionRecord;
   initialMessage: ChatMessageRecord;
@@ -235,11 +235,11 @@ export async function createChatSessionFromAssessment(
   const assessmentSession = await getAssessmentSession(assessmentSessionId);
 
   if (!assessmentSession) {
-    throw new Error('assessment_session_id was not found.');
+    throw new Error("assessment_session_id was not found.");
   }
 
   if (assessmentSession.patient_user_id !== patientUserId) {
-    throw new Error('You do not have access to this assessment session.');
+    throw new Error("You do not have access to this assessment session.");
   }
 
   const answers = await fetchAssessmentAnswers(assessmentSessionId);
@@ -248,24 +248,26 @@ export async function createChatSessionFromAssessment(
   const { data: chatSession, error: chatSessionError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('ai_chat_sessions')
+        .from("ai_chat_sessions")
         .insert({
           patient_user_id: patientUserId,
           journey_id: assessmentSession.journey_id ?? null,
-          status: 'active',
-          title: 'Saheli support chat',
+          status: "active",
+          title: "EIVA support chat",
           context_summary: assessmentSummary,
           last_message_at: new Date().toISOString(),
         })
         .select(
-          'id, patient_user_id, title, context_summary, status, created_at, last_message_at'
+          "id, patient_user_id, title, context_summary, status, created_at, last_message_at",
         )
         .single<ChatSessionRecord>())(),
-    8000
+    8000,
   );
 
   if (chatSessionError) {
-    throw new Error(chatSessionError.message || 'Failed to create the chat session.');
+    throw new Error(
+      chatSessionError.message || "Failed to create the chat session.",
+    );
   }
 
   const initialMessage = await insertAssistantMessage({
@@ -275,13 +277,14 @@ export async function createChatSessionFromAssessment(
 
   void (async () => {
     try {
-      const welcomeResult = await generateSaheliAssessmentWelcome(assessmentSummary);
+      const welcomeResult =
+        await generateEivaAssessmentWelcome(assessmentSummary);
       await updateAssistantMessage({
         messageId: initialMessage.id,
         result: welcomeResult,
       });
     } catch (error) {
-      console.error('Deferred Saheli welcome generation failed:', error);
+      console.error("Deferred EIVA welcome generation failed:", error);
     }
   })();
 
@@ -299,28 +302,30 @@ export async function addUserMessageAndRespond(params: {
   const chatSession = await getChatSession(params.chatSessionId);
 
   if (!chatSession) {
-    throw new Error('chat_session_id was not found.');
+    throw new Error("chat_session_id was not found.");
   }
 
   if (chatSession.patient_user_id !== params.patientUserId) {
-    throw new Error('You do not have access to this chat session.');
+    throw new Error("You do not have access to this chat session.");
   }
 
   const existingMessagesPromise = getRecentChatMessages(params.chatSessionId);
 
   const { error: userMessageError } = await withTimeout(
     (async () =>
-      supabaseServer.from('ai_chat_messages').insert({
+      supabaseServer.from("ai_chat_messages").insert({
         chat_session_id: params.chatSessionId,
-        sender_role: 'patient',
+        sender_role: "patient",
         sender_user_id: params.patientUserId,
         content: params.message,
       }))(),
-    8000
+    8000,
   );
 
   if (userMessageError) {
-    throw new Error(userMessageError.message || 'Failed to save the user message.');
+    throw new Error(
+      userMessageError.message || "Failed to save the user message.",
+    );
   }
 
   await updateChatSessionActivity(params.chatSessionId);
@@ -329,8 +334,8 @@ export async function addUserMessageAndRespond(params: {
   const chatHistory = [
     ...existingMessages,
     {
-      id: 'pending-user-message',
-      sender_role: 'patient' as const,
+      id: "pending-user-message",
+      sender_role: "patient" as const,
       content: params.message,
       created_at: new Date().toISOString(),
       risk_level: null,
@@ -339,24 +344,27 @@ export async function addUserMessageAndRespond(params: {
     },
   ]
     .filter(
-      (entry): entry is ChatMessageRecord & {
-        sender_role: 'assistant' | 'patient';
-      } => entry.sender_role === 'assistant' || entry.sender_role === 'patient'
+      (
+        entry,
+      ): entry is ChatMessageRecord & {
+        sender_role: "assistant" | "patient";
+      } => entry.sender_role === "assistant" || entry.sender_role === "patient",
     )
-    .map((entry): { role: 'user' | 'assistant'; content: string } => ({
-      role: entry.sender_role === 'patient' ? 'user' : 'assistant',
+    .map((entry): { role: "user" | "assistant"; content: string } => ({
+      role: entry.sender_role === "patient" ? "user" : "assistant",
       content: entry.content,
     }));
 
-  let result: SaheliChatResult;
+  let result: EivaChatResult;
 
   try {
-    result = await generateSaheliChatReply({
-      assessmentSummary: chatSession.context_summary ?? 'No assessment summary was recorded.',
+    result = await generateEivaChatReply({
+      assessmentSummary:
+        chatSession.context_summary ?? "No assessment summary was recorded.",
       chatHistory,
     });
   } catch (error) {
-    console.error('Falling back to default Saheli chat reply:', error);
+    console.error("Falling back to default EIVA chat reply:", error);
     result = getFallbackChatReply(params.message);
   }
 

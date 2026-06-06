@@ -1,24 +1,27 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { PublicSiteHeader, publicMarketingNavLinks } from '@/src/features/public/homepage/PublicSiteHeader';
+import Link from "next/link";
+import { motion } from "framer-motion";
+import {
+  PublicSiteHeader,
+  publicMarketingNavLinks,
+} from "@/src/features/public/homepage/PublicSiteHeader";
 
 const entryLinks = [
   {
-    label: 'Talk to a Doctor',
-    detail: 'Meet the right expert and continue with guided care.',
-    href: '/auth?next=/patient/doctors&type=patient',
+    label: "Talk to a Doctor",
+    detail: "Meet the right expert and continue with guided care.",
+    href: "/auth?next=/patient/doctors&type=patient",
   },
   {
-    label: 'Start Your Healing Journey',
-    detail: 'Begin privately with Saheli and take the first emotional step.',
-    href: '/saheli-session',
+    label: "Start Your Healing Journey",
+    detail: "Begin privately with Eiva and take the first emotional step.",
+    href: "/eiva-session",
   },
   {
-    label: 'Doctor Sign In',
-    detail: 'For professionals managing consultations and patient care.',
-    href: '/doctor/auth',
+    label: "Doctor Sign In",
+    detail: "For professionals managing consultations and patient care.",
+    href: "/doctor/auth",
   },
 ];
 
@@ -49,22 +52,29 @@ export function HeroSection() {
       <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.26)_40%,rgba(255,255,255,0)_100%)] opacity-70" />
       <motion.div
         animate={{ y: [0, -18, 0], x: [0, 10, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
         className="absolute left-[-8rem] top-24 h-80 w-80 rounded-full bg-shehealy-rose-200/60 blur-3xl"
       />
       <motion.div
         animate={{ y: [0, 20, 0], x: [0, -12, 0] }}
-        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
         className="absolute right-[-6rem] top-10 h-72 w-72 rounded-full bg-shehealy-lilac-300/60 blur-3xl"
       />
       <motion.div
         animate={{ scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }}
-        transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
         className="absolute bottom-14 left-1/3 h-44 w-44 rounded-full bg-shehealy-lilac-200/70 blur-3xl"
       />
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-14 pt-6 sm:px-8 lg:px-10">
-        <PublicSiteHeader navLinks={publicMarketingNavLinks as unknown as { label: string; href: string }[]} />
+        <PublicSiteHeader
+          navLinks={
+            publicMarketingNavLinks as unknown as {
+              label: string;
+              href: string;
+            }[]
+          }
+        />
 
         <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.03fr_0.97fr] lg:gap-18">
           <motion.div
@@ -97,8 +107,8 @@ export function HeroSection() {
               className="mt-8 max-w-2xl text-base leading-8 text-shehealy-muted sm:text-lg"
             >
               SheHealy connects women to empathetic, qualified mental health
-              experts so you can speak freely, heal deeply, and feel like yourself
-              again.
+              experts so you can speak freely, heal deeply, and feel like
+              yourself again.
             </motion.p>
 
             <motion.div
@@ -115,7 +125,7 @@ export function HeroSection() {
               </motion.div>
               <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
                 <Link
-                  href="/saheli-session"
+                  href="/eiva-session"
                   className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/70 bg-white/82 px-7 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white"
                 >
                   Start Your Healing Journey
@@ -128,9 +138,15 @@ export function HeroSection() {
               className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-3"
             >
               {[
-                ['Compassion-led', 'Feel emotionally safe from the first step.'],
-                ['Expert guided', 'Move toward trusted support when ready.'],
-                ['Calm and private', 'Take your time without pressure or judgment.'],
+                [
+                  "Compassion-led",
+                  "Feel emotionally safe from the first step.",
+                ],
+                ["Expert guided", "Move toward trusted support when ready."],
+                [
+                  "Calm and private",
+                  "Take your time without pressure or judgment.",
+                ],
               ].map(([tag, detail], index) => (
                 <motion.div
                   key={tag}
@@ -139,8 +155,12 @@ export function HeroSection() {
                   transition={{ delay: 0.55 + index * 0.08, duration: 0.5 }}
                   className="rounded-[1.4rem] border border-white/70 bg-white/62 px-4 py-4 shadow-[0_14px_36px_rgba(114,92,149,0.08)] backdrop-blur-lg"
                 >
-                  <p className="text-sm font-semibold text-shehealy-ink">{tag}</p>
-                  <p className="mt-1 text-sm leading-6 text-shehealy-muted">{detail}</p>
+                  <p className="text-sm font-semibold text-shehealy-ink">
+                    {tag}
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-shehealy-muted">
+                    {detail}
+                  </p>
                 </motion.div>
               ))}
             </motion.div>
@@ -149,12 +169,16 @@ export function HeroSection() {
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
+            transition={{
+              duration: 0.9,
+              ease: [0.22, 1, 0.36, 1],
+              delay: 0.12,
+            }}
             className="relative"
           >
             <motion.div
               animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
               className="relative overflow-hidden rounded-[2.4rem] border border-white/50 bg-white/58 p-3 shadow-[0_34px_95px_rgba(110,87,145,0.18)] backdrop-blur-xl"
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(254,237,246,0.95),transparent_26%),radial-gradient(circle_at_bottom_left,rgba(219,201,255,0.8),transparent_30%)]" />
@@ -182,7 +206,7 @@ export function HeroSection() {
             >
               <div className="mb-4 flex items-center justify-between gap-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.26em] text-shehealy-rose-100">
-                Choose your way in
+                  Choose your way in
                 </p>
                 <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-white/70">
                   Editorial entry points

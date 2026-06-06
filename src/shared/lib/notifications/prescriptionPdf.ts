@@ -315,5 +315,5 @@ export function buildPrescriptionPdfBuffer(payload: PrescriptionPayload): Buffer
 export function buildPrescriptionPdfFilename(payload: PrescriptionPayload): string {
   const patientSlug = sanitizeFilenamePart(payload.patient_name) || 'patient';
   const appointmentSlug = payload.appointment_id.slice(0, 8).toLowerCase();
-  return `shehealy-prescription-${patientSlug}-${appointmentSlug}.pdf`;
+  return `SheHealy-prescription-${patientSlug}-${appointmentSlug}.pdf`;
 }

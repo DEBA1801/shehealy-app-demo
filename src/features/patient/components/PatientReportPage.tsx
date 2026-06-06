@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
-import styles from '@/src/features/patient/components/PatientReportPage.module.css';
-import type { PatientAssessmentReport } from '@/src/features/patient/lib/patientPortal';
-import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
+import styles from "@/src/features/patient/components/PatientReportPage.module.css";
+import type { PatientAssessmentReport } from "@/src/features/patient/lib/patientPortal";
+import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
 type PatientReportPageProps = {
   assessmentSessionId: string;
@@ -14,18 +14,18 @@ type PatientReportPageProps = {
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
@@ -38,7 +38,7 @@ export default function PatientReportPage({
   const [report, setReport] = useState<PatientAssessmentReport | null>(null);
 
   const doctorBookingHref = `/patient/doctors?source=assessment-report&assessment_session_id=${encodeURIComponent(
-    assessmentSessionId
+    assessmentSessionId,
   )}`;
 
   useEffect(() => {
@@ -50,23 +50,23 @@ export default function PatientReportPage({
 
       try {
         if (!assessmentSessionId.trim()) {
-          throw new Error('No assessment report was selected.');
+          throw new Error("No assessment report was selected.");
         }
 
         const data: PatientAssessmentReport = await clientAuthedFetchJson(
           `/api/patient/report?assessment_session_id=${encodeURIComponent(
-            assessmentSessionId
+            assessmentSessionId,
           )}`,
           {
             onMissingSession: () => {
               router.replace(
                 `/auth?next=${encodeURIComponent(
-                  `/patient/report?assessment_session_id=${assessmentSessionId}`
-                )}`
+                  `/patient/report?assessment_session_id=${assessmentSessionId}`,
+                )}`,
               );
             },
-            defaultErrorMessage: 'Failed to load your assessment report.',
-          }
+            defaultErrorMessage: "Failed to load your assessment report.",
+          },
         );
 
         if (!active) {
@@ -82,7 +82,7 @@ export default function PatientReportPage({
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your report.'
+            : "Something went wrong while loading your report.",
         );
       } finally {
         if (active) {
@@ -106,8 +106,8 @@ export default function PatientReportPage({
             <p className={styles.eyebrow}>Assessment Report</p>
             <h1 className={styles.title}>Your latest support summary</h1>
             <p className={styles.body}>
-              Review what you shared, revisit the main patterns from your check-in,
-              and choose the next step that feels most supportive.
+              Review what you shared, revisit the main patterns from your
+              check-in, and choose the next step that feels most supportive.
             </p>
           </div>
 
@@ -118,7 +118,7 @@ export default function PatientReportPage({
             {report?.session.can_resume ? (
               <Link
                 className={styles.primaryAction}
-                href={`/saheli-session?session_id=${report.session.id}`}
+                href={`/eiva-session?session_id=${report.session.id}`}
               >
                 Resume assessment
               </Link>
@@ -131,7 +131,7 @@ export default function PatientReportPage({
                     : `/chat?assessment_session_id=${assessmentSessionId}`
                 }
               >
-                Continue with Saheli
+                Continue with Eiva
               </Link>
             )}
           </div>
@@ -158,42 +158,49 @@ export default function PatientReportPage({
             <section className={styles.summaryCard}>
               <div className={styles.summaryMeta}>
                 <span className={styles.metaPill}>
-                  Status: {report.session.can_resume ? 'In progress' : 'Completed'}
+                  Status:{" "}
+                  {report.session.can_resume ? "In progress" : "Completed"}
                 </span>
                 <span className={styles.metaPill}>
-                  Last activity: {formatDateTime(report.session.last_activity_at)}
+                  Last activity:{" "}
+                  {formatDateTime(report.session.last_activity_at)}
                 </span>
                 {report.latest_chat_severity ? (
                   <span className={styles.metaPill}>
-                    Latest Saheli signal: {report.latest_chat_severity}
+                    Latest Eiva signal: {report.latest_chat_severity}
                   </span>
                 ) : null}
               </div>
 
               <div className={styles.summaryBody}>
                 <p className={styles.kicker}>Summary</p>
-                <h2 className={styles.sectionTitle}>What this check-in reflects</h2>
+                <h2 className={styles.sectionTitle}>
+                  What this check-in reflects
+                </h2>
                 <p className={styles.longBody}>{report.summary}</p>
               </div>
 
               <div className={styles.calloutRow}>
                 <div
                   className={`${styles.calloutCard} ${
-                    report.latest_chat_escalation ? styles.calloutElevated : ''
+                    report.latest_chat_escalation ? styles.calloutElevated : ""
                   }`.trim()}
                 >
                   <p className={styles.calloutLabel}>Suggested next step</p>
                   <p className={styles.calloutText}>
                     {report.latest_chat_escalation
-                      ? 'Saheli is seeing signs that may deserve professional follow-up soon.'
+                      ? "Eiva is seeing signs that may deserve professional follow-up soon."
                       : report.session.can_resume
-                        ? 'Resume the unfinished assessment to sharpen the guidance and complete your summary.'
-                        : 'Continue into Saheli for supportive reflection, self-help ideas, and a gentler next step.'}
+                        ? "Resume the unfinished assessment to sharpen the guidance and complete your summary."
+                        : "Continue into Eiva for supportive reflection, self-help ideas, and a gentler next step."}
                   </p>
 
                   <div className={styles.calloutActions}>
                     {report.latest_chat_escalation ? (
-                      <Link className={styles.primaryAction} href={doctorBookingHref}>
+                      <Link
+                        className={styles.primaryAction}
+                        href={doctorBookingHref}
+                      >
                         Book a doctor
                       </Link>
                     ) : null}
@@ -207,7 +214,7 @@ export default function PatientReportPage({
                             : `/chat?assessment_session_id=${assessmentSessionId}`
                         }
                       >
-                        Continue with Saheli
+                        Continue with Eiva
                       </Link>
                     ) : null}
                   </div>
@@ -225,8 +232,13 @@ export default function PatientReportPage({
 
               <div className={styles.responsesList}>
                 {report.responses.map((response) => (
-                  <article key={response.question_key} className={styles.responseItem}>
-                    <p className={styles.responseQuestion}>{response.question}</p>
+                  <article
+                    key={response.question_key}
+                    className={styles.responseItem}
+                  >
+                    <p className={styles.responseQuestion}>
+                      {response.question}
+                    </p>
                     <p className={styles.responseAnswer}>{response.answer}</p>
                     <p className={styles.responseMeta}>
                       Answered {formatDateTime(response.answered_at)}

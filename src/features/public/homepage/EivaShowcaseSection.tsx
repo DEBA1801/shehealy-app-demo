@@ -1,12 +1,15 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import Link from "next/link";
+import { motion, useReducedMotion } from "framer-motion";
 
-import { saheliMessages, saheliStoryMoments } from '@/src/features/public/homepage/content';
-import { homepageEase } from '@/src/features/public/homepage/motion';
+import {
+  EivaMessages,
+  EivaStoryMoments,
+} from "@/src/features/public/homepage/content";
+import { homepageEase } from "@/src/features/public/homepage/motion";
 
-export function SaheliShowcaseSection() {
+export function EivaShowcaseSection() {
   const prefersReducedMotion = useReducedMotion();
 
   const revealTransition = prefersReducedMotion
@@ -21,14 +24,14 @@ export function SaheliShowcaseSection() {
           animate={
             prefersReducedMotion ? undefined : { y: [0, -14, 0], x: [0, 8, 0] }
           }
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
           className="absolute left-[-7rem] top-16 h-72 w-72 rounded-full bg-shehealy-rose-200/55 blur-3xl"
         />
         <motion.div
           animate={
             prefersReducedMotion ? undefined : { y: [0, 18, 0], x: [0, -10, 0] }
           }
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
           className="absolute right-[-8rem] top-24 h-80 w-80 rounded-full bg-shehealy-lilac-300/50 blur-3xl"
         />
       </div>
@@ -43,7 +46,7 @@ export function SaheliShowcaseSection() {
         >
           <div className="mt-8 max-w-xl">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-              Meet Saheli
+              Meet EIVA
             </p>
             <h2 className="mt-5 font-display text-5xl font-semibold leading-[0.9] tracking-[-0.07em] text-shehealy-ink sm:text-6xl lg:text-[5.2rem]">
               A softer first conversation.
@@ -69,7 +72,7 @@ export function SaheliShowcaseSection() {
           </motion.div>
 
           <div className="mt-10 space-y-4">
-            {saheliStoryMoments.map((moment, index) => (
+            {EivaStoryMoments.map((moment, index) => (
               <motion.div
                 key={moment.title}
                 initial={prefersReducedMotion ? false : { opacity: 0, x: -20 }}
@@ -115,7 +118,7 @@ export function SaheliShowcaseSection() {
               animate={
                 prefersReducedMotion ? undefined : { rotate: [-3, -1, -3] }
               }
-              transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
               className="absolute -left-4 top-14 hidden h-44 w-44 rounded-[2rem] border border-white/60 bg-white/55 shadow-[0_18px_50px_rgba(108,83,146,0.12)] backdrop-blur-lg lg:block"
             >
               <div className="flex h-full flex-col justify-between p-5">
@@ -132,14 +135,14 @@ export function SaheliShowcaseSection() {
               animate={
                 prefersReducedMotion ? undefined : { rotate: [2.2, 0.8, 2.2] }
               }
-              transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{ duration: 13, repeat: Infinity, ease: "easeInOut" }}
               className="absolute -right-2 bottom-10 hidden w-56 rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,249,252,0.9),rgba(248,240,252,0.78))] p-5 shadow-[0_20px_55px_rgba(108,83,146,0.12)] backdrop-blur-lg lg:block"
             >
               <p className="text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500">
                 Guiding principle
               </p>
               <p className="mt-4 text-sm leading-7 text-shehealy-muted">
-                Saheli reflects first, clarifies second, and only then suggests
+                EIVA reflects first, clarifies second, and only then suggests
                 the next step.
               </p>
             </motion.div>
@@ -154,7 +157,7 @@ export function SaheliShowcaseSection() {
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-shehealy-lilac-500">
-                        SheHealy Saheli
+                        SheHealy EIVA
                       </p>
                       <h3 className="mt-1 font-display text-3xl font-semibold tracking-[-0.05em] text-shehealy-ink">
                         Guided conversation
@@ -167,8 +170,8 @@ export function SaheliShowcaseSection() {
                 </div>
 
                 <div className="space-y-4 px-4 py-5 sm:px-6 sm:py-6">
-                  {saheliMessages.map((message, index) => {
-                    const isAssistant = message.sender === 'assistant';
+                  {EivaMessages.map((message, index) => {
+                    const isAssistant = message.sender === "assistant";
 
                     return (
                       <motion.div
@@ -184,13 +187,13 @@ export function SaheliShowcaseSection() {
                           ...revealTransition,
                           delay: prefersReducedMotion ? 0 : 0.08 + index * 0.06,
                         }}
-                        className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}
+                        className={`flex ${isAssistant ? "justify-start" : "justify-end"}`}
                       >
                         <div
                           className={`w-full max-w-[31rem] rounded-[1.55rem] px-4 py-4 shadow-sm sm:px-5 ${
                             isAssistant
-                              ? 'border border-[rgba(174,135,239,0.14)] bg-[#fff3fb] text-shehealy-ink'
-                              : 'bg-[#31293f] text-white'
+                              ? "border border-[rgba(174,135,239,0.14)] bg-[#fff3fb] text-shehealy-ink"
+                              : "bg-[#31293f] text-white"
                           }`}
                         >
                           <span
@@ -218,15 +221,15 @@ export function SaheliShowcaseSection() {
                         When you’re ready
                       </p>
                       <p className="mt-2 max-w-md text-sm leading-7 text-shehealy-muted">
-                        Start privately with Saheli, then move toward deeper
+                        Start privately with EIVA, then move toward deeper
                         support whenever you want to.
                       </p>
                     </div>
                     <Link
-                      href="/saheli-session"
+                      href="/eiva-session"
                       className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-shehealy-ink transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(107,88,143,0.14)]"
                     >
-                      Open Saheli
+                      Open EIVA
                     </Link>
                   </div>
                 </div>

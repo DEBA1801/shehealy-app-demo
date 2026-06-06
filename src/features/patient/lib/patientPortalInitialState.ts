@@ -2,10 +2,10 @@ import type {
   PatientConsultationsIndexData,
   PatientDashboardData,
   PatientPaginatedCollection,
-} from './patientPortal.ts';
-import type { AppointmentDetail } from '../../../shared/lib/appointments.ts';
-import type { MentalFlowQuestion } from './mentalFlow.ts';
-import type { PatientConsultationGender } from './patientProfile.ts';
+} from "./patientPortal.ts";
+import type { AppointmentDetail } from "../../../shared/lib/appointments.ts";
+import type { MentalFlowQuestion } from "./mentalFlow.ts";
+import type { PatientConsultationGender } from "./patientProfile.ts";
 
 export type InitialPatientMeData = {
   authenticated: true;
@@ -31,55 +31,55 @@ export type InitialPatientMeData = {
 };
 
 export function hasInitialPatientDashboardData(
-  input: PatientDashboardData | null | undefined
+  input: PatientDashboardData | null | undefined,
 ): input is PatientDashboardData {
   return Boolean(input?.profile_complete && input.user?.id && input.counts);
 }
 
 export function hasInitialPatientConsultationsData(
-  input: PatientConsultationsIndexData | null | undefined
+  input: PatientConsultationsIndexData | null | undefined,
 ): input is PatientConsultationsIndexData {
   return Boolean(
     input &&
-      Array.isArray(input.upcoming_appointments.items) &&
-      Array.isArray(input.past_appointments.items) &&
-      typeof input.total_appointments === 'number'
+    Array.isArray(input.upcoming_appointments.items) &&
+    Array.isArray(input.past_appointments.items) &&
+    typeof input.total_appointments === "number",
   );
 }
 
 export function hasInitialPatientMeData(
-  input: InitialPatientMeData | null | undefined
+  input: InitialPatientMeData | null | undefined,
 ): input is InitialPatientMeData {
   return input?.authenticated === true;
 }
 
 export function hasInitialPatientCollectionData<T>(
-  input: PatientPaginatedCollection<T> | null | undefined
+  input: PatientPaginatedCollection<T> | null | undefined,
 ): input is PatientPaginatedCollection<T> {
   return Boolean(
     input &&
-      Array.isArray(input.items) &&
-      typeof input.total === 'number' &&
-      typeof input.has_more === 'boolean' &&
-      (typeof input.next_offset === 'number' || input.next_offset === null)
+    Array.isArray(input.items) &&
+    typeof input.total === "number" &&
+    typeof input.has_more === "boolean" &&
+    (typeof input.next_offset === "number" || input.next_offset === null),
   );
 }
 
 type PartialAppointmentDetailInput =
-  | (Partial<Omit<AppointmentDetail, 'appointment' | 'doctor'>> & {
-      appointment?: Partial<AppointmentDetail['appointment']>;
-      doctor?: Partial<AppointmentDetail['doctor']>;
+  | (Partial<Omit<AppointmentDetail, "appointment" | "doctor">> & {
+      appointment?: Partial<AppointmentDetail["appointment"]>;
+      doctor?: Partial<AppointmentDetail["doctor"]>;
     })
   | null
   | undefined;
 
 export function hasInitialPatientConsultationDetailData(
-  input: PartialAppointmentDetailInput
+  input: PartialAppointmentDetailInput,
 ): input is AppointmentDetail {
   return Boolean(input?.appointment?.id && input.doctor?.user_id);
 }
 
-export type InitialSaheliSessionData = {
+export type InitialEivaSessionData = {
   session: {
     id: string;
     status: string;
@@ -91,12 +91,12 @@ export type InitialSaheliSessionData = {
   question: MentalFlowQuestion | null;
 };
 
-export function hasInitialSaheliSessionData(
-  input: InitialSaheliSessionData | null | undefined
-): input is InitialSaheliSessionData {
+export function hasInitialEivaSessionData(
+  input: InitialEivaSessionData | null | undefined,
+): input is InitialEivaSessionData {
   return Boolean(
     input?.session.id &&
-      typeof input.done === 'boolean' &&
-      (input.done || input.question?.id)
+    typeof input.done === "boolean" &&
+    (input.done || input.question?.id),
   );
 }

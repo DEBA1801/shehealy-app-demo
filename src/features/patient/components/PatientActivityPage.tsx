@@ -1,113 +1,113 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useState } from 'react';
+import Link from "next/link";
+import { useState } from "react";
 
-import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
+import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
 import {
   PortalEmptyState,
   PortalLoadingState,
-} from '@/src/features/patient/components/PatientPortalStates';
+} from "@/src/features/patient/components/PatientPortalStates";
 import type {
   PatientActivityFilter,
   PatientDashboardTimelineEvent,
   PatientPaginatedCollection,
-} from '@/src/features/patient/lib/patientPortal';
-import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
+} from "@/src/features/patient/lib/patientPortal";
+import { usePatientPaginatedCollection } from "@/src/features/patient/hooks";
 
 const ACTIVITY_FILTERS: PatientActivityFilter[] = [
-  'all',
-  'reports',
-  'chats',
-  'consultations',
+  "all",
+  "reports",
+  "chats",
+  "consultations",
 ];
 
 function formatDateLabel(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
   }).format(date);
 }
 
 function formatTimeLabel(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    timeStyle: "short",
   }).format(date);
 }
 
 function getTimelineLabel(event: PatientDashboardTimelineEvent): string {
   switch (event.kind) {
-    case 'assessment_started':
-      return 'Assessment';
-    case 'assessment_completed':
-      return 'Report';
-    case 'chat_started':
-      return 'Chat';
-    case 'chat_active':
-      return 'Follow-up';
-    case 'appointment_booked':
-      return 'Consultation';
-    case 'appointment_cancelled':
-      return 'Cancelled';
+    case "assessment_started":
+      return "Assessment";
+    case "assessment_completed":
+      return "Report";
+    case "chat_started":
+      return "Chat";
+    case "chat_active":
+      return "Follow-up";
+    case "appointment_booked":
+      return "Consultation";
+    case "appointment_cancelled":
+      return "Cancelled";
     default:
-      return 'Journey';
+      return "Journey";
   }
 }
 
 function getActivityInitials(event: PatientDashboardTimelineEvent): string {
   switch (event.kind) {
-    case 'assessment_started':
-      return 'AS';
-    case 'assessment_completed':
-      return 'RP';
-    case 'chat_started':
-      return 'CH';
-    case 'chat_active':
-      return 'FU';
-    case 'appointment_booked':
-      return 'CN';
-    case 'appointment_cancelled':
-      return 'CX';
+    case "assessment_started":
+      return "AS";
+    case "assessment_completed":
+      return "RP";
+    case "chat_started":
+      return "CH";
+    case "chat_active":
+      return "FU";
+    case "appointment_booked":
+      return "CN";
+    case "appointment_cancelled":
+      return "CX";
     default:
-      return 'JR';
+      return "JR";
   }
 }
 
 function getActivityMetaLabel(event: PatientDashboardTimelineEvent): string {
   switch (event.kind) {
-    case 'assessment_started':
-      return 'Guided check-in';
-    case 'assessment_completed':
-      return 'Assessment report';
-    case 'chat_started':
-      return 'Saheli support chat';
-    case 'chat_active':
-      return 'Saheli follow-up';
-    case 'appointment_booked':
-      return 'Doctor consultation';
-    case 'appointment_cancelled':
-      return 'Consultation update';
+    case "assessment_started":
+      return "Guided check-in";
+    case "assessment_completed":
+      return "Assessment report";
+    case "chat_started":
+      return "Eiva support chat";
+    case "chat_active":
+      return "Eiva follow-up";
+    case "appointment_booked":
+      return "Doctor consultation";
+    case "appointment_cancelled":
+      return "Consultation update";
     default:
-      return 'Patient journey';
+      return "Patient journey";
   }
 }
 
@@ -115,16 +115,16 @@ function getActivityStatusClassName(
   event: PatientDashboardTimelineEvent,
 ): string {
   switch (event.kind) {
-    case 'assessment_completed':
-    case 'chat_active':
+    case "assessment_completed":
+    case "chat_active":
       return styles.statusCompleted;
-    case 'chat_started':
+    case "chat_started":
       return styles.statusConfirmed;
-    case 'appointment_booked':
+    case "appointment_booked":
       return styles.statusPending;
-    case 'appointment_cancelled':
+    case "appointment_cancelled":
       return styles.statusCancelled;
-    case 'assessment_started':
+    case "assessment_started":
     default:
       return styles.statusDefault;
   }
@@ -132,31 +132,31 @@ function getActivityStatusClassName(
 
 function getActivityActionLabel(event: PatientDashboardTimelineEvent): string {
   switch (event.kind) {
-    case 'assessment_started':
-      return 'Open check-in';
-    case 'assessment_completed':
-      return 'View report';
-    case 'chat_started':
-    case 'chat_active':
-      return 'Open chat';
-    case 'appointment_booked':
-    case 'appointment_cancelled':
-      return 'Consultation details';
+    case "assessment_started":
+      return "Open check-in";
+    case "assessment_completed":
+      return "View report";
+    case "chat_started":
+    case "chat_active":
+      return "Open chat";
+    case "appointment_booked":
+    case "appointment_cancelled":
+      return "Consultation details";
     default:
-      return 'Open activity';
+      return "Open activity";
   }
 }
 
 function getFilterLabel(filter: PatientActivityFilter): string {
   switch (filter) {
-    case 'all':
-      return 'All';
-    case 'reports':
-      return 'Reports';
-    case 'chats':
-      return 'Chats';
-    case 'consultations':
-      return 'Consultations';
+    case "all":
+      return "All";
+    case "reports":
+      return "Reports";
+    case "chats":
+      return "Chats";
+    case "consultations":
+      return "Consultations";
     default:
       return filter;
   }
@@ -164,22 +164,25 @@ function getFilterLabel(filter: PatientActivityFilter): string {
 
 function getFilterNoun(filter: PatientActivityFilter): string {
   switch (filter) {
-    case 'reports':
-      return 'report';
-    case 'chats':
-      return 'chat';
-    case 'consultations':
-      return 'consultation';
+    case "reports":
+      return "report";
+    case "chats":
+      return "chat";
+    case "consultations":
+      return "consultation";
     default:
-      return 'saved';
+      return "saved";
   }
 }
 
-function getRelativeDateGroupLabel(dateString: string, now = new Date()): string {
+function getRelativeDateGroupLabel(
+  dateString: string,
+  now = new Date(),
+): string {
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Older';
+    return "Older";
   }
 
   const startOfToday = new Date(now);
@@ -189,27 +192,28 @@ function getRelativeDateGroupLabel(dateString: string, now = new Date()): string
   startOfEventDay.setHours(0, 0, 0, 0);
 
   const dayDifference = Math.floor(
-    (startOfToday.getTime() - startOfEventDay.getTime()) / (1000 * 60 * 60 * 24)
+    (startOfToday.getTime() - startOfEventDay.getTime()) /
+      (1000 * 60 * 60 * 24),
   );
 
   if (dayDifference === 0) {
-    return 'Today';
+    return "Today";
   }
 
   if (dayDifference > 0 && dayDifference < 7) {
-    return 'This week';
+    return "This week";
   }
 
   if (
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth()
   ) {
-    return 'Earlier this month';
+    return "Earlier this month";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    month: 'long',
-    year: 'numeric',
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
   }).format(date);
 }
 
@@ -220,15 +224,19 @@ type PatientActivityPageProps = {
 export default function PatientActivityPage({
   initialActivity = null,
 }: PatientActivityPageProps) {
-  const [activityFilter, setActivityFilter] = useState<PatientActivityFilter>('all');
-  const activity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>({
-    endpoint: '/api/patient/activity',
-    nextPath: '/patient/activity',
-    limit: 12,
-    query: { type: activityFilter },
-    initialData: activityFilter === 'all' ? initialActivity ?? undefined : undefined,
-    skipInitialFetchWhenSeeded: activityFilter === 'all',
-  });
+  const [activityFilter, setActivityFilter] =
+    useState<PatientActivityFilter>("all");
+  const activity = usePatientPaginatedCollection<PatientDashboardTimelineEvent>(
+    {
+      endpoint: "/api/patient/activity",
+      nextPath: "/patient/activity",
+      limit: 12,
+      query: { type: activityFilter },
+      initialData:
+        activityFilter === "all" ? (initialActivity ?? undefined) : undefined,
+      skipInitialFetchWhenSeeded: activityFilter === "all",
+    },
+  );
   const loading = activity.loading;
   const error = activity.error;
 
@@ -241,7 +249,7 @@ export default function PatientActivityPage({
             <h1 className={styles.title}>Your patient journey activity</h1>
             <p className={styles.body}>
               Review how your journey has unfolded across assessments, reports,
-              Saheli chats, and doctor consultations in one place.
+              Eiva chats, and doctor consultations in one place.
             </p>
           </div>
 
@@ -249,7 +257,7 @@ export default function PatientActivityPage({
             <Link className={styles.primaryAction} href="/patient">
               Back to dashboard
             </Link>
-            <Link className={styles.secondaryAction} href="/saheli-session">
+            <Link className={styles.secondaryAction} href="/eiva-session">
               Start new assessment
             </Link>
           </div>
@@ -277,11 +285,11 @@ export default function PatientActivityPage({
                   <p className={styles.kicker}>History</p>
                   <h2 className={styles.sectionTitle}>Activity history</h2>
                   <p className={styles.sectionBody}>
-                    Showing {activity.total}{' '}
-                    {activityFilter === 'all'
-                      ? 'saved milestones across your care journey.'
+                    Showing {activity.total}{" "}
+                    {activityFilter === "all"
+                      ? "saved milestones across your care journey."
                       : `${getFilterNoun(activityFilter)} milestone${
-                          activity.total === 1 ? '' : 's'
+                          activity.total === 1 ? "" : "s"
                         } from your care journey.`}
                   </p>
                 </div>
@@ -298,7 +306,7 @@ export default function PatientActivityPage({
                     className={`${styles.consultationTabButton} ${
                       activityFilter === filter
                         ? styles.consultationTabButtonActive
-                        : ''
+                        : ""
                     }`.trim()}
                     type="button"
                     onClick={() => {
@@ -383,7 +391,7 @@ export default function PatientActivityPage({
                 <PortalEmptyState
                   title="Your recent activity is still empty"
                   body="Activity will start collecting here as you move through check-ins, reports, chats, and consultations."
-                  primaryHref="/saheli-session"
+                  primaryHref="/eiva-session"
                   primaryLabel="Begin journey"
                 />
               )}
@@ -398,7 +406,9 @@ export default function PatientActivityPage({
                     }}
                     disabled={activity.loadingMore}
                   >
-                    {activity.loadingMore ? 'Loading more...' : 'Show more activity'}
+                    {activity.loadingMore
+                      ? "Loading more..."
+                      : "Show more activity"}
                   </button>
                 </div>
               ) : null}

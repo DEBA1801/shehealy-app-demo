@@ -1,6 +1,4 @@
-import type {
-  AssessmentSignalSnapshot,
-} from "@/src/shared/lib/assessmentSummary";
+import type { AssessmentSignalSnapshot } from "@/src/shared/lib/assessmentSummary";
 import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
 
 type DoctorCareStatusLike =
@@ -204,11 +202,11 @@ function buildAssessmentRiskFlags(params: {
   const flags: string[] = [];
 
   if (params.latestChatEscalation) {
-    flags.push("Recent Saheli chat recommended escalation.");
+    flags.push("Recent Eiva chat recommended escalation.");
   }
 
   if (params.latestChatSeverity && params.latestChatSeverity !== "low") {
-    flags.push(`Latest Saheli chat risk signal: ${params.latestChatSeverity}.`);
+    flags.push(`Latest Eiva chat risk signal: ${params.latestChatSeverity}.`);
   }
 
   if (

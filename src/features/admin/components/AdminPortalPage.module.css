@@ -237,7 +237,7 @@
   padding: 20px;
 }
 
-.saheli-signal-card {
+.Eiva-signal-card {
   background-color: #120b1f;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -1630,7 +1630,11 @@
   border: 1px solid var(--admin-panel-border-soft);
   border-radius: 22px;
   background:
-    radial-gradient(circle at top right, rgba(74, 222, 128, 0.1), transparent 32%),
+    radial-gradient(
+      circle at top right,
+      rgba(74, 222, 128, 0.1),
+      transparent 32%
+    ),
     rgba(12, 7, 21, 0.72);
 }
 

@@ -364,10 +364,10 @@ export function AboutPage() {
                     Book a Consultation
                   </Link>
                   <Link
-                    href="/saheli-session"
+                    href="/eiva-session"
                     className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/70 bg-white/82 px-7 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white"
                   >
-                    Start with Saheli
+                    Start with Eiva
                   </Link>
                 </div>
 
@@ -714,8 +714,8 @@ export function AboutPage() {
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-8 text-shehealy-muted">
                   If you are ready, we are here to help you take the next step
-                  toward support. You can explore doctors, begin with Saheli,
-                  and choose the kind of care that feels right for you today.
+                  toward support. You can explore doctors, begin with Eiva, and
+                  choose the kind of care that feels right for you today.
                 </p>
               </div>
 

@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   buildAuthHref,
   buildOnboardingHref,
   resolveAuthenticatedDestination,
-} from '@/src/shared/lib/authRouting';
+} from "@/src/shared/lib/authRouting";
 import {
   clientAuthedFetchJson,
   getClientAccessToken,
   getClientSession,
-} from '@/src/shared/lib/clientSession';
-import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
-import styles from '@/src/features/patient/components/PatientAuthPage.module.css';
+} from "@/src/shared/lib/clientSession";
+import { performGlobalSignOut } from "@/src/shared/lib/clientSignOut";
+import styles from "@/src/features/patient/components/PatientAuthPage.module.css";
 
 type PatientMeResponse =
   | {
@@ -55,33 +55,36 @@ type PatientAuthPageProps = {
 };
 
 function normalizeNextPath(nextPath?: string): string {
-  if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
-    return '/patient';
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return "/patient";
   }
 
   if (
-    nextPath === '/patient' ||
-    nextPath.startsWith('/patient/') ||
-    nextPath === '/chat' ||
-    nextPath.startsWith('/chat?') ||
-    nextPath === '/saheli-session' ||
-    nextPath.startsWith('/saheli-session?')
+    nextPath === "/patient" ||
+    nextPath.startsWith("/patient/") ||
+    nextPath === "/chat" ||
+    nextPath.startsWith("/chat?") ||
+    nextPath === "/eiva-session" ||
+    nextPath.startsWith("/eiva-session?")
   ) {
     return nextPath;
   }
 
-  return '/patient';
+  return "/patient";
 }
 
 export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
   const router = useRouter();
-  const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
+  const resolvedNextPath = useMemo(
+    () => normalizeNextPath(nextPath),
+    [nextPath],
+  );
 
   const [loading, setLoading] = useState(true);
   const [onboardingPending, setOnboardingPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [fullName, setFullName] = useState('');
+  const [fullName, setFullName] = useState("");
   const [consentToAi, setConsentToAi] = useState(false);
   const [consentToDataProcessing, setConsentToDataProcessing] = useState(false);
 
@@ -95,7 +98,9 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         const session = await getClientSession();
 
         if (!session?.access_token) {
-          router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'patient' }));
+          router.replace(
+            buildAuthHref({ nextPath: resolvedNextPath, type: "patient" }),
+          );
           return;
         }
 
@@ -104,16 +109,16 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
           userRole: session.user.user_metadata?.role,
           userEmail: session.user.email,
           nextPath: resolvedNextPath,
-          typeHint: 'patient',
+          typeHint: "patient",
         });
 
-        if (destination !== buildOnboardingHref('patient', resolvedNextPath)) {
+        if (destination !== buildOnboardingHref("patient", resolvedNextPath)) {
           router.replace(destination);
           return;
         }
 
-        const data = (await clientAuthedFetchJson('/api/patient/me', {
-          defaultErrorMessage: 'Unable to load your patient onboarding state.',
+        const data = (await clientAuthedFetchJson("/api/patient/me", {
+          defaultErrorMessage: "Unable to load your patient onboarding state.",
         })) as PatientMeResponse;
 
         if (!active) {
@@ -121,18 +126,21 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         }
 
         if (!data.authenticated) {
-          throw new Error('Unable to load your patient onboarding state.');
+          throw new Error("Unable to load your patient onboarding state.");
         }
 
-        setFullName(data.user.full_name ?? '');
+        setFullName(data.user.full_name ?? "");
         setConsentToAi(
-          data.profile?.consent_to_ai ?? session.user.user_metadata?.consent_to_ai === true
+          data.profile?.consent_to_ai ??
+            session.user.user_metadata?.consent_to_ai === true,
         );
         setConsentToDataProcessing(
           data.profile?.consent_to_data_processing ??
-            session.user.user_metadata?.consent_to_data_processing === true
+            session.user.user_metadata?.consent_to_data_processing === true,
         );
-        setInfo('Finish your patient onboarding so Saheli can personalize the support flow.');
+        setInfo(
+          "Finish your patient onboarding so Eiva can personalize the support flow.",
+        );
       } catch (caughtError) {
         if (!active) {
           return;
@@ -141,7 +149,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your account.'
+            : "Something went wrong while loading your account.",
         );
       } finally {
         if (active) {
@@ -157,7 +165,9 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
     };
   }, [resolvedNextPath, router]);
 
-  async function handleOnboardingSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleOnboardingSubmit(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
     setOnboardingPending(true);
     setError(null);
@@ -167,15 +177,15 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        throw new Error('Please sign in again to finish onboarding.');
+        throw new Error("Please sign in again to finish onboarding.");
       }
 
-      const data = (await clientAuthedFetchJson('/api/patient/onboarding', {
-        method: 'POST',
+      const data = (await clientAuthedFetchJson("/api/patient/onboarding", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
-        defaultErrorMessage: 'Failed to save your onboarding details.',
+        defaultErrorMessage: "Failed to save your onboarding details.",
         body: JSON.stringify({
           full_name: fullName.trim(),
           consent_to_ai: consentToAi,
@@ -183,9 +193,11 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         }),
       })) as PatientOnboardingResponse;
 
-      if ('error' in data) {
+      if ("error" in data) {
         throw new Error(
-          'error' in data ? data.error : 'Failed to save your onboarding details.'
+          "error" in data
+            ? data.error
+            : "Failed to save your onboarding details.",
         );
       }
 
@@ -194,7 +206,7 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while saving onboarding.'
+          : "Something went wrong while saving onboarding.",
       );
     } finally {
       setOnboardingPending(false);
@@ -203,7 +215,9 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
 
   async function handleSignOut() {
     await performGlobalSignOut();
-    router.replace(buildAuthHref({ nextPath: resolvedNextPath, type: 'patient' }));
+    router.replace(
+      buildAuthHref({ nextPath: resolvedNextPath, type: "patient" }),
+    );
   }
 
   return (
@@ -212,10 +226,12 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         <section className={styles.panel}>
           <div>
             <p className={styles.eyebrow}>Patient Onboarding</p>
-            <h1 className={styles.title}>Finish setting up your patient profile</h1>
+            <h1 className={styles.title}>
+              Finish setting up your patient profile
+            </h1>
             <p className={styles.body}>
-              This one-time onboarding step connects Saheli sessions, reports, and future
-              care support to the right patient account.
+              This one-time onboarding step connects Eiva sessions, reports, and
+              future care support to the right patient account.
             </p>
           </div>
 
@@ -223,13 +239,15 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
             <div className={styles.featureCard}>
               <h2 className={styles.featureTitle}>Patient identity</h2>
               <p className={styles.featureBody}>
-                Your assessment sessions and AI conversations stay attached to you.
+                Your assessment sessions and AI conversations stay attached to
+                you.
               </p>
             </div>
             <div className={styles.featureCard}>
               <h2 className={styles.featureTitle}>Consent-driven setup</h2>
               <p className={styles.featureBody}>
-                We collect only the consent needed to support guided care continuity.
+                We collect only the consent needed to support guided care
+                continuity.
               </p>
             </div>
           </div>
@@ -238,17 +256,25 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
         <section className={styles.formCard}>
           <div className={styles.formHeader}>
             <h2 className={styles.formTitle}>
-              {loading ? 'Preparing onboarding' : 'Complete patient onboarding'}
+              {loading ? "Preparing onboarding" : "Complete patient onboarding"}
             </h2>
             <p className={styles.formSubtext}>
               {loading
-                ? 'Checking your session and existing patient profile.'
-                : 'A short final step so we can connect your SheHealy activity to your patient profile.'}
+                ? "Checking your session and existing patient profile."
+                : "A short final step so we can connect your SheHealy activity to your patient profile."}
             </p>
           </div>
 
-          {error ? <div className={`${styles.statusCard} ${styles.errorCard}`}>{error}</div> : null}
-          {info ? <div className={`${styles.statusCard} ${styles.infoCard}`}>{info}</div> : null}
+          {error ? (
+            <div className={`${styles.statusCard} ${styles.errorCard}`}>
+              {error}
+            </div>
+          ) : null}
+          {info ? (
+            <div className={`${styles.statusCard} ${styles.infoCard}`}>
+              {info}
+            </div>
+          ) : null}
 
           {!loading ? (
             <form className={styles.form} onSubmit={handleOnboardingSubmit}>
@@ -275,8 +301,8 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
                     disabled={onboardingPending}
                   />
                   <p className={styles.checkboxText}>
-                    I consent to Saheli using my assessment and chat context to provide
-                    personalized AI guidance.
+                    I consent to Eiva using my assessment and chat context to
+                    provide personalized AI guidance.
                   </p>
                 </label>
 
@@ -285,12 +311,15 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
                     className={styles.checkbox}
                     type="checkbox"
                     checked={consentToDataProcessing}
-                    onChange={(event) => setConsentToDataProcessing(event.target.checked)}
+                    onChange={(event) =>
+                      setConsentToDataProcessing(event.target.checked)
+                    }
                     disabled={onboardingPending}
                   />
                   <p className={styles.checkboxText}>
-                    I consent to SheHealy securely storing and processing my patient data
-                    for sessions, summaries, and future care continuity.
+                    I consent to SheHealy securely storing and processing my
+                    patient data for sessions, summaries, and future care
+                    continuity.
                   </p>
                 </label>
               </div>
@@ -301,7 +330,9 @@ export default function PatientAuthPage({ nextPath }: PatientAuthPageProps) {
                   type="submit"
                   disabled={onboardingPending}
                 >
-                  {onboardingPending ? 'Saving onboarding...' : 'Complete onboarding'}
+                  {onboardingPending
+                    ? "Saving onboarding..."
+                    : "Complete onboarding"}
                 </button>
                 <button
                   className={styles.secondaryButton}

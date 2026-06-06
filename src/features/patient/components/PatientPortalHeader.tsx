@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import type { RefObject } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import type { RefObject } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
-import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
-import styles from '@/src/features/patient/components/PatientPortalHeader.module.css';
-import type { PatientNotification } from '@/src/features/patient/lib/patientPortal';
-import { getClientSession } from '@/src/shared/lib/clientSession';
+import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
+import styles from "@/src/features/patient/components/PatientPortalHeader.module.css";
+import type { PatientNotification } from "@/src/features/patient/lib/patientPortal";
+import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   NOTIFICATION_CAUGHT_UP_MESSAGE,
   shouldShowNotificationLoadingState,
-} from '@/src/shared/lib/notificationRealtime';
+} from "@/src/shared/lib/notificationRealtime";
 
 type NavItem = {
   href: string;
@@ -22,49 +22,50 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    href: '/patient',
-    label: 'Dashboard',
-    isActive: (pathname) => pathname === '/patient',
+    href: "/patient",
+    label: "Dashboard",
+    isActive: (pathname) => pathname === "/patient",
   },
   {
-    href: '/patient/consultations',
-    label: 'Consultations',
-    isActive: (pathname) => pathname.startsWith('/patient/consultations'),
+    href: "/patient/consultations",
+    label: "Consultations",
+    isActive: (pathname) => pathname.startsWith("/patient/consultations"),
   },
   {
-    href: '/patient/activity',
-    label: 'Activity',
-    isActive: (pathname) => pathname.startsWith('/patient/activity'),
+    href: "/patient/activity",
+    label: "Activity",
+    isActive: (pathname) => pathname.startsWith("/patient/activity"),
   },
   {
-    href: '/patient/doctors',
-    label: 'Doctors',
-    isActive: (pathname) => pathname.startsWith('/patient/doctors'),
+    href: "/patient/doctors",
+    label: "Doctors",
+    isActive: (pathname) => pathname.startsWith("/patient/doctors"),
   },
   {
-    href: '/patient/profile',
-    label: 'Profile',
-    isActive: (pathname) => pathname.startsWith('/patient/profile'),
+    href: "/patient/profile",
+    label: "Profile",
+    isActive: (pathname) => pathname.startsWith("/patient/profile"),
   },
 ];
 
 const CHECK_IN_ITEMS: NavItem[] = [
   {
-    href: '/saheli-session',
-    label: 'Start check-in',
-    isActive: (pathname) => pathname.startsWith('/saheli-session'),
+    href: "/eiva-session",
+    label: "Start check-in",
+    isActive: (pathname) => pathname.startsWith("/eiva-session"),
   },
   {
-    href: '/patient/reports',
-    label: 'Reports',
+    href: "/patient/reports",
+    label: "Reports",
     isActive: (pathname) =>
-      pathname.startsWith('/patient/reports') || pathname.startsWith('/patient/report'),
+      pathname.startsWith("/patient/reports") ||
+      pathname.startsWith("/patient/report"),
   },
   {
-    href: '/patient/chats',
-    label: 'Chats',
+    href: "/patient/chats",
+    label: "Chats",
     isActive: (pathname) =>
-      pathname.startsWith('/patient/chats') || pathname.startsWith('/chat'),
+      pathname.startsWith("/patient/chats") || pathname.startsWith("/chat"),
   },
 ];
 
@@ -78,12 +79,12 @@ function formatNotificationTimestamp(dateString: string): string {
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Recently';
+    return "Recently";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
@@ -133,13 +134,17 @@ function renderNotificationBell(params: {
         </span>
         {params.unreadCount > 0 ? (
           <span className={styles.notificationBadge}>
-            {params.unreadCount > 9 ? '9+' : params.unreadCount}
+            {params.unreadCount > 9 ? "9+" : params.unreadCount}
           </span>
         ) : null}
       </button>
 
       {params.notificationsOpen ? (
-        <div className={styles.notificationPanel} role="dialog" aria-label="Doctor updates">
+        <div
+          className={styles.notificationPanel}
+          role="dialog"
+          aria-label="Doctor updates"
+        >
           <div className={styles.notificationPanelHeader}>
             <div>
               <p className={styles.notificationEyebrow}>Notifications</p>
@@ -170,9 +175,13 @@ function renderNotificationBell(params: {
               isLoading: params.notificationsLoading,
               hasLoadedOnce: params.hasLoadedNotificationsOnce,
             }) ? (
-              <p className={styles.notificationEmpty}>Loading notifications...</p>
+              <p className={styles.notificationEmpty}>
+                Loading notifications...
+              </p>
             ) : params.notificationsError ? (
-              <p className={styles.notificationEmpty}>{params.notificationsError}</p>
+              <p className={styles.notificationEmpty}>
+                {params.notificationsError}
+              </p>
             ) : params.notifications.length > 0 ? (
               params.notifications.map((notification) => (
                 <Link
@@ -184,8 +193,12 @@ function renderNotificationBell(params: {
                     params.closeNotifications();
                   }}
                 >
-                  <p className={styles.notificationItemTitle}>{notification.title}</p>
-                  <p className={styles.notificationItemBody}>{notification.message}</p>
+                  <p className={styles.notificationItemTitle}>
+                    {notification.title}
+                  </p>
+                  <p className={styles.notificationItemBody}>
+                    {notification.message}
+                  </p>
                   <p className={styles.notificationItemMeta}>
                     {formatNotificationTimestamp(notification.timestamp)}
                   </p>
@@ -211,15 +224,26 @@ export default function PatientPortalHeader() {
   const [notificationsReloadKey, setNotificationsReloadKey] = useState(0);
   const [notifications, setNotifications] = useState<PatientNotification[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [notificationsError, setNotificationsError] = useState<string | null>(
+    null,
+  );
   const hasLoadedNotificationsOnceRef = useRef(false);
-  const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(null);
-  const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<string | null>(null);
-  const [notificationClearedStorageKey, setNotificationClearedStorageKey] = useState<string | null>(null);
+  const [notificationsSeenAt, setNotificationsSeenAt] = useState<string | null>(
+    null,
+  );
+  const [notificationSeenStorageKey, setNotificationSeenStorageKey] = useState<
+    string | null
+  >(null);
+  const [notificationClearedStorageKey, setNotificationClearedStorageKey] =
+    useState<string | null>(null);
   const [notificationDismissedStorageKey, setNotificationDismissedStorageKey] =
     useState<string | null>(null);
-  const [notificationsClearedAt, setNotificationsClearedAt] = useState<string | null>(null);
-  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<string[]>([]);
+  const [notificationsClearedAt, setNotificationsClearedAt] = useState<
+    string | null
+  >(null);
+  const [dismissedNotificationIds, setDismissedNotificationIds] = useState<
+    string[]
+  >([]);
   const checkInMenuRef = useRef<HTMLDivElement | null>(null);
   const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
@@ -242,17 +266,17 @@ export default function PatientPortalHeader() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setCheckInMenuOpen(false);
       }
     }
 
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [checkInMenuOpen]);
 
@@ -273,23 +297,27 @@ export default function PatientPortalHeader() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         setNotificationsOpen(false);
       }
     }
 
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [notificationsOpen]);
 
   useEffect(() => {
     // Skip notification fetch on pages where the header won't render
-    if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
+    if (
+      !pathname ||
+      pathname.startsWith("/patient/auth") ||
+      pathname.startsWith("/patient/onboarding")
+    ) {
       return;
     }
 
@@ -312,7 +340,8 @@ export default function PatientPortalHeader() {
         const dismissedStorageKey = `patient-portal-notifications-dismissed:${session.user.id}`;
         const storedSeenAt = window.localStorage.getItem(seenStorageKey);
         const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
-        const storedDismissedIds = window.localStorage.getItem(dismissedStorageKey);
+        const storedDismissedIds =
+          window.localStorage.getItem(dismissedStorageKey);
 
         if (!active) {
           return;
@@ -324,7 +353,9 @@ export default function PatientPortalHeader() {
         setNotificationsSeenAt(storedSeenAt);
         setNotificationsClearedAt(storedClearedAt);
         setDismissedNotificationIds(
-          storedDismissedIds ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean) : []
+          storedDismissedIds
+            ? (JSON.parse(storedDismissedIds) as string[]).filter(Boolean)
+            : [],
         );
 
         const controller = new AbortController();
@@ -332,7 +363,7 @@ export default function PatientPortalHeader() {
           controller.abort();
         }, 10000);
 
-        const response = await fetch('/api/patient/notifications', {
+        const response = await fetch("/api/patient/notifications", {
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
@@ -345,9 +376,9 @@ export default function PatientPortalHeader() {
           return;
         }
 
-        if (!response.ok || 'error' in data) {
+        if (!response.ok || "error" in data) {
           throw new Error(
-            'error' in data ? data.error : 'Failed to load your notifications.'
+            "error" in data ? data.error : "Failed to load your notifications.",
           );
         }
 
@@ -359,11 +390,11 @@ export default function PatientPortalHeader() {
         }
 
         setNotificationsError(
-          caughtError instanceof Error && caughtError.name === 'AbortError'
-            ? 'Timed out while loading notifications.'
+          caughtError instanceof Error && caughtError.name === "AbortError"
+            ? "Timed out while loading notifications."
             : caughtError instanceof Error
-            ? caughtError.message
-            : 'Something went wrong while loading notifications.'
+              ? caughtError.message
+              : "Something went wrong while loading notifications.",
         );
       } finally {
         if (requestTimeoutId !== null) {
@@ -385,7 +416,7 @@ export default function PatientPortalHeader() {
 
   const visibleNotifications = useMemo(() => {
     const baseNotifications = notifications.filter(
-      (notification) => !dismissedNotificationIds.includes(notification.id)
+      (notification) => !dismissedNotificationIds.includes(notification.id),
     );
 
     if (!notificationsClearedAt) {
@@ -450,7 +481,10 @@ export default function PatientPortalHeader() {
     }
 
     if (notificationClearedStorageKey) {
-      window.localStorage.setItem(notificationClearedStorageKey, latestTimestamp);
+      window.localStorage.setItem(
+        notificationClearedStorageKey,
+        latestTimestamp,
+      );
     }
 
     if (notificationSeenStorageKey) {
@@ -470,7 +504,10 @@ export default function PatientPortalHeader() {
       const next = [...current, notificationId];
 
       if (notificationDismissedStorageKey) {
-        window.localStorage.setItem(notificationDismissedStorageKey, JSON.stringify(next));
+        window.localStorage.setItem(
+          notificationDismissedStorageKey,
+          JSON.stringify(next),
+        );
       }
 
       return next;
@@ -521,7 +558,11 @@ export default function PatientPortalHeader() {
     onNotificationClick: dismissNotification,
   });
 
-  if (!pathname || pathname.startsWith('/patient/auth') || pathname.startsWith('/patient/onboarding')) {
+  if (
+    !pathname ||
+    pathname.startsWith("/patient/auth") ||
+    pathname.startsWith("/patient/onboarding")
+  ) {
     return null;
   }
 
@@ -538,11 +579,17 @@ export default function PatientPortalHeader() {
             <p className={styles.caption}>Patient portal navigation</p>
           </div>
           <div className={styles.topActions}>
-            <div className={styles.mobileNotificationOnly}>{mobileNotificationBell}</div>
+            <div className={styles.mobileNotificationOnly}>
+              {mobileNotificationBell}
+            </div>
             <button
               type="button"
               aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close patient navigation menu' : 'Open patient navigation menu'}
+              aria-label={
+                mobileMenuOpen
+                  ? "Close patient navigation menu"
+                  : "Open patient navigation menu"
+              }
               className={styles.menuButton}
               onClick={() =>
                 setMobileMenuOpen((open) => {
@@ -557,23 +604,29 @@ export default function PatientPortalHeader() {
               }
             >
               <span className={styles.menuIcon}>
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
+                <span
+                  className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ""}`.trim()}
+                />
+                <span
+                  className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ""}`.trim()}
+                />
+                <span
+                  className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ""}`.trim()}
+                />
               </span>
             </button>
           </div>
         </div>
 
         <nav
-          className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ''}`.trim()}
+          className={`${styles.nav} ${mobileMenuOpen ? styles.navOpen : ""}`.trim()}
           aria-label="Patient portal sections"
         >
           {NAV_ITEMS.map((item) => (
             <div key={item.href} className={styles.navGroup}>
               <Link
                 className={`${styles.navLink} ${
-                  item.isActive(pathname) ? styles.navLinkActive : ''
+                  item.isActive(pathname) ? styles.navLinkActive : ""
                 }`.trim()}
                 scroll
                 href={item.href}
@@ -587,7 +640,7 @@ export default function PatientPortalHeader() {
             <button
               type="button"
               className={`${styles.navDropdownTrigger} ${
-                checkInActive ? styles.navLinkActive : ''
+                checkInActive ? styles.navLinkActive : ""
               }`.trim()}
               aria-expanded={checkInMenuOpen}
               aria-controls="patient-check-in-menu"
@@ -597,7 +650,7 @@ export default function PatientPortalHeader() {
               <span
                 aria-hidden="true"
                 className={`${styles.navDropdownChevron} ${
-                  checkInMenuOpen ? styles.navDropdownChevronOpen : ''
+                  checkInMenuOpen ? styles.navDropdownChevronOpen : ""
                 }`.trim()}
               >
                 <svg viewBox="0 0 12 12" focusable="false">
@@ -622,7 +675,9 @@ export default function PatientPortalHeader() {
                   <Link
                     key={item.href}
                     className={`${styles.navDropdownItem} ${
-                      item.isActive(pathname) ? styles.navDropdownItemActive : ''
+                      item.isActive(pathname)
+                        ? styles.navDropdownItemActive
+                        : ""
                     }`.trim()}
                     scroll
                     href={item.href}
@@ -636,7 +691,9 @@ export default function PatientPortalHeader() {
           </div>
         </nav>
 
-        <div className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ''}`.trim()}>
+        <div
+          className={`${styles.meta} ${mobileMenuOpen ? styles.metaOpen : ""}`.trim()}
+        >
           <div className={styles.mobileOnlySignOut}>
             <GlobalSignOutButton
               className={styles.accountButton}
@@ -647,7 +704,9 @@ export default function PatientPortalHeader() {
       </div>
 
       <div className={styles.desktopActions}>
-        <div className={styles.desktopNotificationOnly}>{desktopNotificationBell}</div>
+        <div className={styles.desktopNotificationOnly}>
+          {desktopNotificationBell}
+        </div>
         <GlobalSignOutButton
           className={styles.floatingSignOutButton}
           redirectTo="/auth"

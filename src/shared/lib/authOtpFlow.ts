@@ -1,17 +1,20 @@
-import { buildOnboardingHref, type AuthUserType } from '@/src/shared/lib/authRouting';
+import {
+  buildOnboardingHref,
+  type AuthUserType,
+} from "@/src/shared/lib/authRouting";
 import {
   getPatientConsultationProfileStatus,
   getPatientFullNameFromUser,
   getPatientOnboardingStatus,
-} from '@/src/features/patient/lib/patientAuth';
-import { getPatientProfileByUserId } from '@/src/features/patient/lib/patientAuth';
-import { getDoctorProfileByUserId } from '@/src/features/doctor/lib/doctorAuth';
-import type { User } from '@supabase/supabase-js';
+} from "@/src/features/patient/lib/patientAuth";
+import { getPatientProfileByUserId } from "@/src/features/patient/lib/patientAuth";
+import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
+import type { User } from "@supabase/supabase-js";
 
 import {
   lookupOtpAccountsByIdentifier,
   type AuthOtpAccountLookup,
-} from '@/src/shared/lib/authOtpServer';
+} from "@/src/shared/lib/authOtpServer";
 import {
   normalizeOtpEmail,
   normalizeOtpIdentifier,
@@ -20,7 +23,7 @@ import {
   type AuthOtpIdentifierType,
   type AuthOtpMode,
   type AuthOtpRole,
-} from '@/src/shared/lib/authOtp';
+} from "@/src/shared/lib/authOtp";
 
 export type AuthOtpResolvedAccount = AuthOtpAccountLookup & {
   identifierType: AuthOtpIdentifierType;
@@ -38,7 +41,7 @@ type AuthOtpRequestPreparation = {
 };
 
 function isSafeNextPath(value: string | undefined): value is string {
-  return Boolean(value && value.startsWith('/') && !value.startsWith('//'));
+  return Boolean(value && value.startsWith("/") && !value.startsWith("//"));
 }
 
 function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
@@ -53,15 +56,15 @@ function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
 function resolveSignedInDestination(
   role: AuthUserType,
   nextPath: string | undefined,
-  profileComplete: boolean
+  profileComplete: boolean,
 ): string {
   if (!profileComplete) {
     return buildOnboardingHref(role, nextPath);
   }
 
   const allowedPrefixes =
-    role === 'doctor' ? ['/doctor'] : ['/patient', '/chat', '/saheli-session'];
-  const defaultPath = role === 'doctor' ? '/doctor' : '/patient';
+    role === "doctor" ? ["/doctor"] : ["/patient", "/chat", "/eiva-session"];
+  const defaultPath = role === "doctor" ? "/doctor" : "/patient";
 
   if (
     isSafeNextPath(nextPath) &&
@@ -83,34 +86,36 @@ export async function prepareOtpRequest(params: {
   const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
 
   if (!normalizedIdentifier) {
-    throw new Error('Enter a valid email address or phone number.');
+    throw new Error("Enter a valid email address or phone number.");
   }
 
-  if (params.mode === 'signup') {
+  if (params.mode === "signup") {
     const optionalContacts = normalizeOtpOptionalContacts({
       email: params.email,
       phoneNumber: params.phoneNumber,
     });
     const emailTarget =
-      normalizedIdentifier.type === 'email'
+      normalizedIdentifier.type === "email"
         ? normalizedIdentifier.value
         : optionalContacts.email;
     const smsTarget =
-      normalizedIdentifier.type === 'phone'
+      normalizedIdentifier.type === "phone"
         ? normalizedIdentifier.value
         : optionalContacts.phoneNumber;
     const availableChannels: AuthOtpChannel[] = [];
 
     if (smsTarget) {
-      availableChannels.push('sms');
+      availableChannels.push("sms");
     }
 
     if (emailTarget) {
-      availableChannels.push('email');
+      availableChannels.push("email");
     }
 
     if (availableChannels.length === 0) {
-      throw new Error('Add a valid email address or mobile number to continue.');
+      throw new Error(
+        "Add a valid email address or mobile number to continue.",
+      );
     }
 
     return {
@@ -134,9 +139,9 @@ export async function prepareOtpRequest(params: {
 
   if (accounts.length === 0) {
     throw new Error(
-      params.role === 'doctor'
-        ? 'We could not find a doctor account for that identifier.'
-        : 'We could not find a patient account for that identifier.'
+      params.role === "doctor"
+        ? "We could not find a doctor account for that identifier."
+        : "We could not find a patient account for that identifier.",
     );
   }
 
@@ -144,7 +149,9 @@ export async function prepareOtpRequest(params: {
   const availableChannels = account.availableChannels;
 
   if (availableChannels.length === 0) {
-    throw new Error('This account does not have an email or phone number ready for OTP login yet.');
+    throw new Error(
+      "This account does not have an email or phone number ready for OTP login yet.",
+    );
   }
 
   return {
@@ -174,7 +181,7 @@ export async function ensureOtpSignupIsAllowed(params: {
   const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
 
   if (!normalizedIdentifier) {
-    throw new Error('Enter a valid email address or phone number.');
+    throw new Error("Enter a valid email address or phone number.");
   }
 
   const optionalContacts = normalizeOtpOptionalContacts({
@@ -185,7 +192,10 @@ export async function ensureOtpSignupIsAllowed(params: {
     normalizedIdentifier.value,
     optionalContacts.email,
     optionalContacts.phoneNumber,
-  ].filter((value, index, values): value is string => Boolean(value) && values.indexOf(value) === index);
+  ].filter(
+    (value, index, values): value is string =>
+      Boolean(value) && values.indexOf(value) === index,
+  );
 
   for (const identifier of identifiersToCheck) {
     const existingAccounts = await lookupOtpAccountsByIdentifier({
@@ -195,9 +205,9 @@ export async function ensureOtpSignupIsAllowed(params: {
 
     if (existingAccounts.length > 0) {
       throw new Error(
-        params.role === 'doctor'
-          ? 'A doctor account already exists for that email or phone number. Try signing in instead.'
-          : 'A patient account already exists for that email or phone number. Try signing in instead.'
+        params.role === "doctor"
+          ? "A doctor account already exists for that email or phone number. Try signing in instead."
+          : "A patient account already exists for that email or phone number. Try signing in instead.",
       );
     }
   }
@@ -216,9 +226,9 @@ export async function resolveOtpVerificationTarget(params: {
 
   if (!targetValue) {
     throw new Error(
-      params.channel === 'sms'
-        ? 'SMS OTP is not available for this account yet.'
-        : 'Email OTP is not available for this account yet.'
+      params.channel === "sms"
+        ? "SMS OTP is not available for this account yet."
+        : "Email OTP is not available for this account yet.",
     );
   }
 
@@ -226,13 +236,17 @@ export async function resolveOtpVerificationTarget(params: {
 }
 
 export async function resolveOtpAuthenticatedDestination(params: {
-  user: Pick<User, 'id' | 'user_metadata'>;
+  user: Pick<User, "id" | "user_metadata">;
   role: AuthOtpRole;
   nextPath?: string;
 }): Promise<string> {
-  if (params.role === 'doctor') {
+  if (params.role === "doctor") {
     const profile = await getDoctorProfileByUserId(params.user.id);
-    return resolveSignedInDestination('doctor', params.nextPath, Boolean(profile));
+    return resolveSignedInDestination(
+      "doctor",
+      params.nextPath,
+      Boolean(profile),
+    );
   }
 
   const profile = await getPatientProfileByUserId(params.user.id);
@@ -243,7 +257,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
   });
 
   if (!onboardingStatus.complete) {
-    return buildOnboardingHref('patient', params.nextPath);
+    return buildOnboardingHref("patient", params.nextPath);
   }
 
   const consultationStatus = getPatientConsultationProfileStatus({
@@ -252,9 +266,9 @@ export async function resolveOtpAuthenticatedDestination(params: {
   });
 
   return resolveSignedInDestination(
-    'patient',
+    "patient",
     params.nextPath,
-    consultationStatus.complete
+    consultationStatus.complete,
   );
 }
 

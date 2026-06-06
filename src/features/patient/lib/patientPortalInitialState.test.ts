@@ -1,5 +1,5 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import test from "node:test";
+import assert from "node:assert/strict";
 
 import {
   hasInitialPatientCollectionData,
@@ -7,14 +7,18 @@ import {
   hasInitialPatientConsultationDetailData,
   hasInitialPatientDashboardData,
   hasInitialPatientMeData,
-  hasInitialSaheliSessionData,
-} from './patientPortalInitialState.ts';
+  hasInitialEivaSessionData,
+} from "./patientPortalInitialState.ts";
 
-test('dashboard guard requires a complete patient dashboard payload', () => {
+test("dashboard guard requires a complete patient dashboard payload", () => {
   assert.equal(hasInitialPatientDashboardData(null), false);
   assert.equal(
     hasInitialPatientDashboardData({
-      user: { id: 'patient-1', email: 'p@example.com', full_name: 'Patient One' },
+      user: {
+        id: "patient-1",
+        email: "p@example.com",
+        full_name: "Patient One",
+      },
       profile_complete: true,
       counts: {
         assessments: 0,
@@ -32,11 +36,11 @@ test('dashboard guard requires a complete patient dashboard payload', () => {
       recent_activity: [],
       recent_activity_has_more: false,
     }),
-    true
+    true,
   );
 });
 
-test('consultations guard accepts an index response with both buckets', () => {
+test("consultations guard accepts an index response with both buckets", () => {
   assert.equal(hasInitialPatientConsultationsData(null), false);
   assert.equal(
     hasInitialPatientConsultationsData({
@@ -54,11 +58,11 @@ test('consultations guard accepts an index response with both buckets', () => {
       },
       total_appointments: 0,
     }),
-    true
+    true,
   );
 });
 
-test('patient me guard requires authenticated true', () => {
+test("patient me guard requires authenticated true", () => {
   assert.equal(hasInitialPatientMeData(null), false);
   assert.equal(
     hasInitialPatientMeData({
@@ -66,11 +70,11 @@ test('patient me guard requires authenticated true', () => {
       profile_complete: true,
       consultation_profile_complete: true,
     }),
-    true
+    true,
   );
 });
 
-test('collection guard accepts paginated patient collections', () => {
+test("collection guard accepts paginated patient collections", () => {
   assert.equal(hasInitialPatientCollectionData(null), false);
   assert.equal(
     hasInitialPatientCollectionData({
@@ -79,39 +83,39 @@ test('collection guard accepts paginated patient collections', () => {
       has_more: false,
       next_offset: null,
     }),
-    true
+    true,
   );
 });
 
-test('consultation detail guard requires appointment and doctor context', () => {
+test("consultation detail guard requires appointment and doctor context", () => {
   assert.equal(hasInitialPatientConsultationDetailData(null), false);
   assert.equal(
     hasInitialPatientConsultationDetailData({
-      appointment: { id: 'appointment-1' },
-      doctor: { user_id: 'doctor-1' },
+      appointment: { id: "appointment-1" },
+      doctor: { user_id: "doctor-1" },
     }),
-    true
+    true,
   );
 });
 
-test('saheli session guard accepts completed or active session detail', () => {
-  assert.equal(hasInitialSaheliSessionData(null), false);
+test("Eiva session guard accepts completed or active session detail", () => {
+  assert.equal(hasInitialEivaSessionData(null), false);
   assert.equal(
-    hasInitialSaheliSessionData({
+    hasInitialEivaSessionData({
       session: {
-        id: 'session-1',
-        status: 'in_progress',
+        id: "session-1",
+        status: "in_progress",
         started_at: null,
         last_activity_at: null,
         completed_at: null,
       },
       done: false,
       question: {
-        id: 'q1',
-        text: 'How are you feeling?',
-        type: 'text',
+        id: "q1",
+        text: "How are you feeling?",
+        type: "text",
       },
     }),
-    true
+    true,
   );
 });

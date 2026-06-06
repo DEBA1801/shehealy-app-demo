@@ -706,13 +706,15 @@ async function createPatientPhotoUrlById(
   consultationProfiles: Map<string, PatientConsultationProfileRecord>,
 ): Promise<Map<string, string>> {
   const entries = await Promise.all(
-    [...consultationProfiles.entries()].map(async ([patientUserId, profile]) => {
-      const photoUrl = await createPatientProfilePhotoSignedUrl(
-        profile.photo_path,
-      );
+    [...consultationProfiles.entries()].map(
+      async ([patientUserId, profile]) => {
+        const photoUrl = await createPatientProfilePhotoSignedUrl(
+          profile.photo_path,
+        );
 
-      return [patientUserId, photoUrl] as const;
-    }),
+        return [patientUserId, photoUrl] as const;
+      },
+    ),
   );
 
   return new Map(
@@ -884,11 +886,11 @@ function getPrescriptionMedicationRowsFromNote(
 function hasPrescriptionPdfContent(note: DoctorConsultationNote): boolean {
   return Boolean(
     note.note_text?.trim() ||
-      note.prescription_text?.trim() ||
-      note.presenting_concern?.trim() ||
-      note.clinical_observations?.trim() ||
-      note.care_plan?.trim() ||
-      note.follow_up_at,
+    note.prescription_text?.trim() ||
+    note.presenting_concern?.trim() ||
+    note.clinical_observations?.trim() ||
+    note.care_plan?.trim() ||
+    note.follow_up_at,
   );
 }
 
@@ -1982,7 +1984,9 @@ export async function getDoctorRecurringAvailabilityRule(
   return loadDoctorRecurringAvailabilityRule(doctorUserId);
 }
 
-export async function getDoctorAvailabilityPageData(doctorUserId: string): Promise<{
+export async function getDoctorAvailabilityPageData(
+  doctorUserId: string,
+): Promise<{
   slots: DoctorAvailabilitySlot[];
   recurring_rule: DoctorRecurringAvailabilityRule | null;
 }> {
@@ -2529,12 +2533,12 @@ function buildPatientTimeline(params: {
       id: `chat-${params.patientUserId}`,
       kind: "chat",
       title: params.chat.latest_chat_escalation
-        ? "Saheli conversation flagged for escalation"
-        : "Recent Saheli conversation",
+        ? "Eiva conversation flagged for escalation"
+        : "Recent Eiva conversation",
       timestamp: params.chat.last_chat_activity_at,
       href: null,
       tone: params.chat.latest_chat_escalation ? "attention" : "default",
-      source: "Added by Saheli",
+      source: "Added by Eiva",
       meta: params.chat.preview,
     });
   }
@@ -3207,8 +3211,8 @@ async function buildDoctorAppointmentsIndex(
   );
 
   const summary = {
-    all_count: appointmentRows.filter(
-      (appointment) => isCurrentOrUpcomingAppointment(appointment),
+    all_count: appointmentRows.filter((appointment) =>
+      isCurrentOrUpcomingAppointment(appointment),
     ).length,
     upcoming_count: appointmentRows.filter(
       (appointment) =>
@@ -3266,7 +3270,10 @@ export async function getDoctorNotifications(params: {
   const candidateLimit = offset + requestedLimit;
 
   const appointments = (
-    await listDoctorNotificationAppointments(params.doctorUserId, candidateLimit)
+    await listDoctorNotificationAppointments(
+      params.doctorUserId,
+      candidateLimit,
+    )
   ).map(toNotificationAppointmentRecord);
 
   if (appointments.length === 0) {
@@ -3289,10 +3296,7 @@ export async function getDoctorNotifications(params: {
 
   for (const appointment of appointments) {
     if (!latestAppointmentByPatient.has(appointment.patient_user_id)) {
-      latestAppointmentByPatient.set(
-        appointment.patient_user_id,
-        appointment,
-      );
+      latestAppointmentByPatient.set(appointment.patient_user_id, appointment);
     }
   }
 
@@ -3623,7 +3627,7 @@ export async function getDoctorConsultationDetail(params: {
         starts_at: data.starts_at,
         ends_at: data.ends_at,
       },
-      role: 'doctor',
+      role: "doctor",
     }),
     latest_assessment_summary: assessment?.latest_summary ?? null,
     latest_assessment_at: assessment?.latest_timestamp ?? null,
@@ -4130,13 +4134,16 @@ export async function saveDoctorConsultationDetail(params: {
         nextStatus: updatedDetail.appointment.status,
       });
     } catch (calendarSyncError) {
-      console.error("Failed to queue Google Calendar consultation status sync.", {
-        appointmentId: params.appointmentId,
-        error:
-          calendarSyncError instanceof Error
-            ? calendarSyncError.message
-            : "Unknown Google Calendar sync error.",
-      });
+      console.error(
+        "Failed to queue Google Calendar consultation status sync.",
+        {
+          appointmentId: params.appointmentId,
+          error:
+            calendarSyncError instanceof Error
+              ? calendarSyncError.message
+              : "Unknown Google Calendar sync error.",
+        },
+      );
     }
   }
 
@@ -4228,17 +4235,19 @@ export async function sendDoctorPrescriptionToPatient(params: {
     );
   }
 
-  const savedPrescriptionNote = await persistSentPrescriptionAsConsultationNote({
-    detail,
-    doctorUserId: params.doctorUserId,
-    appointmentId: params.appointmentId,
-    noteText: params.noteText,
-    presentingConcern: params.presentingConcern,
-    clinicalObservations: params.clinicalObservations,
-    carePlan: params.carePlan,
-    followUpAt: params.followUpAt,
-    medications,
-  });
+  const savedPrescriptionNote = await persistSentPrescriptionAsConsultationNote(
+    {
+      detail,
+      doctorUserId: params.doctorUserId,
+      appointmentId: params.appointmentId,
+      noteText: params.noteText,
+      presentingConcern: params.presentingConcern,
+      clinicalObservations: params.clinicalObservations,
+      carePlan: params.carePlan,
+      followUpAt: params.followUpAt,
+      medications,
+    },
+  );
   const prescriptionEvent = await getPrescriptionNotificationEvent({
     patientUserId: detail.appointment.patient_user_id,
     appointmentId: params.appointmentId,

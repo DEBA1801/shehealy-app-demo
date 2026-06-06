@@ -365,7 +365,7 @@ export default function AdminPatientDirectoryPage({
                         </div>
                         <p className={styles.detailMeta}>
                           {item.latest_chat_escalation
-                            ? "Recent Saheli activity suggested escalation."
+                            ? "Recent Eiva activity suggested escalation."
                             : item.latest_chat_severity
                               ? `Latest chat severity: ${item.latest_chat_severity}.`
                               : "No active safety signal on the latest chat."}

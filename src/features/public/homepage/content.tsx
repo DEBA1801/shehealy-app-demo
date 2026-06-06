@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 export type HomepageStep = {
   number: string;
@@ -17,7 +17,7 @@ export type TrustPoint = {
 
 export type ShowcaseMessage = {
   id: string;
-  sender: 'assistant' | 'patient';
+  sender: "assistant" | "patient";
   label: string;
   content: string;
 };
@@ -87,7 +87,12 @@ function PrivateIcon() {
         stroke="currentColor"
         strokeWidth="1.7"
       />
-      <path d="M12 13.5v2.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <path
+        d="M12 13.5v2.5"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -132,148 +137,149 @@ function CoversMoreIcon() {
 
 export const homepageSteps: HomepageStep[] = [
   {
-    number: '01',
-    title: 'Share What You’re Going Through',
-    description: 'Answer a few simple questions so we understand you better.',
-    href: '/saheli-session',
+    number: "01",
+    title: "Share What You’re Going Through",
+    description: "Answer a few simple questions so we understand you better.",
+    href: "/Eiva-session",
   },
   {
-    number: '02',
-    title: 'Get Matched with the Right Expert',
-    description: 'We connect you with a doctor who truly fits your needs.',
-    href: '/auth?next=/patient/doctors&type=patient',
+    number: "02",
+    title: "Get Matched with the Right Expert",
+    description: "We connect you with a doctor who truly fits your needs.",
+    href: "/auth?next=/patient/doctors&type=patient",
   },
   {
-    number: '03',
-    title: 'Talk Freely, Heal Gradually',
-    description: 'Have meaningful conversations at your own pace and in complete privacy.',
-    href: '/auth?type=patient',
+    number: "03",
+    title: "Talk Freely, Heal Gradually",
+    description:
+      "Have meaningful conversations at your own pace and in complete privacy.",
+    href: "/auth?type=patient",
   },
 ];
 
 export const trustPoints: TrustPoint[] = [
   {
-    label: 'Women-first approach',
-    modalTitle: 'Care built around women’s emotional realities',
+    label: "Women-first approach",
+    modalTitle: "Care built around women’s emotional realities",
     modalBody:
-      'SheHealy is designed around the way many women actually experience emotional distress: quietly, gradually, and often while still holding everything else together.',
+      "SheHealy is designed around the way many women actually experience emotional distress: quietly, gradually, and often while still holding everything else together.",
     modalHighlights: [
-      'The tone is calmer and more validating from the very first interaction.',
-      'The experience is built to reduce shame, pressure, and emotional self-editing.',
-      'Support is framed around being understood, not judged or rushed.',
+      "The tone is calmer and more validating from the very first interaction.",
+      "The experience is built to reduce shame, pressure, and emotional self-editing.",
+      "Support is framed around being understood, not judged or rushed.",
     ],
     icon: <WomenFirstIcon />,
   },
   {
-    label: 'Verified professionals',
-    modalTitle: 'Support from trusted, qualified professionals',
+    label: "Verified professionals",
+    modalTitle: "Support from trusted, qualified professionals",
     modalBody:
-      'When someone moves from Saheli into deeper care, the next step should feel credible and reassuring. Trust matters more when a user is already emotionally vulnerable.',
+      "When someone moves from Eiva into deeper care, the next step should feel credible and reassuring. Trust matters more when a user is already emotionally vulnerable.",
     modalHighlights: [
-      'Professionals are presented as thoughtful, human, and dependable.',
-      'The journey from first conversation to expert support feels intentional.',
-      'Care is positioned as guided by real expertise, not generic advice.',
+      "Professionals are presented as thoughtful, human, and dependable.",
+      "The journey from first conversation to expert support feels intentional.",
+      "Care is positioned as guided by real expertise, not generic advice.",
     ],
     icon: <VerifiedProfessionalsIcon />,
   },
   {
-    label: '100% private',
-    modalTitle: 'Privacy that protects emotional honesty',
+    label: "100% private",
+    modalTitle: "Privacy that protects emotional honesty",
     modalBody:
-      'People open up differently when they feel safe. Privacy is not only a security promise here, it is a design principle that makes honesty easier.',
+      "People open up differently when they feel safe. Privacy is not only a security promise here, it is a design principle that makes honesty easier.",
     modalHighlights: [
-      'The experience encourages reflection without the feeling of being exposed.',
-      'Saheli offers a gentler first step before a user shares more with others.',
-      'The overall product language reinforces discretion, safety, and personal control.',
+      "The experience encourages reflection without the feeling of being exposed.",
+      "Eiva offers a gentler first step before a user shares more with others.",
+      "The overall product language reinforces discretion, safety, and personal control.",
     ],
     icon: <PrivateIcon />,
   },
   {
-    label: 'Comfortable experience',
-    modalTitle: 'A calmer interface changes how support feels',
+    label: "Comfortable experience",
+    modalTitle: "A calmer interface changes how support feels",
     modalBody:
-      'Comfort is part of the therapeutic experience. The design should lower friction, soften the emotional temperature, and make the first step feel possible.',
+      "Comfort is part of the therapeutic experience. The design should lower friction, soften the emotional temperature, and make the first step feel possible.",
     modalHighlights: [
-      'Spacing, copy tone, and pacing are meant to reduce overwhelm.',
-      'The interface favors warmth and clarity over clinical heaviness.',
-      'Every step is designed to feel gentle enough to continue.',
+      "Spacing, copy tone, and pacing are meant to reduce overwhelm.",
+      "The interface favors warmth and clarity over clinical heaviness.",
+      "Every step is designed to feel gentle enough to continue.",
     ],
     icon: <ComfortableIcon />,
   },
   {
-    label: 'Covers anxiety, stress, relationships, burnout',
-    modalTitle: 'Support for the things people struggle to explain',
+    label: "Covers anxiety, stress, relationships, burnout",
+    modalTitle: "Support for the things people struggle to explain",
     modalBody:
-      'Many women arrive without a neat label for what they are feeling. The experience should make room for anxiety, stress, burnout, relationship pain, and the in-between emotions that are harder to name.',
+      "Many women arrive without a neat label for what they are feeling. The experience should make room for anxiety, stress, burnout, relationship pain, and the in-between emotions that are harder to name.",
     modalHighlights: [
-      'Users do not need the perfect vocabulary to begin.',
-      'The language acknowledges a wider range of emotional strain.',
-      'The flow makes it easier to move from confusion toward clarity.',
+      "Users do not need the perfect vocabulary to begin.",
+      "The language acknowledges a wider range of emotional strain.",
+      "The flow makes it easier to move from confusion toward clarity.",
     ],
     icon: <CoversMoreIcon />,
   },
 ];
 
 export const relatabilityStatements = [
-  'I feel anxious but don’t know why.',
-  'I can’t talk about this with family.',
-  'I’m tired, but I can’t rest.',
-  'I feel stuck in my own thoughts.',
-  'I just want someone to understand me.',
+  "I feel anxious but don’t know why.",
+  "I can’t talk about this with family.",
+  "I’m tired, but I can’t rest.",
+  "I feel stuck in my own thoughts.",
+  "I just want someone to understand me.",
 ];
 
-export const saheliMessages: ShowcaseMessage[] = [
+export const EivaMessages: ShowcaseMessage[] = [
   {
-    id: 'm1',
-    sender: 'assistant',
-    label: 'Saheli',
-    content: 'Hi, I’m Saheli. You can take your time here. What has been feeling the heaviest lately?',
-  },
-  {
-    id: 'm2',
-    sender: 'patient',
-    label: 'You',
-    content: 'I’ve been feeling anxious for weeks, and I can’t explain it properly to anyone.',
-  },
-  {
-    id: 'm3',
-    sender: 'assistant',
-    label: 'Saheli',
-    content: 'That sounds exhausting. You do not need perfect words for it to matter. I’m listening.',
-  },
-  {
-    id: 'm4',
-    sender: 'assistant',
-    label: 'Saheli',
+    id: "m1",
+    sender: "assistant",
+    label: "Eiva",
     content:
-      'We can slow this down together, notice patterns, and explore small next steps that feel manageable.',
+      "Hi, I’m Eiva. You can take your time here. What has been feeling the heaviest lately?",
   },
   {
-    id: 'm5',
-    sender: 'assistant',
-    label: 'Saheli',
+    id: "m2",
+    sender: "patient",
+    label: "You",
     content:
-      'If it keeps feeling intense, I can also help guide you toward a SheHealy doctor for deeper support.',
+      "I’ve been feeling anxious for weeks, and I can’t explain it properly to anyone.",
+  },
+  {
+    id: "m3",
+    sender: "assistant",
+    label: "Eiva",
+    content:
+      "That sounds exhausting. You do not need perfect words for it to matter. I’m listening.",
+  },
+  {
+    id: "m4",
+    sender: "assistant",
+    label: "Eiva",
+    content:
+      "We can slow this down together, notice patterns, and explore small next steps that feel manageable.",
+  },
+  {
+    id: "m5",
+    sender: "assistant",
+    label: "Eiva",
+    content:
+      "If it keeps feeling intense, I can also help guide you toward a SheHealy doctor for deeper support.",
   },
 ];
 
-export const saheliStoryMoments: StoryMoment[] = [
+export const EivaStoryMoments: StoryMoment[] = [
   {
-    eyebrow: 'A quieter beginning',
-    title: 'Opening up should feel safe before it feels clinical.',
-    body:
-      'Saheli creates a softer first step. No pressure to explain everything perfectly, just a calm place to begin.',
+    eyebrow: "A quieter beginning",
+    title: "Opening up should feel safe before it feels clinical.",
+    body: "Eiva creates a softer first step. No pressure to explain everything perfectly, just a calm place to begin.",
   },
   {
-    eyebrow: 'Validation first',
-    title: 'The conversation meets you where you are.',
-    body:
-      'Instead of rushing into advice, the experience reflects what you are feeling and helps you put language around it.',
+    eyebrow: "Validation first",
+    title: "The conversation meets you where you are.",
+    body: "Instead of rushing into advice, the experience reflects what you are feeling and helps you put language around it.",
   },
   {
-    eyebrow: 'A guided next step',
-    title: 'From private reflection to real support, gently.',
-    body:
-      'As the chat unfolds, the path becomes clearer: keep exploring with Saheli or move toward a SheHealy doctor when you are ready.',
+    eyebrow: "A guided next step",
+    title: "From private reflection to real support, gently.",
+    body: "As the chat unfolds, the path becomes clearer: keep exploring with Eiva or move toward a SheHealy doctor when you are ready.",
   },
 ];

@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import styles from "@/src/shared/components/video/ConsultationVideoPage.module.css";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
@@ -46,7 +52,10 @@ type TwilioRoom = {
     videoTracks: Map<string, TrackPublication>;
   };
   participants: Map<string, TwilioParticipant>;
-  on: (event: string, listener: (participant: TwilioParticipant) => void) => void;
+  on: (
+    event: string,
+    listener: (participant: TwilioParticipant) => void,
+  ) => void;
   disconnect: () => void;
 };
 
@@ -78,17 +87,20 @@ function getDefaultLocalPreviewPosition(stage: HTMLElement): PreviewPosition {
     x: clamp(
       stage.clientWidth - LOCAL_PREVIEW_WIDTH - LOCAL_PREVIEW_RIGHT_OFFSET,
       0,
-      bounds.x
+      bounds.x,
     ),
     y: clamp(
       stage.clientHeight - LOCAL_PREVIEW_HEIGHT - LOCAL_PREVIEW_BOTTOM_OFFSET,
       0,
-      bounds.y
+      bounds.y,
     ),
   };
 }
 
-function clampLocalPreviewPosition(stage: HTMLElement, position: PreviewPosition): PreviewPosition {
+function clampLocalPreviewPosition(
+  stage: HTMLElement,
+  position: PreviewPosition,
+): PreviewPosition {
   const bounds = getLocalPreviewBounds(stage);
 
   return {
@@ -107,7 +119,10 @@ function clearElement(element: HTMLElement | null): void {
   }
 }
 
-function attachTrack(track: AttachableTrack, container: HTMLElement | null): void {
+function attachTrack(
+  track: AttachableTrack,
+  container: HTMLElement | null,
+): void {
   if (!container || typeof track.attach !== "function") {
     return;
   }
@@ -156,10 +171,11 @@ export default function TwilioVideoRoom({
   const dragOffsetRef = useRef<PreviewPosition | null>(null);
   const hasDraggedPreviewRef = useRef(false);
   const [roomState, setRoomState] = useState<RoomState>("idle");
-  const [localPreviewPosition, setLocalPreviewPosition] = useState<PreviewPosition | null>(null);
+  const [localPreviewPosition, setLocalPreviewPosition] =
+    useState<PreviewPosition | null>(null);
   const [draggingPreview, setDraggingPreview] = useState(false);
   const [statusMessage, setStatusMessage] = useState(
-    "Camera and microphone access starts only when you join."
+    "Camera and microphone access starts only when you join.",
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -258,7 +274,7 @@ export default function TwilioVideoRoom({
             name: string;
             audio: boolean;
             video: { width: number };
-          }
+          },
         ) => Promise<TwilioRoom>;
         isSupported: boolean;
       };
@@ -270,13 +286,14 @@ export default function TwilioVideoRoom({
       setRoomState("connecting");
       setStatusMessage("Preparing your secure video room.");
 
-      const tokenResponse = await clientAuthedFetchJson<AppointmentVideoTokenResult>(
-        tokenEndpoint,
-        {
-          method: "POST",
-          defaultErrorMessage: "Could not prepare your video access.",
-        }
-      );
+      const tokenResponse =
+        await clientAuthedFetchJson<AppointmentVideoTokenResult>(
+          tokenEndpoint,
+          {
+            method: "POST",
+            defaultErrorMessage: "Could not prepare your video access.",
+          },
+        );
       const roomName = tokenResponse.room_name || expectedRoomName;
 
       if (!roomName) {
@@ -320,7 +337,7 @@ export default function TwilioVideoRoom({
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Something went wrong while joining the video consultation."
+          : "Something went wrong while joining the video consultation.",
       );
       setStatusMessage("Video consultation could not be started.");
       stopLocalTracks(roomRef.current);
@@ -343,7 +360,8 @@ export default function TwilioVideoRoom({
   function toggleAudio(): void {
     const nextEnabled = !audioEnabled;
 
-    for (const publication of roomRef.current?.localParticipant.audioTracks.values() ?? []) {
+    for (const publication of roomRef.current?.localParticipant.audioTracks.values() ??
+      []) {
       if (nextEnabled) {
         publication.track?.enable?.();
       } else {
@@ -357,7 +375,8 @@ export default function TwilioVideoRoom({
   function toggleVideo(): void {
     const nextEnabled = !videoEnabled;
 
-    for (const publication of roomRef.current?.localParticipant.videoTracks.values() ?? []) {
+    for (const publication of roomRef.current?.localParticipant.videoTracks.values() ??
+      []) {
       if (nextEnabled) {
         publication.track?.enable?.();
       } else {
@@ -401,7 +420,7 @@ export default function TwilioVideoRoom({
       clampLocalPreviewPosition(stage, {
         x: event.clientX - stageRect.left - dragOffset.x,
         y: event.clientY - stageRect.top - dragOffset.y,
-      })
+      }),
     );
   }
 
@@ -424,7 +443,9 @@ export default function TwilioVideoRoom({
           {!connected || remoteParticipantCount === 0 ? (
             <div className={styles.waitingState}>
               <h2>
-                {connected ? "Waiting for the other participant" : "Ready when you are"}
+                {connected
+                  ? "Waiting for the other participant"
+                  : "Ready when you are"}
               </h2>
               <p>{statusMessage}</p>
             </div>
@@ -433,9 +454,7 @@ export default function TwilioVideoRoom({
         <div
           className={`${styles.localMedia} ${
             connected ? "" : styles.localMediaHidden
-          } ${
-            draggingPreview ? styles.localMediaDragging : ""
-          }`.trim()}
+          } ${draggingPreview ? styles.localMediaDragging : ""}`.trim()}
           ref={localMediaRef}
           aria-label="Your camera preview"
           onPointerDown={startPreviewDrag}
@@ -461,17 +480,33 @@ export default function TwilioVideoRoom({
               }}
               disabled={busy}
             >
-              {busy ? "Connecting..." : roomState === "ended" ? "Rejoin" : "Join call"}
+              {busy
+                ? "Connecting..."
+                : roomState === "ended"
+                  ? "Rejoin"
+                  : "Join call"}
             </button>
           ) : (
             <>
-              <button className={styles.controlButton} type="button" onClick={toggleAudio}>
+              <button
+                className={styles.controlButton}
+                type="button"
+                onClick={toggleAudio}
+              >
                 {audioEnabled ? "Mute" : "Unmute"}
               </button>
-              <button className={styles.controlButton} type="button" onClick={toggleVideo}>
+              <button
+                className={styles.controlButton}
+                type="button"
+                onClick={toggleVideo}
+              >
                 {videoEnabled ? "Stop camera" : "Start camera"}
               </button>
-              <button className={styles.dangerButton} type="button" onClick={leaveRoom}>
+              <button
+                className={styles.dangerButton}
+                type="button"
+                onClick={leaveRoom}
+              >
                 Leave
               </button>
             </>
@@ -489,7 +524,9 @@ export default function TwilioVideoRoom({
           the connection on this device.
         </p>
         {sidePanelContent}
-        {errorMessage ? <p className={styles.errorText}>{errorMessage}</p> : null}
+        {errorMessage ? (
+          <p className={styles.errorText}>{errorMessage}</p>
+        ) : null}
       </aside>
     </section>
   );

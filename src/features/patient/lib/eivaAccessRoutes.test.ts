@@ -9,28 +9,28 @@ function readRoute(relativePath: string): string {
   return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 }
 
-test('Saheli session start route enforces chat feature access', () => {
+test('EIVA session start route enforces chat feature access', () => {
   const source = readRoute('app/api/session/start/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
   assert.match(source, /feature:\s*'chat'/);
 });
 
-test('Saheli session detail route enforces chat feature access', () => {
+test('EIVA session detail route enforces chat feature access', () => {
   const source = readRoute('app/api/session/detail/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
   assert.match(source, /feature:\s*'chat'/);
 });
 
-test('Saheli flow next route enforces chat feature access', () => {
+test('EIVA flow next route enforces chat feature access', () => {
   const source = readRoute('app/api/flow/next/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
   assert.match(source, /feature:\s*'chat'/);
 });
 
-test('Saheli chat session read route enforces chat feature access', () => {
+test('EIVA chat session read route enforces chat feature access', () => {
   const source = readRoute('app/api/chat/session/route.ts');
   const getHandler = source.match(
     /export async function GET[\s\S]*?export async function POST/

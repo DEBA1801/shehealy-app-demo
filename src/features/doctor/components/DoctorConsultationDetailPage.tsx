@@ -147,7 +147,9 @@ export default function DoctorConsultationDetailPage({
   const [detail, setDetail] = useState<DoctorConsultationDetail | null>(
     initialDetail,
   );
-  const [noteText, setNoteText] = useState(initialDetail?.note?.note_text ?? "");
+  const [noteText, setNoteText] = useState(
+    initialDetail?.note?.note_text ?? "",
+  );
   const [followUpPlan, setFollowUpPlan] = useState(
     initialDetail?.note?.follow_up_plan ?? "",
   );
@@ -157,7 +159,9 @@ export default function DoctorConsultationDetailPage({
   const [clinicalObservations, setClinicalObservations] = useState(
     initialDetail?.note?.clinical_observations ?? "",
   );
-  const [carePlan, setCarePlan] = useState(initialDetail?.note?.care_plan ?? "");
+  const [carePlan, setCarePlan] = useState(
+    initialDetail?.note?.care_plan ?? "",
+  );
   const [followUpPreset, setFollowUpPreset] = useState<FollowUpPresetId>("");
   const [careStatus, setCareStatus] = useState<DoctorCareStatus>(
     initialDetail?.care_status?.status ?? "ongoing_care",
@@ -190,12 +194,12 @@ export default function DoctorConsultationDetailPage({
   ) {
     return Boolean(
       note?.note_text?.trim() ||
-        note?.prescription_text?.trim() ||
-        note?.follow_up_plan?.trim() ||
-        note?.presenting_concern?.trim() ||
-        note?.clinical_observations?.trim() ||
-        note?.care_plan?.trim() ||
-        note?.follow_up_at,
+      note?.prescription_text?.trim() ||
+      note?.follow_up_plan?.trim() ||
+      note?.presenting_concern?.trim() ||
+      note?.clinical_observations?.trim() ||
+      note?.care_plan?.trim() ||
+      note?.follow_up_at,
     );
   }
 
@@ -350,7 +354,9 @@ export default function DoctorConsultationDetailPage({
     detail?.video_access.can_join && detail.video_access.join_path
       ? detail.video_access.join_path
       : null;
-  const videoAccessMessage = detail ? getDoctorVideoAccessMessage(detail) : null;
+  const videoAccessMessage = detail
+    ? getDoctorVideoAccessMessage(detail)
+    : null;
 
   useEffect(() => {
     if (!selectedPrescriptionId && !pendingStatusConfirmation) {
@@ -461,8 +467,9 @@ export default function DoctorConsultationDetailPage({
     setShowSuccessState(false);
 
     try {
-      const shouldClearPrescriptionFormAfterSave =
-        !hasSavedPrescriptionContent(detail.note);
+      const shouldClearPrescriptionFormAfterSave = !hasSavedPrescriptionContent(
+        detail.note,
+      );
       const followUpAtIso = buildFollowUpPresetDateIso(
         followUpPreset,
         detail?.appointment.starts_at ?? null,
@@ -924,7 +931,7 @@ export default function DoctorConsultationDetailPage({
                               ? " • escalation suggested"
                               : ""
                           }`
-                        : "No recent Saheli signal available"}
+                        : "No recent Eiva signal available"}
                     </p>
                   </div>
 
@@ -1033,7 +1040,9 @@ export default function DoctorConsultationDetailPage({
                 <div className={detailStyles.identityBlock}>
                   <PhotoInitialsAvatar
                     src={detail.appointment.doctor_photo_url}
-                    initials={getPatientInitials(detail.appointment.doctor_name)}
+                    initials={getPatientInitials(
+                      detail.appointment.doctor_name,
+                    )}
                     className={detailStyles.avatar}
                     imageClassName={detailStyles.avatarImage}
                   />

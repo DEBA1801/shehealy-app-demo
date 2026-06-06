@@ -1,9 +1,9 @@
-import { getAuthAccountType } from './authAccountType.ts';
+import { getAuthAccountType } from "./authAccountType.ts";
 
-export type AuthUserType = 'patient' | 'doctor';
+export type AuthUserType = "patient" | "doctor";
 
-export const ADMIN_ROOT_PATH = '/admin';
-export const ADMIN_LOGIN_PATH = '/admin/login';
+export const ADMIN_ROOT_PATH = "/admin";
+export const ADMIN_LOGIN_PATH = "/admin/login";
 
 type PatientMeResponse = {
   authenticated: boolean;
@@ -26,16 +26,16 @@ type CacheEntry<T> = {
 
 const destinationConfig = {
   patient: {
-    meEndpoint: '/api/patient/me?view=route',
-    authType: 'patient' as const,
-    defaultPath: '/patient',
-    allowedPrefixes: ['/patient', '/chat', '/saheli-session'],
+    meEndpoint: "/api/patient/me?view=route",
+    authType: "patient" as const,
+    defaultPath: "/patient",
+    allowedPrefixes: ["/patient", "/chat", "/Eiva-session"],
   },
   doctor: {
-    meEndpoint: '/api/doctor/me?view=route',
-    authType: 'doctor' as const,
-    defaultPath: '/doctor',
-    allowedPrefixes: ['/doctor'],
+    meEndpoint: "/api/doctor/me?view=route",
+    authType: "doctor" as const,
+    defaultPath: "/doctor",
+    allowedPrefixes: ["/doctor"],
   },
 } satisfies Record<
   AuthUserType,
@@ -48,7 +48,7 @@ const destinationConfig = {
 >;
 
 function isSafeNextPath(value: string | undefined): value is string {
-  return Boolean(value && value.startsWith('/') && !value.startsWith('//'));
+  return Boolean(value && value.startsWith("/") && !value.startsWith("//"));
 }
 
 function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
@@ -63,7 +63,7 @@ function matchesRoutePrefix(nextPath: string, prefix: string): boolean {
 function getDestinationForProfile(
   type: AuthUserType,
   nextPath: string | undefined,
-  profileComplete: boolean
+  profileComplete: boolean,
 ): string {
   const config = destinationConfig[type];
 
@@ -73,7 +73,9 @@ function getDestinationForProfile(
 
   if (
     isSafeNextPath(nextPath) &&
-    config.allowedPrefixes.some((prefix) => matchesRoutePrefix(nextPath, prefix))
+    config.allowedPrefixes.some((prefix) =>
+      matchesRoutePrefix(nextPath, prefix),
+    )
   ) {
     return nextPath;
   }
@@ -82,7 +84,10 @@ function getDestinationForProfile(
 }
 
 function getAdminDestination(nextPath: string | undefined): string {
-  if (isSafeNextPath(nextPath) && matchesRoutePrefix(nextPath, ADMIN_ROOT_PATH)) {
+  if (
+    isSafeNextPath(nextPath) &&
+    matchesRoutePrefix(nextPath, ADMIN_ROOT_PATH)
+  ) {
     return nextPath;
   }
 
@@ -98,7 +103,10 @@ const profileCompletionPromiseCache = new Map<
 >();
 let rememberedAdminSession = false;
 
-function getCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
+function getCacheValue<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+): T | undefined {
   const entry = cache.get(key);
 
   if (!entry) {
@@ -113,7 +121,11 @@ function getCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string): T | u
   return entry.value;
 }
 
-function setCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T): T {
+function setCacheValue<T>(
+  cache: Map<string, CacheEntry<T>>,
+  key: string,
+  value: T,
+): T {
   cache.set(key, {
     value,
     expiresAt: Date.now() + ROUTING_CACHE_TTL_MS,
@@ -123,7 +135,7 @@ function setCacheValue<T>(cache: Map<string, CacheEntry<T>>, key: string, value:
 }
 
 function isAdminRole(role: unknown): boolean {
-  return role === 'admin';
+  return role === "admin";
 }
 
 async function isAdminSession(accessToken: string): Promise<boolean> {
@@ -143,7 +155,7 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
     return inFlight;
   }
 
-  const request = fetch('/api/admin/me', {
+  const request = fetch("/api/admin/me", {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -167,7 +179,9 @@ async function isAdminSession(accessToken: string): Promise<boolean> {
   return request;
 }
 
-export async function verifyAdminSession(accessToken: string): Promise<boolean> {
+export async function verifyAdminSession(
+  accessToken: string,
+): Promise<boolean> {
   return isAdminSession(accessToken);
 }
 
@@ -188,15 +202,15 @@ export function buildAuthHref(params?: {
   const searchParams = new URLSearchParams();
 
   if (params?.type) {
-    searchParams.set('type', params.type);
+    searchParams.set("type", params.type);
   }
 
   if (isSafeNextPath(params?.nextPath)) {
-    searchParams.set('next', params.nextPath);
+    searchParams.set("next", params.nextPath);
   }
 
   const query = searchParams.toString();
-  return query ? `/auth?${query}` : '/auth';
+  return query ? `/auth?${query}` : "/auth";
 }
 
 export function buildAdminAuthHref(nextPath?: string): string {
@@ -204,7 +218,7 @@ export function buildAdminAuthHref(nextPath?: string): string {
   const destination = getAdminDestination(nextPath);
 
   if (isSafeNextPath(destination)) {
-    searchParams.set('next', destination);
+    searchParams.set("next", destination);
   }
 
   const query = searchParams.toString();
@@ -215,29 +229,33 @@ export function resolveAdminDestination(nextPath?: string): string {
   return getAdminDestination(nextPath);
 }
 
-export function buildOnboardingHref(type: AuthUserType, nextPath?: string): string {
+export function buildOnboardingHref(
+  type: AuthUserType,
+  nextPath?: string,
+): string {
   const searchParams = new URLSearchParams();
 
   if (isSafeNextPath(nextPath)) {
-    searchParams.set('next', nextPath);
+    searchParams.set("next", nextPath);
   }
 
   const query = searchParams.toString();
-  const basePath = type === 'doctor' ? '/doctor/onboarding' : '/patient/onboarding';
+  const basePath =
+    type === "doctor" ? "/doctor/onboarding" : "/patient/onboarding";
   return query ? `${basePath}?${query}` : basePath;
 }
 
 export function normalizeAuthTypeHint(value: string | undefined): AuthUserType {
-  return value === 'doctor' ? 'doctor' : 'patient';
+  return value === "doctor" ? "doctor" : "patient";
 }
 
 export function isDoctorRole(role: unknown): boolean {
-  return role === 'doctor';
+  return role === "doctor";
 }
 
 async function fetchProfileCompletion(
   type: AuthUserType,
-  accessToken: string
+  accessToken: string,
 ): Promise<boolean | null> {
   const cacheKey = `${type}:${accessToken}`;
   const cached = getCacheValue(profileCompletionCache, cacheKey);
@@ -263,7 +281,11 @@ async function fetchProfileCompletion(
       }
 
       const data = (await response.json()) as ProfileResponse;
-      return setCacheValue(profileCompletionCache, cacheKey, Boolean(data.profile_complete));
+      return setCacheValue(
+        profileCompletionCache,
+        cacheKey,
+        Boolean(data.profile_complete),
+      );
     })
     .finally(() => {
       profileCompletionPromiseCache.delete(cacheKey);
@@ -284,12 +306,13 @@ export async function resolveAuthenticatedDestination(params: {
   const accountType = getAuthAccountType({
     email: params.userEmail,
     user_metadata:
-      typeof params.userRole === 'string' ? { role: params.userRole } : {},
+      typeof params.userRole === "string" ? { role: params.userRole } : {},
   });
   const shouldCheckAdmin =
-    accountType === 'admin' ||
+    accountType === "admin" ||
     isAdminRole(params.userRole) ||
-    (isSafeNextPath(params.nextPath) && matchesRoutePrefix(params.nextPath, ADMIN_ROOT_PATH)) ||
+    (isSafeNextPath(params.nextPath) &&
+      matchesRoutePrefix(params.nextPath, ADMIN_ROOT_PATH)) ||
     (!params.trustTypeHint && accountType === null);
 
   if (shouldCheckAdmin && (await isAdminSession(params.accessToken))) {
@@ -298,32 +321,39 @@ export async function resolveAuthenticatedDestination(params: {
 
   if (accountType === null) {
     const [patientProfileComplete, doctorProfileComplete] = await Promise.all([
-      fetchProfileCompletion('patient', params.accessToken),
-      fetchProfileCompletion('doctor', params.accessToken),
+      fetchProfileCompletion("patient", params.accessToken),
+      fetchProfileCompletion("doctor", params.accessToken),
     ]);
 
     if (patientProfileComplete === true && doctorProfileComplete !== true) {
-      return getDestinationForProfile('patient', params.nextPath, true);
+      return getDestinationForProfile("patient", params.nextPath, true);
     }
 
     if (doctorProfileComplete === true && patientProfileComplete !== true) {
-      return getDestinationForProfile('doctor', params.nextPath, true);
+      return getDestinationForProfile("doctor", params.nextPath, true);
     }
   }
 
   const resolvedType: AuthUserType =
-    accountType === 'doctor'
-      ? 'doctor'
-      : accountType === 'patient'
-        ? 'patient'
-        : params.typeHint === 'doctor'
-          ? 'doctor'
-          : 'patient';
-  const profileComplete = await fetchProfileCompletion(resolvedType, params.accessToken);
+    accountType === "doctor"
+      ? "doctor"
+      : accountType === "patient"
+        ? "patient"
+        : params.typeHint === "doctor"
+          ? "doctor"
+          : "patient";
+  const profileComplete = await fetchProfileCompletion(
+    resolvedType,
+    params.accessToken,
+  );
 
   if (profileComplete === null) {
     return buildAuthHref({ nextPath: params.nextPath, type: resolvedType });
   }
 
-  return getDestinationForProfile(resolvedType, params.nextPath, profileComplete);
+  return getDestinationForProfile(
+    resolvedType,
+    params.nextPath,
+    profileComplete,
+  );
 }

@@ -1,15 +1,15 @@
 import OpenAI from "openai";
 
-export type SaheliSeverity = "low" | "medium" | "high";
+export type EivaSeverity = "low" | "medium" | "high";
 
-export type SaheliChatResult = {
+export type EivaChatResult = {
   message: string;
-  severity: SaheliSeverity;
+  severity: EivaSeverity;
   recommend_doctor: boolean;
   recommend_self_help: boolean;
 };
 
-type SaheliResponseLength = "brief" | "balanced" | "deep";
+type EivaResponseLength = "brief" | "balanced" | "deep";
 
 function withOpenAITimeout<T>(
   promise: Promise<T>,
@@ -53,7 +53,7 @@ function getOpenAIClient(): OpenAI {
 function getStructuredFormat() {
   return {
     type: "json_schema" as const,
-    name: "saheli_chat_response",
+    name: "eiva_chat_response",
     strict: true,
     schema: {
       type: "object",
@@ -83,11 +83,11 @@ function getStructuredFormat() {
   };
 }
 
-function parseSaheliResponse(outputText: string): SaheliChatResult {
-  let parsed: SaheliChatResult;
+function parseEivaResponse(outputText: string): EivaChatResult {
+  let parsed: EivaChatResult;
 
   try {
-    parsed = JSON.parse(outputText) as SaheliChatResult;
+    parsed = JSON.parse(outputText) as EivaChatResult;
   } catch (error) {
     throw new Error(
       `OpenAI returned malformed structured output: ${
@@ -130,7 +130,7 @@ function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
-function inferResponseLength(userMessage: string): SaheliResponseLength {
+function inferResponseLength(userMessage: string): EivaResponseLength {
   const normalizedMessage = userMessage.trim().toLowerCase();
   const wordCount = countWords(normalizedMessage);
 
@@ -178,7 +178,7 @@ function inferResponseLength(userMessage: string): SaheliResponseLength {
   return "balanced";
 }
 
-function getLengthInstruction(responseLength: SaheliResponseLength): string {
+function getLengthInstruction(responseLength: EivaResponseLength): string {
   switch (responseLength) {
     case "brief":
       return [
@@ -203,7 +203,7 @@ function getLengthInstruction(responseLength: SaheliResponseLength): string {
   }
 }
 
-function getMaxOutputTokens(responseLength: SaheliResponseLength): number {
+function getMaxOutputTokens(responseLength: EivaResponseLength): number {
   switch (responseLength) {
     case "brief":
       return 160;
@@ -214,25 +214,24 @@ function getMaxOutputTokens(responseLength: SaheliResponseLength): number {
   }
 }
 
-export async function generateSaheliChatReply(params: {
+export async function generateEivaChatReply(params: {
   assessmentSummary: string;
   chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
-}): Promise<SaheliChatResult> {
+}): Promise<EivaChatResult> {
   const openai = getOpenAIClient();
   const latestUserMessage = getLatestUserMessage(params.chatHistory);
   const responseLength = inferResponseLength(latestUserMessage);
 
   const historyText = params.chatHistory
     .map(
-      (entry) =>
-        `${entry.role === "user" ? "User" : "Saheli"}: ${entry.content}`,
+      (entry) => `${entry.role === "user" ? "User" : "Eiva"}: ${entry.content}`,
     )
     .join("\n");
 
   const response = await withOpenAITimeout(
     openai.responses.parse({
       model: "gpt-5.2",
-      instructions: `You are Saheli, a compassionate emotional support assistant for women using SheHealy.
+      instructions: `You are Eiva, a compassionate emotional support assistant for women using SheHealy.
 
 Your tone must always be:
 - calm
@@ -281,7 +280,7 @@ Return valid JSON only.`,
   );
 
   if (response.output_parsed) {
-    return parseSaheliResponse(JSON.stringify(response.output_parsed));
+    return parseEivaResponse(JSON.stringify(response.output_parsed));
   }
 
   const outputText = response.output_text?.trim();
@@ -290,13 +289,13 @@ Return valid JSON only.`,
     throw new Error("OpenAI returned an empty response.");
   }
 
-  return parseSaheliResponse(outputText);
+  return parseEivaResponse(outputText);
 }
 
-export async function generateSaheliAssessmentWelcome(
+export async function generateEivaAssessmentWelcome(
   assessmentSummary: string,
-): Promise<SaheliChatResult> {
-  return generateSaheliChatReply({
+): Promise<EivaChatResult> {
+  return generateEivaChatReply({
     assessmentSummary,
     chatHistory: [
       {

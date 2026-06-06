@@ -1,45 +1,47 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
+import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
 import {
   PortalEmptyState,
   PortalLoadingState,
-} from '@/src/features/patient/components/PatientPortalStates';
+} from "@/src/features/patient/components/PatientPortalStates";
 import type {
   PatientDashboardAssessment,
   PatientPaginatedCollection,
-} from '@/src/features/patient/lib/patientPortal';
-import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
+} from "@/src/features/patient/lib/patientPortal";
+import { usePatientPaginatedCollection } from "@/src/features/patient/hooks";
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
-function getAssessmentStatusCopy(assessment: PatientDashboardAssessment): string {
+function getAssessmentStatusCopy(
+  assessment: PatientDashboardAssessment,
+): string {
   if (assessment.can_resume) {
-    return 'Ready to resume';
+    return "Ready to resume";
   }
 
   if (assessment.completed_at) {
-    return 'Completed';
+    return "Completed";
   }
 
-  return assessment.status.replace(/_/g, ' ');
+  return assessment.status.replace(/_/g, " ");
 }
 
 type PatientReportsIndexPageProps = {
@@ -51,26 +53,28 @@ export default function PatientReportsIndexPage({
   initialCompletedReports = null,
   initialInProgressAssessments = null,
 }: PatientReportsIndexPageProps) {
-  const completedReports = usePatientPaginatedCollection<PatientDashboardAssessment>({
-    endpoint: '/api/patient/assessments',
-    nextPath: '/patient/reports',
-    limit: 6,
-    query: {
-      status: 'completed',
-    },
-    initialData: initialCompletedReports ?? undefined,
-    skipInitialFetchWhenSeeded: true,
-  });
-  const inProgressAssessments = usePatientPaginatedCollection<PatientDashboardAssessment>({
-    endpoint: '/api/patient/assessments',
-    nextPath: '/patient/reports',
-    limit: 6,
-    query: {
-      status: 'active',
-    },
-    initialData: initialInProgressAssessments ?? undefined,
-    skipInitialFetchWhenSeeded: true,
-  });
+  const completedReports =
+    usePatientPaginatedCollection<PatientDashboardAssessment>({
+      endpoint: "/api/patient/assessments",
+      nextPath: "/patient/reports",
+      limit: 6,
+      query: {
+        status: "completed",
+      },
+      initialData: initialCompletedReports ?? undefined,
+      skipInitialFetchWhenSeeded: true,
+    });
+  const inProgressAssessments =
+    usePatientPaginatedCollection<PatientDashboardAssessment>({
+      endpoint: "/api/patient/assessments",
+      nextPath: "/patient/reports",
+      limit: 6,
+      query: {
+        status: "active",
+      },
+      initialData: initialInProgressAssessments ?? undefined,
+      skipInitialFetchWhenSeeded: true,
+    });
   const loading = completedReports.loading || inProgressAssessments.loading;
   const error = completedReports.error ?? inProgressAssessments.error;
 
@@ -80,15 +84,17 @@ export default function PatientReportsIndexPage({
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Reports</p>
-            <h1 className={styles.title}>Assessment reports and check-in history</h1>
+            <h1 className={styles.title}>
+              Assessment reports and check-in history
+            </h1>
             <p className={styles.body}>
-              Browse completed summaries, revisit unfinished check-ins, and jump back
-              into Saheli whenever you want to keep the conversation moving.
+              Browse completed summaries, revisit unfinished check-ins, and jump
+              back into Eiva whenever you want to keep the conversation moving.
             </p>
           </div>
 
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/saheli-session">
+            <Link className={styles.primaryAction} href="/eiva-session">
               Start new assessment
             </Link>
             <Link className={styles.secondaryAction} href="/patient">
@@ -119,7 +125,9 @@ export default function PatientReportsIndexPage({
                   <p className={styles.kicker}>Completed</p>
                   <h2 className={styles.sectionTitle}>Saved reports</h2>
                 </div>
-                <span className={styles.countPill}>{completedReports.total}</span>
+                <span className={styles.countPill}>
+                  {completedReports.total}
+                </span>
               </div>
 
               <div className={styles.stack}>
@@ -128,22 +136,25 @@ export default function PatientReportsIndexPage({
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
                         <div>
-                          <h3 className={styles.itemTitle}>Assessment summary</h3>
+                          <h3 className={styles.itemTitle}>
+                            Assessment summary
+                          </h3>
                           <p className={styles.itemMeta}>
-                            {getAssessmentStatusCopy(assessment)} • {assessment.answer_count}{' '}
-                            responses
+                            {getAssessmentStatusCopy(assessment)} •{" "}
+                            {assessment.answer_count} responses
                           </p>
                         </div>
                         <span className={styles.itemStamp}>
                           {formatDateTime(
-                            assessment.completed_at ?? assessment.last_activity_at
+                            assessment.completed_at ??
+                              assessment.last_activity_at,
                           )}
                         </span>
                       </div>
 
                       <p className={styles.itemBody}>
                         {assessment.summary ??
-                          'Your completed check-in summary will appear here once it is available.'}
+                          "Your completed check-in summary will appear here once it is available."}
                       </p>
 
                       <div className={styles.inlineActions}>
@@ -161,7 +172,7 @@ export default function PatientReportsIndexPage({
                               : `/chat?assessment_session_id=${assessment.id}`
                           }
                         >
-                          Open Saheli chat
+                          Open Eiva chat
                         </Link>
                       </div>
                     </article>
@@ -170,7 +181,7 @@ export default function PatientReportsIndexPage({
                   <PortalEmptyState
                     title="No completed reports yet"
                     body="Finish a guided check-in and your saved report history will start collecting here."
-                    primaryHref="/saheli-session"
+                    primaryHref="/Eiva-session"
                     primaryLabel="Start assessment"
                   />
                 )}
@@ -186,7 +197,9 @@ export default function PatientReportsIndexPage({
                     }}
                     disabled={completedReports.loadingMore}
                   >
-                    {completedReports.loadingMore ? 'Loading more...' : 'Show more reports'}
+                    {completedReports.loadingMore
+                      ? "Loading more..."
+                      : "Show more reports"}
                   </button>
                 </div>
               ) : null}
@@ -196,9 +209,13 @@ export default function PatientReportsIndexPage({
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>In Progress</p>
-                  <h2 className={styles.sectionTitle}>Assessments you can resume</h2>
+                  <h2 className={styles.sectionTitle}>
+                    Assessments you can resume
+                  </h2>
                 </div>
-                <span className={styles.countPill}>{inProgressAssessments.total}</span>
+                <span className={styles.countPill}>
+                  {inProgressAssessments.total}
+                </span>
               </div>
 
               <div className={styles.stack}>
@@ -207,28 +224,31 @@ export default function PatientReportsIndexPage({
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
                         <div>
-                          <h3 className={styles.itemTitle}>Assessment in progress</h3>
+                          <h3 className={styles.itemTitle}>
+                            Assessment in progress
+                          </h3>
                           <p className={styles.itemMeta}>
-                            {getAssessmentStatusCopy(assessment)} • {assessment.answer_count}{' '}
-                            responses so far
+                            {getAssessmentStatusCopy(assessment)} •{" "}
+                            {assessment.answer_count} responses so far
                           </p>
                         </div>
                         <span className={styles.itemStamp}>
                           {formatDateTime(
-                            assessment.last_activity_at ?? assessment.started_at
+                            assessment.last_activity_at ??
+                              assessment.started_at,
                           )}
                         </span>
                       </div>
 
                       <p className={styles.itemBody}>
                         {assessment.summary ??
-                          'Resume this check-in to complete your report and get the clearest next-step guidance.'}
+                          "Resume this check-in to complete your report and get the clearest next-step guidance."}
                       </p>
 
                       <div className={styles.inlineActions}>
                         <Link
                           className={styles.inlineLink}
-                          href={`/saheli-session?session_id=${assessment.id}`}
+                          href={`/eiva-session?session_id=${assessment.id}`}
                         >
                           Resume assessment
                         </Link>
@@ -239,7 +259,7 @@ export default function PatientReportsIndexPage({
                   <PortalEmptyState
                     title="No unfinished check-ins"
                     body="You do not have any active assessments waiting to be resumed right now."
-                    primaryHref="/saheli-session"
+                    primaryHref="/Eiva-session"
                     primaryLabel="Start new check-in"
                     secondaryHref="/patient/reports"
                     secondaryLabel="Refresh reports"
@@ -258,8 +278,8 @@ export default function PatientReportsIndexPage({
                     disabled={inProgressAssessments.loadingMore}
                   >
                     {inProgressAssessments.loadingMore
-                      ? 'Loading more...'
-                      : 'Show more active assessments'}
+                      ? "Loading more..."
+                      : "Show more active assessments"}
                   </button>
                 </div>
               ) : null}

@@ -10,7 +10,7 @@ import {
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/patient/lib/patientAuth";
 
-type SaheliRequestBody = {
+type EivaRequestBody = {
   session_id?: unknown;
 };
 
@@ -24,7 +24,7 @@ type StoredAnswer = {
   answered_at: string;
 };
 
-type SaheliResponse = { message: string } | { error: string };
+type EivaResponse = { message: string } | { error: string };
 
 let openaiSingleton: OpenAI | null = null;
 
@@ -73,7 +73,7 @@ function buildReadableContext(answers: StoredAnswer[]): string {
   return summaryFragments.join(" ");
 }
 
-async function generateSaheliMessage(context: string): Promise<string> {
+async function generateEivaMessage(context: string): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY;
 
   if (!apiKey) {
@@ -89,7 +89,7 @@ async function generateSaheliMessage(context: string): Promise<string> {
   const response = await withTimeout(
     openai.responses.create({
       model: "gpt-5.2",
-      instructions: `You are Saheli, a compassionate and empathetic mental health assistant designed for women.
+      instructions: `You are Eiva, a compassionate and empathetic mental health assistant designed for women.
 
 Your tone must be:
 
@@ -129,11 +129,11 @@ Keep response structured:
 
 export async function POST(
   request: NextRequest,
-): Promise<NextResponse<SaheliResponse>> {
-  let body: SaheliRequestBody;
+): Promise<NextResponse<EivaResponse>> {
+  let body: EivaRequestBody;
 
   try {
-    body = (await request.json()) as SaheliRequestBody;
+    body = (await request.json()) as EivaRequestBody;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
@@ -181,11 +181,11 @@ export async function POST(
     }
 
     const readableContext = buildReadableContext(answers);
-    const message = await generateSaheliMessage(readableContext);
+    const message = await generateEivaMessage(readableContext);
 
     return NextResponse.json({ message }, { status: 200 });
   } catch (error) {
-    console.error("Unexpected error while generating Saheli response:", error);
+    console.error("Unexpected error while generating Eiva response:", error);
 
     if (error instanceof PatientAuthError) {
       return NextResponse.json(
@@ -197,7 +197,7 @@ export async function POST(
     if (error instanceof Error) {
       if (error.message === "Supabase request timed out.") {
         return NextResponse.json(
-          { error: "Timed out while processing the Saheli response." },
+          { error: "Timed out while processing the Eiva response." },
           { status: 504 },
         );
       }

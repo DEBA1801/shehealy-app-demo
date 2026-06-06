@@ -351,14 +351,14 @@ export default function PatientPortalPage({
             <p className={styles.eyebrow}>Patient Portal</p>
             <h1 className={styles.title}>{greeting}</h1>
             <p className={styles.body}>
-              This is your SheHealy home for guided check-ins, Saheli
+              This is your SheHealy home for guided check-ins, Eiva
               conversations, summaries, and a clearer view of how your support
               journey is unfolding.
             </p>
           </div>
 
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/saheli-session">
+            <Link className={styles.primaryAction} href="/eiva-session">
               Start new assessment
             </Link>
             <Link className={styles.secondaryAction} href="/patient/doctors">
@@ -648,7 +648,7 @@ export default function PatientPortalPage({
                           {assessment.can_resume ? (
                             <Link
                               className={styles.inlineLink}
-                              href={`/saheli-session?session_id=${assessment.id}`}
+                              href={`/eiva-session?session_id=${assessment.id}`}
                             >
                               Resume session
                             </Link>
@@ -670,7 +670,7 @@ export default function PatientPortalPage({
                                   : `/chat?assessment_session_id=${assessment.id}`
                               }
                             >
-                              Open Saheli chat
+                              Open Eiva chat
                             </Link>
                           ) : null}
                         </div>
@@ -680,7 +680,7 @@ export default function PatientPortalPage({
                     <PortalEmptyState
                       title="No assessments yet"
                       body="Start your first guided check-in to build your history, reports, and next-step guidance here."
-                      primaryHref="/saheli-session"
+                      primaryHref="/Eiva-session"
                       primaryLabel="Start assessment"
                     />
                   )}
@@ -690,7 +690,7 @@ export default function PatientPortalPage({
               <div className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <p className={styles.kicker}>Saheli</p>
+                    <p className={styles.kicker}>Eiva</p>
                     <h2 className={styles.sectionTitle}>Recent chats</h2>
                   </div>
                   <div className={styles.sectionActions}>
@@ -750,8 +750,8 @@ export default function PatientPortalPage({
                   ) : (
                     <PortalEmptyState
                       title="No chat sessions yet"
-                      body="Complete a guided check-in first, and your Saheli conversations will start collecting here for easy follow-up."
-                      primaryHref="/saheli-session"
+                      body="Complete a guided check-in first, and your Eiva conversations will start collecting here for easy follow-up."
+                      primaryHref="/eiva-session"
                       primaryLabel="Start check-in"
                       secondaryHref="/patient/reports"
                       secondaryLabel="View reports"

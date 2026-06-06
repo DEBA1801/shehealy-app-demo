@@ -1,85 +1,98 @@
-'use client';
+"use client";
 
-import Image from 'next/image';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import Image from "next/image";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { useMemo, useState } from "react";
 
-import { homepageEase } from '@/src/features/public/homepage/motion';
-import { SectionReveal } from '@/src/features/public/homepage/SectionReveal';
-import { PublicSiteHeader, publicMarketingNavLinks } from '@/src/features/public/homepage/PublicSiteHeader';
+import { homepageEase } from "@/src/features/public/homepage/motion";
+import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
+import {
+  PublicSiteHeader,
+  publicMarketingNavLinks,
+} from "@/src/features/public/homepage/PublicSiteHeader";
 
 const feelingBullets = [
-  'The overthinking.',
-  'The loneliness.',
-  'The anxiety that arrives for no reason.',
+  "The overthinking.",
+  "The loneliness.",
+  "The anxiety that arrives for no reason.",
   "The feelings you can't quite explain.",
 ] as const;
 
-const conversationOptions = ['Anxious', 'Lonely', 'Overwhelmed', 'Just Curious'] as const;
+const conversationOptions = [
+  "Anxious",
+  "Lonely",
+  "Overwhelmed",
+  "Just Curious",
+] as const;
 
 const featureCards = [
   {
-    title: 'Listens First',
-    body: 'Eiva is designed to listen and understand before offering guidance.',
-    icon: 'heart',
+    title: "Listens First",
+    body: "Eiva is designed to listen and understand before offering guidance.",
+    icon: "heart",
   },
   {
-    title: 'Checks In',
-    body: 'Gentle check-ins that encourage reflection and self-awareness.',
-    icon: 'sprout',
+    title: "Checks In",
+    body: "Gentle check-ins that encourage reflection and self-awareness.",
+    icon: "sprout",
   },
   {
-    title: 'Grows With You',
-    body: 'Future versions may remember your journey and support you better over time.',
-    icon: 'star',
+    title: "Grows With You",
+    body: "Future versions may remember your journey and support you better over time.",
+    icon: "star",
   },
   {
-    title: 'Guided Support',
-    body: 'Exercises and tools to help you feel calmer and more grounded.',
-    icon: 'lotus',
+    title: "Guided Support",
+    body: "Exercises and tools to help you feel calmer and more grounded.",
+    icon: "lotus",
   },
   {
-    title: 'Always Here',
-    body: 'Available day or night, whenever you need a safe space.',
-    icon: 'moon',
+    title: "Always Here",
+    body: "Available day or night, whenever you need a safe space.",
+    icon: "moon",
   },
   {
-    title: 'Built Responsibly',
-    body: 'Developed with privacy, safety, and emotional wellbeing at the center.',
-    icon: 'shield',
+    title: "Built Responsibly",
+    body: "Developed with privacy, safety, and emotional wellbeing at the center.",
+    icon: "shield",
   },
 ] as const;
 
 const reactionOptions = [
-  'I’d talk to Eiva',
-  'I want a desk companion',
-  'The memory idea feels special',
-  'I’d share how I’m feeling',
+  "I’d talk to Eiva",
+  "I want a desk companion",
+  "The memory idea feels special",
+  "I’d share how I’m feeling",
 ] as const;
 
-const placementOptions = ['Work desk', 'Bedside table', 'In my bag', 'At home corners'] as const;
+const placementOptions = [
+  "Work desk",
+  "Bedside table",
+  "In my bag",
+  "At home corners",
+] as const;
 
 const reactionNotes: Record<(typeof reactionOptions)[number], string> = {
-  'I’d talk to Eiva':
-    'That points toward a version of Eiva that feels emotionally safe, immediate, and easy to open up to.',
-  'I want a desk companion':
-    'That reinforces the idea of Eiva as a calm, visible presence woven into everyday life.',
-  'The memory idea feels special':
-    'The memory direction matters because being remembered can make support feel more personal and human.',
-  'I’d share how I’m feeling':
-    'That suggests Eiva should feel inviting and low-pressure, especially in moments that are hard to explain.',
+  "I’d talk to Eiva":
+    "That points toward a version of Eiva that feels emotionally safe, immediate, and easy to open up to.",
+  "I want a desk companion":
+    "That reinforces the idea of Eiva as a calm, visible presence woven into everyday life.",
+  "The memory idea feels special":
+    "The memory direction matters because being remembered can make support feel more personal and human.",
+  "I’d share how I’m feeling":
+    "That suggests Eiva should feel inviting and low-pressure, especially in moments that are hard to explain.",
 };
 
 const placementNotes: Record<(typeof placementOptions)[number], string> = {
-  'Work desk':
-    'A work-desk placement makes Eiva feel like a steady companion for stressful and distracted parts of the day.',
-  'Bedside table':
-    'A bedside presence points toward reassurance, winding down, and gentle emotional support at quieter times.',
-  'In my bag':
-    'That makes Eiva feel portable and grounding, like a familiar emotional anchor you can carry with you.',
-  'At home corners':
-    'That home placement gives Eiva a softer, ambient role inside everyday routines and comforting spaces.',
+  "Work desk":
+    "A work-desk placement makes Eiva feel like a steady companion for stressful and distracted parts of the day.",
+  "Bedside table":
+    "A bedside presence points toward reassurance, winding down, and gentle emotional support at quieter times.",
+  "In my bag":
+    "That makes Eiva feel portable and grounding, like a familiar emotional anchor you can carry with you.",
+  "At home corners":
+    "That home placement gives Eiva a softer, ambient role inside everyday routines and comforting spaces.",
 };
 
 function HeartIcon() {
@@ -223,19 +236,23 @@ function ChatSendIcon() {
   );
 }
 
-function FeatureIcon({ kind }: { kind: (typeof featureCards)[number]['icon'] }) {
+function FeatureIcon({
+  kind,
+}: {
+  kind: (typeof featureCards)[number]["icon"];
+}) {
   switch (kind) {
-    case 'heart':
+    case "heart":
       return <HeartIcon />;
-    case 'sprout':
+    case "sprout":
       return <SproutIcon />;
-    case 'star':
+    case "star":
       return <StarIcon />;
-    case 'lotus':
+    case "lotus":
       return <LotusIcon />;
-    case 'moon':
+    case "moon":
       return <MoonIcon />;
-    case 'shield':
+    case "shield":
       return <ShieldIcon />;
     default:
       return null;
@@ -245,11 +262,11 @@ function FeatureIcon({ kind }: { kind: (typeof featureCards)[number]['icon'] }) 
 type ButtonLinkProps = {
   href: string;
   label: string;
-  variant?: 'primary' | 'secondary';
+  variant?: "primary" | "secondary";
 };
 
-function ButtonLink({ href, label, variant = 'primary' }: ButtonLinkProps) {
-  const isPrimary = variant === 'primary';
+function ButtonLink({ href, label, variant = "primary" }: ButtonLinkProps) {
+  const isPrimary = variant === "primary";
 
   return (
     <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
@@ -257,8 +274,8 @@ function ButtonLink({ href, label, variant = 'primary' }: ButtonLinkProps) {
         href={href}
         className={`inline-flex min-h-14 items-center gap-3 rounded-full px-7 text-sm font-semibold shadow-[0_20px_40px_rgba(138,105,211,0.16)] transition duration-300 ${
           isPrimary
-            ? 'bg-[linear-gradient(135deg,#b58cff,#8f62f4)] text-white hover:brightness-105'
-            : 'border border-white/70 bg-white/82 text-shehealy-ink hover:bg-white'
+            ? "bg-[linear-gradient(135deg,#b58cff,#8f62f4)] text-white hover:brightness-105"
+            : "border border-white/70 bg-white/82 text-shehealy-ink hover:bg-white"
         }`.trim()}
       >
         <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/18 text-current">
@@ -274,24 +291,38 @@ function MascotCard({
   className,
   imageClassName,
   alt,
+  clean = false,
 }: {
   className?: string;
   imageClassName?: string;
   alt: string;
+  clean?: boolean;
 }) {
+  const containerClasses = [
+    "relative overflow-hidden rounded-[2.5rem]",
+    clean
+      ? "bg-transparent border-none shadow-none"
+      : "border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(244,232,255,0.92))] shadow-[0_28px_80px_rgba(148,121,196,0.14)]",
+    className ?? "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div
-      className={`relative overflow-hidden rounded-[2.5rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.95),rgba(244,232,255,0.92))] shadow-[0_28px_80px_rgba(148,121,196,0.14)] ${className ?? ''}`.trim()}
-    >
-      <div className="absolute inset-x-[12%] top-[8%] h-[74%] rounded-full bg-[radial-gradient(circle,rgba(203,171,255,0.58)_0%,rgba(203,171,255,0.16)_50%,rgba(203,171,255,0)_76%)] blur-3xl" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.85),transparent_34%)]" />
+    <div className={containerClasses}>
+      {!clean && (
+        <>
+          <div className="absolute inset-x-[12%] top-[8%] h-[74%] rounded-full bg-[radial-gradient(circle,rgba(203,171,255,0.58)_0%,rgba(203,171,255,0.16)_50%,rgba(203,171,255,0)_76%)] blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.85),transparent_34%)]" />
+        </>
+      )}
       <div className="relative aspect-[4/5]">
         <Image
           src="/images/eiva/eiva-mascot.png"
           alt={alt}
           fill
           sizes="(max-width: 768px) 90vw, 34rem"
-          className={`object-contain p-5 ${imageClassName ?? ''}`.trim()}
+          className={`object-contain p-5 ${imageClassName ?? ""}`.trim()}
         />
       </div>
     </div>
@@ -317,7 +348,9 @@ function NotebookPlaceholder() {
   return (
     <div className="relative mx-auto flex h-[18rem] w-full max-w-md items-center justify-center">
       <div className="absolute right-2 top-10 h-28 w-24 rotate-[6deg] rounded-[1.3rem] border border-[#f5df9f] bg-[linear-gradient(180deg,#fff4ce,#ffe9ab)] p-4 shadow-[0_20px_35px_rgba(233,204,124,0.24)]">
-        <p className="text-sm font-semibold leading-5 text-[#7c6950]">Designing with care and heart</p>
+        <p className="text-sm font-semibold leading-5 text-[#7c6950]">
+          Designing with care and heart
+        </p>
         <div className="mt-3 flex items-center gap-2 text-[#c38df8]">
           <HeartIcon />
           <SparkleIcon />
@@ -341,16 +374,16 @@ function NotebookPlaceholder() {
 }
 
 export function EivaPage() {
-  const [selectedReaction, setSelectedReaction] = useState<(typeof reactionOptions)[number] | null>(
-    null,
-  );
-  const [selectedPlacement, setSelectedPlacement] = useState<(typeof placementOptions)[number] | null>(
-    null,
-  );
+  const [selectedReaction, setSelectedReaction] = useState<
+    (typeof reactionOptions)[number] | null
+  >(null);
+  const [selectedPlacement, setSelectedPlacement] = useState<
+    (typeof placementOptions)[number] | null
+  >(null);
 
   const feedbackSummary = useMemo(() => {
     if (!selectedReaction && !selectedPlacement) {
-      return 'Choose what resonates with you, and we’ll reflect back the direction you’re helping shape.';
+      return "Choose what resonates with you, and we’ll reflect back the direction you’re helping shape.";
     }
 
     return [
@@ -358,7 +391,7 @@ export function EivaPage() {
       selectedPlacement ? placementNotes[selectedPlacement] : null,
     ]
       .filter(Boolean)
-      .join(' ');
+      .join(" ");
   }, [selectedPlacement, selectedReaction]);
 
   return (
@@ -367,19 +400,27 @@ export function EivaPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_18%,rgba(228,214,255,0.7),transparent_24%),radial-gradient(circle_at_85%_20%,rgba(220,203,255,0.78),transparent_20%),radial-gradient(circle_at_86%_28%,rgba(255,255,255,0.95),transparent_12%),linear-gradient(180deg,#fffefd_0%,#f7efff_52%,#f6efff_100%)]" />
         <motion.div
           animate={{ x: [0, 12, 0], y: [0, -10, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
           className="absolute -left-20 top-24 h-72 w-72 rounded-full bg-[#f6dfff]/60 blur-3xl"
         />
         <motion.div
           animate={{ x: [0, -14, 0], y: [0, 16, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
           className="absolute right-[-6rem] top-8 h-80 w-80 rounded-full bg-[#dccccf]/65 blur-3xl"
         />
 
-        <div className="relative mx-auto max-w-7xl px-6 pb-12 pt-6 sm:px-8 lg:px-10 lg:pb-0">
-          <PublicSiteHeader navLinks={publicMarketingNavLinks as unknown as { label: string; href: string }[]} currentPath="/eiva" />
+        <div className="relative mx-auto max-w-7xl px-6 pb-4 pt-4 sm:px-8 lg:px-10 lg:pb-0">
+          <PublicSiteHeader
+            navLinks={
+              publicMarketingNavLinks as unknown as {
+                label: string;
+                href: string;
+              }[]
+            }
+            currentPath="/eiva"
+          />
 
-          <div className="grid items-center gap-8 py-10 lg:min-h-[calc(70vh-7rem)] lg:grid-cols-[0.95fr_1.05fr] lg:gap-8 lg:py-8">
+          <div className="grid items-center gap-8 py-4 lg:min-h-[calc(70vh-7rem)] lg:grid-cols-[0.82fr_1.18fr] lg:gap-8 lg:py-3">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -399,12 +440,17 @@ export function EivaPage() {
                 A companion for the moments you don&apos;t want to carry alone.
               </p>
               <p className="mt-6 max-w-md text-lg leading-8 text-shehealy-muted">
-                Eiva is an AI-powered companion designed to listen, understand, and support you any time you need a gentle presence.
+                Eiva is an AI-powered companion designed to listen, understand,
+                and support you any time you need a gentle presence.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <ButtonLink href="#interest" label="Talk to Eiva" />
-                <ButtonLink href="#story" label="Learn More" variant="secondary" />
+                <ButtonLink
+                  href="#story"
+                  label="Learn More"
+                  variant="secondary"
+                />
               </div>
 
               <div className="mt-8 flex items-center gap-3 text-sm font-medium text-shehealy-muted">
@@ -419,7 +465,7 @@ export function EivaPage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: homepageEase }}
-              className="relative max-h-[calc(70vh-7rem)]"
+              className="relative min-h-[calc(72vh-7rem)] overflow-visible"
             >
               <div className="absolute inset-0 rounded-[3rem] bg-[radial-gradient(circle_at_center,rgba(218,199,255,0.42),transparent_58%)] blur-3xl" />
               <div className="absolute inset-y-[10%] right-[5%] w-[78%] rounded-full border border-white/45" />
@@ -427,12 +473,17 @@ export function EivaPage() {
               <div className="absolute left-[10%] top-[28%] h-2.5 w-2.5 rounded-full bg-white/65 shadow-[0_0_20px_rgba(255,255,255,0.8)]" />
               <motion.div
                 animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+                transition={{
+                  duration: 8,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
                 className="relative"
               >
                 <MascotCard
                   alt="Eiva holding a lavender heart"
-                  className="mx-auto max-w-[36rem] rounded-[3.2rem] border-none bg-transparent shadow-none"
+                  clean
+                  className="mx-auto max-w-[50rem] rounded-[3.2rem] border-none bg-transparent shadow-none -translate-y-14"
                   imageClassName="p-0 sm:p-4"
                 />
               </motion.div>
@@ -444,19 +495,22 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="story"
-        className="px-6 py-14 sm:px-8 lg:px-10 lg:py-18"
+        className="px-6 py-4 sm:px-8 lg:px-10 lg:py-6"
       >
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.92fr_0.78fr] lg:items-stretch">
           <div>
             <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
-              Some feelings are hard to sut loud
+              Some feelings are hard to say aloud
             </p>
             <h2 className="mt-5 max-w-lg font-display text-4xl font-semibold leading-[1.02] tracking-[-0.06em] text-shehealy-ink sm:text-5xl">
               It&apos;s okay to feel everything.
             </h2>
             <ul className="mt-8 space-y-4">
               {feelingBullets.map((item) => (
-                <li key={item} className="flex items-center gap-3 text-lg text-shehealy-muted">
+                <li
+                  key={item}
+                  className="flex items-center gap-3 text-lg text-shehealy-muted"
+                >
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#f3e9ff] text-[#a176ff]">
                     <SparkleIcon />
                   </span>
@@ -465,8 +519,12 @@ export function EivaPage() {
               ))}
             </ul>
             <div className="mt-8 space-y-2 text-xl leading-9 tracking-[-0.03em]">
-              <p className="text-[#9c73ff]">Sometimes you don&apos;t need advice.</p>
-              <p className="text-shehealy-muted">Sometimes you just need somewhere to begin.</p>
+              <p className="text-[#9c73ff]">
+                Sometimes you don&apos;t need advice.
+              </p>
+              <p className="text-shehealy-muted">
+                Sometimes you just need somewhere to begin.
+              </p>
             </div>
           </div>
 
@@ -476,7 +534,8 @@ export function EivaPage() {
             </div>
             <div className="mt-2 grid gap-6 sm:grid-cols-[1fr_auto] sm:items-end">
               <p className="max-w-xs text-3xl leading-[1.45] tracking-[-0.04em] text-shehealy-ink">
-                I&apos;m here for the little moments that feel too big to handle.
+                I&apos;m here for the little moments that feel too big to
+                handle.
               </p>
               <div className="justify-self-center sm:justify-self-end">
                 <SmallPlantPlaceholder />
@@ -486,7 +545,10 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
+      <SectionReveal
+        as="section"
+        className="px-6 py-4 sm:px-8 lg:px-10 lg:py-6"
+      >
         <div className="mx-auto max-w-6xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
             Talk to Eiva
@@ -496,7 +558,7 @@ export function EivaPage() {
           </h2>
         </div>
 
-        <div className="mx-auto mt-8 grid max-w-6xl gap-5 lg:grid-cols-[0.28fr_0.5fr_0.22fr] lg:items-stretch">
+        <div className="mx-auto mt-8 grid max-w-6xl gap-5 lg:grid-cols-[0.24fr_0.52fr_0.24fr] lg:items-stretch">
           <div className="rounded-[2rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.96),rgba(245,236,255,0.92))] p-5 text-left shadow-[0_24px_55px_rgba(157,125,216,0.08)] h-full">
             <div className="flex items-center gap-3">
               <div className="relative h-12 w-12 overflow-hidden rounded-full border border-white/70 bg-[#f4eaff]">
@@ -554,8 +616,8 @@ export function EivaPage() {
                   whileHover={{ y: -2 }}
                   className={`rounded-[1.1rem] px-5 py-3 text-sm font-semibold shadow-sm transition ${
                     index === 0 || index === 2
-                      ? 'bg-[linear-gradient(135deg,#efe0ff,#e7d3ff)] text-[#6e4ab1]'
-                      : 'bg-[linear-gradient(135deg,#fff0f7,#eef3ff)] text-[#6b5c89]'
+                      ? "bg-[linear-gradient(135deg,#efe0ff,#e7d3ff)] text-[#6e4ab1]"
+                      : "bg-[linear-gradient(135deg,#fff0f7,#eef3ff)] text-[#6b5c89]"
                   }`.trim()}
                 >
                   {option}
@@ -573,7 +635,11 @@ export function EivaPage() {
 
           <div className="hidden text-left lg:block">
             <div className="ml-4 flex items-center gap-3 text-base text-shehealy-muted">
-              <svg viewBox="0 0 120 80" aria-hidden="true" className="h-20 w-24 text-[#b8a0ef]">
+              <svg
+                viewBox="0 0 120 80"
+                aria-hidden="true"
+                className="h-20 w-24 text-[#b8a0ef]"
+              >
                 <path
                   d="M8 15c26 0 39 10 50 27 10 15 17 23 38 26"
                   fill="none"
@@ -602,7 +668,10 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
+      <SectionReveal
+        as="section"
+        className="px-6 py-4 sm:px-8 lg:px-10 lg:py-6"
+      >
         <div className="mx-auto max-w-6xl">
           <p className="text-center text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2]">
             What makes Eiva different?
@@ -620,16 +689,21 @@ export function EivaPage() {
                 <h3 className="mt-5 text-xl font-semibold tracking-[-0.04em] text-shehealy-ink">
                   {card.title}
                 </h3>
-                <p className="mt-3 text-sm leading-7 text-shehealy-muted">{card.body}</p>
+                <p className="mt-3 text-sm leading-7 text-shehealy-muted">
+                  {card.body}
+                </p>
               </SectionReveal>
             ))}
           </div>
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
-        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.9),rgba(243,233,255,0.96),rgba(232,216,255,0.92))] px-8 py-10 shadow-[0_28px_80px_rgba(157,125,216,0.12)] lg:grid-cols-[0.92fr_1.08fr] lg:items-stretch lg:px-12 lg:py-12">
-          <div className="relative flex h-full items-center justify-center overflow-hidden rounded-[2.3rem] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.76),rgba(255,255,255,0)_62%)] py-8">
+      <SectionReveal
+        as="section"
+        className="px-6 py-4 sm:px-8 lg:px-10 lg:py-6"
+      >
+        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.9),rgba(243,233,255,0.96),rgba(232,216,255,0.92))] px-8 py-6 shadow-[0_28px_80px_rgba(157,125,216,0.12)] lg:grid-cols-[0.92fr_1.08fr] lg:items-stretch lg:px-12 lg:py-8">
+          <div className="relative flex h-full items-center justify-center overflow-hidden rounded-[2.3rem] bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.76),rgba(255,255,255,0)_62%)] py-4">
             <div className="absolute left-10 top-10 h-2.5 w-2.5 rounded-full bg-white/80 shadow-[0_0_20px_rgba(255,255,255,0.95)]" />
             <div className="absolute right-16 top-16 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
             <div className="absolute bottom-12 left-20 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
@@ -661,8 +735,11 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      <SectionReveal as="section" className="px-6 py-12 sm:px-8 lg:px-10 lg:py-16">
-        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/65 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,243,255,0.94))] px-8 py-8 shadow-[0_24px_70px_rgba(157,125,216,0.1)] lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:px-12 lg:py-12">
+      <SectionReveal
+        as="section"
+        className="px-6 py-4 sm:px-8 lg:px-10 lg:py-6"
+      >
+        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.8rem] border border-white/65 bg-[linear-gradient(180deg,rgba(255,255,255,0.98),rgba(249,243,255,0.94))] px-8 py-6 shadow-[0_24px_70px_rgba(157,125,216,0.1)] lg:grid-cols-[0.9fr_1.1fr] lg:items-stretch lg:px-12 lg:py-8">
           <div className="max-w-lg h-full">
             <p className="inline-flex rounded-full bg-[#f0e6ff] px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
               In Development
@@ -672,10 +749,13 @@ export function EivaPage() {
             </h2>
             <div className="mt-6 space-y-4 text-lg leading-8 text-shehealy-muted">
               <p>
-                Eiva is currently an experimental concept being researched and tested by the SheHealy team.
+                Eiva is currently an experimental concept being researched and
+                tested by the SheHealy team.
               </p>
               <p>
-                Our goal is to explore how emotionally intelligent AI companions can help people feel more supported, more understood, and less alone.
+                Our goal is to explore how emotionally intelligent AI companions
+                can help people feel more supported, more understood, and less
+                alone.
               </p>
             </div>
           </div>
@@ -687,7 +767,7 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="interest"
-        className="px-6 pb-12 pt-8 sm:px-8 lg:px-10 lg:pb-16"
+        className="px-6 pb-4 pt-4 sm:px-8 lg:px-10 lg:pb-8"
       >
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:items-stretch">
           <div className="max-w-sm h-full">
@@ -704,89 +784,101 @@ export function EivaPage() {
                 The future of support may feel a little more personal.
               </h2>
               <p className="mt-6 max-w-xl text-lg leading-8 text-shehealy-muted">
-                We&apos;re building Eiva thoughtfully, responsibly, and with human wellbeing at the heart of everything we do.
+                We&apos;re building Eiva thoughtfully, responsibly, and with
+                human wellbeing at the heart of everything we do.
               </p>
 
-            <div
-              id="share-thoughts"
-              className="mt-10 rounded-[2.2rem] border border-white/70 bg-white/82 p-6 shadow-[0_20px_50px_rgba(157,125,216,0.08)]"
-            >
-              <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[#9d77f2]">
-                Share your thoughts
-              </p>
-
-              <div className="mt-5">
-                <p className="text-sm font-semibold text-shehealy-ink">What feels most compelling?</p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {reactionOptions.map((option) => {
-                    const selected = selectedReaction === option;
-
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => setSelectedReaction(option)}
-                        aria-pressed={selected}
-                        className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${
-                          selected
-                            ? 'border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm'
-                            : 'border-white/70 bg-[#fcf8ff] text-shehealy-muted hover:bg-white hover:text-shehealy-ink'
-                        }`.trim()}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-6">
-                <p className="text-sm font-semibold text-shehealy-ink">Where does Eiva belong most naturally?</p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {placementOptions.map((option) => {
-                    const selected = selectedPlacement === option;
-
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => setSelectedPlacement(option)}
-                        aria-pressed={selected}
-                        className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${
-                          selected
-                            ? 'border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm'
-                            : 'border-white/70 bg-[#fcf8ff] text-shehealy-muted hover:bg-white hover:text-shehealy-ink'
-                        }`.trim()}
-                      >
-                        {option}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="mt-6 rounded-[1.6rem] border border-[#eee3ff] bg-[linear-gradient(180deg,#fffdfd,#f9f1ff)] px-5 py-5">
-                <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
-                  Your signal
+              <div
+                id="share-thoughts"
+                className="mt-10 rounded-[2.2rem] border border-white/70 bg-white/82 p-6 shadow-[0_20px_50px_rgba(157,125,216,0.08)]"
+              >
+                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[#9d77f2]">
+                  Share your thoughts
                 </p>
-                <p className="mt-3 text-sm leading-7 text-shehealy-muted">{feedbackSummary}</p>
-              </div>
 
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <ButtonLink href="/about" label="Join the Waitlist" />
-                <ButtonLink href="#share-thoughts" label="Share Your Thoughts" variant="secondary" />
+                <div className="mt-5">
+                  <p className="text-sm font-semibold text-shehealy-ink">
+                    What feels most compelling?
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {reactionOptions.map((option) => {
+                      const selected = selectedReaction === option;
+
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setSelectedReaction(option)}
+                          aria-pressed={selected}
+                          className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${
+                            selected
+                              ? "border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm"
+                              : "border-white/70 bg-[#fcf8ff] text-shehealy-muted hover:bg-white hover:text-shehealy-ink"
+                          }`.trim()}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <p className="text-sm font-semibold text-shehealy-ink">
+                    Where does Eiva belong most naturally?
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {placementOptions.map((option) => {
+                      const selected = selectedPlacement === option;
+
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          onClick={() => setSelectedPlacement(option)}
+                          aria-pressed={selected}
+                          className={`rounded-full border px-5 py-3 text-sm font-semibold transition ${
+                            selected
+                              ? "border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm"
+                              : "border-white/70 bg-[#fcf8ff] text-shehealy-muted hover:bg-white hover:text-shehealy-ink"
+                          }`.trim()}
+                        >
+                          {option}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-6 rounded-[1.6rem] border border-[#eee3ff] bg-[linear-gradient(180deg,#fffdfd,#f9f1ff)] px-5 py-5">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
+                    Your signal
+                  </p>
+                  <p className="mt-3 text-sm leading-7 text-shehealy-muted">
+                    {feedbackSummary}
+                  </p>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+                  <ButtonLink href="/about" label="Join the Waitlist" />
+                  <ButtonLink
+                    href="#share-thoughts"
+                    label="Share Your Thoughts"
+                    variant="secondary"
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-        <div className="mx-auto mt-12 max-w-6xl border-t border-white/60 pt-6 text-center text-sm text-shehealy-muted">
+        <div className="mx-auto mt-8 max-w-6xl border-t border-white/60 pt-6 text-center text-sm text-shehealy-muted">
           <span className="inline-flex items-center gap-2">
             <span className="text-[#b58cff]">
               <HeartIcon />
             </span>
-            Your feelings are valid. Your story matters. And you deserve support.
+            Your feelings are valid. Your story matters. And you deserve
+            support.
           </span>
         </div>
       </SectionReveal>

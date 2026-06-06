@@ -95,8 +95,8 @@ function normalizeNextPath(nextPath?: string): string {
     nextPath.startsWith("/patient/") ||
     nextPath === "/chat" ||
     nextPath.startsWith("/chat?") ||
-    nextPath === "/saheli-session" ||
-    nextPath.startsWith("/saheli-session?")
+    nextPath === "/eiva-session" ||
+    nextPath.startsWith("/eiva-session?")
   ) {
     return nextPath;
   }
@@ -183,7 +183,9 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
 }
 
 function buildPatientProfileState(
-  data: Extract<PatientMeResponse, { authenticated: true }> | InitialPatientMeData,
+  data:
+    | Extract<PatientMeResponse, { authenticated: true }>
+    | InitialPatientMeData,
 ): PatientProfileFormState {
   return {
     userId: data.user?.id ?? "",
@@ -238,7 +240,7 @@ export default function PatientProfilePage({
   const [editingProfile, setEditingProfile] = useState(
     Boolean(
       initialProfileState &&
-        (isBookingRedirect || !initialPatientMe?.consultation_profile_complete),
+      (isBookingRedirect || !initialPatientMe?.consultation_profile_complete),
     ),
   );
   const [savedProfile, setSavedProfile] =
@@ -246,9 +248,7 @@ export default function PatientProfilePage({
   const [userId, setUserId] = useState(initialProfileState?.userId ?? "");
   const [userIdCopied, setUserIdCopied] = useState(false);
   const [email, setEmail] = useState(initialProfileState?.email ?? "");
-  const [fullName, setFullName] = useState(
-    initialProfileState?.fullName ?? "",
-  );
+  const [fullName, setFullName] = useState(initialProfileState?.fullName ?? "");
   const [photoPath, setPhotoPath] = useState<string | null>(
     initialProfileState?.photoPath ?? null,
   );

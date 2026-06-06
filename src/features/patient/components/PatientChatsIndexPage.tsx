@@ -1,32 +1,32 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
+import Link from "next/link";
 
-import styles from '@/src/features/patient/components/PatientPortalPage.module.css';
+import styles from "@/src/features/patient/components/PatientPortalPage.module.css";
 import {
   PortalEmptyState,
   PortalLoadingState,
-} from '@/src/features/patient/components/PatientPortalStates';
+} from "@/src/features/patient/components/PatientPortalStates";
 import type {
   PatientDashboardChat,
   PatientPaginatedCollection,
-} from '@/src/features/patient/lib/patientPortal';
-import { usePatientPaginatedCollection } from '@/src/features/patient/hooks';
+} from "@/src/features/patient/lib/patientPortal";
+import { usePatientPaginatedCollection } from "@/src/features/patient/hooks";
 
 function formatDateTime(dateString: string | null): string {
   if (!dateString) {
-    return 'Not available';
+    return "Not available";
   }
 
   const date = new Date(dateString);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Not available';
+    return "Not available";
   }
 
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
   }).format(date);
 }
 
@@ -35,11 +35,11 @@ function getChatTone(chat: PatientDashboardChat): string {
     return styles.chatCardElevated;
   }
 
-  if (chat.severity === 'low') {
+  if (chat.severity === "low") {
     return styles.chatCardGentle;
   }
 
-  return '';
+  return "";
 }
 
 type PatientChatsIndexPageProps = {
@@ -50,8 +50,8 @@ export default function PatientChatsIndexPage({
   initialChats = null,
 }: PatientChatsIndexPageProps) {
   const chats = usePatientPaginatedCollection<PatientDashboardChat>({
-    endpoint: '/api/patient/chats',
-    nextPath: '/patient/chats',
+    endpoint: "/api/patient/chats",
+    nextPath: "/patient/chats",
     limit: 6,
     initialData: initialChats ?? undefined,
     skipInitialFetchWhenSeeded: true,
@@ -63,15 +63,15 @@ export default function PatientChatsIndexPage({
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Chats</p>
-            <h1 className={styles.title}>Saheli conversation history</h1>
+            <h1 className={styles.title}>Eiva conversation history</h1>
             <p className={styles.body}>
-              Revisit ongoing Saheli support, pick up older conversations, and notice
-              which chats carried stronger follow-up signals over time.
+              Revisit ongoing Eiva support, pick up older conversations, and
+              notice which chats carried stronger follow-up signals over time.
             </p>
           </div>
 
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/saheli-session">
+            <Link className={styles.primaryAction} href="/eiva-session">
               Start new check-in
             </Link>
             <Link className={styles.secondaryAction} href="/patient">
@@ -83,7 +83,7 @@ export default function PatientChatsIndexPage({
         {chats.loading ? (
           <PortalLoadingState
             title="Loading chats"
-            body="Pulling together your Saheli conversation history and recent signals."
+            body="Pulling together your Eiva conversation history and recent signals."
           />
         ) : null}
 
@@ -98,7 +98,7 @@ export default function PatientChatsIndexPage({
           <section className={styles.panel}>
             <div className={styles.panelHeader}>
               <div>
-                <p className={styles.kicker}>Saheli</p>
+                <p className={styles.kicker}>Eiva</p>
                 <h2 className={styles.sectionTitle}>All conversations</h2>
               </div>
               <span className={styles.countPill}>{chats.total}</span>
@@ -117,22 +117,29 @@ export default function PatientChatsIndexPage({
                         <p className={styles.itemMeta}>
                           {chat.severity
                             ? `Risk signal: ${chat.severity}`
-                            : 'Supportive conversation'}{' '}
-                          {chat.escalation_recommended ? '• Follow-up advised' : ''}
+                            : "Supportive conversation"}{" "}
+                          {chat.escalation_recommended
+                            ? "• Follow-up advised"
+                            : ""}
                         </p>
                       </div>
                       <span className={styles.itemStamp}>
-                        {formatDateTime(chat.last_message_at ?? chat.created_at)}
+                        {formatDateTime(
+                          chat.last_message_at ?? chat.created_at,
+                        )}
                       </span>
                     </div>
 
                     <p className={styles.itemBody}>
                       {chat.preview ??
-                        'This conversation is ready to reopen whenever you want to continue with Saheli.'}
+                        "This conversation is ready to reopen whenever you want to continue with Eiva."}
                     </p>
 
                     <div className={styles.inlineActions}>
-                      <Link className={styles.inlineLink} href={`/chat?chat_session_id=${chat.id}`}>
+                      <Link
+                        className={styles.inlineLink}
+                        href={`/chat?chat_session_id=${chat.id}`}
+                      >
                         Continue chat
                       </Link>
                       {chat.escalation_recommended ? (
@@ -149,8 +156,8 @@ export default function PatientChatsIndexPage({
               ) : (
                 <PortalEmptyState
                   title="No chat sessions yet"
-                  body="Once you complete a check-in, your Saheli conversations will show up here for easy follow-up."
-                  primaryHref="/saheli-session"
+                  body="Once you complete a check-in, your Eiva conversations will show up here for easy follow-up."
+                  primaryHref="/eiva-session"
                   primaryLabel="Start check-in"
                   secondaryHref="/patient/reports"
                   secondaryLabel="View reports"
@@ -168,7 +175,7 @@ export default function PatientChatsIndexPage({
                   }}
                   disabled={chats.loadingMore}
                 >
-                  {chats.loadingMore ? 'Loading more...' : 'Show more chats'}
+                  {chats.loadingMore ? "Loading more..." : "Show more chats"}
                 </button>
               </div>
             ) : null}

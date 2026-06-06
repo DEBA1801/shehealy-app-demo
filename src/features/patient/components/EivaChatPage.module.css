@@ -1,8 +1,8 @@
 .shell {
   min-height: 100vh;
   padding: 32px 20px 48px;
-  --saheli-rail-top-offset: 108px;
-  --saheli-rail-bottom-gap: 24px;
+  --eiva-rail-top-offset: 108px;
+  --eiva-rail-bottom-gap: 24px;
 }
 
 .layout {
@@ -23,9 +23,9 @@
 
 .rail {
   position: sticky;
-  top: var(--saheli-rail-top-offset);
+  top: var(--eiva-rail-top-offset);
   max-height: calc(
-    100vh - var(--saheli-rail-top-offset) - var(--saheli-rail-bottom-gap)
+    100vh - var(--eiva-rail-top-offset) - var(--eiva-rail-bottom-gap)
   );
   overflow-y: auto;
   padding: 26px;
@@ -491,7 +491,7 @@
   box-shadow: 0 6px 16px rgba(94, 77, 155, 0.14);
 }
 
-.saheliAvatar {
+.eivaAvatar {
   width: 40px;
   height: 40px;
   display: grid;
@@ -673,7 +673,7 @@
   gap: 10px;
   color: var(--color-shehealy-lilac-500);
   text-shadow: 0 0 14px rgba(174, 135, 239, 0.34);
-  animation: saheliGlow 1.8s ease-in-out infinite;
+  animation: eivaGlow 1.8s ease-in-out infinite;
 }
 
 .thinkingDots {
@@ -688,7 +688,7 @@
   border-radius: 10px;
   background: currentColor;
   opacity: 0.25;
-  animation: saheliDotPulse 1.2s ease-in-out infinite;
+  animation: eivaDotPulse 1.2s ease-in-out infinite;
 }
 
 .thinkingDots span:nth-child(2) {
@@ -891,7 +891,7 @@
   cursor: not-allowed;
 }
 
-@keyframes saheliGlow {
+@keyframes eivaGlow {
   0%,
   100% {
     opacity: 0.74;
@@ -906,7 +906,7 @@
   }
 }
 
-@keyframes saheliDotPulse {
+@keyframes eivaDotPulse {
   0%,
   100% {
     transform: translateY(0);

@@ -252,12 +252,12 @@ export function buildDoctorPatientAttentionNotification(params: {
   }
 
   if (params.chat?.latest_chat_escalation) {
-    reasons.push("Saheli recommended escalation");
+    reasons.push("Eiva recommended escalation");
   }
 
   if (isHighSeverityChat(params.chat?.latest_chat_severity)) {
     reasons.push(
-      `latest Saheli severity is ${params.chat?.latest_chat_severity}`,
+      `latest Eiva severity is ${params.chat?.latest_chat_severity}`,
     );
   }
 
