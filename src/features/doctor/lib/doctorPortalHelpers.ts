@@ -219,7 +219,11 @@ function buildAssessmentRiskFlags(params: {
     );
   }
 
-  if (params.signals?.support_state === "Not really") {
+  if (
+    params.signals?.support_state === "Not really" ||
+    params.signals?.support_state === "I do not really feel supported" ||
+    params.signals?.support_state === "I do not feel emotionally safe right now"
+  ) {
     flags.push("Patient reported limited available support.");
   }
 

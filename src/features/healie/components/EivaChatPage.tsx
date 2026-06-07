@@ -13,6 +13,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Copy, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 
 import styles from "@/src/features/healie/components/EivaChatPage.module.css";
+import EivaMascot from "@/src/features/healie/components/EivaMascot";
+import { getComposerEnterBehavior } from "@/src/features/healie/lib/eivaChatComposer";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 
@@ -50,7 +52,6 @@ type MoodMeterState = {
   score: number;
   tone: MoodTone;
   label: string;
-  expression: "down" | "uneasy" | "flat" | "soft-smile" | "smile";
 };
 
 type DoctorSupportSummary = {
@@ -250,7 +251,6 @@ function deriveMoodMeterState(params: {
       score: clampedScore,
       tone: "critical",
       label: "Needs extra care",
-      expression: "down",
     };
   }
 
@@ -259,7 +259,6 @@ function deriveMoodMeterState(params: {
       score: clampedScore,
       tone: "low",
       label: "Feeling low",
-      expression: "uneasy",
     };
   }
 
@@ -268,7 +267,6 @@ function deriveMoodMeterState(params: {
       score: clampedScore,
       tone: "steady",
       label: "Holding steady",
-      expression: "flat",
     };
   }
 
@@ -277,7 +275,6 @@ function deriveMoodMeterState(params: {
       score: clampedScore,
       tone: "good",
       label: "Feeling better",
-      expression: "soft-smile",
     };
   }
 
@@ -285,7 +282,6 @@ function deriveMoodMeterState(params: {
     score: clampedScore,
     tone: "bright",
     label: "Feeling brighter",
-    expression: "smile",
   };
 }
 
@@ -301,21 +297,6 @@ function getMoodToneClass(tone: MoodTone): string {
       return styles.moodMeterGood;
     case "bright":
       return styles.moodMeterBright;
-  }
-}
-
-function getMoodFaceClass(expression: MoodMeterState["expression"]): string {
-  switch (expression) {
-    case "down":
-      return styles.moodFaceDown;
-    case "uneasy":
-      return styles.moodFaceUneasy;
-    case "flat":
-      return styles.moodFaceFlat;
-    case "soft-smile":
-      return styles.moodFaceSoftSmile;
-    case "smile":
-      return styles.moodFaceSmile;
   }
 }
 
@@ -854,6 +835,24 @@ export default function EivaChatPage() {
     setSelectedFeedbackReasons([]);
   }
 
+  function handleComposerKeyDown(
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) {
+    const behavior = getComposerEnterBehavior({
+      key: event.key,
+      shiftKey: event.shiftKey,
+      isComposing: event.nativeEvent.isComposing,
+      keyCode: event.nativeEvent.keyCode,
+    });
+
+    if (behavior !== "send") {
+      return;
+    }
+
+    event.preventDefault();
+    void handleSendMessage();
+  }
+
   async function handleSendMessage() {
     if (!chatSession || !draft.trim() || sending) {
       return;
@@ -953,6 +952,9 @@ export default function EivaChatPage() {
               <section
                 className={`${styles.moodMeterCard} ${styles.moodMeterSteady}`}
               >
+                <div className={styles.moodMeterFaceWrap} aria-hidden="true">
+                  <EivaMascot tone="steady" size="lg" />
+                </div>
                 <div className={styles.moodMeterContent}>
                   <div className={styles.moodMeterHeader}>
                     <span className={styles.moodMeterTitle}>Mood Meter</span>
@@ -1002,15 +1004,7 @@ export default function EivaChatPage() {
               aria-label={`Mood meter score ${moodMeter.score} out of 100`}
             >
               <div className={styles.moodMeterFaceWrap} aria-hidden="true">
-                <div
-                  className={`${styles.moodFace} ${getMoodFaceClass(moodMeter.expression)}`}
-                >
-                  <span className={styles.moodFaceEyes}>
-                    <span />
-                    <span />
-                  </span>
-                  <span className={styles.moodFaceMouth} />
-                </div>
+                <EivaMascot tone={moodMeter.tone} size="lg" />
               </div>
 
               <div className={styles.moodMeterContent}>
@@ -1125,9 +1119,11 @@ export default function EivaChatPage() {
                   >
                     <div className={styles.messageAvatarWrap}>
                       {message.sender_role === "assistant" ? (
-                        <span className={styles.eivaAvatar} aria-hidden="true">
-                          S
-                        </span>
+                        <EivaMascot
+                          tone={moodMeter.tone}
+                          size="sm"
+                          className={styles.eivaAvatar}
+                        />
                       ) : (
                         <ProfilePhoto
                           src={healieProfile?.photo_url ?? null}
@@ -1264,9 +1260,11 @@ export default function EivaChatPage() {
             {!loading && !error && sending ? (
               <div className={styles.messageRowAssistant}>
                 <div className={styles.messageAvatarWrap}>
-                  <span className={styles.eivaAvatar} aria-hidden="true">
-                    S
-                  </span>
+                  <EivaMascot
+                    tone={moodMeter.tone}
+                    size="sm"
+                    className={styles.eivaAvatar}
+                  />
                 </div>
                 <div className={styles.messageStackAssistant}>
                   <div
@@ -1293,6 +1291,7 @@ export default function EivaChatPage() {
                 className={styles.textArea}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={handleComposerKeyDown}
                 placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
                 disabled={
                   loading ||

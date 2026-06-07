@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { supabaseServer } from '@/lib/supabase-server';
+import { withTimeout } from '@/lib/withTimeout';
 
 import {
   mentalFlow,
   type MentalFlowOption,
   type MentalFlowQuestion,
+  parseMentalFlowMultiSelectAnswer,
+  shouldUseHigherNeedBranch,
 } from '@/src/features/healie/lib/mentalFlow';
 import {
   getAssessmentSession,
@@ -37,6 +41,30 @@ function getQuestion(questionId: string): MentalFlowQuestion | null {
 }
 
 function validateAnswer(question: MentalFlowQuestion, answer: string): string | null {
+  if (question.type === 'multi_select') {
+    const selectedValues = parseMentalFlowMultiSelectAnswer(answer);
+
+    if (!selectedValues) {
+      return 'Choose at least one option for this question.';
+    }
+
+    if (
+      typeof question.maxSelections === 'number' &&
+      selectedValues.length > question.maxSelections
+    ) {
+      return `Choose no more than ${question.maxSelections} options.`;
+    }
+
+    const validValues = new Set(question.options?.map((option) => option.value) ?? []);
+    const hasInvalidSelection = selectedValues.some((value) => !validValues.has(value));
+
+    if (hasInvalidSelection) {
+      return 'Invalid answer option for this question.';
+    }
+
+    return null;
+  }
+
   if (question.type === 'mcq') {
     const validOption = question.options?.some((option) => option.value === answer);
     return validOption ? null : 'Invalid answer option for this question.';
@@ -59,6 +87,10 @@ function validateAnswer(question: MentalFlowQuestion, answer: string): string | 
 }
 
 function getNextQuestionId(question: MentalFlowQuestion, answer: string): string | null {
+  if (question.type === 'multi_select') {
+    return question.next ?? null;
+  }
+
   if (question.type === 'mcq') {
     const selectedOption: MentalFlowOption | undefined = question.options?.find(
       (option) => option.value === answer
@@ -68,6 +100,64 @@ function getNextQuestionId(question: MentalFlowQuestion, answer: string): string
   }
 
   return question.next ?? null;
+}
+
+async function getSessionAnswerValues(
+  sessionId: string
+): Promise<Record<string, string>> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('assessment_answers')
+        .select('response_value')
+        .eq('assessment_session_id', sessionId))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to read saved assessment answers.');
+  }
+
+  const values: Record<string, string> = {};
+
+  for (const entry of (data ?? []) as Array<{
+    response_value?: { question_key?: string; value?: string };
+  }>) {
+    const questionKey = entry.response_value?.question_key;
+    const value = entry.response_value?.value;
+
+    if (typeof questionKey === 'string' && typeof value === 'string') {
+      values[questionKey] = value;
+    }
+  }
+
+  return values;
+}
+
+async function resolveNextQuestionId(params: {
+  sessionId: string;
+  currentQuestion: MentalFlowQuestion;
+  normalizedAnswer: string;
+}): Promise<string | null> {
+  const { currentQuestion, normalizedAnswer, sessionId } = params;
+
+  if (currentQuestion.id !== 'q4') {
+    return getNextQuestionId(currentQuestion, normalizedAnswer);
+  }
+
+  const savedAnswers = await getSessionAnswerValues(sessionId);
+  const selectedFeelings =
+    parseMentalFlowMultiSelectAnswer(savedAnswers.q1 ?? '') ?? [];
+  const impactLevel = Number(savedAnswers.q3);
+  const safeImpactLevel = Number.isNaN(impactLevel) ? null : impactLevel;
+
+  return shouldUseHigherNeedBranch({
+    selectedFeelings,
+    impactLevel: safeImpactLevel,
+    supportStateValue: normalizedAnswer,
+  })
+    ? 'q6a'
+    : 'q10';
 }
 
 export async function POST(
@@ -219,7 +309,11 @@ export async function POST(
       );
     }
 
-    const nextQuestionId = getNextQuestionId(currentQuestion, normalizedAnswer);
+    const nextQuestionId = await resolveNextQuestionId({
+      sessionId: verifiedSession.id,
+      currentQuestion,
+      normalizedAnswer,
+    });
 
     if (!nextQuestionId) {
       await updateAssessmentSessionProgress({

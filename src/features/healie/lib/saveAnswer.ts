@@ -6,6 +6,10 @@ import {
   getFlowOptions,
   getFlowQuestionByKey,
 } from "@/src/features/healie/lib/assessmentFlow";
+import {
+  mentalFlow,
+  parseMentalFlowMultiSelectAnswer,
+} from "@/src/features/healie/lib/mentalFlow";
 
 type SaveAnswerInput = {
   sessionId: string;
@@ -50,20 +54,47 @@ export async function saveAnswer({
       ? await getFlowOptions(flowQuestion.id)
       : [];
 
+  const appQuestion = mentalFlow.questions[questionId] ?? null;
   const selectedOption =
     flowQuestion.input_type === "single_select"
       ? flowOptions.find((option) => option.option_key === answerValue)
       : null;
 
-  if (flowQuestion.input_type === "single_select" && !selectedOption) {
-    return `Option "${answerValue}" was not found for question "${questionId}".`;
+  let responseLabel: string | null = selectedOption?.label ?? null;
+  let responseInputType = flowQuestion.input_type;
+
+  if (appQuestion?.type === "mcq") {
+    const appOption =
+      appQuestion.options?.find((option) => option.value === answerValue) ?? null;
+
+    responseLabel = appOption?.label ?? responseLabel;
+  } else if (appQuestion?.type === "multi_select") {
+    const selectedValues = parseMentalFlowMultiSelectAnswer(answerValue);
+
+    if (!selectedValues) {
+      return `Question "${questionId}" received an invalid multi-select answer.`;
+    }
+
+    const selectedLabels = selectedValues
+      .map(
+        (value) =>
+          appQuestion.options?.find((option) => option.value === value)?.label ?? null,
+      )
+      .filter((label): label is string => Boolean(label));
+
+    responseLabel = selectedLabels.length > 0 ? selectedLabels.join(" • ") : null;
+    responseInputType = "multi_select";
+  } else if (appQuestion?.type === "scale") {
+    responseLabel = answerValue;
+  } else if (appQuestion?.type === "text") {
+    responseLabel = answerValue.trim() || null;
   }
 
   const responseValue = {
     question_key: questionId,
-    input_type: flowQuestion.input_type,
+    input_type: responseInputType,
     value: answerValue,
-    label: selectedOption?.label ?? null,
+    label: responseLabel,
   };
 
   const { error } = await withTimeout(

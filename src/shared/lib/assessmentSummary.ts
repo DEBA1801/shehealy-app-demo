@@ -1,5 +1,9 @@
-import { supabaseServer } from '@/lib/supabase-server';
-import { withTimeout } from '@/lib/withTimeout';
+import { supabaseServer } from '../../../lib/supabase-server.ts';
+import { withTimeout } from '../../../lib/withTimeout.ts';
+import {
+  mentalFlow,
+  parseMentalFlowMultiSelectAnswer,
+} from '../../features/healie/lib/mentalFlow.ts';
 
 export type AssessmentAnswerRecord = {
   response_value: {
@@ -173,22 +177,132 @@ function buildAnswerMap(answers: AssessmentAnswerRecord[]): AssessmentAnswerMap 
   }, {});
 }
 
+function getQuestionOptionLabel(
+  questionKey: string,
+  value: string
+): string | null {
+  return (
+    mentalFlow.questions[questionKey]?.options?.find(
+      (option) => option.value === value
+    )?.label ?? null
+  );
+}
+
+function getSelectedValues(
+  answers: AssessmentAnswerMap,
+  questionKey: string
+): string[] {
+  const rawValue = answers[questionKey]?.value;
+
+  if (!rawValue) {
+    return [];
+  }
+
+  return parseMentalFlowMultiSelectAnswer(rawValue) ?? [];
+}
+
+function getPrimaryFeeling(answers: AssessmentAnswerMap): string | null {
+  const selectedValues = getSelectedValues(answers, 'q1');
+
+  if (selectedValues.length > 0) {
+    return getQuestionOptionLabel('q1', selectedValues[0]) ?? selectedValues[0];
+  }
+
+  return getAnswerLabel(answers, 'q1');
+}
+
+function deriveOverwhelmDetail(answers: AssessmentAnswerMap): string | null {
+  const legacyDetail = getAnswerLabel(answers, 'q2a');
+
+  if (legacyDetail) {
+    return legacyDetail;
+  }
+
+  return getSelectedValues(answers, 'q1').includes('overwhelmed')
+    ? 'feeling overwhelmed right now'
+    : null;
+}
+
+function deriveSleepState(answers: AssessmentAnswerMap): string | null {
+  const sleep = getAnswerLabel(answers, 'q3');
+
+  if (!sleep) {
+    return null;
+  }
+
+  return Number.isFinite(Number(sleep)) ? null : sleep;
+}
+
+function getImpactValue(answers: AssessmentAnswerMap): number | null {
+  return getScaleValue(answers, 'q3');
+}
+
+function deriveEnergyLevel(answers: AssessmentAnswerMap): number | null {
+  return getScaleValue(answers, 'q4') ?? getImpactValue(answers);
+}
+
+function deriveFocusLevel(answers: AssessmentAnswerMap): number | null {
+  return getScaleValue(answers, 'q5') ?? getImpactValue(answers);
+}
+
+function deriveSupportState(answers: AssessmentAnswerMap): string | null {
+  const legacyValue = getAnswerLabel(answers, 'q6');
+
+  if (legacyValue) {
+    return legacyValue;
+  }
+
+  switch (answers.q4?.value) {
+    case 'supported_safe':
+      return 'I feel supported and emotionally safe';
+    case 'somewhat_supported_uneasy':
+      return 'I feel somewhat supported, but still uneasy';
+    case 'not_supported':
+      return 'I do not really feel supported';
+    case 'unsafe_right_now':
+      return 'I do not feel emotionally safe right now';
+    default:
+      return null;
+  }
+}
+
+function deriveSafetyLevel(answers: AssessmentAnswerMap): number | null {
+  const legacyValue = getScaleValue(answers, 'q8');
+
+  if (legacyValue !== null) {
+    return legacyValue;
+  }
+
+  switch (answers.q4?.value) {
+    case 'supported_safe':
+      return 5;
+    case 'somewhat_supported_uneasy':
+      return 3;
+    case 'not_supported':
+      return 2;
+    case 'unsafe_right_now':
+      return 1;
+    default:
+      return null;
+  }
+}
+
 export function extractAssessmentSignals(
   answers: AssessmentAnswerRecord[]
 ): AssessmentSignalSnapshot {
   const answerMap = buildAnswerMap(answers);
 
   return {
-    emotional_state: getAnswerLabel(answerMap, 'q1'),
+    emotional_state: getPrimaryFeeling(answerMap),
     duration: getAnswerLabel(answerMap, 'q2'),
-    overwhelm_detail: getAnswerLabel(answerMap, 'q2a'),
-    sleep_state: getAnswerLabel(answerMap, 'q3'),
-    energy_level: getScaleValue(answerMap, 'q4'),
-    focus_level: getScaleValue(answerMap, 'q5'),
-    support_state: getAnswerLabel(answerMap, 'q6'),
+    overwhelm_detail: deriveOverwhelmDetail(answerMap),
+    sleep_state: deriveSleepState(answerMap),
+    energy_level: deriveEnergyLevel(answerMap),
+    focus_level: deriveFocusLevel(answerMap),
+    support_state: deriveSupportState(answerMap),
     support_need: getAnswerLabel(answerMap, 'q6a'),
     coping_style: getAnswerLabel(answerMap, 'q7'),
-    safety_level: getScaleValue(answerMap, 'q8'),
+    safety_level: deriveSafetyLevel(answerMap),
     additional_context: getAnswerLabel(answerMap, 'q9'),
     preferred_next_step: getAnswerLabel(answerMap, 'q10'),
   };
@@ -246,9 +360,9 @@ function describeEmotionalState(
   answers: AssessmentAnswerMap,
   audience: AssessmentSummaryAudience
 ): string | null {
-  const feeling = getAnswerLabel(answers, 'q1');
+  const feeling = getPrimaryFeeling(answers);
   const duration = getAnswerLabel(answers, 'q2');
-  const overwhelmDetail = getAnswerLabel(answers, 'q2a');
+  const overwhelmDetail = deriveOverwhelmDetail(answers);
 
   if (!feeling && !duration) {
     return null;
@@ -292,6 +406,10 @@ function describeSleep(
 ): string | null {
   const sleep = getAnswerLabel(answers, 'q3');
 
+  if (answers.q3?.value && Number.isFinite(Number(answers.q3.value))) {
+    return null;
+  }
+
   switch (sleep) {
     case 'Mostly restful':
       return audience === 'doctor'
@@ -322,9 +440,32 @@ function describeEnergyAndFocus(
   answers: AssessmentAnswerMap,
   audience: AssessmentSummaryAudience
 ): string | null {
-  const lowEnergy = getScaleValue(answers, 'q4');
-  const focus = getScaleValue(answers, 'q5');
+  const dailyImpact = getImpactValue(answers);
+  const lowEnergy = deriveEnergyLevel(answers);
+  const focus = deriveFocusLevel(answers);
   const details: string[] = [];
+
+  if (dailyImpact !== null && getScaleValue(answers, 'q5') === null) {
+    switch (dailyImpact) {
+      case 1:
+        details.push('the day-to-day impact has stayed fairly light');
+        break;
+      case 2:
+        details.push('day-to-day life has felt a little heavier than usual');
+        break;
+      case 3:
+        details.push('this has been affecting daily life in a noticeable but mixed way');
+        break;
+      case 4:
+        details.push('this has been affecting daily life quite a bit');
+        break;
+      case 5:
+        details.push('this has been hitting daily life very strongly');
+        break;
+      default:
+        break;
+    }
+  }
 
   switch (lowEnergy) {
     case 1:
@@ -385,14 +526,15 @@ function describeSupportAndSafety(
   answers: AssessmentAnswerMap,
   audience: AssessmentSummaryAudience
 ): string | null {
-  const support = getAnswerLabel(answers, 'q6');
+  const support = deriveSupportState(answers);
   const supportNeed = getAnswerLabel(answers, 'q6a');
   const coping = getAnswerLabel(answers, 'q7');
-  const safety = getScaleValue(answers, 'q8');
+  const safety = deriveSafetyLevel(answers);
   const details: string[] = [];
 
   switch (support) {
     case 'Yes, I feel supported':
+    case 'I feel supported and emotionally safe':
       details.push(
         audience === 'doctor'
           ? 'they do feel supported by someone they can turn to'
@@ -400,9 +542,11 @@ function describeSupportAndSafety(
       );
       break;
     case 'Sometimes, but not consistently':
+    case 'I feel somewhat supported, but still uneasy':
       details.push('support feels inconsistent right now');
       break;
     case 'Not really':
+    case 'I do not really feel supported':
       details.push(
         audience === 'doctor'
           ? 'they do not really feel they have someone to talk to'
@@ -414,6 +558,13 @@ function describeSupportAndSafety(
         audience === 'doctor'
           ? 'they are unsure whether they have the support they need'
           : 'you are unsure whether you have the support you need'
+      );
+      break;
+    case 'I do not feel emotionally safe right now':
+      details.push(
+        audience === 'doctor'
+          ? 'they do not feel emotionally safe or well supported right now'
+          : 'you do not feel emotionally safe or well supported right now'
       );
       break;
     default:
@@ -493,7 +644,11 @@ function describeSupportAndSafety(
       break;
   }
 
-  if (supportNeed && supportNeed !== 'I am not sure yet') {
+  if (
+    supportNeed &&
+    supportNeed !== 'I am not sure yet' &&
+    supportNeed !== "I'm not sure yet"
+  ) {
     details.push(
       `the kind of support that may help most right now is ${supportNeed.charAt(0).toLowerCase()}${supportNeed.slice(1)}`
     );
@@ -546,6 +701,7 @@ function describePreferredNextStep(
       return audience === 'doctor'
         ? 'The patient indicated that they are looking for guidance on whether it may be time to seek extra support.'
         : 'You are looking for gentle guidance on whether it may be time to seek extra support.';
+    case "I'm not sure yet":
     case 'I am not sure yet':
       return audience === 'doctor'
         ? 'The patient indicated that they are not yet sure what would feel most helpful next.'

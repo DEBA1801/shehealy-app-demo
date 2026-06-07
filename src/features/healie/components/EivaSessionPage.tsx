@@ -1,15 +1,28 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 
-import type { MentalFlowQuestion } from "@/src/features/healie/lib/mentalFlow";
+import {
+  EIVA_PROGRESS_BRANCHING_STEP,
+  EIVA_PROGRESS_HIGHER_TOTAL,
+  EIVA_PROGRESS_LOWER_TOTAL,
+  EIVA_PROGRESS_MAX_STEPS,
+  getEivaSessionStepForQuestion,
+  mentalFlow,
+  parseMentalFlowMultiSelectAnswer,
+  type MentalFlowQuestion,
+} from "@/src/features/healie/lib/mentalFlow";
 import {
   hasInitialEivaSessionData,
   type InitialEivaSessionData,
 } from "@/src/features/healie/lib/healiePortalInitialState";
+import { getEivaSessionQuestionState } from "@/src/features/healie/lib/eivaSessionQuestionState";
 import styles from "@/src/features/healie/components/EivaSessionPage.module.css";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
+import { homepageEase } from "@/src/features/public/homepage/motion";
 
 type FlowNextResponse =
   | { done: true }
@@ -20,6 +33,47 @@ type EivaSessionPageProps = {
   initialAuthReady?: boolean;
   initialSessionDetail?: InitialEivaSessionData | null;
 };
+
+type AnsweredEntry = {
+  /** Question id, e.g. "q1". */
+  id: string;
+  /** Question text shown to the user. */
+  question: string;
+  /** Raw answer value submitted (string, possibly number-stringified). */
+  answer: string;
+  /** Human-readable answer label, when available (MCQ option label, scale value as-is, or the text). */
+  displayAnswer: string;
+  /** Question type — used to style the entry and choose how to render the answer. */
+  type: MentalFlowQuestion["type"];
+};
+
+function resolveAnswerLabel(
+  question: MentalFlowQuestion,
+  rawAnswer: string,
+): string {
+  if (question.type === "multi_select" && question.options) {
+    const selectedValues = parseMentalFlowMultiSelectAnswer(rawAnswer) ?? [];
+    const selectedLabels = selectedValues
+      .map(
+        (value) =>
+          question.options?.find((option) => option.value === value)?.label ?? value,
+      )
+      .filter(Boolean);
+
+    return selectedLabels.join(" • ");
+  }
+
+  if (question.type === "mcq" && question.options) {
+    const match = question.options.find((option) => option.value === rawAnswer);
+    return match ? match.label : rawAnswer;
+  }
+
+  if (question.type === "scale") {
+    return rawAnswer;
+  }
+
+  return rawAnswer.trim();
+}
 
 function formatErrorMessage(message: string): string {
   if (message.includes("Please sign in to continue.")) {
@@ -33,12 +87,187 @@ function formatErrorMessage(message: string): string {
   return message;
 }
 
+function EivaMascotCard() {
+  const prefersReducedMotion = useReducedMotion();
+  const floatAnimation = prefersReducedMotion
+    ? undefined
+    : { y: [0, -8, 0] };
+  const floatTransition = prefersReducedMotion
+    ? undefined
+    : { duration: 6, repeat: Infinity, ease: "easeInOut" as const };
+
+  return (
+    <div className={styles.mascot} aria-hidden="true">
+      <span className={styles.mascotHalo} />
+      <motion.span
+        style={{ display: "inline-block" }}
+        animate={floatAnimation}
+        transition={floatTransition}
+      >
+        <Image
+          src="/images/eiva/eiva-mascot.png"
+          alt=""
+          width={78}
+          height={78}
+          className={styles.mascotImage}
+          priority
+        />
+      </motion.span>
+    </div>
+  );
+}
+
+function ProgressStrip({
+  current,
+  total,
+  showUpTo = false,
+}: {
+  current: number;
+  total: number;
+  showUpTo?: boolean;
+}) {
+  const safeTotal = Math.max(total, 1);
+  const safeCurrent = Math.min(Math.max(current, 1), safeTotal);
+  const ratio = safeCurrent / safeTotal;
+
+  return (
+    <section
+      className={styles.progress}
+      role="progressbar"
+      aria-valuenow={safeCurrent}
+      aria-valuemin={1}
+      aria-valuemax={safeTotal}
+      aria-label={
+        showUpTo
+          ? `Assessment progress: step ${safeCurrent}`
+          : `Assessment progress: step ${safeCurrent} of ${safeTotal}`
+      }
+    >
+      <div className={styles.progressHeader}>
+        <span className={styles.progressLabel}>
+          {showUpTo
+            ? `Step ${safeCurrent}`
+            : `Step ${safeCurrent} of ${safeTotal}`}
+          <span className={styles.progressLabelHint}>
+            · gentle pace, no rush
+          </span>
+        </span>
+      </div>
+      <div className={styles.progressTrack}>
+        <motion.span
+          className={styles.progressFill}
+          initial={false}
+          animate={{ scaleX: ratio }}
+          transition={{ duration: 0.6, ease: homepageEase }}
+          style={{ transformOrigin: "left center" }}
+        />
+      </div>
+    </section>
+  );
+}
+
+function SkeletonCard() {
+  const prefersReducedMotion = useReducedMotion();
+  const pulseAnimation = prefersReducedMotion
+    ? undefined
+    : { opacity: [0.55, 0.95, 0.55] };
+  const pulseTransition = prefersReducedMotion
+    ? undefined
+    : { duration: 1.6, repeat: Infinity, ease: "easeInOut" as const };
+  const backgroundX = prefersReducedMotion
+    ? undefined
+    : { backgroundPosition: ["0% 50%", "100% 50%", "0% 50%"] };
+  const backgroundTransition = prefersReducedMotion
+    ? undefined
+    : { duration: 2.2, repeat: Infinity, ease: "linear" as const };
+
+  return (
+    <section
+      className={styles.skeleton}
+      role="status"
+      aria-live="polite"
+      aria-label="Loading your next question"
+    >
+      <motion.span
+        className={styles.skeletonCaption}
+        animate={pulseAnimation}
+        transition={pulseTransition}
+      >
+        <span className={styles.skeletonCaptionDot} aria-hidden="true" />
+        Preparing your next question
+      </motion.span>
+      <motion.span
+        className={`${styles.skeletonLine} ${styles.skeletonTitle}`}
+        animate={backgroundX}
+        transition={backgroundTransition}
+      />
+      <motion.span
+        className={`${styles.skeletonLine} ${styles.skeletonBody}`}
+        animate={backgroundX}
+        transition={backgroundTransition}
+      />
+      <motion.span
+        className={`${styles.skeletonLine} ${styles.skeletonBodyShort}`}
+        animate={backgroundX}
+        transition={backgroundTransition}
+      />
+      <div className={styles.skeletonPills}>
+        {[0, 1, 2, 3].map((index) => (
+          <motion.span
+            key={index}
+            className={styles.skeletonPill}
+            animate={backgroundX}
+            transition={backgroundTransition}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AnswerEntryRow({
+  entry,
+  isLatest,
+  indexLabel,
+}: {
+  entry: AnsweredEntry;
+  isLatest: boolean;
+  indexLabel: string;
+}) {
+  const isText = entry.type === "text";
+  return (
+    <li
+      className={`${styles.answerEntry} ${isLatest ? styles.answerEntryLatest : ""}`}
+    >
+      <div className={styles.answerTop}>
+        <span className={styles.answerIndex}>{indexLabel}</span>
+        <span className={styles.answerType}>
+          {entry.type === "mcq"
+            ? "Choice"
+            : entry.type === "multi_select"
+              ? "Selections"
+              : entry.type === "scale"
+                ? "Scale"
+                : "Note"}
+        </span>
+      </div>
+      <p className={styles.answerQuestion}>{entry.question}</p>
+      <p
+        className={`${styles.answerValue} ${isText ? styles.answerValueMultiline : ""}`}
+      >
+        {entry.displayAnswer}
+      </p>
+    </li>
+  );
+}
+
 export default function EivaSessionPage({
   initialAuthReady = false,
   initialSessionDetail = null,
 }: EivaSessionPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const hasInitialSession = hasInitialEivaSessionData(initialSessionDetail);
   const [sessionId, setSessionId] = useState<string | null>(
     hasInitialSession ? initialSessionDetail.session.id : null,
@@ -56,8 +285,23 @@ export default function EivaSessionPage({
   const [done, setDone] = useState(
     hasInitialSession ? initialSessionDetail.done : false,
   );
+  const [stepIndex, setStepIndex] = useState(1);
+  const [progressTotal, setProgressTotal] = useState(EIVA_PROGRESS_MAX_STEPS);
+  const [progressShowUpTo, setProgressShowUpTo] = useState(true);
+  const [answeredEntries, setAnsweredEntries] = useState<AnsweredEntry[]>([]);
   const [handoffStarted, setHandoffStarted] = useState(false);
+  const [multiSelectAnswer, setMultiSelectAnswer] = useState<string[]>([]);
   const requestedSessionId = searchParams.get("session_id");
+
+  const showProgress = Boolean(sessionId) && Boolean(currentQuestion) && !done;
+  const showSidebar = Boolean(sessionId);
+  const hasActiveSession = Boolean(sessionId) && !done;
+  const questionState = getEivaSessionQuestionState({
+    loading,
+    sessionId,
+    currentQuestionId: currentQuestion?.id ?? null,
+    done,
+  });
 
   const scaleOptions = useMemo(() => {
     if (!currentQuestion?.scale) {
@@ -69,6 +313,40 @@ export default function EivaSessionPage({
       (_, index) => currentQuestion.scale!.min + index,
     );
   }, [currentQuestion]);
+
+  useEffect(() => {
+    setMultiSelectAnswer([]);
+  }, [currentQuestion?.id]);
+
+  const heroEntrance = prefersReducedMotion
+    ? { initial: false, animate: { opacity: 1, y: 0 } }
+    : {
+        initial: { opacity: 0, y: 24 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.7, ease: homepageEase },
+      };
+
+  const questionEntrance = prefersReducedMotion
+    ? { initial: false, animate: { opacity: 1, y: 0 } }
+    : {
+        initial: { opacity: 0, y: 18 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.55, ease: homepageEase },
+      };
+
+  const blobLeftAnimation = prefersReducedMotion
+    ? undefined
+    : { y: [0, -18, 0], x: [0, 10, 0] };
+  const blobRightAnimation = prefersReducedMotion
+    ? undefined
+    : { y: [0, 20, 0], x: [0, -12, 0] };
+  const blobBottomAnimation = prefersReducedMotion
+    ? undefined
+    : { scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] };
+  const blobTransition = (duration: number) =>
+    prefersReducedMotion
+      ? undefined
+      : { duration, repeat: Infinity, ease: "easeInOut" as const };
 
   useEffect(() => {
     let active = true;
@@ -91,6 +369,25 @@ export default function EivaSessionPage({
           setError(null);
           setAuthLoading(false);
           setLoading(false);
+          setStepIndex(
+            initialSessionDetail.question
+              ? getEivaSessionStepForQuestion(initialSessionDetail.question.id) ?? 1
+              : 1,
+          );
+          setProgressTotal(
+            initialSessionDetail.question?.id === "q10"
+              ? EIVA_PROGRESS_LOWER_TOTAL
+              : initialSessionDetail.question?.id === "q6a" ||
+                  initialSessionDetail.question?.id === "q9"
+                ? EIVA_PROGRESS_HIGHER_TOTAL
+                : EIVA_PROGRESS_MAX_STEPS,
+          );
+          setProgressShowUpTo(
+            (getEivaSessionStepForQuestion(
+              initialSessionDetail.question?.id ?? "",
+            ) ?? 1) <= EIVA_PROGRESS_BRANCHING_STEP,
+          );
+          setAnsweredEntries([]);
           return;
         }
 
@@ -135,6 +432,23 @@ export default function EivaSessionPage({
           setCurrentQuestion(detailData.question);
           setTextAnswer("");
           setHandoffStarted(false);
+          setStepIndex(
+            detailData.question
+              ? getEivaSessionStepForQuestion(detailData.question.id) ?? 1
+              : 1,
+          );
+          setProgressTotal(
+            detailData.question?.id === "q10"
+              ? EIVA_PROGRESS_LOWER_TOTAL
+              : detailData.question?.id === "q6a" || detailData.question?.id === "q9"
+                ? EIVA_PROGRESS_HIGHER_TOTAL
+                : EIVA_PROGRESS_MAX_STEPS,
+          );
+          setProgressShowUpTo(
+            (getEivaSessionStepForQuestion(detailData.question?.id ?? "") ?? 1) <=
+              EIVA_PROGRESS_BRANCHING_STEP,
+          );
+          setAnsweredEntries([]);
         }
       } catch (caughtError) {
         if (!active) {
@@ -202,12 +516,25 @@ export default function EivaSessionPage({
       setDone(true);
       setCurrentQuestion(null);
       setTextAnswer("");
+      setProgressShowUpTo(false);
       return;
     }
 
     setCurrentQuestion(data.question);
     setDone(false);
     setTextAnswer("");
+    setStepIndex(getEivaSessionStepForQuestion(data.question.id) ?? stepIndex);
+    setProgressShowUpTo(
+      (getEivaSessionStepForQuestion(data.question.id) ?? 1) <=
+        EIVA_PROGRESS_BRANCHING_STEP,
+    );
+    setProgressTotal(
+      data.question.id === "q10"
+        ? EIVA_PROGRESS_LOWER_TOTAL
+        : data.question.id === "q6a" || data.question.id === "q9"
+          ? EIVA_PROGRESS_HIGHER_TOTAL
+          : EIVA_PROGRESS_MAX_STEPS,
+    );
   }
 
   async function handleStartSession() {
@@ -217,6 +544,11 @@ export default function EivaSessionPage({
     setCurrentQuestion(null);
     setTextAnswer("");
     setHandoffStarted(false);
+    setStepIndex(1);
+    setProgressTotal(EIVA_PROGRESS_MAX_STEPS);
+    setProgressShowUpTo(true);
+    setAnsweredEntries([]);
+    setMultiSelectAnswer([]);
 
     try {
       const data: { session_id: string; question: MentalFlowQuestion } =
@@ -248,15 +580,45 @@ export default function EivaSessionPage({
       return;
     }
 
+    const submittedQuestion = currentQuestion;
+    const submittedRaw = answerValue;
+
     setLoading(true);
     setError(null);
+    setCurrentQuestion(null);
 
     try {
       await fetchNextQuestion({
         session_id: sessionId,
-        current_question_id: currentQuestion.id,
-        answer: answerValue,
+        current_question_id: submittedQuestion.id,
+        answer: submittedRaw,
       });
+
+      // Only record the entry once the next question (or done) is in flight,
+      // so the sidebar and the progress strip advance together.
+      const displayAnswer = resolveAnswerLabel(submittedQuestion, submittedRaw);
+      setAnsweredEntries((prev) => [
+        {
+          id: submittedQuestion.id,
+          question: submittedQuestion.text,
+          answer: submittedRaw,
+          displayAnswer,
+          type: submittedQuestion.type,
+        },
+        ...prev,
+      ]);
+
+      if (submittedQuestion.id === "q10") {
+        setStepIndex(EIVA_PROGRESS_LOWER_TOTAL);
+        setProgressTotal(EIVA_PROGRESS_LOWER_TOTAL);
+        setProgressShowUpTo(false);
+      }
+
+      if (submittedQuestion.id === "q9") {
+        setStepIndex(EIVA_PROGRESS_HIGHER_TOTAL);
+        setProgressTotal(EIVA_PROGRESS_HIGHER_TOTAL);
+        setProgressShowUpTo(false);
+      }
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -268,55 +630,98 @@ export default function EivaSessionPage({
     }
   }
 
+  function toggleMultiSelectAnswer(optionValue: string) {
+    if (!currentQuestion || currentQuestion.type !== "multi_select") {
+      return;
+    }
+
+    setMultiSelectAnswer((prev) => {
+      if (prev.includes(optionValue)) {
+        return prev.filter((value) => value !== optionValue);
+      }
+
+      const maxSelections = currentQuestion.maxSelections ?? 2;
+
+      if (prev.length >= maxSelections) {
+        return prev;
+      }
+
+      return [...prev, optionValue];
+    });
+  }
+
   return (
     <main className={styles.shell}>
+      <div className={styles.backdrop} />
+      <div className={styles.backdropVeil} />
+
+      <motion.span
+        className={`${styles.blob} ${styles.blobLeft}`}
+        aria-hidden="true"
+        animate={blobLeftAnimation}
+        transition={blobTransition(10)}
+      />
+      <motion.span
+        className={`${styles.blob} ${styles.blobRight}`}
+        aria-hidden="true"
+        animate={blobRightAnimation}
+        transition={blobTransition(12)}
+      />
+      <motion.span
+        className={`${styles.blob} ${styles.blobBottom}`}
+        aria-hidden="true"
+        animate={blobBottomAnimation}
+        transition={blobTransition(9)}
+      />
+
       <div className={styles.container}>
-        <section className={styles.hero}>
-          <div className={styles.heroTop}>
-            <div>
-              <p className={styles.eyebrow}>Eiva Session</p>
-              <h1 className={styles.title}>
-                A guided check-in before the chat
-              </h1>
-              <p className={styles.subtitle}>
-                Begin with a calm emotional check-in so Eiva has context, then
-                continue into the full AI conversation with a gentler starting
-                point.
-              </p>
-            </div>
+        <motion.section className={styles.hero} {...heroEntrance}>
+          <EivaMascotCard />
 
-            <button
-              className={styles.startButton}
-              onClick={handleStartSession}
-              disabled={loading || authLoading}
-            >
-              {authLoading
-                ? "Checking access..."
-                : loading && !sessionId
-                  ? "Starting session..."
-                  : "Start Session"}
-            </button>
-          </div>
+          <p className={styles.heroEyebrow}>Eiva Session</p>
+          <h1 className={styles.heroTitle}>A gentle check-in before the chat</h1>
+          <p className={styles.heroSubtitle}>
+            Begin with a calm emotional check-in so Eiva has context, then
+            continue into the full AI conversation with a gentler starting
+            point.
+          </p>
 
-          <div className={styles.metaRow}>
-            <div className={styles.metaPill}>
-              <span className={styles.label}>Session</span>
-              <span>{sessionId ?? "Not started"}</span>
-            </div>
-            <div className={styles.metaPill}>
-              <span className={styles.label}>State</span>
-              <span>
-                {done
-                  ? "Complete"
-                  : currentQuestion
-                    ? "In progress"
-                    : loading
-                      ? "Loading"
-                      : "Ready"}
+          <div className={styles.heroActions}>
+            {!hasActiveSession ? (
+              <button
+                className={styles.startButton}
+                onClick={handleStartSession}
+                disabled={loading || authLoading}
+              >
+                {authLoading
+                  ? "Checking access..."
+                  : loading && !sessionId
+                    ? "Starting session..."
+                    : "Start Session"}
+              </button>
+            ) : (
+              <span className={styles.sessionStartedBadge}>
+                Session in progress
               </span>
-            </div>
+            )}
+            <span className={styles.heroExpect}>
+              <span className={styles.heroExpectDot} aria-hidden="true" />
+              {hasActiveSession
+                ? "Your check-in is underway below"
+                : "Take a quiet moment to share what feels most important right now"}
+            </span>
           </div>
-        </section>
+        </motion.section>
+
+        {showProgress ? (
+          <div className={styles.progressRow}>
+            <ProgressStrip
+              current={stepIndex}
+              total={progressTotal}
+              showUpTo={progressShowUpTo}
+            />
+          </div>
+        ) : null}
 
         {error ? (
           <section className={`${styles.statusCard} ${styles.errorCard}`}>
@@ -335,79 +740,181 @@ export default function EivaSessionPage({
           </section>
         ) : null}
 
-        {currentQuestion ? (
-          <section className={styles.card}>
-            <h2 className={styles.questionTitle}>{currentQuestion.text}</h2>
+        {showSidebar || questionState.showSkeleton || questionState.showQuestion ? (
+          <div className={styles.contentGrid}>
+            <div className={styles.mainColumn}>
+              {questionState.showSkeleton ? <SkeletonCard /> : null}
 
-            {currentQuestion.description ? (
-              <p className={styles.questionBody}>
-                {currentQuestion.description}
-              </p>
-            ) : null}
+              {currentQuestion && questionState.showQuestion ? (
+                <motion.section
+                  key={currentQuestion.id}
+                  className={styles.card}
+                  {...questionEntrance}
+                >
+                  <p className={styles.questionEyebrow}>Today&apos;s check-in</p>
+                  <h2 className={styles.questionTitle}>{currentQuestion.text}</h2>
 
-            {currentQuestion.type === "mcq" && currentQuestion.options ? (
-              <div className={styles.optionsGrid}>
-                {currentQuestion.options.map((option) => (
-                  <button
-                    key={option.value}
-                    className={styles.optionButton}
-                    onClick={() => handleAnswerSubmit(option.value)}
-                    disabled={loading}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+                  {currentQuestion.description ? (
+                    <p className={styles.questionBody}>
+                      {currentQuestion.description}
+                    </p>
+                  ) : null}
 
-            {currentQuestion.type === "scale" && currentQuestion.scale ? (
-              <>
-                <p className={styles.scaleHint}>
-                  {currentQuestion.scale.minLabel} to{" "}
-                  {currentQuestion.scale.maxLabel}
-                </p>
-                <div className={styles.optionsGrid}>
-                  {scaleOptions.map((value) => (
-                    <button
-                      key={value}
-                      className={styles.optionButton}
-                      onClick={() => handleAnswerSubmit(String(value))}
-                      disabled={loading}
-                    >
-                      {value}
-                    </button>
-                  ))}
+                  {currentQuestion.type === "multi_select" &&
+                  currentQuestion.options ? (
+                    <>
+                      <p className={styles.selectionHint}>
+                        Choose up to {currentQuestion.maxSelections ?? 2}.
+                      </p>
+                      <div className={styles.optionsGrid}>
+                        {currentQuestion.options.map((option) => {
+                          const isSelected = multiSelectAnswer.includes(option.value);
+
+                          return (
+                            <button
+                              key={option.value}
+                              className={`${styles.optionButton} ${
+                                isSelected ? styles.optionButtonSelected : ""
+                              }`}
+                              onClick={() => toggleMultiSelectAnswer(option.value)}
+                              disabled={
+                                loading ||
+                                (!isSelected &&
+                                  multiSelectAnswer.length >=
+                                    (currentQuestion.maxSelections ?? 2))
+                              }
+                              aria-pressed={isSelected}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.submitButton}
+                          onClick={() =>
+                            handleAnswerSubmit(JSON.stringify(multiSelectAnswer))
+                          }
+                          disabled={loading || multiSelectAnswer.length === 0}
+                        >
+                          {loading ? "Saving..." : "Continue"}
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
+
+                  {currentQuestion.type === "mcq" && currentQuestion.options ? (
+                    <div className={styles.optionsGrid}>
+                      {currentQuestion.options.map((option) => (
+                        <button
+                          key={option.value}
+                          className={styles.optionButton}
+                          onClick={() => handleAnswerSubmit(option.value)}
+                          disabled={loading}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  {currentQuestion.type === "scale" && currentQuestion.scale ? (
+                    <>
+                      <p className={styles.scaleHint}>
+                        <span>{currentQuestion.scale.minLabel}</span>
+                        <span>{currentQuestion.scale.maxLabel}</span>
+                      </p>
+                      <div className={styles.scaleRow}>
+                        {scaleOptions.map((value) => (
+                          <button
+                            key={value}
+                            className={styles.scalePill}
+                            onClick={() => handleAnswerSubmit(String(value))}
+                            disabled={loading}
+                          >
+                            {value}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+
+                  {currentQuestion.type === "text" ? (
+                    <>
+                      <textarea
+                        className={styles.textArea}
+                        value={textAnswer}
+                        onChange={(event) => setTextAnswer(event.target.value)}
+                        placeholder={
+                          currentQuestion.placeholder || "Type your answer here"
+                        }
+                        rows={6}
+                        disabled={loading}
+                      />
+                      <div className={styles.actions}>
+                        <button
+                          className={styles.submitButton}
+                          onClick={() => handleAnswerSubmit(textAnswer)}
+                          disabled={loading || textAnswer.trim().length === 0}
+                        >
+                          {loading ? "Saving..." : "Submit Answer"}
+                        </button>
+                        <p className={styles.secondaryText}>
+                          Share only what feels comfortable.
+                        </p>
+                      </div>
+                    </>
+                  ) : null}
+                </motion.section>
+              ) : null}
+            </div>
+
+            {showSidebar ? (
+              <aside
+                className={styles.asideColumn}
+                aria-label="Your answers so far"
+              >
+                <div className={styles.asideInner}>
+                  <section className={styles.answersCard}>
+                    <div className={styles.answersHeader}>
+                      <h3 className={styles.answersTitle}>Your answers</h3>
+                      <span className={styles.answersCount}>
+                        {answeredEntries.length} / {progressTotal}
+                      </span>
+                    </div>
+
+                    {answeredEntries.length === 0 ? (
+                      <p className={styles.answersEmpty}>
+                        No answers yet. Take your time with the first question.
+                      </p>
+                    ) : (
+                      <ol className={styles.answersList}>
+                        {answeredEntries.map((entry, index) => {
+                          const entryNumber = answeredEntries.length - index;
+                          return (
+                            <AnswerEntryRow
+                              key={`${entry.id}-${entryNumber}`}
+                              entry={entry}
+                              isLatest={index === 0 && !done}
+                              indexLabel={`Q${entryNumber}`}
+                            />
+                          );
+                        })}
+                      </ol>
+                    )}
+
+                    {done ? (
+                      <p className={styles.answersFooter}>
+                        All {answeredEntries.length} answers captured. Opening
+                        the Eiva chat in a moment.
+                      </p>
+                    ) : null}
+                  </section>
                 </div>
-              </>
+              </aside>
             ) : null}
-
-            {currentQuestion.type === "text" ? (
-              <>
-                <textarea
-                  className={styles.textArea}
-                  value={textAnswer}
-                  onChange={(event) => setTextAnswer(event.target.value)}
-                  placeholder={
-                    currentQuestion.placeholder || "Type your answer here"
-                  }
-                  rows={6}
-                  disabled={loading}
-                />
-                <div className={styles.actions}>
-                  <button
-                    className={styles.submitButton}
-                    onClick={() => handleAnswerSubmit(textAnswer)}
-                    disabled={loading || textAnswer.trim().length === 0}
-                  >
-                    {loading ? "Saving..." : "Submit Answer"}
-                  </button>
-                  <p className={styles.secondaryText}>
-                    Share only what feels comfortable.
-                  </p>
-                </div>
-              </>
-            ) : null}
-          </section>
+          </div>
         ) : null}
       </div>
     </main>

@@ -107,88 +107,6 @@
   place-items: center;
 }
 
-.moodFace {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #ffd97e 0%, #ffc95d 100%);
-  box-shadow:
-    inset 0 -4px 10px rgba(255, 255, 255, 0.22),
-    0 8px 18px rgba(255, 196, 81, 0.24);
-  transform-origin: center;
-  animation: moodFaceFloat 3.2s ease-in-out infinite;
-}
-
-.moodFaceEyes {
-  position: absolute;
-  top: 15px;
-  left: 50%;
-  display: flex;
-  gap: 10px;
-  transform: translateX(-50%);
-}
-
-.moodFaceEyes span {
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: currentColor;
-  animation: moodFaceBlink 5.4s ease-in-out infinite;
-}
-
-.moodFaceEyes span:last-child {
-  animation-delay: 0.08s;
-}
-
-.moodFaceMouth {
-  position: absolute;
-  left: 50%;
-  top: 26px;
-  width: 16px;
-  height: 8px;
-  border-bottom: 2.5px solid currentColor;
-  border-radius: 0 0 16px 16px;
-  transform: translateX(-50%);
-  transition:
-    width 180ms ease,
-    height 180ms ease,
-    transform 180ms ease,
-    top 180ms ease;
-}
-
-.moodFaceDown .moodFaceMouth {
-  top: 28px;
-  border-bottom: 0;
-  border-top: 2.5px solid currentColor;
-  border-radius: 16px 16px 0 0;
-}
-
-.moodFaceUneasy .moodFaceMouth {
-  top: 28px;
-  height: 5px;
-  border-bottom: 0;
-  border-top: 2.5px solid currentColor;
-  border-radius: 14px 14px 0 0;
-  transform: translateX(-50%) rotate(-7deg);
-}
-
-.moodFaceFlat .moodFaceMouth {
-  top: 28px;
-  height: 0;
-  border-radius: 0;
-}
-
-.moodFaceSoftSmile .moodFaceMouth {
-  width: 16px;
-  height: 7px;
-}
-
-.moodFaceSmile .moodFaceMouth {
-  width: 18px;
-  height: 9px;
-}
-
 .moodMeterContent {
   min-width: 0;
   display: grid;
@@ -245,32 +163,6 @@
     width 220ms ease,
     filter 220ms ease;
   animation: moodMeterShimmer 2.6s ease-in-out infinite;
-}
-
-@keyframes moodFaceFloat {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-
-  50% {
-    transform: translateY(-1px) scale(1.015);
-  }
-}
-
-@keyframes moodFaceBlink {
-  0%,
-  44%,
-  48%,
-  100% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-
-  46% {
-    transform: scaleY(0.15);
-    opacity: 0.8;
-  }
 }
 
 @keyframes moodMeterShimmer {
@@ -492,18 +384,7 @@
 }
 
 .eivaAvatar {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7d64d8 0%, #a181ef 100%);
-  color: white;
-  font-size: 0.86rem;
-  font-weight: 700;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 8px 18px rgba(125, 100, 216, 0.22);
+  align-self: flex-end;
 }
 
 .messageStackAssistant,

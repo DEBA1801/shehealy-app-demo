@@ -1,4 +1,4 @@
-export type MentalFlowQuestionType = "mcq" | "scale" | "text";
+export type MentalFlowQuestionType = "mcq" | "multi_select" | "scale" | "text";
 
 export type MentalFlowOption = {
   label: string;
@@ -12,6 +12,7 @@ export type MentalFlowQuestion = {
   type: MentalFlowQuestionType;
   description?: string;
   options?: MentalFlowOption[];
+  maxSelections?: number;
   scale?: {
     min: number;
     max: number;
@@ -27,22 +28,102 @@ export type MentalFlow = {
   questions: Record<string, MentalFlowQuestion>;
 };
 
+export const EIVA_PROGRESS_BRANCHING_STEP = 4;
+export const EIVA_PROGRESS_MAX_STEPS = 6;
+export const EIVA_PROGRESS_LOWER_TOTAL = 5;
+export const EIVA_PROGRESS_HIGHER_TOTAL = 6;
+
+const HIGHER_NEED_Q1_VALUES = new Set([
+  "overwhelmed",
+  "unsupported",
+  "unsafe",
+]);
+
+const HIGHER_NEED_Q4_VALUES = new Set(["not_supported", "unsafe_right_now"]);
+
+export function getEivaSessionStepForQuestion(questionId: string): number | null {
+  switch (questionId) {
+    case "q1":
+      return 1;
+    case "q2":
+      return 2;
+    case "q3":
+      return 3;
+    case "q4":
+      return 4;
+    case "q6a":
+    case "q10":
+      return 5;
+    case "q9":
+      return 6;
+    default:
+      return null;
+  }
+}
+
+export function parseMentalFlowMultiSelectAnswer(answer: string): string[] | null {
+  try {
+    const parsed = JSON.parse(answer) as unknown;
+
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
+
+    const values = parsed
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+
+    return values.length > 0 ? values : null;
+  } catch {
+    return null;
+  }
+}
+
+export function shouldUseHigherNeedBranch(params: {
+  selectedFeelings: string[];
+  impactLevel: number | null;
+  supportStateValue: string | null;
+}): boolean {
+  if (params.selectedFeelings.some((value) => HIGHER_NEED_Q1_VALUES.has(value))) {
+    return true;
+  }
+
+  if ((params.impactLevel ?? 0) >= 4) {
+    return true;
+  }
+
+  if (
+    params.supportStateValue &&
+    HIGHER_NEED_Q4_VALUES.has(params.supportStateValue)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 export const mentalFlow: MentalFlow = {
   start: "q1",
   questions: {
     q1: {
       id: "q1",
-      text: "How have you been feeling lately?",
+      text: "What feels most true right now?",
       description:
-        "There is no right answer here. Choose the option that feels closest to your experience today.",
-      type: "mcq",
+        "Choose up to 2 cards. Start with the one that feels most immediate right now.",
+      type: "multi_select",
+      maxSelections: 2,
       options: [
-        { label: "Calm", value: "calm", next: "q2" },
-        { label: "Stressed", value: "stressed", next: "q2" },
-        { label: "Anxious", value: "anxious", next: "q2" },
-        { label: "Overwhelmed", value: "overwhelmed", next: "q2a" },
-        { label: "Sad", value: "sad", next: "q2" },
+        { label: "Overwhelmed", value: "overwhelmed" },
+        { label: "Anxious", value: "anxious" },
+        { label: "Sad or low", value: "sad_low" },
+        { label: "Exhausted", value: "exhausted" },
+        { label: "Disconnected or numb", value: "disconnected" },
+        { label: "I feel unsupported", value: "unsupported" },
+        { label: "I feel emotionally unsafe", value: "unsafe" },
+        { label: "I'm not sure, I just know something feels off", value: "something_off" },
       ],
+      next: "q2",
     },
     q2a: {
       id: "q2a",
@@ -71,58 +152,54 @@ export const mentalFlow: MentalFlow = {
     },
     q2: {
       id: "q2",
-      text: "How long have you been feeling this way?",
+      text: "How long has this been going on?",
       description: "A rough sense is enough. You do not need to be exact.",
       type: "mcq",
       options: [
-        { label: "Just the past few days", value: "days", next: "q3" },
+        { label: "Just the last few days", value: "days", next: "q3" },
         { label: "Around a couple of weeks", value: "weeks", next: "q3" },
-        { label: "For more than a month", value: "month_plus", next: "q3" },
+        { label: "More than a month", value: "month_plus", next: "q3" },
         { label: "It comes and goes", value: "comes_and_goes", next: "q3" },
       ],
     },
     q3: {
       id: "q3",
-      text: "How has your sleep been recently?",
+      text: "How much is this affecting your day-to-day right now?",
       description:
-        "Sleep can sometimes reflect how supported or stretched we are feeling.",
-      type: "mcq",
-      options: [
-        { label: "Mostly restful", value: "restful", next: "q4" },
-        {
-          label: "A little disturbed",
-          value: "slightly_disturbed",
-          next: "q4",
-        },
-        {
-          label: "I have had trouble falling asleep",
-          value: "trouble_falling_asleep",
-          next: "q4",
-        },
-        {
-          label: "I wake up often or too early",
-          value: "frequent_waking",
-          next: "q4",
-        },
-        {
-          label: "I feel tired even after sleeping",
-          value: "unrested",
-          next: "q4",
-        },
-      ],
-    },
-    q4: {
-      id: "q4",
-      text: "Do you feel low on energy during the day?",
-      description: "Use the scale to show how often this has felt true lately.",
+        "Think about sleep, focus, energy, and how hard it feels to get through the day.",
       type: "scale",
       scale: {
         min: 1,
         max: 5,
-        minLabel: "Rarely",
-        maxLabel: "Almost always",
+        minLabel: "1 = A little",
+        maxLabel: "5 = A lot",
       },
-      next: "q5",
+      next: "q4",
+    },
+    q4: {
+      id: "q4",
+      text: "Which feels closest right now?",
+      description:
+        "This helps EIVA understand both your sense of support and how safe things feel emotionally.",
+      type: "mcq",
+      options: [
+        {
+          label: "I feel supported and emotionally safe",
+          value: "supported_safe",
+        },
+        {
+          label: "I feel somewhat supported, but still uneasy",
+          value: "somewhat_supported_uneasy",
+        },
+        {
+          label: "I do not really feel supported",
+          value: "not_supported",
+        },
+        {
+          label: "I do not feel emotionally safe right now",
+          value: "unsafe_right_now",
+        },
+      ],
     },
     q5: {
       id: "q5",
@@ -157,28 +234,29 @@ export const mentalFlow: MentalFlow = {
     },
     q6a: {
       id: "q6a",
-      text: "Thank you for sharing that. What kind of support feels most needed right now?",
+      text: "What feels most needed right now?",
       description:
-        "Choose the option that feels closest. This can help shape a more caring next step.",
+        "Choose the option that feels closest. This helps EIVA meet you with the right kind of care.",
       type: "mcq",
       options: [
         {
           label: "Someone to listen without judging",
           value: "listening_support",
-          next: "q7",
+          next: "q9",
         },
         {
-          label: "Practical help with daily life",
+          label: "Practical help getting through the day",
           value: "practical_support",
-          next: "q7",
+          next: "q9",
         },
         {
-          label: "Gentle guidance on what to do next",
+          label: "Guidance on what to do next",
           value: "guidance",
-          next: "q7",
+          next: "q9",
         },
-        { label: "I am not sure yet", value: "not_sure", next: "q7" },
+        { label: "I'm not sure yet", value: "not_sure", next: "q9" },
       ],
+      next: "q9",
     },
     q7: {
       id: "q7",
@@ -217,13 +295,12 @@ export const mentalFlow: MentalFlow = {
     },
     q9: {
       id: "q9",
-      text: "Would you like to share anything else?",
+      text: "Anything you want EIVA to understand before the chat begins?",
       description:
-        "Only share what feels comfortable. A few words or a full thought are both okay.",
+        "Only share what feels comfortable.",
       type: "text",
       placeholder:
-        "You might share what has been weighing on you, what support you wish you had, or anything else that feels important.",
-      next: "q10",
+        "You might share what feels heaviest, what support you wish you had, or anything else that feels important.",
     },
     q10: {
       id: "q10",
@@ -238,7 +315,7 @@ export const mentalFlow: MentalFlow = {
           label: "Guidance on whether I should seek extra support",
           value: "extra_support",
         },
-        { label: "I am not sure yet", value: "unsure" },
+        { label: "I'm not sure yet", value: "unsure" },
       ],
     },
   },

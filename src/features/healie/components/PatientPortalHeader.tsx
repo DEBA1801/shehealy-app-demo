@@ -572,7 +572,6 @@ export default function HealiePortalHeader() {
             <Link className={styles.brand} scroll href="/healie">
               Healie
             </Link>
-            <p className={styles.caption}>Healie portal navigation</p>
           </div>
           <div className={styles.topActions}>
             <div className={styles.mobileNotificationOnly}>

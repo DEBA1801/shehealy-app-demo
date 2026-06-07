@@ -1,0 +1,213 @@
+.root {
+  --mascot-size: 48px;
+  --halo-inset: 8px;
+  --glow-scale: 1;
+  --image-scale: 1;
+  --image-rotate: 0deg;
+  --image-shift-x: 0px;
+  --image-shift-y: 0px;
+  --image-filter: none;
+  --glow-opacity: 0.55;
+  --sparkle-opacity: 0;
+  --float-duration: 4.8s;
+  --float-distance: 2px;
+  --float-rotate: 1.5deg;
+  --halo-background: linear-gradient(135deg, #f8f1ff 0%, #eddfff 100%);
+  --glow-background: radial-gradient(
+    circle at center,
+    rgba(211, 184, 255, 0.42) 0%,
+    rgba(211, 184, 255, 0.2) 45%,
+    rgba(211, 184, 255, 0) 80%
+  );
+  position: relative;
+  display: inline-flex;
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+
+.halo {
+  position: absolute;
+  inset: var(--halo-inset);
+  border-radius: 999px;
+  background: var(--halo-background);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 8px 18px rgba(125, 100, 216, 0.22);
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--glow-background);
+  opacity: var(--glow-opacity);
+  transform: scale(var(--glow-scale));
+  filter: blur(8px);
+}
+
+.sparkle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.18),
+    0 0 16px rgba(255, 255, 255, 0.42);
+  opacity: var(--sparkle-opacity);
+}
+
+.sparkleLeft {
+  top: 9%;
+  left: 8%;
+}
+
+.sparkleRight {
+  right: 4%;
+  bottom: 14%;
+  width: 6px;
+  height: 6px;
+}
+
+.image {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: var(--image-filter);
+  transform: translate(var(--image-shift-x), var(--image-shift-y))
+    rotate(var(--image-rotate)) scale(var(--image-scale));
+  transform-origin: center bottom;
+  animation: mascotFloat var(--float-duration) ease-in-out infinite;
+}
+
+.sizeSm {
+  --mascot-size: 52px;
+}
+
+.sizeMd {
+  --mascot-size: 64px;
+}
+
+.sizeLg {
+  --mascot-size: 82px;
+}
+
+.toneDefault {
+  --halo-inset: 8px;
+  --glow-opacity: 0.48;
+  --float-distance: 2px;
+  --float-rotate: 1deg;
+}
+
+.toneCritical {
+  --halo-inset: 12px;
+  --glow-opacity: 0.38;
+  --float-duration: 5.8s;
+  --float-distance: 1px;
+  --float-rotate: 0.7deg;
+  --image-scale: 0.96;
+  --image-shift-y: 3px;
+  --image-filter: saturate(0.9) brightness(0.97);
+  --halo-background: linear-gradient(135deg, #fff0f3 0%, #ffe5ed 100%);
+  --glow-background: radial-gradient(
+    circle at center,
+    rgba(255, 208, 223, 0.42) 0%,
+    rgba(255, 208, 223, 0.18) 48%,
+    rgba(255, 208, 223, 0) 82%
+  );
+}
+
+.toneLow {
+  --halo-inset: 10px;
+  --glow-opacity: 0.42;
+  --float-duration: 5.2s;
+  --float-distance: 1.5px;
+  --float-rotate: 1deg;
+  --image-scale: 0.98;
+  --image-rotate: -4deg;
+  --image-shift-x: -1px;
+  --image-shift-y: 2px;
+  --image-filter: saturate(0.96) brightness(0.99);
+  --halo-background: linear-gradient(135deg, #fff7ea 0%, #ffe7c8 100%);
+  --glow-background: radial-gradient(
+    circle at center,
+    rgba(255, 214, 155, 0.38) 0%,
+    rgba(255, 214, 155, 0.16) 48%,
+    rgba(255, 214, 155, 0) 82%
+  );
+}
+
+.toneSteady {
+  --halo-inset: 9px;
+  --glow-opacity: 0.48;
+  --float-duration: 4.6s;
+  --float-distance: 2px;
+  --float-rotate: 1deg;
+}
+
+.toneGood {
+  --halo-inset: 8px;
+  --glow-opacity: 0.56;
+  --glow-scale: 1.02;
+  --float-duration: 4s;
+  --float-distance: 2.4px;
+  --float-rotate: 1.7deg;
+  --image-scale: 1.02;
+  --image-rotate: 3deg;
+  --image-shift-y: -1px;
+  --halo-background: linear-gradient(135deg, #ecfbef 0%, #dbf3e0 100%);
+  --glow-background: radial-gradient(
+    circle at center,
+    rgba(190, 236, 201, 0.38) 0%,
+    rgba(190, 236, 201, 0.18) 48%,
+    rgba(190, 236, 201, 0) 82%
+  );
+}
+
+.toneBright {
+  --halo-inset: 7px;
+  --glow-opacity: 0.62;
+  --glow-scale: 1.04;
+  --sparkle-opacity: 1;
+  --float-duration: 3.2s;
+  --float-distance: 3.2px;
+  --float-rotate: 2.2deg;
+  --image-scale: 1.05;
+  --image-rotate: 4deg;
+  --image-shift-y: -2px;
+  --halo-background: linear-gradient(135deg, #eefdf6 0%, #d9f7ea 100%);
+  --glow-background: radial-gradient(
+    circle at center,
+    rgba(173, 238, 216, 0.42) 0%,
+    rgba(173, 238, 216, 0.22) 48%,
+    rgba(173, 238, 216, 0) 82%
+  );
+}
+
+@keyframes mascotFloat {
+  0%,
+  100% {
+    transform: translate(var(--image-shift-x), var(--image-shift-y))
+      rotate(var(--image-rotate)) scale(var(--image-scale));
+  }
+  50% {
+    transform: translate(
+        var(--image-shift-x),
+        calc(var(--image-shift-y) - var(--float-distance))
+      )
+      rotate(calc(var(--image-rotate) + var(--float-rotate)))
+      scale(calc(var(--image-scale) + 0.01));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image {
+    animation: none;
+  }
+}
