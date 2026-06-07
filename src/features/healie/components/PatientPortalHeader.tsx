@@ -4,6 +4,7 @@ import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 
 import GlobalSignOutButton from "@/src/shared/components/GlobalSignOutButton";
 import styles from "@/src/features/healie/components/PatientPortalHeader.module.css";
@@ -563,15 +564,24 @@ export default function HealiePortalHeader() {
   }
 
   const checkInActive = isCheckInRoute(pathname);
+  const showPortalBackLink =
+    pathname.startsWith("/eiva-session") || pathname.startsWith("/chat");
 
   return (
     <header className={styles.shell}>
       <div className={styles.inner}>
         <div className={styles.topRow}>
           <div className={styles.brandBlock}>
-            <Link className={styles.brand} scroll href="/healie">
-              Healie
-            </Link>
+            {showPortalBackLink ? (
+              <Link className={styles.backLink} scroll href="/healie">
+                <ChevronLeft className={styles.backLinkIcon} aria-hidden="true" />
+                <span>Back to Portal</span>
+              </Link>
+            ) : (
+              <Link className={styles.brand} scroll href="/healie">
+                Healie
+              </Link>
+            )}
           </div>
           <div className={styles.topActions}>
             <div className={styles.mobileNotificationOnly}>
