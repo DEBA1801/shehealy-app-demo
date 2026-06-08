@@ -6,6 +6,7 @@ import {
   fetchAssessmentAnswers,
 } from "@/src/shared/lib/assessmentSummary";
 import {
+  applyEivaSafetyOverrides,
   type EivaChatResult,
   generateEivaAssessmentWelcome,
   generateEivaChatReply,
@@ -365,7 +366,10 @@ export async function addUserMessageAndRespond(params: {
     });
   } catch (error) {
     console.error("Falling back to default EIVA chat reply:", error);
-    result = getFallbackChatReply(params.message);
+    result = applyEivaSafetyOverrides(
+      getFallbackChatReply(params.message),
+      params.message,
+    );
   }
 
   return insertAssistantMessage({

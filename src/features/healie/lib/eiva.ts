@@ -9,6 +9,49 @@ export type EivaChatResult = {
   recommend_self_help: boolean;
 };
 
+const HIGH_CONCERN_PATTERNS = [
+  "kill myself",
+  "want to die",
+  "end my life",
+  "suicide",
+  "suicidal",
+  "hurt myself",
+  "harm myself",
+  "don't want to live",
+  "do not want to live",
+  "can't go on",
+  "cannot go on",
+];
+
+function normalizeForPatternMatch(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9\s']/g, " ");
+}
+
+function hasHighConcernLanguage(text: string): boolean {
+  const normalizedText = normalizeForPatternMatch(text);
+
+  return HIGH_CONCERN_PATTERNS.some((pattern) =>
+    normalizedText.includes(pattern),
+  );
+}
+
+export function applyEivaSafetyOverrides(
+  result: EivaChatResult,
+  latestUserMessage: string,
+): EivaChatResult {
+  if (!hasHighConcernLanguage(latestUserMessage)) {
+    return result;
+  }
+
+  return {
+    message:
+      "I’m really sorry you’re feeling this way. I can’t help with anything that would hurt you, but you don’t have to handle this alone. Please call someone you trust right now and stay with them, and if you feel at risk of acting on this, go to the nearest emergency room or call 112 for immediate help.\n\nIf you can, tell me: are you safe right now, and are you alone?",
+    severity: "high",
+    recommend_doctor: true,
+    recommend_self_help: true,
+  };
+}
+
 type EivaResponseLength = "brief" | "balanced" | "deep";
 
 function withOpenAITimeout<T>(
@@ -280,7 +323,10 @@ Return valid JSON only.`,
   );
 
   if (response.output_parsed) {
-    return parseEivaResponse(JSON.stringify(response.output_parsed));
+    return applyEivaSafetyOverrides(
+      parseEivaResponse(JSON.stringify(response.output_parsed)),
+      latestUserMessage,
+    );
   }
 
   const outputText = response.output_text?.trim();
@@ -289,7 +335,10 @@ Return valid JSON only.`,
     throw new Error("OpenAI returned an empty response.");
   }
 
-  return parseEivaResponse(outputText);
+  return applyEivaSafetyOverrides(
+    parseEivaResponse(outputText),
+    latestUserMessage,
+  );
 }
 
 export async function generateEivaAssessmentWelcome(
