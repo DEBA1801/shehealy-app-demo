@@ -661,11 +661,11 @@ async function getAllAppointments(
   const uniqueDoctorUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
   let query = supabaseServer
     .from('appointments')
-    .select('id, healie_user_id, doctor_user_id, status')
+    .select('id, healie_user_id, doctor_user_id:healer_user_id, status')
     .order('starts_at', { ascending: false });
 
   if (uniqueDoctorUserIds.length > 0) {
-    query = query.in('doctor_user_id', uniqueDoctorUserIds);
+    query = query.in('healer_user_id', uniqueDoctorUserIds);
   }
 
   const { data, error } = await withTimeout((async () => query)(), 8000);

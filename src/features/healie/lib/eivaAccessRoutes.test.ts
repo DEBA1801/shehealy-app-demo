@@ -13,21 +13,21 @@ test('EIVA session start route enforces chat feature access', () => {
   const source = readRoute('app/api/session/start/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
-  assert.match(source, /feature:\s*'chat'/);
+  assert.match(source, /feature:\s*["']chat["']/);
 });
 
 test('EIVA session detail route enforces chat feature access', () => {
   const source = readRoute('app/api/session/detail/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
-  assert.match(source, /feature:\s*'chat'/);
+  assert.match(source, /feature:\s*["']chat["']/);
 });
 
 test('EIVA flow next route enforces chat feature access', () => {
   const source = readRoute('app/api/flow/next/route.ts');
 
   assert.match(source, /requirePatientFeatureAccess/);
-  assert.match(source, /feature:\s*'chat'/);
+  assert.match(source, /feature:\s*["']chat["']/);
 });
 
 test('EIVA chat session read route enforces chat feature access', () => {
@@ -38,5 +38,5 @@ test('EIVA chat session read route enforces chat feature access', () => {
 
   assert.ok(getHandler);
   assert.match(getHandler, /requirePatientFeatureAccess/);
-  assert.match(getHandler, /feature:\s*'chat'/);
+  assert.match(getHandler, /feature:\s*["']chat["']/);
 });

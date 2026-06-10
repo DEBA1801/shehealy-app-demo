@@ -15,11 +15,11 @@ import {
   formatAdminPaymentStatus,
   getRazorpayPaymentIdFallback,
 } from "@/src/features/admin/lib/adminAppointmentDetailCopy";
-import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
+import { formatAdminDateTime } from "@/src/features/admin/lib/adminHealers";
 import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
-} from "@/src/features/doctor/lib/prescriptions";
+} from "@/src/features/healer/lib/prescriptions";
 import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 function getAppointmentToneClass(status: AdminAppointmentStatus): string {
@@ -174,7 +174,7 @@ function getCancellationEventCopy(eventType: string): string {
     case "healie_notified":
       return "Patient was notified.";
     case "doctor_notified":
-      return "Doctor was notified.";
+      return "Healer was notified.";
     default:
       return formatCancellationStatus(eventType);
   }
@@ -565,7 +565,7 @@ export default function AdminAppointmentDetailPage({
             <strong>{detail.patient.full_name}</strong>
           </div>
           <div className={styles.appointmentMetric}>
-            <span>Doctor</span>
+            <span>Healer</span>
             <strong>{detail.doctor.full_name}</strong>
           </div>
           <div className={styles.appointmentMetric}>
@@ -741,7 +741,7 @@ export default function AdminAppointmentDetailPage({
                     {getInitials(detail.doctor.full_name)}
                   </span>
                   <div>
-                    <p className={styles.summaryLabel}>Doctor Details</p>
+                    <p className={styles.summaryLabel}>Healer Details</p>
                     <h3>{detail.doctor.full_name}</h3>
                   </div>
                 </div>

@@ -14,7 +14,7 @@ test('metadata role is the account type source of truth', () => {
       email: 'doctor@example.com',
       user_metadata: { role: 'doctor' },
     }),
-    'doctor'
+    'healer'
   );
   assert.equal(
     getAuthAccountType({
@@ -85,9 +85,11 @@ test('doctor and healie account gates reject other account types', () => {
   assert.equal(canUseHealieAccount('patient'), true);
   assert.equal(canUseHealieAccount(null), true);
   assert.equal(canUseHealieAccount('doctor'), false);
+  assert.equal(canUseHealieAccount('healer'), false);
   assert.equal(canUseHealieAccount('admin'), false);
 
   assert.equal(canUseDoctorAccount('doctor'), true);
+  assert.equal(canUseDoctorAccount('healer'), true);
   assert.equal(canUseDoctorAccount(null), false);
   assert.equal(canUseDoctorAccount('healie'), false);
   assert.equal(canUseDoctorAccount('patient'), false);

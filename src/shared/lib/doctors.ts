@@ -1019,3 +1019,18 @@ export function getDoctorSlotById(
 export function formatDoctorMode(mode: DoctorConsultationMode): string {
   return formatModeLabel(mode);
 }
+
+export type {
+  DoctorConsultationMode as HealerConsultationMode,
+  DoctorLanguage as HealerLanguage,
+  DoctorSlotRecord as HealerSlotRecord,
+  DoctorRecord as HealerRecord,
+  DoctorAppointmentDetailRecord as HealerAppointmentDetailRecord,
+};
+export {
+  invalidateDoctorDirectoryCache as invalidateHealerDirectoryCache,
+  getVerifiedDoctorProfilePhotoPath as getVerifiedHealerProfilePhotoPath,
+  getDoctorAppointmentDetailByUserId as getHealerAppointmentDetailByUserId,
+  listDoctors as listHealers,
+  getDoctorById as getHealerById,
+};

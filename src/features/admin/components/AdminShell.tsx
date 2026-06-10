@@ -147,8 +147,12 @@ function isActive(
     return pathname === "/admin" && searchParams.size === 0;
   }
 
-  if (href === "/admin?workspace=doctors") {
-    return pathname === "/admin" && searchParams.get("workspace") === "doctors";
+  if (href === "/admin?workspace=healers") {
+    return (
+      pathname === "/admin" &&
+      (searchParams.get("workspace") === "healers" ||
+        searchParams.get("workspace") === "doctors")
+    );
   }
 
   if (href === "/admin?workspace=patients") {
@@ -564,8 +568,11 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (searchParams.get("workspace") === "patients") {
       return { label: "Patients", current: "Patient Roster" };
     }
-    if (searchParams.get("workspace") === "doctors") {
-      return { label: "Doctors", current: "Doctor Directory" };
+    if (
+      searchParams.get("workspace") === "healers" ||
+      searchParams.get("workspace") === "doctors"
+    ) {
+      return { label: "Healers", current: "Healer Directory" };
     }
     if (pathAppointmentId) {
       return {
@@ -583,7 +590,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       searchParams.get("workspace") === "payments" ||
       pathname === "/admin/payments"
     ) {
-      return { label: "Payments", current: "Doctor payouts" };
+      return { label: "Payments", current: "Healer payouts" };
     }
     if (pathname === "/admin/coupons") {
       return { label: "Coupons", current: "Discount coupons" };

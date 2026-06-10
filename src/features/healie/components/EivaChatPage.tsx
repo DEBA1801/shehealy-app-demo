@@ -54,7 +54,7 @@ type MoodMeterState = {
   label: string;
 };
 
-type DoctorSupportSummary = {
+type HealerSupportSummary = {
   available_count: number;
   preview_doctor: {
     name: string;
@@ -144,7 +144,7 @@ function getStatusCopy(message: ChatMessageRecord | null): {
     return {
       title: "EIVA recommendation",
       body: "It may help to speak with an Eiva doctor or a licensed mental health professional soon. You do not have to carry this alone.",
-      toneClass: styles.statusDoctor,
+      toneClass: styles.statusHealer,
     };
   }
 
@@ -467,8 +467,8 @@ export default function EivaChatPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [doctorSummary, setDoctorSummary] =
-    useState<DoctorSupportSummary | null>(null);
+  const [doctorSummary, setHealerSummary] =
+    useState<HealerSupportSummary | null>(null);
   const [healieProfile, setPatientProfile] =
     useState<PatientProfileSummary | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
@@ -596,7 +596,7 @@ export default function EivaChatPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadDoctorSummary() {
+    async function loadHealerSummary() {
       try {
         const data: {
           authenticated: true;
@@ -605,29 +605,29 @@ export default function EivaChatPage() {
             name: string;
             photo_url: string | null;
           } | null;
-        } = await clientAuthedFetchJson("/api/healie/doctors/summary", {
+        } = await clientAuthedFetchJson("/api/healie/healers/summary", {
           onMissingSession: () => {
             router.replace("/auth?next=/chat");
           },
-          defaultErrorMessage: "Failed to load doctor support options.",
+          defaultErrorMessage: "Failed to load healer support options.",
         });
 
         if (!active) {
           return;
         }
 
-        setDoctorSummary({
+        setHealerSummary({
           available_count: data.available_count,
           preview_doctor: data.preview_doctor,
         });
       } catch {
         if (active) {
-          setDoctorSummary(null);
+          setHealerSummary(null);
         }
       }
     }
 
-    void loadDoctorSummary();
+    void loadHealerSummary();
 
     return () => {
       active = false;
@@ -929,18 +929,18 @@ export default function EivaChatPage() {
     () => deriveMoodMeterState({ chatSession, messages }),
     [chatSession, messages],
   );
-  const shouldShowDoctorBookingCta = Boolean(
+  const shouldShowHealerBookingCta = Boolean(
     latestAssistantMessage?.content_json?.recommend_doctor ||
     latestAssistantMessage?.escalation_recommended,
   );
   const doctorBookingHref = chatSession?.id
-    ? `/healie/doctors?source=eiva-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
-    : "/healie/doctors?source=eiva-chat";
-  const availableDoctorCount = doctorSummary?.available_count ?? 0;
+    ? `/healie/healers?source=eiva-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
+    : "/healie/healers?source=eiva-chat";
+  const availableHealerCount = doctorSummary?.available_count ?? 0;
   const doctorCountText =
     doctorSummary === null
       ? "Checking availability"
-      : `${availableDoctorCount} doctor${availableDoctorCount === 1 ? "" : "s"} available`;
+      : `${availableHealerCount} doctor${availableHealerCount === 1 ? "" : "s"} available`;
 
   if (!hasMounted) {
     return (
@@ -1029,12 +1029,12 @@ export default function EivaChatPage() {
             <div className={`${styles.statusCard} ${statusCopy.toneClass}`}>
               <h2 className={styles.statusTitle}>{statusCopy.title}</h2>
               <p className={styles.statusText}>{statusCopy.body}</p>
-              {shouldShowDoctorBookingCta ? (
+              {shouldShowHealerBookingCta ? (
                 <div className={styles.statusActions}>
                   <Link className={styles.doctorCta} href={doctorBookingHref}>
                     <span className={styles.doctorCtaCopy}>
                       <span className={styles.doctorCtaTitle}>
-                        Book a doctor
+                        Book a healer
                       </span>
                       <span className={styles.doctorCtaCount}>
                         {doctorCountText}
@@ -1045,7 +1045,7 @@ export default function EivaChatPage() {
                         src={doctorSummary?.preview_doctor?.photo_url ?? null}
                         alt={
                           doctorSummary?.preview_doctor?.name ??
-                          "Doctor profile photo"
+                          "Healer profile photo"
                         }
                         size="sm"
                       />

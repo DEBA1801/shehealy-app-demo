@@ -23,7 +23,7 @@ This document is the source of truth for the app-managed transactional email sys
 | `patient_prescription_pdf` | Patient | doctor prescription send flow with PDF attachment | Active | Yes |
 | `follow_up_reminder` | Patient | scheduled follow-up reminder scan | Active | Yes |
 | `doctor_payout_processed` | Doctor | payout settlement flow | Active | Yes |
-| `patient_cancellation_requested` | Doctor | patient cancellation request flow | Active | Yes |
+| `healie_cancellation_requested` | Doctor | patient cancellation request flow | Active | Yes |
 | `appointment_cancellation_request_declined` | Patient | admin decline cancellation request flow | Active | Yes |
 | `urgent_patient_case_opened` | Admin | admin patient risk escalation flow | Active | Yes |
 | `appointment_exception_opened` | Admin | appointment exception / cancellation review escalation flow | Active | Yes |
@@ -36,7 +36,7 @@ These events currently exist only in the user notification catalog and do not re
 | --- | --- | --- |
 | `appointment_completed` | Patient | In-app only. Existing consultation note and prescription emails cover the main follow-up communication. |
 | `prescription_sent_confirmation` | Doctor | In-app only. No doctor-facing email confirmation is currently sent. |
-| `patient_cancellation_requested` | Doctor | Now covered by email as well. |
+| `patient_cancellation_requested` | Doctor | Legacy in-app event key. The app email template key is `healie_cancellation_requested`. |
 
 ## Removed Dormant Template
 

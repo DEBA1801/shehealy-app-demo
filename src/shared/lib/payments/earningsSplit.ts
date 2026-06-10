@@ -21,3 +21,21 @@ export function calculateDoctorEarningsSplit(
     doctor_share_subunits: normalizedAmount - serviceChargeSubunits,
   };
 }
+
+export const HEALER_SERVICE_CHARGE_RATE_BPS = DOCTOR_SERVICE_CHARGE_RATE_BPS;
+export type HealerEarningsSplit = Omit<DoctorEarningsSplit, 'doctor_share_subunits'> & {
+  healer_share_subunits: number;
+};
+
+export function calculateHealerEarningsSplit(
+  amountSubunits: number,
+  serviceChargeRateBps = HEALER_SERVICE_CHARGE_RATE_BPS
+): HealerEarningsSplit {
+  const split = calculateDoctorEarningsSplit(amountSubunits, serviceChargeRateBps);
+
+  return {
+    service_charge_rate_bps: split.service_charge_rate_bps,
+    service_charge_subunits: split.service_charge_subunits,
+    healer_share_subunits: split.doctor_share_subunits,
+  };
+}

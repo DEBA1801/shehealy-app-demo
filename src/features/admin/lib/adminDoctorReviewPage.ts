@@ -86,8 +86,8 @@ export function buildDoctorReadinessAudit(
       passed: doctor.verification_status === "verified",
       detail:
         doctor.verification_status === "verified"
-          ? "The doctor has already been approved by admin."
-          : "The doctor is still waiting on final admin approval.",
+          ? "The healer has already been approved by admin."
+          : "The healer is still waiting on final admin approval.",
     },
     {
       label: "Consultation fee listed",
@@ -103,7 +103,7 @@ export function buildDoctorReadinessAudit(
       detail:
         doctor.specialization_names.length > 0
           ? "The profile includes at least one specialty."
-          : "Add a specialty so patients can discover the doctor by expertise.",
+          : "Add a specialty so patients can discover the healer by expertise.",
     },
     {
       label: "Consult modes enabled",
@@ -118,7 +118,7 @@ export function buildDoctorReadinessAudit(
       passed: doctor.is_accepting_patients && !doctor.terminated,
       detail:
         doctor.is_accepting_patients && !doctor.terminated
-          ? "New patients can discover and book this doctor."
+          ? "New patients can discover and book this healer."
           : "Patient intake is currently hidden or access is disabled.",
     },
   ];

@@ -19,7 +19,7 @@ test('patient routes redirect signed-out users to patient auth', () => {
       profileComplete: false,
       accessSuspended: false,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
@@ -32,7 +32,7 @@ test('patient routes redirect incomplete patients to onboarding', () => {
       profileComplete: false,
       accessSuspended: false,
     }),
-    '/healie/onboarding?next=%2Fpatient%2Fconsultations'
+    '/healie/onboarding?next=%2Fhealie%2Fconsultations'
   );
 });
 
@@ -45,7 +45,7 @@ test('patient routes redirect doctor accounts to auth instead of inferring from 
       profileComplete: true,
       accessSuspended: false,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
@@ -58,14 +58,14 @@ test('patient routes redirect suspended patients to auth', () => {
       profileComplete: true,
       accessSuspended: true,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
 test('patient routes allow complete active patients through', () => {
   assert.equal(
     getPatientPortalRedirectTarget({
-      nextPath: '/healie/doctors',
+      nextPath: '/healie/healers',
       authenticated: true,
       userRole: 'patient',
       profileComplete: true,
@@ -78,17 +78,17 @@ test('patient routes allow complete active patients through', () => {
 test('consultation profile routes redirect incomplete consultation profiles to profile page', () => {
   assert.equal(
     getPatientConsultationProfileRedirectTarget({
-      nextPath: '/healie/doctors',
+      nextPath: '/healie/healers',
       consultationProfileComplete: false,
     }),
-    '/healie/profile?next=%2Fpatient%2Fdoctors'
+    '/healie/profile?next=%2Fhealie%2Fhealers'
   );
 });
 
 test('consultation profile routes allow complete consultation profiles through', () => {
   assert.equal(
     getPatientConsultationProfileRedirectTarget({
-      nextPath: '/healie/doctors',
+      nextPath: '/healie/healers',
       consultationProfileComplete: true,
     }),
     null

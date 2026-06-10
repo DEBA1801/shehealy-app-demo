@@ -17,7 +17,7 @@ test('doctor routes redirect signed-out users to doctor auth', () => {
       userRole: null,
       profileComplete: false,
     }),
-    '/auth?type=doctor&next=%2Fdoctor'
+    '/auth?type=healer&next=%2Fdoctor'
   );
 });
 
@@ -28,7 +28,7 @@ test('doctor routes redirect wrong-role users to doctor auth', () => {
       userRole: 'patient',
       profileComplete: true,
     }),
-    '/auth?type=doctor&next=%2Fdoctor%2Fappointments'
+    '/auth?type=healer&next=%2Fdoctor%2Fappointments'
   );
 });
 
@@ -39,7 +39,7 @@ test('doctor routes redirect untyped users to doctor auth', () => {
       userRole: null,
       profileComplete: true,
     }),
-    '/auth?type=doctor&next=%2Fdoctor%2Fappointments'
+    '/auth?type=healer&next=%2Fdoctor%2Fappointments'
   );
 });
 

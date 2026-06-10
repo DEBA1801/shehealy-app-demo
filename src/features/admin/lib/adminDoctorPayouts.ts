@@ -942,7 +942,7 @@ async function getCapturedPayoutPaymentRowsForRange(params: {
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+          'id, appointment_id, healie_user_id, doctor_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
         )
         .eq('status', 'captured')
         .eq('currency', DEFAULT_PAYOUT_CURRENCY)
@@ -1021,9 +1021,9 @@ async function getCapturedPayoutPaymentRows(params: {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+      'id, appointment_id, healie_user_id, doctor_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
     )
-    .eq('doctor_user_id', params.doctorUserId)
+    .eq('healer_user_id', params.doctorUserId)
     .eq('status', 'captured')
     .eq('currency', DEFAULT_PAYOUT_CURRENCY)
     .not('captured_at', 'is', null)

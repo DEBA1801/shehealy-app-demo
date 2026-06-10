@@ -145,9 +145,9 @@ export default function HealieChatsIndexPage({
                       {chat.escalation_recommended ? (
                         <Link
                           className={styles.inlineLinkMuted}
-                          href={`/healie/doctors?source=chat-index&chat_session_id=${chat.id}`}
+                          href={`/healie/healers?source=chat-index&chat_session_id=${chat.id}`}
                         >
-                          Book a doctor
+                          Book a healer
                         </Link>
                       ) : null}
                     </div>

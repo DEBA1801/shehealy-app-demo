@@ -2,9 +2,11 @@ import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  buildAuthHref,
   clearRememberedAdminSession,
   hasRememberedAdminSession,
   resolveAuthenticatedDestination,
+  normalizeAuthTypeHint,
   verifyAdminSession,
 } from './authRouting.ts';
 
@@ -24,7 +26,7 @@ function jsonResponse(
 
 test('metadata role wins over the selected sign-in tab', async () => {
   const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
-    assert.equal(String(input), '/api/doctor/me?view=route');
+    assert.equal(String(input), '/api/healer/me?view=route');
     return jsonResponse({ authenticated: true, profile_complete: true });
   });
 
@@ -36,11 +38,19 @@ test('metadata role wins over the selected sign-in tab', async () => {
       typeHint: 'healie',
     });
 
-    assert.equal(destination, '/doctor');
+    assert.equal(destination, '/healer');
     assert.equal(fetchMock.mock.callCount(), 1);
   } finally {
     fetchMock.mock.restore();
   }
+});
+
+test('doctor auth links serialize the healer query alias', () => {
+  assert.equal(
+    buildAuthHref({ nextPath: '/doctor', type: 'doctor' }),
+    '/auth?type=healer&next=%2Fdoctor',
+  );
+  assert.equal(normalizeAuthTypeHint('healer'), 'healer');
 });
 
 test('untyped legacy sign-ins prefer an existing healie account over the selected doctor tab', async () => {
@@ -55,7 +65,7 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
       return jsonResponse({ authenticated: true, profile_complete: true });
     }
 
-    if (url === '/api/doctor/me?view=route') {
+    if (url === '/api/healer/me?view=route') {
       return jsonResponse({ authenticated: true, profile_complete: false });
     }
 
@@ -66,7 +76,7 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
     const destination = await resolveAuthenticatedDestination({
       accessToken: 'legacy-access-token',
       userRole: undefined,
-      nextPath: '/doctor',
+      nextPath: '/healer',
       typeHint: 'doctor',
     });
 

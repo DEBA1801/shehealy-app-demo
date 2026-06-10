@@ -1,9 +1,2 @@
-import type { ReactNode } from 'react';
-
-import DoctorShell from '@/src/features/doctor/components/DoctorShell';
-
-export default function DoctorLayout({ children }: { children: ReactNode }) {
-  return (
-    <DoctorShell>{children}</DoctorShell>
-  );
-}
+export { default } from '@/app/healer/layout.tsx';
+export * from '@/app/healer/layout.tsx';

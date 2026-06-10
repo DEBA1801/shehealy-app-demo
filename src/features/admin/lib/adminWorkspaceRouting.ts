@@ -27,6 +27,11 @@ export function resolveAdminWorkspaceRoute(input: {
   const nextPath = buildAdminWorkspaceNextPath(input.pathname, input.searchParams);
   const pathSegments = input.pathname.split('/').filter(Boolean);
   const workspaceParam = input.searchParams.get('workspace');
+  const isHealerWorkspace =
+    pathSegments[1] === 'healers' ||
+    pathSegments[1] === 'doctors' ||
+    workspaceParam === 'healers' ||
+    workspaceParam === 'doctors';
 
   if (pathSegments[1] === 'system-health' && pathSegments[2] === 'issues') {
     return {
@@ -35,7 +40,7 @@ export function resolveAdminWorkspaceRoute(input: {
     };
   }
 
-  if (pathSegments[1] === 'doctors' || workspaceParam === 'doctors') {
+  if (isHealerWorkspace) {
     return {
       workspace: 'doctors',
       nextPath,

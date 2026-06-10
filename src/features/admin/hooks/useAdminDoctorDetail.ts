@@ -48,7 +48,7 @@ export function useAdminDoctorDetail(doctorUserId: string | null | undefined) {
           `/api/admin/doctors/${doctorUserId}`,
           {
             method: 'GET',
-            nextPath: `/admin/doctors/${doctorUserId}`,
+            nextPath: `/admin/healers/${doctorUserId}`,
           }
         );
 
@@ -99,7 +99,7 @@ export function useAdminDoctorDetail(doctorUserId: string | null | undefined) {
         `/api/admin/doctors/${doctorUserId}`,
         {
           method: 'GET',
-          nextPath: `/admin/doctors/${doctorUserId}`,
+          nextPath: `/admin/healers/${doctorUserId}`,
         }
       );
 
@@ -131,7 +131,7 @@ export function useAdminDoctorDetail(doctorUserId: string | null | undefined) {
     try {
       await adminFetchJson<{ success: true } | { error: string }>('/api/admin/doctors', {
         method: 'PATCH',
-        nextPath: `/admin/doctors/${doctorUserId}`,
+        nextPath: `/admin/healers/${doctorUserId}`,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -169,7 +169,7 @@ export function useAdminDoctorDetail(doctorUserId: string | null | undefined) {
         `/api/admin/doctors/${doctorUserId}/notes`,
         {
           method: 'POST',
-          nextPath: `/admin/doctors/${doctorUserId}`,
+          nextPath: `/admin/healers/${doctorUserId}`,
           headers: {
             'Content-Type': 'application/json',
           },

@@ -12,8 +12,8 @@ type PublicSiteHeaderProps = {
 const defaultNavLinks = [
   { label: 'About', href: '/about' },
   { label: 'Healie Access', href: '/auth?type=healie' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=healie' },
-  { label: 'Doctor Sign In', href: '/doctor/auth' },
+  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Healer Sign In', href: '/healer/auth' },
 ];
 
 export function PublicSiteHeader({
@@ -128,8 +128,8 @@ export function PublicSiteHeader({
 export const publicHomepageNavLinks = [
   { label: 'About', href: '/about' },
   { label: 'Healie Access', href: '/auth?type=healie' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=healie' },
-  { label: 'Doctor Sign In', href: '/doctor/auth' },
+  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;
 
 export const publicMarketingNavLinks = [
@@ -137,6 +137,6 @@ export const publicMarketingNavLinks = [
   { label: 'Eiva', href: '/eiva' },
   { label: 'About', href: '/about' },
   { label: 'Healie Access', href: '/auth?type=healie' },
-  { label: 'Talk to a Doctor', href: '/auth?next=/healie/doctors&type=healie' },
-  { label: 'Doctor Sign In', href: '/doctor/auth' },
+  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;

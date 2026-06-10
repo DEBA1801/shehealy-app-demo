@@ -15,7 +15,7 @@ function readComponent(): string {
 test("doctor detail hero renders screenshot-style profile and pricing structure", () => {
   const component = readComponent();
 
-  assert.match(component, /Doctor profile summary/);
+  assert.match(component, /Healer profile summary/);
   assert.match(component, /Consultation charge/);
   assert.match(component, /styles\.doctorProfileHero/);
   assert.match(component, /styles\.doctorProfileHeroMain/);
@@ -27,9 +27,9 @@ test("doctor detail hero renders screenshot-style profile and pricing structure"
 test("doctor detail renders a weekly availability board", () => {
   const component = readComponent();
 
-  assert.match(component, /<h2 className=\{styles\.sectionTitle\}>Doctor Availability<\/h2>/);
+  assert.match(component, /<h2 className=\{styles\.sectionTitle\}>Healer Availability<\/h2>/);
   assert.match(component, /Weekly booking schedule/);
-  assert.match(component, /Doctor Bio/);
+  assert.match(component, /Healer Bio/);
   assert.match(component, /styles\.availabilityBoard/);
   assert.match(component, /styles\.availabilityBoardGrid/);
   assert.match(component, /styles\.availabilityDayColumn/);
@@ -59,11 +59,11 @@ test("doctor detail renders an audit-style readiness card and about rail", () =>
 test("doctor detail renders a simple approval-focused admin review card", () => {
   const component = readComponent();
 
-  assert.match(component, /Review doctor profile/);
+  assert.match(component, /Review healer profile/);
   assert.match(component, /Approval status/);
-  assert.match(component, /Approve doctor/);
-  assert.match(component, /Restrict doctor/);
-  assert.match(component, /This doctor is ready to be approved for directory visibility and booking\./);
+  assert.match(component, /Approve healer/);
+  assert.match(component, /Restrict healer/);
+  assert.match(component, /This healer is ready to be approved for directory visibility and booking\./);
   assert.match(component, /styles\.reviewDecisionCard/);
   assert.match(component, /styles\.reviewDecisionSummary/);
   assert.match(component, /styles\.reviewDecisionCta/);

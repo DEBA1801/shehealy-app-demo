@@ -275,10 +275,10 @@ async function loadSlotPricing(params: {
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
-        .select('id, doctor_user_id, status')
+        .from('healer_availability_slots')
+        .select('id, doctor_user_id:healer_user_id, status')
         .eq('id', params.slotId)
-        .eq('doctor_user_id', params.doctorUserId)
+        .eq('healer_user_id', params.doctorUserId)
         .maybeSingle<SlotLookup>())(),
     8000
   );

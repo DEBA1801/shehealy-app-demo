@@ -110,13 +110,13 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-function isSafeDoctorProfilePath(value: unknown): value is string {
+function isSafeHealerProfilePath(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     !value.startsWith('//') &&
-    (value === '/healie/doctors' ||
-      value.startsWith('/healie/doctors/') ||
-      value.startsWith('/healie/doctors?'))
+    (value === '/healie/healers' ||
+      value.startsWith('/healie/healers/') ||
+      value.startsWith('/healie/healers?'))
   );
 }
 
@@ -164,9 +164,9 @@ export async function POST(
           error_code: 'consultation_profile_incomplete',
           missing_fields: consultationProfile.missingFields,
           redirect_to: buildConsultationProfileRedirect({
-            nextPath: isSafeDoctorProfilePath(body.doctor_profile_path)
+            nextPath: isSafeHealerProfilePath(body.doctor_profile_path)
               ? body.doctor_profile_path
-              : '/healie/doctors',
+              : '/healie/healers',
           }),
         },
         { status: 403 }

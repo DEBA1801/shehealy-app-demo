@@ -81,7 +81,7 @@ const AREA_CONFIG: Array<{
   },
   {
     key: 'doctor_portal',
-    label: 'Doctor portal',
+    label: 'Healer portal',
     routeKeys: ['doctor_dashboard'],
   },
   {

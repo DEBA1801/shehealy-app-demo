@@ -11,7 +11,7 @@ const doctorProfileSource = readFileSync(
   'utf8'
 );
 const doctorAvailabilitySource = readFileSync(
-  new URL('../../features/doctor/components/DoctorAvailabilityPage.tsx', import.meta.url),
+  new URL('../../features/healer/components/DoctorAvailabilityPage.tsx', import.meta.url),
   'utf8'
 );
 

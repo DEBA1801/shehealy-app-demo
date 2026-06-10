@@ -484,7 +484,7 @@ export async function getDoctorEarningsData(params: {
         .select(
           'id, appointment_id, healie_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
         )
-        .eq('doctor_user_id', params.doctorUserId)
+        .eq('healer_user_id', params.doctorUserId)
         .eq('status', 'captured')
         .eq('currency', DEFAULT_EARNINGS_CURRENCY)
         .gte('captured_at', window.from)

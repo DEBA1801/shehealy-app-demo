@@ -85,7 +85,7 @@ const APPOINTMENT_FILTERS: AdminAppointmentStatusFilter[] = [
 ];
 
 function baseAppointmentSelect(): string {
-  return 'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentSelect(): string {

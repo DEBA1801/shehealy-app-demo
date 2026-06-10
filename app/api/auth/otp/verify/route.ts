@@ -189,8 +189,8 @@ export async function POST(
       mode === 'signup'
         ? role === 'doctor'
           ? nextPath
-            ? `/doctor/onboarding?next=${encodeURIComponent(nextPath)}`
-            : '/doctor/onboarding'
+            ? `/healer/onboarding?next=${encodeURIComponent(nextPath)}`
+            : '/healer/onboarding'
           : nextPath
             ? `/healie/onboarding?next=${encodeURIComponent(nextPath)}`
             : '/healie/onboarding'

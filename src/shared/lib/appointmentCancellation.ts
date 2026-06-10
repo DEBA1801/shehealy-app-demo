@@ -55,7 +55,7 @@ export function getPatientCancellationNotificationMessage(
   params: AppointmentCancellationNotificationInput,
 ): string {
   if (params.cancelledByRole === "doctor") {
-    return `${params.consultationLabel} was cancelled by your doctor.`;
+    return `${params.consultationLabel} was cancelled by your healer.`;
   }
 
   return `${params.consultationLabel} has been cancelled.`;

@@ -29,7 +29,7 @@ function getErrorStatus(error: Error): number {
 
   if (
     error.message === 'doctor_user_id is required.' ||
-    error.message === 'Doctor bank account details are required before creating a payout.' ||
+    error.message === 'Healer bank account details are required before creating a payout.' ||
     error.message === 'Date filters must be valid ISO date strings.'
   ) {
     return 400;

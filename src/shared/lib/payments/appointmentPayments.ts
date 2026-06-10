@@ -79,7 +79,7 @@ type PaymentRecord = {
   id: string;
   appointment_id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: AppointmentPaymentStatus;
   amount_subunits: number;
   currency: string;
@@ -318,7 +318,7 @@ export async function createAppointmentPayment(params: {
   const notes = {
     appointment_id: params.appointmentId,
     healie_user_id: params.healieUserId,
-    doctor_user_id: params.doctorUserId,
+    healer_user_id: params.doctorUserId,
   };
   const order = await createRazorpayOrder({
     amount: amountSubunits,
@@ -332,7 +332,7 @@ export async function createAppointmentPayment(params: {
       supabaseServer.from('appointment_payments').insert({
         appointment_id: params.appointmentId,
         healie_user_id: params.healieUserId,
-        doctor_user_id: params.doctorUserId,
+        healer_user_id: params.doctorUserId,
         provider: 'razorpay',
         status: 'order_created',
         amount_subunits: amountSubunits,
@@ -382,7 +382,7 @@ async function getLatestPaymentByAppointment(
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at'
+          'id, appointment_id, healie_user_id, healer_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, payment_payload, expires_at'
         )
         .eq('appointment_id', appointmentId)
         .order('created_at', { ascending: false })
@@ -429,10 +429,10 @@ async function ensureManualCaptureSlotAvailable(
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
+        .from('healer_availability_slots')
         .select('id, status')
         .eq('id', appointment.slot_id)
-        .eq('doctor_user_id', appointment.doctor_user_id)
+        .eq('healer_user_id', appointment.doctor_user_id)
         .maybeSingle<{ id: string; status: string | null }>())(),
     8000
   );
@@ -456,10 +456,10 @@ async function ensureManualCaptureSlotAvailable(
   const { error: slotUpdateError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
+        .from('healer_availability_slots')
         .update({ status: 'booked' })
         .eq('id', appointment.slot_id)
-        .eq('doctor_user_id', appointment.doctor_user_id)
+        .eq('healer_user_id', appointment.doctor_user_id)
         .eq('status', 'available'))(),
     8000
   );
@@ -631,7 +631,7 @@ async function getPaymentByRazorpayOrderId(
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+          'id, appointment_id, healie_user_id, healer_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
         )
         .eq('razorpay_order_id', orderId)
         .maybeSingle<PaymentRecord>())(),
@@ -700,6 +700,7 @@ export async function getLatestAppointmentPaymentSummary(params: {
 
 export async function getLatestAppointmentPaymentSummaryMap(params: {
   appointmentIds: string[];
+  healerUserId?: string;
   doctorUserId?: string;
   healieUserId?: string;
 }): Promise<Map<string, AppointmentPaymentSummary>> {
@@ -717,8 +718,10 @@ export async function getLatestAppointmentPaymentSummaryMap(params: {
     .in('appointment_id', appointmentIds)
     .order('created_at', { ascending: false });
 
-  if (params.doctorUserId) {
-    query = query.eq('doctor_user_id', params.doctorUserId);
+  const providerUserId = params.doctorUserId ?? params.healerUserId;
+
+  if (providerUserId) {
+    query = query.eq('healer_user_id', providerUserId);
   }
 
   if (params.healieUserId) {
@@ -920,7 +923,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
     }
   }
 
-  invalidateDoctorWorkspaceCache(payment.doctor_user_id);
+  invalidateDoctorWorkspaceCache(payment.healer_user_id);
 }
 
 async function loadPaymentAppointment(
@@ -931,7 +934,7 @@ async function loadPaymentAppointment(
       supabaseServer
         .from('appointments')
         .select(
-          'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
+          'id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
         )
         .eq('id', appointmentId)
         .maybeSingle<PaymentAppointmentRecord>())(),
@@ -1138,10 +1141,10 @@ async function markPaymentFailed(params: {
     const { error: slotUpdateError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('doctor_availability_slots')
+          .from('healer_availability_slots')
           .update({ status: 'available' })
           .eq('id', appointment.slot_id)
-          .eq('doctor_user_id', appointment.doctor_user_id))(),
+          .eq('healer_user_id', appointment.doctor_user_id))(),
       8000
     );
 
@@ -1162,7 +1165,7 @@ export async function expirePendingPaymentHolds(params?: {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
+      'id, appointment_id, healie_user_id, healer_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id, expires_at'
     )
     .eq('status', 'order_created')
     .lte('expires_at', nowIso);
@@ -1229,10 +1232,10 @@ export async function expirePendingPaymentHolds(params?: {
       const { error: slotUpdateError } = await withTimeout(
         (async () =>
           supabaseServer
-            .from('doctor_availability_slots')
+            .from('healer_availability_slots')
             .update({ status: 'available' })
             .eq('id', appointment.slot_id)
-            .eq('doctor_user_id', appointment.doctor_user_id))(),
+            .eq('healer_user_id', appointment.doctor_user_id))(),
         8000
       );
 

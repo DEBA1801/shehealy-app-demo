@@ -205,7 +205,7 @@ function NotificationBell(params: {
           <div className={styles.notificationPanelHeader}>
             <div>
               <p className={styles.notificationEyebrow}>Notifications</p>
-              <p className={styles.notificationTitle}>Doctor updates</p>
+              <p className={styles.notificationTitle}>Healer updates</p>
             </div>
             <div className={styles.notificationPanelActions}>
               {params.notificationCount > 0 ? (

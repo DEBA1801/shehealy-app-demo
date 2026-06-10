@@ -24,10 +24,11 @@ test('admin users render admin-safe labels and actions', () => {
 
   assert.match(
     component,
-    /return role === 'doctor' \? 'Doctor' : role === 'admin' \? 'Admin' : 'Patient';/
+    /return role === 'doctor' \? 'Healer' : role === 'admin' \? 'Admin' : 'Patient';/
   );
   assert.match(component, /function getProfilePath\(user: AdminUserListItem\): string \| null/);
   assert.match(component, /user\.role === 'admin'/);
+  assert.match(component, /`\/admin\/healers\/\$\{user\.user_id\}`/);
   assert.match(component, /View Details/);
   assert.match(component, /activeMenuUser\.role !== 'admin' \? \(/);
   assert.match(component, /Delete this admin/);

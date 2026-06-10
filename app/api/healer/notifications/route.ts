@@ -1,0 +1,73 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+import {
+  HealerAuthError,
+  requireAuthenticatedHealerFromRequest,
+} from '@/src/features/healer/lib/healerAuth';
+import { getHealerNotifications } from '@/src/features/healer/lib/healerPortal';
+
+const DEFAULT_NOTIFICATIONS_LIMIT = 5;
+const MAX_NOTIFICATIONS_LIMIT = 25;
+const MAX_NOTIFICATIONS_OFFSET = 200;
+
+function getNotificationsLimit(request: NextRequest): number {
+  const limitParam = Number.parseInt(request.nextUrl.searchParams.get('limit') ?? '', 10);
+
+  if (!Number.isFinite(limitParam)) {
+    return DEFAULT_NOTIFICATIONS_LIMIT;
+  }
+
+  return Math.min(Math.max(limitParam, 1), MAX_NOTIFICATIONS_LIMIT);
+}
+
+function getNotificationsOffset(request: NextRequest): number {
+  const offsetParam = Number.parseInt(request.nextUrl.searchParams.get('offset') ?? '', 10);
+
+  if (!Number.isFinite(offsetParam)) {
+    return 0;
+  }
+
+  return Math.min(Math.max(offsetParam, 0), MAX_NOTIFICATIONS_OFFSET);
+}
+
+function getUnreadOnly(request: NextRequest): boolean {
+  return request.nextUrl.searchParams.get('unread') === '1';
+}
+
+type HealerNotificationsResponse =
+  | Awaited<ReturnType<typeof getHealerNotifications>>
+  | { error: string };
+
+export async function GET(
+  request: NextRequest
+): Promise<NextResponse<HealerNotificationsResponse>> {
+  try {
+    const user = await requireAuthenticatedHealerFromRequest(request);
+    const notifications = await getHealerNotifications({
+      healerUserId: user.id,
+      limit: getNotificationsLimit(request),
+      offset: getNotificationsOffset(request),
+      unreadOnly: getUnreadOnly(request),
+    });
+
+    return NextResponse.json(notifications, { status: 200 });
+  } catch (error) {
+    console.error('Unexpected error while loading healer notifications:', error);
+
+    if (error instanceof HealerAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.statusCode });
+    }
+
+    if (error instanceof Error && error.message === 'Supabase request timed out.') {
+      return NextResponse.json(
+        { error: 'Timed out while loading healer notifications.' },
+        { status: 504 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      { status: 500 }
+    );
+  }
+}

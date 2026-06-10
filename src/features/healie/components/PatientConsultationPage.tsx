@@ -117,7 +117,7 @@ function formatPrice(
     return `${currency} ${amount}`;
   }
 
-  return "Shown on doctor profile";
+  return "Shown on healer profile";
 }
 
 function formatSubunitPrice(amountSubunits: number, currency: string): string {
@@ -340,7 +340,7 @@ function getStatusMessage(appointment: AppointmentRecord): string {
     case "requested":
       return "Your payment was verified. Razorpay confirmation is pending before the consultation is confirmed.";
     case "confirmed":
-      return "Your consultation is confirmed. Keep this page handy for the timing and doctor details.";
+      return "Your consultation is confirmed. Keep this page handy for the timing and healer details.";
     case "completed":
       return "This consultation is complete and now part of your care history.";
     case "cancelled":
@@ -570,10 +570,10 @@ export default function HealieConsultationPage({
 
   const doctorProfileHref = useMemo(() => {
     if (!consultation?.doctor.slug) {
-      return "/healie/doctors";
+      return "/healie/healers";
     }
 
-    return `/healie/doctors/${consultation.doctor.slug}`;
+    return `/healie/healers/${consultation.doctor.slug}`;
   }, [consultation]);
 
   const canCancel = consultation
@@ -699,7 +699,7 @@ export default function HealieConsultationPage({
             <p className={styles.eyebrow}>Consultation</p>
             <h1 className={styles.title}>Your consultation details</h1>
             <p className={styles.body}>
-              Review the scheduled time, doctor information, booking notes, and
+              Review the scheduled time, healer information, booking notes, and
               next step for this support appointment.
             </p>
           </div>
@@ -717,7 +717,7 @@ export default function HealieConsultationPage({
                   scroll
                   href={doctorProfileHref}
                 >
-                  View doctor
+                  View healer
                 </Link>
                 {canCancel ? (
                   <button
@@ -776,7 +776,7 @@ export default function HealieConsultationPage({
                   Loading Consultation Details
                 </h2>
                 <p className={styles.sectionBody}>
-                  Pulling together the timing, payment, doctor profile, and care
+                  Pulling together the timing, payment, healer profile, and care
                   context for this appointment.
                 </p>
               </div>
@@ -802,7 +802,7 @@ export default function HealieConsultationPage({
               </div>
               <div className={styles.loadingStep}>
                 <span className={styles.loadingStepDot} />
-                <span>Preparing doctor context</span>
+                <span>Preparing healer context</span>
               </div>
             </div>
           </section>
@@ -901,15 +901,15 @@ export default function HealieConsultationPage({
               </article>
 
               <article className={styles.card}>
-                <p className={styles.kicker}>Doctor</p>
-                <h2 className={styles.sectionTitle}>Doctor Profile</h2>
+                <p className={styles.kicker}>Healer</p>
+                <h2 className={styles.sectionTitle}>Healer Profile</h2>
                 <div className={styles.detailList}>
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Experience</span>
                     <span className={styles.detailValue}>
                       {consultation.doctor.experience_years
                         ? `${consultation.doctor.experience_years} years`
-                        : "Verified doctor"}
+                        : "Verified healer"}
                     </span>
                   </div>
                   <div className={styles.detailRow}>
@@ -978,7 +978,7 @@ export default function HealieConsultationPage({
                 <h2 className={styles.sectionTitle}>About this consultation</h2>
                 <p className={styles.longBody}>
                   {consultation.doctor.bio?.trim() ||
-                    "This verified doctor is available for follow-up support through the Eiva Healie portal."}
+                    "This verified healer is available for follow-up support through the Eiva Healie portal."}
                 </p>
 
                 <div className={styles.heroActions}>
@@ -987,13 +987,13 @@ export default function HealieConsultationPage({
                     scroll
                     href={doctorProfileHref}
                   >
-                    Open doctor profile
+                    Open healer profile
                   </Link>
                   <Link
                     className={styles.inlineLinkMuted}
-                    href="/healie/doctors"
+                    href="/healie/healers"
                   >
-                    Browse other doctors
+                    Browse other healers
                   </Link>
                 </div>
               </article>
@@ -1031,7 +1031,7 @@ export default function HealieConsultationPage({
               ) : (
                 <p className={styles.longBody}>
                   {consultation.appointment.status === "completed"
-                    ? "Your doctor has not added a prescription or follow-up plan yet."
+                    ? "Your healer has not added a prescription or follow-up plan yet."
                     : "Prescription details and follow-up guidance will appear here after your consultation."}
                 </p>
               )}
@@ -1060,7 +1060,7 @@ export default function HealieConsultationPage({
 
             <div className={styles.modalSummary}>
               <div className={styles.detailRow}>
-                <span className={styles.detailLabel}>Doctor</span>
+                <span className={styles.detailLabel}>Healer</span>
                 <span className={styles.detailValue}>
                   {consultation.doctor.name}
                 </span>

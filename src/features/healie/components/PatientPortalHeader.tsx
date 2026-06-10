@@ -38,9 +38,9 @@ const NAV_ITEMS: NavItem[] = [
     isActive: (pathname) => pathname.startsWith("/healie/activity"),
   },
   {
-    href: "/healie/doctors",
-    label: "Doctors",
-    isActive: (pathname) => pathname.startsWith("/healie/doctors"),
+    href: "/healie/healers",
+    label: "Healers",
+    isActive: (pathname) => pathname.startsWith("/healie/healers"),
   },
   {
     href: "/healie/profile",
@@ -145,7 +145,7 @@ function renderNotificationBell(params: {
           <div className={styles.notificationPanelHeader}>
             <div>
               <p className={styles.notificationEyebrow}>Notifications</p>
-              <p className={styles.notificationTitle}>Doctor updates</p>
+              <p className={styles.notificationTitle}>Healer updates</p>
             </div>
             <div className={styles.notificationPanelActions}>
               {params.notificationCount > 0 ? (

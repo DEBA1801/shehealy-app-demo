@@ -103,7 +103,7 @@ function getActivityMetaLabel(event: PatientDashboardTimelineEvent): string {
     case "chat_active":
       return "Eiva follow-up";
     case "appointment_booked":
-      return "Doctor consultation";
+      return "Healer consultation";
     case "appointment_cancelled":
       return "Consultation update";
     default:
@@ -249,7 +249,7 @@ export default function HealieActivityPage({
             <h1 className={styles.title}>Your patient journey activity</h1>
             <p className={styles.body}>
               Review how your journey has unfolded across assessments, reports,
-              Eiva chats, and doctor consultations in one place.
+              Eiva chats, and healer consultations in one place.
             </p>
           </div>
 

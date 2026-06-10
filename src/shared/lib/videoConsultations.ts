@@ -1,4 +1,4 @@
-export type AppointmentVideoRole = 'patient' | 'doctor';
+export type AppointmentVideoRole = 'patient' | 'healer' | 'doctor';
 
 export type AppointmentVideoStatus =
   | 'payment_pending'
@@ -25,6 +25,7 @@ export type AppointmentVideoBlockedReason =
 export type VideoConsultationAppointment = {
   id: string;
   healie_user_id: string;
+  healer_user_id?: string;
   doctor_user_id: string;
   mode: AppointmentVideoMode;
   status: AppointmentVideoStatus;
@@ -130,7 +131,9 @@ export function getAppointmentVideoJoinPath(params: {
   role: AppointmentVideoRole;
 }): string {
   const basePath =
-    params.role === 'doctor' ? '/doctor/consultations' : '/healie/consultations';
+    params.role === 'doctor' || params.role === 'healer'
+      ? '/healer/consultations'
+      : '/healie/consultations';
 
   return `${basePath}/${encodeURIComponent(normalizeAppointmentId(params.appointmentId))}/video`;
 }
@@ -265,7 +268,9 @@ export function getConsultationUrlPathForAppointment(params: {
   role: AppointmentVideoRole;
 }): string {
   const basePath =
-    params.role === 'doctor' ? '/doctor/consultations' : '/healie/consultations';
+    params.role === 'doctor' || params.role === 'healer'
+      ? '/healer/consultations'
+      : '/healie/consultations';
   const appointmentPath = `${basePath}/${encodeURIComponent(params.appointment.id)}`;
 
   return shouldAttemptVideoRoomCreationForAppointment(params.appointment)
@@ -323,7 +328,7 @@ async function loadVideoConsultationAppointment(
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, healie_user_id, doctor_user_id, starts_at, ends_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status')
         .eq('id', appointmentId)
         .maybeSingle<VideoConsultationAppointment>())(),
     8000
@@ -494,7 +499,10 @@ export async function getAppointmentVideoAccessForUser(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  if (params.role === 'doctor' && appointment.doctor_user_id !== params.userId) {
+  if (
+    (params.role === 'doctor' || params.role === 'healer') &&
+    appointment.doctor_user_id !== params.userId
+  ) {
     throw new Error('appointment_id was not found.');
   }
 
@@ -519,7 +527,10 @@ export async function createAppointmentVideoToken(params: {
     throw new Error('appointment_id was not found.');
   }
 
-  if (params.role === 'doctor' && appointment.doctor_user_id !== params.userId) {
+  if (
+    (params.role === 'doctor' || params.role === 'healer') &&
+    appointment.doctor_user_id !== params.userId
+  ) {
     throw new Error('appointment_id was not found.');
   }
 

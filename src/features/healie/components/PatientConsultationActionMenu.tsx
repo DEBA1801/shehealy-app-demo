@@ -172,7 +172,7 @@ export default function HealieConsultationActionMenu({
                 role="menuitem"
                 onClick={() => setOpen(false)}
               >
-                View doctor profile
+                View healer profile
               </Link>
             </div>,
             document.body,

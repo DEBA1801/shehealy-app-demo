@@ -41,7 +41,7 @@ test('admin routes redirect non-admin sessions to admin login', () => {
 test('admin routes allow authenticated admin sessions through', () => {
   assert.equal(
     getAdminPortalRedirectTarget({
-      nextPath: '/admin?workspace=doctors',
+      nextPath: '/admin?workspace=healers',
       authenticated: true,
       hasAdminAccess: true,
     }),

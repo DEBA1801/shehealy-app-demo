@@ -36,13 +36,13 @@ test("patient cancellation requests are allowed only for future active consultat
   );
 });
 
-test("doctor-triggered cancellations keep the doctor-specific patient notification copy", () => {
+test("doctor-triggered cancellations now use healer-specific patient notification copy", () => {
   assert.equal(
     getPatientCancellationNotificationMessage({
       cancelledByRole: "doctor",
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),
-    "Dr. Sharma on 1 Jun 2099, 3:30 pm was cancelled by your doctor.",
+    "Dr. Sharma on 1 Jun 2099, 3:30 pm was cancelled by your healer.",
   );
 });
 

@@ -396,7 +396,7 @@ async function getAppointmentLookup(appointmentId: string): Promise<AppointmentL
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id:healer_user_id, starts_at, mode, status')
         .eq('id', appointmentId)
         .maybeSingle<AppointmentLookup>())(),
     8000
@@ -415,7 +415,7 @@ async function listUpcomingAppointmentsForReminderScan(): Promise<AppointmentLoo
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, doctor_user_id:healer_user_id, starts_at, mode, status')
         .in('status', ['requested', 'confirmed'])
         .gte('starts_at', new Date().toISOString())
         .lte('starts_at', upperBound)
@@ -435,8 +435,10 @@ async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskL
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_follow_up_tasks')
-        .select('id, doctor_user_id, healie_user_id, appointment_id, title, notes, due_at, status')
+        .from('healer_follow_up_tasks')
+        .select(
+          'id, doctor_user_id:healer_user_id, healie_user_id, appointment_id, title, notes, due_at, status'
+        )
         .eq('status', 'open')
         .gte('due_at', new Date().toISOString())
         .lte('due_at', upperBound)
@@ -445,11 +447,6 @@ async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskL
   );
 
   if (error) {
-    const message = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
-    if (message.includes("could not find the table 'public.doctor_follow_up_tasks'")) {
-      return [];
-    }
-
     throw new Error(error.message || 'Failed to load follow-up reminders.');
   }
 
@@ -2839,5 +2836,39 @@ export const emailTemplatePreviewExamples: {
     },
   },
 ];
+
+export function queueHealerReviewSubmittedNotifications(params: {
+  healerUserId: string;
+  healerName: string;
+}): Promise<void> {
+  return queueDoctorReviewSubmittedNotifications({
+    doctorUserId: params.healerUserId,
+    doctorName: params.healerName,
+  });
+}
+
+export function queueHealerAppointmentStatusChangedNotification(params: {
+  appointmentId: string;
+  healerUserId: string;
+  healieUserId: string;
+  healerName: string;
+  healieName?: string | null;
+  startsAt: string;
+  consultationMode: string;
+  previousStatus: string;
+  nextStatus: string;
+}): Promise<void> {
+  return queueDoctorAppointmentStatusChangedNotification({
+    appointmentId: params.appointmentId,
+    doctorUserId: params.healerUserId,
+    healieUserId: params.healieUserId,
+    doctorName: params.healerName,
+    healieName: params.healieName,
+    startsAt: params.startsAt,
+    consultationMode: params.consultationMode,
+    previousStatus: params.previousStatus,
+    nextStatus: params.nextStatus,
+  });
+}
 
 export { renderEmailTemplate };

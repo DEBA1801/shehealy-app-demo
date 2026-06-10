@@ -409,7 +409,7 @@ export default function DoctorProfilePage() {
         const session = await getClientSession();
 
         if (!session?.access_token) {
-          router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
+          router.replace("/auth?type=healer&next=%2Fdoctor%2Fprofile");
           return;
         }
 
@@ -699,7 +699,7 @@ export default function DoctorProfilePage() {
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
+        router.replace("/auth?type=healer&next=%2Fdoctor%2Fprofile");
         return;
       }
 
@@ -806,7 +806,7 @@ export default function DoctorProfilePage() {
     const accessToken = await getClientAccessToken();
 
     if (!accessToken) {
-      router.replace("/auth?type=doctor&next=%2Fdoctor%2Fprofile");
+      router.replace("/auth?type=healer&next=%2Fdoctor%2Fprofile");
       throw new Error("Please sign in again to upload your photo.");
     }
 

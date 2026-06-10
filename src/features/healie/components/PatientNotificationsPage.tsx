@@ -213,7 +213,7 @@ export default function HealieNotificationsPage() {
               Your care updates, all in one place
             </h1>
             <p className={styles.body}>
-              Read all your notifications in one place. Whenever your doctor
+              Read all your notifications in one place. Whenever your healer
               shares a note, updates your consultation status, or has any
               important updates regarding your care, you will find them here.
             </p>
@@ -347,9 +347,9 @@ export default function HealieNotificationsPage() {
               <div className={styles.emptyActions}>
                 <Link
                   className={styles.secondaryAction}
-                  href="/healie/doctors"
+                  href="/healie/healers"
                 >
-                  Browse doctors
+                  Browse healers
                 </Link>
               </div>
             </div>

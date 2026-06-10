@@ -40,9 +40,9 @@ import {
 import { createDoctorProfilePhotoProxyUrl } from "@/src/shared/lib/doctorPhotos";
 
 const sectionLabels: Record<AdminDoctorView, string> = {
-  all: "All Doctors",
+  all: "All Healers",
   pending: "Pending Reviews",
-  verified: "Approved Doctors",
+  verified: "Approved Healers",
   rejected: "Needs Changes",
   terminated: "Terminated",
 };
@@ -432,7 +432,7 @@ export default function AdminDoctorReviewPage({
   const { loading, refreshing, error, roster, terminateDoctor } =
     useAdminDoctors(
       {
-        nextPath: "/admin?workspace=doctors",
+        nextPath: "/admin?workspace=healers",
         status: activeView,
         search: deferredSearchQuery,
         page,
@@ -457,22 +457,22 @@ export default function AdminDoctorReviewPage({
   const metricItems = useMemo(
     () => [
       {
-        label: "All Doctors",
+        label: "All Healers",
         value: roster.summary.all,
         tone: styles.metricCardAll,
         detail:
-          "Every doctor profile currently tracked in the admin directory.",
+          "Every healer profile currently tracked in the admin directory.",
         view: "all" as AdminDoctorView,
       },
       {
-        label: "Pending Doctor Reviews",
+        label: "Pending Healer Reviews",
         value: roster.summary.pending,
         tone: styles.metricCardPending,
-        detail: "Doctors currently waiting for an admin review decision.",
+        detail: "Healers currently waiting for an admin review decision.",
         view: "pending" as AdminDoctorView,
       },
       {
-        label: "Approved Doctors",
+        label: "Approved Healers",
         value: roster.summary.verified,
         tone: styles.metricCardApproved,
         detail:
@@ -488,10 +488,10 @@ export default function AdminDoctorReviewPage({
         view: "rejected" as AdminDoctorView,
       },
       {
-        label: "Rejected Doctors",
+        label: "Rejected Healers",
         value: roster.summary.terminated,
         tone: styles.metricCardRejected,
-        detail: "Doctor accounts currently blocked from accepting patients.",
+        detail: "Healer accounts currently blocked from accepting patients.",
         view: "terminated" as AdminDoctorView,
       },
     ],
@@ -638,7 +638,7 @@ export default function AdminDoctorReviewPage({
   }, [heroCtaNotice]);
 
   function openDoctorProfile(doctorUserId: string) {
-    router.push(`/admin/doctors/${doctorUserId}`);
+    router.push(`/admin/healers/${doctorUserId}`);
   }
 
   function handleFilterSelect(view: AdminDoctorView) {
@@ -714,7 +714,7 @@ export default function AdminDoctorReviewPage({
       await updateVerification("verified");
       setHeroCtaNotice({
         kind: "approved",
-        message: "Doctor profile updated.",
+        message: "Healer profile updated.",
       });
     } catch (caughtError) {
       setHeroCtaError(
@@ -741,19 +741,19 @@ export default function AdminDoctorReviewPage({
         <main className={styles.shell}>
           <div className={styles.layout}>
             <section className={styles.detailPlaceholder}>
-              <p className={styles.sectionEyebrow}>Doctor profile review</p>
-              <h1 className={styles.sectionTitle}>Doctor record unavailable</h1>
+              <p className={styles.sectionEyebrow}>Healer profile review</p>
+              <h1 className={styles.sectionTitle}>Healer record unavailable</h1>
               <p className={styles.sectionBody}>
                 {detailError ??
-                  "We could not load this doctor review record right now."}
+                  "We could not load this healer review record right now."}
               </p>
               <div className={styles.actionRow}>
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  onClick={() => router.push("/admin?workspace=doctors")}
+                  onClick={() => router.push("/admin?workspace=healers")}
                 >
-                  Back to doctor list
+                  Back to healer list
                 </button>
               </div>
             </section>
@@ -866,25 +866,25 @@ export default function AdminDoctorReviewPage({
       doctorDetail.verification_status === "verified";
     const reminderTooltip =
       doctorDetail.readiness.missing_fields.length > 0
-        ? `Remind the doctor to complete: ${doctorDetail.readiness.missing_fields
+        ? `Remind the healer to complete: ${doctorDetail.readiness.missing_fields
             .map(formatAdminDoctorMissingFieldLabel)
             .join(", ")}.`
-        : "Remind the doctor that the profile is still incomplete.";
+        : "Remind the healer that the profile is still incomplete.";
     const approveTooltip =
-      "Approve this doctor now that the required profile details are complete.";
+      "Approve this healer now that the required profile details are complete.";
     const reviewSummaryTitle = doctorDetail.terminated
-      ? "Doctor access is disabled"
+      ? "Healer access is disabled"
       : doctorDetail.verification_status === "verified"
-        ? "Doctor already approved"
+        ? "Healer already approved"
         : doctorDetail.readiness.ready_for_directory
           ? "Ready for approval"
           : "Approval blocked";
     const reviewSummaryBody = doctorDetail.terminated
-      ? "Restore access before this doctor can return to the directory."
+      ? "Restore access before this healer can return to the directory."
       : doctorDetail.verification_status === "verified"
-        ? "This doctor is already approved and visible for admin-reviewed booking flow."
+        ? "This healer is already approved and visible for admin-reviewed booking flow."
         : doctorDetail.readiness.ready_for_directory
-          ? "This doctor is ready to be approved for directory visibility and booking."
+          ? "This healer is ready to be approved for directory visibility and booking."
           : readinessAudit.summary;
 
     return (
@@ -894,9 +894,9 @@ export default function AdminDoctorReviewPage({
             <button
               type="button"
               className={styles.secondaryButton}
-              onClick={() => router.push("/admin?workspace=doctors")}
+              onClick={() => router.push("/admin?workspace=healers")}
             >
-              Back to doctor list
+              Back to healer list
             </button>
             {detailRefreshing ? (
               <span className={styles.refreshPill}>
@@ -932,7 +932,7 @@ export default function AdminDoctorReviewPage({
               <div
                 className={`${styles.detailHeroCopy} ${styles.doctorProfileHeroCopy}`}
               >
-                <p className={styles.sectionEyebrow}>Doctor profile summary</p>
+                <p className={styles.sectionEyebrow}>Healer profile summary</p>
                 <div className={styles.doctorHeroIdentity}>
                   <div className={styles.doctorHeroTitleRow}>
                     <h1 className={styles.detailTitle}>
@@ -1053,7 +1053,7 @@ export default function AdminDoctorReviewPage({
                           ? "Approving..."
                           : heroCtaNotice?.kind === "approved"
                             ? "Updated"
-                            : "Approve doctor"}
+                            : "Approve healer"}
                       </button>
                     </div>
                     {heroCtaNotice?.kind === "approved" ? (
@@ -1068,7 +1068,7 @@ export default function AdminDoctorReviewPage({
               {showHeroApprovedState ? (
                 <div className={styles.heroCtaCard}>
                   <span className={styles.heroCtaSuccess}>
-                    Doctor profile updated.
+                    Healer profile updated.
                   </span>
                 </div>
               ) : null}
@@ -1087,9 +1087,9 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <h2 className={styles.sectionTitle}>Doctor Availability</h2>
+                    <h2 className={styles.sectionTitle}>Healer Availability</h2>
                     <p className={styles.sectionBody}>
-                      Quick view of the doctor's weekly recurring availability.
+                      Quick view of the healer's weekly recurring availability.
                     </p>
                   </div>
                 </div>
@@ -1177,13 +1177,13 @@ export default function AdminDoctorReviewPage({
               <section className={styles.panel}>
                 <div className={styles.sectionHeader}>
                   <div>
-                    <h2 className={styles.sectionTitle}>Doctor Bio</h2>
+                    <h2 className={styles.sectionTitle}>Healer Bio</h2>
                   </div>
                 </div>
 
                 <p className={styles.detailBody}>
                   {doctorDetail.bio.trim() ||
-                    "No doctor bio has been added yet."}
+                    "No healer bio has been added yet."}
                 </p>
               </section>
 
@@ -1192,7 +1192,7 @@ export default function AdminDoctorReviewPage({
                   <div>
                     <p className={styles.sectionEyebrow}>Admin review</p>
                     <h2 className={styles.sectionTitle}>
-                      Review doctor profile
+                      Review healer profile
                     </h2>
                   </div>
                 </div>
@@ -1251,7 +1251,7 @@ export default function AdminDoctorReviewPage({
                     <div>
                       {doctorDetail.terminated ? (
                         <p className={styles.reviewFooterBody}>
-                          Restore this doctor from the actions menu if they
+                          Restore this healer from the actions menu if they
                           should be considered again.
                         </p>
                       ) : doctorDetail.verification_status === "verified" ? (
@@ -1260,7 +1260,7 @@ export default function AdminDoctorReviewPage({
                           className={`${styles.primaryButton} ${styles.successButton}`.trim()}
                           disabled
                         >
-                          Doctor approved
+                          Healer approved
                         </button>
                       ) : doctorDetail.readiness.ready_for_directory ? (
                         <button
@@ -1269,7 +1269,7 @@ export default function AdminDoctorReviewPage({
                           disabled={actionPending}
                           onClick={() => void handleHeroApproveDoctor()}
                         >
-                          {actionPending ? "Approving..." : "Approve doctor"}
+                          {actionPending ? "Approving..." : "Approve healer"}
                         </button>
                       ) : (
                         <p className={styles.reviewFooterBody}>
@@ -1311,7 +1311,7 @@ export default function AdminDoctorReviewPage({
                             })
                           }
                         >
-                          Restrict doctor
+                          Restrict healer
                         </button>
                       ) : null}
 
@@ -1366,7 +1366,7 @@ export default function AdminDoctorReviewPage({
                       Directory and compliance audit
                     </h2>
                     <p className={styles.sectionBody}>
-                      Approval should only happen when the profile is complete
+                Approval should only happen when the profile is complete
                       enough for patient discovery and booking.
                     </p>
                   </div>
@@ -1517,7 +1517,7 @@ export default function AdminDoctorReviewPage({
                 <div className={styles.emptyState}>
                   <p className={styles.noticeTitle}>No profile history yet</p>
                   <p className={styles.helperText}>
-                    Actions taken on this doctor record will appear here.
+                    Actions taken on this healer record will appear here.
                   </p>
                 </div>
               ) : (
@@ -1556,12 +1556,12 @@ export default function AdminDoctorReviewPage({
               aria-modal="true"
               aria-labelledby="terminate-doctor-title"
             >
-              <p className={styles.modalLabel}>Doctor access control</p>
+              <p className={styles.modalLabel}>Healer access control</p>
               <h2 id="terminate-doctor-title" className={styles.sectionTitle}>
                 Terminate {formatDoctorDisplayName(terminateTarget.full_name)}?
               </h2>
               <p className={styles.sectionBody}>
-                This will remove the doctor from accepting patients and log the
+                This will remove the healer from accepting patients and log the
                 admin action.
               </p>
 
@@ -1571,7 +1571,7 @@ export default function AdminDoctorReviewPage({
                   className={styles.modalTextArea}
                   value={terminateReason}
                   onChange={(event) => setTerminateReason(event.target.value)}
-                  placeholder="Document the reason for terminating doctor access."
+                  placeholder="Document the reason for terminating healer access."
                   rows={5}
                 />
               </label>
@@ -1642,10 +1642,10 @@ export default function AdminDoctorReviewPage({
           <div className={styles.tableHeader}>
             <div className={styles.tableHeaderTop}>
               <div>
-                <p className={styles.sectionEyebrow}>Doctor directory</p>
-                <h1 className={styles.sectionTitle}>All registered doctors</h1>
+                <p className={styles.sectionEyebrow}>Healer directory</p>
+                <h1 className={styles.sectionTitle}>All registered healers</h1>
                 <p className={styles.sectionBody}>
-                  Review doctor readiness, verification state, and directory
+                  Review healer readiness, verification state, and directory
                   visibility.
                 </p>
               </div>
@@ -1655,7 +1655,7 @@ export default function AdminDoctorReviewPage({
                   className={styles.iconButton}
                   aria-haspopup="menu"
                   aria-expanded={filterMenuOpen}
-                  aria-label="Filter doctors"
+                  aria-label="Filter healers"
                   onClick={() => setFilterMenuOpen((open) => !open)}
                 >
                   <FilterIcon />
@@ -1665,7 +1665,7 @@ export default function AdminDoctorReviewPage({
                   <div
                     className={styles.popupMenu}
                     role="menu"
-                    aria-label="Doctor filters"
+                    aria-label="Healer filters"
                   >
                     {(
                       [
@@ -1703,8 +1703,8 @@ export default function AdminDoctorReviewPage({
                   className={styles.searchInput}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search by doctor name or license number"
-                  aria-label="Search doctors by name or license number"
+                  placeholder="Search by healer name or license number"
+                  aria-label="Search healers by name or license number"
                 />
               </label>
             </div>
@@ -1730,7 +1730,7 @@ export default function AdminDoctorReviewPage({
             <table className={styles.table} aria-busy={loading || refreshing}>
               <thead>
                 <tr>
-                  <th>Doctor</th>
+                  <th>Healer</th>
                   <th>Name</th>
                   <th>License Number</th>
                   <th>Status</th>
@@ -1743,7 +1743,7 @@ export default function AdminDoctorReviewPage({
                 {showBlockingSkeleton ? (
                   <tr>
                     <td colSpan={7} className={styles.emptyCell}>
-                      <AdminInlineLoader label="Loading doctors" />
+                      <AdminInlineLoader label="Loading healers" />
                     </td>
                   </tr>
                 ) : null}
@@ -1751,7 +1751,7 @@ export default function AdminDoctorReviewPage({
                 {!showBlockingSkeleton && roster.items.length === 0 ? (
                   <tr>
                     <td colSpan={7} className={styles.emptyCell}>
-                      No doctors found for this filter.
+                      No healers found for this filter.
                     </td>
                   </tr>
                 ) : null}
@@ -1863,7 +1863,7 @@ export default function AdminDoctorReviewPage({
                                       ref={actionMenuPopupRef}
                                       className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
                                       role="menu"
-                                      aria-label={`Doctor actions for ${formatDoctorDisplayName(
+                                      aria-label={`Healer actions for ${formatDoctorDisplayName(
                                         doctor.full_name,
                                       )}`}
                                       style={{
@@ -1897,7 +1897,7 @@ export default function AdminDoctorReviewPage({
                                             setActionMenuDoctorId(null);
                                           }}
                                         >
-                                          Terminate Doctor
+                                          Terminate Healer
                                         </button>
                                       ) : null}
                                     </div>,
@@ -1949,12 +1949,12 @@ export default function AdminDoctorReviewPage({
             aria-modal="true"
             aria-labelledby="terminate-doctor-title"
           >
-            <p className={styles.modalLabel}>Doctor access control</p>
+            <p className={styles.modalLabel}>Healer access control</p>
             <h2 id="terminate-doctor-title" className={styles.sectionTitle}>
               Terminate {formatDoctorDisplayName(terminateTarget.full_name)}?
             </h2>
             <p className={styles.sectionBody}>
-              This will remove the doctor from accepting patients and log the
+              This will remove the healer from accepting patients and log the
               admin action.
             </p>
 
@@ -1964,7 +1964,7 @@ export default function AdminDoctorReviewPage({
                 className={styles.modalTextArea}
                 value={terminateReason}
                 onChange={(event) => setTerminateReason(event.target.value)}
-                placeholder="Document the reason for terminating doctor access."
+                placeholder="Document the reason for terminating healer access."
                 rows={5}
               />
             </label>

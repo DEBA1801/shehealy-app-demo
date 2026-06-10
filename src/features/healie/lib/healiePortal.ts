@@ -733,7 +733,7 @@ async function listPatientConsultationNotificationNotes(
   return (data ?? []) as PatientConsultationNotificationNote[];
 }
 
-function buildDoctorNoteNotification(params: {
+function buildHealerNoteNotification(params: {
   appointment: PatientDashboardAppointment;
   note: PatientConsultationNotificationNote;
 }): PatientNotificationDraft | null {
@@ -744,7 +744,7 @@ function buildDoctorNoteNotification(params: {
     return null;
   }
 
-  let title = "Doctor updated your consultation";
+  let title = "Healer updated your consultation";
   let message = `${params.appointment.doctor_name} added an update to your consultation notes.`;
 
   if (hasPrescription && hasFollowUpPlan) {

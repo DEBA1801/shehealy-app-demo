@@ -81,6 +81,15 @@ function normalizeNextPath(nextPath?: string): string | undefined {
   return nextPath;
 }
 
+function isProfilePermissionDeniedError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.message.includes("permission denied for view doctor_profiles") ||
+      error.message.includes("permission denied for view healer_profiles") ||
+      error.message.includes("permission denied"))
+  );
+}
+
 function FieldIcon({ name }: { name: FieldIconName }) {
   if (name === "doctor") {
     return (
@@ -315,10 +324,10 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
     <>
       <div className={styles.formHeader}>
         <p className={styles.stepTag}>Choose your path</p>
-        <h1 className={styles.pageTitle}>Healie or Doctor</h1>
+        <h1 className={styles.pageTitle}>Healie or Healer</h1>
         <h2 className={styles.formTitle}>Start with the role that fits you</h2>
         <p className={styles.formSubtext}>
-          Choose whether you're continuing as a healie or a doctor.
+          Choose whether you're continuing as a healie or a healer.
         </p>
         <p className={`${styles.formSubtext} ${styles.stepIntro}`}>
           You&apos;ll choose Sign-in or Sign-up next.
@@ -355,14 +364,16 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
           </button>
           <button
             className={`${styles.roleCard} ${
-              userType === "doctor" ? styles.roleCardActive : ""
+              userType === "doctor" || userType === "healer"
+                ? styles.roleCardActive
+                : ""
             }`.trim()}
             type="button"
-            onClick={() => onSelect("doctor")}
+            onClick={() => onSelect("healer")}
           >
             <span className={styles.roleImageWrap}>
               <Image
-                src="/images/auth/doctor-login.png"
+                src="/images/auth/healer-login.png"
                 alt=""
                 fill
                 sizes="(max-width: 640px) 100vw, 360px"
@@ -374,7 +385,7 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
                 </span>
               </span>
             </span>
-            <span className={styles.roleLabel}>Doctor</span>
+            <span className={styles.roleLabel}>Healer</span>
             <span className={styles.roleCopy}>
               if you're a care-giver and here to help.
             </span>
@@ -409,7 +420,7 @@ function RoleAuthStep({
   userType,
 }: RoleAuthStepProps) {
   const stepContext =
-    userType === "healie" ? "Continue as Healie" : "Continue as Doctor";
+    userType === "healie" ? "Continue as Healie" : "Continue as Healer";
 
   return (
     <>
@@ -485,7 +496,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     [nextPath],
   );
   const hasExplicitTypeHint =
-    typeHint === "healie" || typeHint === "doctor";
+    typeHint === "healie" || typeHint === "doctor" || typeHint === "healer";
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [authStep, setAuthStep] = useState<AuthStep>("role");
@@ -574,12 +585,17 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           userRole: session.user.user_metadata?.role,
           userEmail: session.user.email,
           nextPath: resolvedNextPath,
-      typeHint: userType,
+          typeHint: userType,
         });
 
         router.replace(destination);
       } catch (caughtError) {
         if (!active) {
+          return;
+        }
+
+        if (isProfilePermissionDeniedError(caughtError)) {
+          setLoading(false);
           return;
         }
 
@@ -860,16 +876,31 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           return;
         }
 
-        const destination = await resolveAuthenticatedDestination({
-          accessToken: data.session.access_token,
-          userRole: data.user?.user_metadata?.role,
-          userEmail: data.user?.email,
-          nextPath: resolvedNextPath,
-          typeHint: userType,
-        });
+        const fallbackDestination =
+          resolvedNextPath ??
+          (userType === "doctor" || userType === "healer"
+            ? "/healer"
+            : "/healie");
 
-        router.replace(destination);
-        return;
+        try {
+          const destination = await resolveAuthenticatedDestination({
+            accessToken: data.session.access_token,
+            userRole: data.user?.user_metadata?.role,
+            userEmail: data.user?.email,
+            nextPath: resolvedNextPath,
+            typeHint: userType,
+          });
+
+          router.replace(destination);
+          return;
+        } catch (caughtResolveError) {
+          if (isProfilePermissionDeniedError(caughtResolveError)) {
+            router.replace(fallbackDestination);
+            return;
+          }
+
+          throw caughtResolveError;
+        }
       }
 
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -886,7 +917,9 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                   registration_consent_accepted_at: new Date().toISOString(),
                 }
               : {}),
-            ...(userType === "doctor" ? { role: "doctor" } : {}),
+            ...(userType === "doctor" || userType === "healer"
+              ? { role: "healer" }
+              : {}),
           },
         },
       });
@@ -1105,7 +1138,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 setFullName(event.target.value)
                               }
                               placeholder={
-                                userType === "doctor"
+                                userType === "doctor" || userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }
@@ -1262,7 +1295,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 setFullName(event.target.value)
                               }
                               placeholder={
-                                userType === "doctor"
+                                userType === "doctor" || userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }

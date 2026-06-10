@@ -20,7 +20,7 @@ export const healiePrimaryNavItems: PatientNavItem[] = [
     icon: "consultations",
   },
   { href: "/healie/activity", label: "Activity", icon: "activity" },
-  { href: "/healie/doctors", label: "Doctors", icon: "doctors" },
+  { href: "/healie/healers", label: "Healers", icon: "doctors" },
   { href: "/healie/profile", label: "Profile", icon: "profile" },
 ];
 

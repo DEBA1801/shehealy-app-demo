@@ -261,7 +261,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your doctor profile is now under review."
-            eyebrow="Doctor onboarding"
+            eyebrow="Healer onboarding"
             heading="Your profile is now under review"
             intro={`Hi ${typedPayload.doctor_name}, your doctor onboarding details were received successfully and are now waiting for admin review.`}
             ctaLabel="Open doctor dashboard"
@@ -293,7 +293,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your doctor profile has been approved."
-            eyebrow="Doctor onboarding"
+            eyebrow="Healer onboarding"
             heading="Your profile has been approved"
             intro={`Hi ${typedPayload.doctor_name}, your SheHealy doctor profile has been approved and your account is ready for the next step.`}
             ctaLabel="Open doctor dashboard"
@@ -325,7 +325,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="A few doctor profile details still need your attention."
-            eyebrow="Doctor onboarding"
+            eyebrow="Healer onboarding"
             heading="A quick profile update is needed"
             intro={`Hi ${typedPayload.doctor_name}, the admin team noticed a few details still need attention before your profile can move forward for approval.`}
             ctaLabel="Update doctor profile"
@@ -358,7 +358,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="The admin team requested changes to your doctor profile."
-            eyebrow="Doctor onboarding"
+            eyebrow="Healer onboarding"
             heading="Changes are needed before approval"
             intro={`Hi ${typedPayload.doctor_name}, the admin team reviewed your profile and requested a few updates before approval can move forward.`}
             ctaLabel="Update doctor profile"
@@ -390,7 +390,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your doctor access has been restored."
-            eyebrow="Doctor account"
+            eyebrow="Healer account"
             heading="Your access has been restored"
             intro={`Hi ${typedPayload.doctor_name}, your doctor access has been restored and you can return to the SheHealy doctor portal.`}
             ctaLabel="Open doctor dashboard"
@@ -419,7 +419,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your doctor access has been disabled."
-            eyebrow="Doctor account"
+            eyebrow="Healer account"
             heading="Your access has been disabled"
             intro={`Hi ${typedPayload.doctor_name}, your SheHealy doctor access has been disabled by the admin team.`}
           >
@@ -449,7 +449,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your payout has been processed."
-            eyebrow="Doctor payments"
+            eyebrow="Healer payments"
             heading="Your payout has been processed"
             intro={`Hi ${typedPayload.doctor_name}, the SheHealy admin team has completed your payout and shared the transfer details below.`}
             ctaLabel="Open earnings"
@@ -488,21 +488,21 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
 
       return {
         templateKey,
-        subject: 'Doctor review required in the SheHealy admin portal',
+        subject: 'Healer review required in the SheHealy admin portal',
         textFallback: `${typedPayload.doctor_name} (${typedPayload.doctor_email ?? 'no email on file'}) is waiting for review. Open the case at ${typedPayload.admin_doctor_url}.`,
         reactNode: (
           <EmailLayout
             preview="A doctor profile is waiting for admin review."
             eyebrow="Admin queue"
-            heading="Doctor review required"
+            heading="Healer review required"
             intro="A doctor profile has been submitted and is now waiting for admin review in the SheHealy admin portal."
             ctaLabel="Open doctor case"
             ctaHref={typedPayload.admin_doctor_url}
           >
             {card(
-              'Doctor details',
+              'Healer details',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 {
                   label: 'Email on file',
                   value: typedPayload.doctor_email ?? 'No email on file',
@@ -536,7 +536,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation details',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
@@ -565,7 +565,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="A new consultation request was booked with you."
-            eyebrow="Doctor consultation"
+            eyebrow="Healer consultation"
             heading="A new consultation request was booked"
             intro={`Hi ${typedPayload.doctor_name}, ${typedPayload.healie_name} has booked a consultation with you in SheHealy.`}
             ctaLabel="Open consultation"
@@ -613,7 +613,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Updated consultation details',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
                 { label: 'Current status', value: statusLabel },
@@ -643,7 +643,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview={`Your consultation with ${typedPayload.healie_name} was ${statusLabel}.`}
-            eyebrow="Doctor consultation"
+            eyebrow="Healer consultation"
             heading={`Your consultation was ${statusLabel}`}
             intro={`Hi ${typedPayload.doctor_name}, there has been an update to your consultation with ${typedPayload.healie_name}.`}
             ctaLabel="Open consultation"
@@ -673,7 +673,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
     case 'appointment_rescheduled': {
       const typedPayload = payload as EmailNotificationPayloadMap['appointment_rescheduled'];
       const counterpartLabel =
-        typedPayload.audience === 'patient' ? 'Doctor' : 'Patient';
+        typedPayload.audience === 'patient' ? 'Healer' : 'Patient';
       const ctaLabel =
         typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
 
@@ -685,7 +685,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
           <EmailLayout
             preview="Your consultation schedule has changed."
             eyebrow={
-              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Doctor consultation'
+              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Healer consultation'
             }
             heading="Your consultation was rescheduled"
             intro={`Hi ${typedPayload.recipient_name}, the consultation schedule has been updated in SheHealy.`}
@@ -755,7 +755,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
     case 'appointment_reminder': {
       const typedPayload = payload as EmailNotificationPayloadMap['appointment_reminder'];
       const counterpartLabel =
-        typedPayload.audience === 'patient' ? 'Doctor' : 'Patient';
+        typedPayload.audience === 'patient' ? 'Healer' : 'Patient';
       const ctaLabel =
         typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
       const reminderWindow = formatReminderWindowLabel(typedPayload.reminder_window);
@@ -768,7 +768,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
           <EmailLayout
             preview={`Your consultation is ${reminderWindow}.`}
             eyebrow={
-              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Doctor consultation'
+              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Healer consultation'
             }
             heading={`Your consultation is ${reminderWindow}`}
             intro={`Hi ${typedPayload.recipient_name}, this is a quick reminder about your upcoming SheHealy consultation.`}
@@ -813,7 +813,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation snapshot',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 { label: 'Consultation time', value: formatNotificationDateTime(typedPayload.starts_at) },
               ]),
               'soft'
@@ -866,7 +866,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Appointment summary',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 {
                   label: 'Date and time',
                   value: formatNotificationDateTime(typedPayload.starts_at),
@@ -916,7 +916,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Follow-up details',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 { label: 'Due', value: formatNotificationDateTime(typedPayload.due_at) },
                 { label: 'Follow-up', value: typedPayload.follow_up_title },
               ]),
@@ -943,7 +943,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="A patient asked to cancel an upcoming consultation."
-            eyebrow="Doctor consultation"
+            eyebrow="Healer consultation"
             heading="A patient requested cancellation"
             intro={`${typedPayload.healie_name} asked to cancel an upcoming SheHealy consultation and may need a quick review from your side.`}
             ctaLabel="Open consultation"
@@ -985,7 +985,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation details',
               detailList([
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
@@ -1045,7 +1045,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'Consultation context',
               detailList([
                 { label: 'Patient', value: typedPayload.healie_name },
-                { label: 'Doctor', value: typedPayload.doctor_name },
+                { label: 'Healer', value: typedPayload.doctor_name },
               ]),
               'soft'
             )}

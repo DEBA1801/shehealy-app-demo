@@ -188,7 +188,7 @@
   background: var(--color-shehealy-surface-card);
 }
 
-.statusDoctor {
+.statusHealer {
   border-color: var(--color-shehealy-rose-border);
   background: var(--color-shehealy-rose-soft);
 }

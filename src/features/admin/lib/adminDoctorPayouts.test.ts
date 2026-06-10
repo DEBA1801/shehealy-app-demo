@@ -15,8 +15,8 @@ const {
   normalizeAdminDoctorPayoutListParams,
   normalizeAdminDoctorPayoutMutationInput,
 } = await import('./adminDoctorPayouts.ts');
-const { encryptDoctorBankAccountNumber } = await import(
-  '../../doctor/lib/doctorPayments.ts'
+const { encryptHealerBankAccountNumber } = await import(
+  '../../healer/lib/healerPayments.ts'
 );
 
 test('admin payout list params normalize filters and pagination', () => {
@@ -253,7 +253,7 @@ test('admin payout source queues a doctor payout processed notification after ma
 });
 
 test('admin payout bank details expose full decrypted account number', () => {
-  const encrypted = encryptDoctorBankAccountNumber('12345678901');
+  const encrypted = encryptHealerBankAccountNumber('12345678901');
 
   assert.deepEqual(
     buildAdminDoctorBankAccountDetails({

@@ -1,4 +1,4 @@
-export type NotificationRealtimeRole = 'patient' | 'doctor' | 'admin';
+export type NotificationRealtimeRole = 'patient' | 'healie' | 'healer' | 'doctor' | 'admin';
 
 export type NotificationRealtimeWatch = {
   table: string;
@@ -50,24 +50,24 @@ export function buildNotificationRealtimeWatches(
   watches.push({
     table: 'appointments',
     filter:
-      role === 'patient'
+      role === 'patient' || role === 'healie'
         ? `healie_user_id=eq.${userId}`
-        : `doctor_user_id=eq.${userId}`,
+        : `healer_user_id=eq.${userId}`,
   });
 
-  if (role === 'doctor') {
+  if (role === 'doctor' || role === 'healer') {
     watches.push(
       {
-        table: 'doctor_consultation_notes',
-        filter: `doctor_user_id=eq.${userId}`,
+        table: 'healer_consultation_notes',
+        filter: `healer_user_id=eq.${userId}`,
       },
       {
-        table: 'doctor_follow_up_tasks',
-        filter: `doctor_user_id=eq.${userId}`,
+        table: 'healer_follow_up_tasks',
+        filter: `healer_user_id=eq.${userId}`,
       },
       {
-        table: 'doctor_healie_care_statuses',
-        filter: `doctor_user_id=eq.${userId}`,
+        table: 'healer_healie_care_statuses',
+        filter: `healer_user_id=eq.${userId}`,
       }
     );
   }

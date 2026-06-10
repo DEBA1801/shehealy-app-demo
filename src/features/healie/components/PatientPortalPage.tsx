@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import PatientConsultationActionMenu from "@/src/features/healie/components/PatientConsultationActionMenu";
 import styles from "@/src/features/healie/components/PatientPortalPage.module.css";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
-import { getDoctorDisplayInitials } from "@/src/shared/lib/doctorName";
+import { getHealerDisplayInitials } from "@/src/shared/lib/doctorName";
 import {
   PortalEmptyState,
   PortalLoadingState,
@@ -176,30 +176,30 @@ function getConsultationEmptyState(view: ConsultationView): {
     case "next":
       return {
         title: "No next consultation yet",
-        body: "When you book support with a doctor, your nearest consultation will appear here first.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        body: "When you book support with a healer, your nearest consultation will appear here first.",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
     case "upcoming":
       return {
         title: "No upcoming consultations",
         body: "Future requested and confirmed sessions will collect here once they are booked.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
     case "past":
       return {
         title: "No past consultations yet",
         body: "Completed, cancelled, and older consultations will collect here as your care history grows.",
-        primaryHref: "/healie/doctors",
+        primaryHref: "/healie/healers",
         primaryLabel: "Book first consultation",
       };
     default:
       return {
         title: "No consultations yet",
         body: "Book your first consultation to start building your care timeline.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
   }
 }
@@ -361,8 +361,8 @@ export default function HealiePortalPage({
             <Link className={styles.primaryAction} href="/eiva-session">
               Start new assessment
             </Link>
-            <Link className={styles.secondaryAction} href="/healie/doctors">
-              Browse doctors
+            <Link className={styles.secondaryAction} href="/healie/healers">
+              Browse healers
             </Link>
           </div>
         </section>
@@ -435,7 +435,7 @@ export default function HealiePortalPage({
                   <table className={styles.consultationTable}>
                     <thead>
                       <tr>
-                        <th>Doctor</th>
+                        <th>Healer</th>
                         <th>Date &amp; Time</th>
                         <th>Status</th>
                         <th>Mode</th>
@@ -445,8 +445,8 @@ export default function HealiePortalPage({
                     <tbody>
                       {visibleConsultations.map((appointment) => {
                         const doctorProfileHref = appointment.doctor_slug
-                          ? `/healie/doctors/${appointment.doctor_slug}`
-                          : "/healie/doctors";
+                          ? `/healie/healers/${appointment.doctor_slug}`
+                          : "/healie/healers";
                         const statusClassName = getAppointmentStatusClassName(
                           appointment.status,
                         );
@@ -475,11 +475,11 @@ export default function HealiePortalPage({
                               router.prefetch(appointmentHref);
                             }}
                           >
-                            <td data-label="Doctor">
+                            <td data-label="Healer">
                               <div className={styles.consultationIdentityCell}>
                                 <PhotoInitialsAvatar
                                   src={appointment.doctor_photo_url}
-                                  initials={getDoctorDisplayInitials(
+                                  initials={getHealerDisplayInitials(
                                     appointment.doctor_name,
                                   )}
                                   className={styles.consultationAvatar}

@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import PatientConsultationActionMenu from "@/src/features/healie/components/PatientConsultationActionMenu";
 import styles from "@/src/features/healie/components/PatientPortalPage.module.css";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
-import { getDoctorDisplayInitials } from "@/src/shared/lib/doctorName";
+import { getHealerDisplayInitials } from "@/src/shared/lib/doctorName";
 import {
   PortalEmptyState,
   PortalLoadingState,
@@ -148,30 +148,30 @@ function getConsultationEmptyState(view: ConsultationView): {
     case "next":
       return {
         title: "No next consultation yet",
-        body: "Once you book support with a doctor, your nearest consultation will stay pinned here for quick access.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        body: "Once you book support with a healer, your nearest consultation will stay pinned here for quick access.",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
     case "upcoming":
       return {
         title: "No upcoming consultations",
         body: "Future requested and confirmed sessions will collect here as soon as they are booked.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
     case "past":
       return {
         title: "No past consultations yet",
         body: "Completed, cancelled, and older consultations will stay here as your care history grows.",
-        primaryHref: "/healie/doctors",
+        primaryHref: "/healie/healers",
         primaryLabel: "Book first consultation",
       };
     default:
       return {
         title: "No consultations yet",
         body: "Book your first consultation to start building your care history.",
-        primaryHref: "/healie/doctors",
-        primaryLabel: "Browse doctors",
+        primaryHref: "/healie/healers",
+        primaryLabel: "Browse healers",
       };
   }
 }
@@ -185,7 +185,7 @@ function getConsultationIntro(params: {
   switch (params.view) {
     case "next":
       return params.nextAppointment
-        ? "Your next consultation is just a click away. Open it for booking details and doctor updates."
+        ? "Your next consultation is just a click away. Open it for booking details and healer updates."
         : "Your next consultation will appear here as soon as it is booked.";
     case "upcoming":
       return `${params.upcomingCount} future consultation${
@@ -304,7 +304,7 @@ export default function HealieConsultationsIndexPage({
         : "None booked",
       note: nextAppointment
         ? `${nextAppointment.doctor_name} • ${formatModeLabel(nextAppointment.consultation_mode)}`
-        : "Book a doctor consultation and it will appear here first.",
+        : "Book a healer consultation and it will appear here first.",
     },
     {
       label: "Upcoming",
@@ -325,7 +325,7 @@ export default function HealieConsultationsIndexPage({
     {
       label: "Total history",
       value: totalAppointments,
-      note: "Everything booked with your doctors, across past and future support.",
+      note: "Everything booked with your healers, across past and future support.",
     },
   ];
 
@@ -344,7 +344,7 @@ export default function HealieConsultationsIndexPage({
           </div>
 
           <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/healie/doctors">
+            <Link className={styles.primaryAction} href="/healie/healers">
               Book another consultation
             </Link>
             <Link className={styles.secondaryAction} href="/healie">
@@ -356,7 +356,7 @@ export default function HealieConsultationsIndexPage({
         {loading ? (
           <PortalLoadingState
             title="Loading consultations"
-            body="Pulling together your upcoming bookings and past doctor visits."
+            body="Pulling together your upcoming bookings and past healer visits."
           />
         ) : null}
 
@@ -426,7 +426,7 @@ export default function HealieConsultationsIndexPage({
                     <table className={styles.consultationTable}>
                       <thead>
                         <tr>
-                          <th>Doctor</th>
+                          <th>Healer</th>
                           <th>Date &amp; Time</th>
                           <th>Status</th>
                           <th>Mode</th>
@@ -436,8 +436,8 @@ export default function HealieConsultationsIndexPage({
                       <tbody>
                         {visibleConsultations.map((appointment) => {
                           const doctorProfileHref = appointment.doctor_slug
-                            ? `/healie/doctors/${appointment.doctor_slug}`
-                            : "/healie/doctors";
+                            ? `/healie/healers/${appointment.doctor_slug}`
+                            : "/healie/healers";
                           const statusClassName =
                             getAppointmentStatusClassName(appointment.status);
                           const appointmentHref = `/healie/consultations/${appointment.id}`;
@@ -467,11 +467,11 @@ export default function HealieConsultationsIndexPage({
                                 router.prefetch(appointmentHref);
                               }}
                             >
-                              <td data-label="Doctor">
+                              <td data-label="Healer">
                                 <div className={styles.consultationIdentityCell}>
                                   <PhotoInitialsAvatar
                                     src={appointment.doctor_photo_url}
-                                    initials={getDoctorDisplayInitials(
+                                    initials={getHealerDisplayInitials(
                                       appointment.doctor_name,
                                     )}
                                     className={styles.consultationAvatar}
@@ -605,16 +605,16 @@ export default function HealieConsultationsIndexPage({
 
                     <p className={styles.itemBody}>
                       Scheduled for {formatDateTime(nextAppointment.starts_at)}.
-                      Open this consultation to review timing, doctor updates,
+                      Open this consultation to review timing, healer updates,
                       prescription guidance, and any next steps shared with you.
                     </p>
                   </Link>
                 ) : (
                   <PortalEmptyState
                     title="No consultation booked"
-                    body="Book your next consultation when you are ready for doctor support, medication review, or follow-up guidance."
-                    primaryHref="/healie/doctors"
-                    primaryLabel="Browse doctors"
+                    body="Book your next consultation when you are ready for healer support, medication review, or follow-up guidance."
+                    primaryHref="/healie/healers"
+                    primaryLabel="Browse healers"
                   />
                 )}
 

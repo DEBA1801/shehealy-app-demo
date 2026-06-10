@@ -11,7 +11,7 @@ test("twilio video room keeps the local preview draggable inside the call stage"
   const source = readSource("src/shared/components/video/TwilioVideoRoom.tsx");
   const styles = readSource("src/shared/components/video/ConsultationVideoPage.module.css");
 
-  assert.match(source, /const stageRef = useRef<HTMLElement \| null>\(null\)/);
+  assert.match(source, /const stageRef = useRef<HTMLDivElement \| null>\(null\)/);
   assert.match(source, /function clampLocalPreviewPosition/);
   assert.match(source, /function startPreviewDrag/);
   assert.match(source, /function movePreview/);

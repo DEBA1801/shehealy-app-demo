@@ -449,7 +449,7 @@ export function createGoogleCalendarOAuthState(params: {
       doctorUserId: params.doctorUserId,
       returnPath: params.returnPath?.startsWith("/")
         ? params.returnPath
-        : "/doctor/profile",
+        : "/healer/profile",
       expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
       nonce: randomBytes(16).toString("base64url"),
     }),
@@ -487,16 +487,22 @@ function parseGoogleCalendarOAuthState(state: string): {
     returnPath:
       typeof parsed.returnPath === "string" && parsed.returnPath.startsWith("/")
         ? parsed.returnPath
-        : "/doctor/profile",
+        : "/healer/profile",
   };
 }
 
 export function createGoogleCalendarConnectUrl(params: {
-  doctorUserId: string;
+  doctorUserId?: string;
+  healerUserId?: string;
   returnPath?: string | null;
 }): string {
   const { clientId, redirectUri } = assertGoogleOAuthConfig();
   const url = new URL(GOOGLE_AUTH_URL);
+  const doctorUserId = params.doctorUserId ?? params.healerUserId;
+
+  if (!doctorUserId) {
+    throw new Error("A healer user id is required to connect Google Calendar.");
+  }
 
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("redirect_uri", redirectUri);
@@ -505,7 +511,13 @@ export function createGoogleCalendarConnectUrl(params: {
   url.searchParams.set("prompt", "consent");
   url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("scope", GOOGLE_CALENDAR_SCOPES.join(" "));
-  url.searchParams.set("state", createGoogleCalendarOAuthState(params));
+  url.searchParams.set(
+    "state",
+    createGoogleCalendarOAuthState({
+      doctorUserId,
+      returnPath: params.returnPath,
+    }),
+  );
 
   return url.toString();
 }
@@ -910,11 +922,18 @@ export async function disconnectDoctorGoogleCalendar(
 
 export async function queueAppointmentGoogleCalendarSyncJob(params: {
   appointmentId: string;
-  doctorUserId: string;
+  doctorUserId?: string;
+  healerUserId?: string;
   action: GoogleCalendarSyncAction;
   idempotencyKey?: string;
 }): Promise<{ queued: boolean; jobId: string | null; reason?: string }> {
-  const connection = await getConnectionByDoctorUserId(params.doctorUserId);
+  const doctorUserId = params.doctorUserId ?? params.healerUserId;
+
+  if (!doctorUserId) {
+    throw new Error("A healer user id is required to queue Google Calendar sync.");
+  }
+
+  const connection = await getConnectionByDoctorUserId(doctorUserId);
 
   if (!connection?.sync_enabled || !connection.selected_calendar_id) {
     return {
@@ -933,7 +952,7 @@ export async function queueAppointmentGoogleCalendarSyncJob(params: {
         .upsert(
           {
             appointment_id: params.appointmentId,
-            doctor_user_id: params.doctorUserId,
+            doctor_user_id: doctorUserId,
             action: params.action,
             idempotency_key:
               params.idempotencyKey ??
@@ -996,7 +1015,7 @@ async function getAppointmentSyncLookup(
       supabaseServer
         .from("appointments")
         .select(
-          "id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status",
+          "id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status",
         )
         .eq("id", appointmentId)
         .maybeSingle<AppointmentSyncLookup>())(),
@@ -1130,7 +1149,7 @@ async function upsertAppointmentCalendarEvent(params: {
     consultationMode: params.appointment.mode,
     locationLabel,
     doctorAppointmentUrl: buildAppUrl(
-      `/doctor/consultations/${params.appointment.id}`,
+      `/healer/consultations/${params.appointment.id}`,
     ),
   });
   const shouldMoveCalendarEvent = Boolean(
@@ -1438,7 +1457,7 @@ export async function resyncDoctorGoogleCalendar(
       supabaseServer
         .from("appointments")
         .select("id")
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .eq("status", "confirmed")
         .gte("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
@@ -1469,3 +1488,20 @@ export async function resyncDoctorGoogleCalendar(
     }),
   };
 }
+
+export const getHealerGoogleCalendarConnectionStatus =
+  getDoctorGoogleCalendarConnectionStatus;
+export const listHealerGoogleCalendars = listDoctorGoogleCalendars;
+export function updateHealerGoogleCalendarSettings(params: {
+  healerUserId: string;
+  selectedCalendarId: string | null;
+  syncEnabled: boolean;
+}): Promise<GoogleCalendarConnectionSummary> {
+  return updateDoctorGoogleCalendarSettings({
+    doctorUserId: params.healerUserId,
+    selectedCalendarId: params.selectedCalendarId,
+    syncEnabled: params.syncEnabled,
+  });
+}
+export const disconnectHealerGoogleCalendar = disconnectDoctorGoogleCalendar;
+export const resyncHealerGoogleCalendar = resyncDoctorGoogleCalendar;

@@ -17,7 +17,7 @@ import {
   type AdminAppointmentStatus,
   type AdminAppointmentStatusFilter,
 } from '@/src/features/admin/lib/adminAppointments';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminHealers';
 
 const STATUS_FILTERS: AdminAppointmentStatusFilter[] = [
   'all',
@@ -100,7 +100,7 @@ function AppointmentRow({
         <p className={styles.nameValue}>{item.patient.full_name}</p>
         <p className={styles.detailMeta}>{item.patient.email ?? 'Email unavailable'}</p>
       </td>
-      <td data-label="Doctor">
+      <td data-label="Healer">
         <p className={styles.nameValue}>{item.doctor.full_name}</p>
         <p className={styles.detailMeta}>{item.doctor.email ?? 'Email unavailable'}</p>
       </td>
@@ -231,7 +231,7 @@ export default function AdminAppointmentsPage({
               <tr>
                 <th>Appointment</th>
                 <th>Patient</th>
-                <th>Doctor</th>
+                <th>Healer</th>
                 <th>Status</th>
                 <th>Payment</th>
               </tr>

@@ -16,13 +16,13 @@ test('admin root resolves to dashboard workspace', () => {
   );
 });
 
-test('admin workspace query resolves doctors workspace', () => {
+test('admin workspace query resolves healers workspace', () => {
   assert.deepEqual(
     resolveAdminWorkspaceRoute({
       pathname: '/admin',
-      searchParams: new URLSearchParams('workspace=doctors'),
+      searchParams: new URLSearchParams('workspace=healers'),
     }),
-    { workspace: 'doctors', nextPath: '/admin?workspace=doctors' }
+    { workspace: 'doctors', nextPath: '/admin?workspace=healers' }
   );
 });
 

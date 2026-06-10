@@ -1700,17 +1700,17 @@ async function listCareStatusesByPatientIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_healie_care_statuses")
+        .from("healer_healie_care_statuses")
         .select(
           "healie_user_id, latest_appointment_id, care_status, notes, last_reviewed_at, next_review_due_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .in("healie_user_id", healieUserIds))(),
     8000,
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_healie_care_statuses")) {
+    if (isMissingNamedTableError(error, "healer_healie_care_statuses")) {
       return new Map();
     }
 
@@ -1736,18 +1736,18 @@ async function listFollowUpTasksByPatientIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_follow_up_tasks")
+        .from("healer_follow_up_tasks")
         .select(
           "id, healie_user_id, appointment_id, task_type, title, notes, due_at, status, completed_at, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .in("healie_user_id", healieUserIds)
         .order("due_at", { ascending: true }))(),
     8000,
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_follow_up_tasks")) {
+    if (isMissingNamedTableError(error, "healer_follow_up_tasks")) {
       return new Map();
     }
 
@@ -1777,11 +1777,11 @@ async function listDoctorNotificationFollowUpTasksByPatientIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_follow_up_tasks")
+        .from("healer_follow_up_tasks")
         .select(
           "id, healie_user_id, appointment_id, task_type, title, notes, due_at, status, completed_at, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .eq("status", "open")
         .lte("due_at", nowIso)
         .in("healie_user_id", healieUserIds)
@@ -1790,7 +1790,7 @@ async function listDoctorNotificationFollowUpTasksByPatientIds(
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_follow_up_tasks")) {
+    if (isMissingNamedTableError(error, "healer_follow_up_tasks")) {
       return new Map();
     }
 
@@ -1819,18 +1819,18 @@ async function listConsultationNotesByPatientIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_consultation_notes")
+        .from("healer_consultation_notes")
         .select(
-          "id, appointment_id, doctor_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, doctor_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .in("healie_user_id", healieUserIds)
         .order("updated_at", { ascending: false }))(),
     8000,
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_consultation_notes")) {
+    if (isMissingNamedTableError(error, "healer_consultation_notes")) {
       return new Map();
     }
 
@@ -1859,16 +1859,16 @@ async function listLatestConsultationNoteTimestampByPatientIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_consultation_notes")
+        .from("healer_consultation_notes")
         .select("healie_user_id, updated_at")
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .in("healie_user_id", healieUserIds)
         .order("updated_at", { ascending: false }))(),
     8000,
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_consultation_notes")) {
+    if (isMissingNamedTableError(error, "healer_consultation_notes")) {
       return new Map();
     }
 
@@ -1900,18 +1900,18 @@ async function listConsultationNotesByAppointmentIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_consultation_notes")
+        .from("healer_consultation_notes")
         .select(
-          "id, appointment_id, doctor_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, doctor_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .in("appointment_id", appointmentIds)
         .order("updated_at", { ascending: false }))(),
     8000,
   );
 
   if (error) {
-    if (isMissingNamedTableError(error, "doctor_consultation_notes")) {
+    if (isMissingNamedTableError(error, "healer_consultation_notes")) {
       return new Map();
     }
 
@@ -1944,11 +1944,11 @@ export async function listDoctorAvailabilitySlots(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .select(
-          "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .order("starts_at", { ascending: true }))(),
     8000,
   );
@@ -2042,9 +2042,9 @@ export async function createDoctorAvailabilitySlot(params: {
   const { data: overlappingSlots, error: overlapError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .select("id, status")
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .lt("starts_at", params.endsAt)
         .gt("ends_at", params.startsAt))(),
     8000,
@@ -2074,10 +2074,10 @@ export async function createDoctorAvailabilitySlot(params: {
     const { error: deleteError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .delete()
           .in("id", overlappingSlotIds)
-          .eq("doctor_user_id", params.doctorUserId))(),
+          .eq("healer_user_id", params.doctorUserId))(),
       8000,
     );
 
@@ -2091,9 +2091,9 @@ export async function createDoctorAvailabilitySlot(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .insert({
-          doctor_user_id: params.doctorUserId,
+          healer_user_id: params.doctorUserId,
           starts_at: params.startsAt,
           ends_at: params.endsAt,
           mode: params.mode,
@@ -2103,7 +2103,7 @@ export async function createDoctorAvailabilitySlot(params: {
           metadata: {},
         })
         .select(
-          "id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
         )
         .single<RawSlotRecord>())(),
     8000,
@@ -2132,10 +2132,10 @@ export async function updateDoctorAvailabilitySlot(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .update({ status: params.status })
         .eq("id", params.slotId)
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .select(
           "id, starts_at, ends_at, mode, status, location_label, meeting_provider",
         )
@@ -2170,7 +2170,7 @@ async function listDoctorAppointmentsRaw(
         .select(
           "id, healie_user_id, starts_at, ends_at, mode, status, booking_notes",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .order("starts_at", { ascending: false }))(),
     8000,
   );
@@ -2198,7 +2198,7 @@ async function listDoctorAppointmentsByPatient(params: {
         .select(
           "id, healie_user_id, starts_at, ends_at, mode, status, booking_notes",
         )
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .eq("healie_user_id", params.healieUserId)
         .order("starts_at", { ascending: false }))(),
     8000,
@@ -2224,7 +2224,7 @@ async function listDoctorNotificationAppointments(
         .select(
           "id, healie_user_id, starts_at, ends_at, mode, status, booking_notes, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", doctorUserId)
         .order("updated_at", { ascending: false })
         .limit(limit))(),
     8000,
@@ -3440,7 +3440,7 @@ export async function getDoctorConsultationDetail(params: {
           "id, healie_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes, created_at",
         )
         .eq("id", params.appointmentId)
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .maybeSingle<RawDoctorConsultationAppointmentRecord>())(),
     8000,
   );
@@ -3496,12 +3496,12 @@ export async function getDoctorConsultationDetail(params: {
       ? withTimeout(
           (async () =>
             supabaseServer
-              .from("doctor_availability_slots")
+              .from("healer_availability_slots")
               .select(
-                "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+                "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
               )
               .eq("id", data.slot_id)
-              .eq("doctor_user_id", params.doctorUserId)
+              .eq("healer_user_id", params.doctorUserId)
               .maybeSingle<RawSlotRecord>())(),
           8000,
         ).then(({ data: slotData, error: slotError }) => {
@@ -3672,7 +3672,7 @@ export async function getDoctorAppointmentRescheduleData(params: {
           "id, healie_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes",
         )
         .eq("id", params.appointmentId)
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .maybeSingle<RawDoctorAppointmentRescheduleRecord>())(),
     8000,
   );
@@ -3716,12 +3716,12 @@ export async function getDoctorAppointmentRescheduleData(params: {
       ? withTimeout(
           (async () =>
             supabaseServer
-              .from("doctor_availability_slots")
+              .from("healer_availability_slots")
               .select(
-                "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+                "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
               )
               .eq("id", data.slot_id)
-              .eq("doctor_user_id", params.doctorUserId)
+              .eq("healer_user_id", params.doctorUserId)
               .maybeSingle<RawSlotRecord>())(),
           8000,
         ).then(({ data: slotData, error: slotError }) => {
@@ -3877,7 +3877,7 @@ export async function saveDoctorConsultationDetail(params: {
           cancelled_by_role: params.status === "cancelled" ? "doctor" : null,
         })
         .eq("id", params.appointmentId)
-        .eq("doctor_user_id", params.doctorUserId))(),
+        .eq("healer_user_id", params.doctorUserId))(),
     8000,
   );
 
@@ -4326,7 +4326,7 @@ export async function rescheduleDoctorAppointment(params: {
           "id, healie_user_id, slot_id, starts_at, ends_at, mode, status, booking_notes",
         )
         .eq("id", params.appointmentId)
-        .eq("doctor_user_id", params.doctorUserId)
+        .eq("healer_user_id", params.doctorUserId)
         .maybeSingle<RawDoctorAppointmentRescheduleRecord>())(),
     8000,
   );
@@ -4373,12 +4373,12 @@ export async function rescheduleDoctorAppointment(params: {
       ? withTimeout(
           (async () =>
             supabaseServer
-              .from("doctor_availability_slots")
+              .from("healer_availability_slots")
               .select(
-                "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+                "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
               )
               .eq("id", appointment.slot_id)
-              .eq("doctor_user_id", params.doctorUserId)
+              .eq("healer_user_id", params.doctorUserId)
               .maybeSingle<RawSlotRecord>())(),
           8000,
         )
@@ -4386,11 +4386,11 @@ export async function rescheduleDoctorAppointment(params: {
     withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .select(
-            "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+            "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
           )
-          .eq("doctor_user_id", params.doctorUserId)
+          .eq("healer_user_id", params.doctorUserId)
           .lt("starts_at", params.endsAt)
           .gt("ends_at", params.startsAt))(),
       8000,
@@ -4433,10 +4433,10 @@ export async function rescheduleDoctorAppointment(params: {
     const { error: deleteError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .delete()
           .in("id", replaceableSlotIds)
-          .eq("doctor_user_id", params.doctorUserId))(),
+          .eq("healer_user_id", params.doctorUserId))(),
       8000,
     );
 
@@ -4451,10 +4451,10 @@ export async function rescheduleDoctorAppointment(params: {
     const { error: reopenError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .update({ status: "available" })
           .eq("id", currentSlot.id)
-          .eq("doctor_user_id", params.doctorUserId))(),
+          .eq("healer_user_id", params.doctorUserId))(),
       8000,
     );
 
@@ -4468,9 +4468,9 @@ export async function rescheduleDoctorAppointment(params: {
   const { data: targetSlot, error: targetSlotError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .insert({
-          doctor_user_id: params.doctorUserId,
+          healer_user_id: params.doctorUserId,
           starts_at: params.startsAt,
           ends_at: params.endsAt,
           mode: appointment.mode,
@@ -4480,7 +4480,7 @@ export async function rescheduleDoctorAppointment(params: {
           metadata: {},
         })
         .select(
-          "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          "id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
         )
         .single<RawSlotRecord>())(),
     8000,
@@ -4504,7 +4504,7 @@ export async function rescheduleDoctorAppointment(params: {
           updated_at: new Date().toISOString(),
         })
         .eq("id", params.appointmentId)
-        .eq("doctor_user_id", params.doctorUserId))(),
+        .eq("healer_user_id", params.doctorUserId))(),
     8000,
   );
 

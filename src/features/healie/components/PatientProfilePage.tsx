@@ -212,7 +212,7 @@ export default function HealieProfilePage({
     () => normalizeNextPath(nextPath),
     [nextPath],
   );
-  const isBookingRedirect = resolvedNextPath.startsWith("/healie/doctors");
+  const isBookingRedirect = resolvedNextPath.startsWith("/healie/healers");
   const currentPath = useMemo(
     () =>
       nextPath
@@ -234,7 +234,7 @@ export default function HealieProfilePage({
   const [info, setInfo] = useState<string | null>(
     initialProfileState &&
       (isBookingRedirect || !initialPatientMe?.consultation_profile_complete)
-      ? "Add these consultation details once so doctor booking can continue smoothly."
+      ? "Add these consultation details once so healer booking can continue smoothly."
       : null,
   );
   const [editingProfile, setEditingProfile] = useState(
@@ -295,7 +295,7 @@ export default function HealieProfilePage({
       );
       setInfo(
         isBookingRedirect || !initialPatientMe.consultation_profile_complete
-          ? "Add these consultation details once so doctor booking can continue smoothly."
+          ? "Add these consultation details once so healer booking can continue smoothly."
           : null,
       );
       setLoading(false);
@@ -348,7 +348,7 @@ export default function HealieProfilePage({
         );
         setInfo(
           isBookingRedirect || !data.consultation_profile_complete
-            ? "Add these consultation details once so doctor booking can continue smoothly."
+            ? "Add these consultation details once so healer booking can continue smoothly."
             : null,
         );
       } catch (caughtError) {
@@ -627,7 +627,7 @@ export default function HealieProfilePage({
                   </h2>
                   <p className={styles.formBody}>
                     Age is calculated from your date of birth and shared with
-                    doctors as part of your consultation profile.
+                    healers as part of your consultation profile.
                   </p>
                 </div>
                 <button
@@ -680,7 +680,7 @@ export default function HealieProfilePage({
                     <div className={styles.photoCopy}>
                       <span className={styles.label}>Profile photo</span>
                       <p className={styles.photoBody}>
-                        Add a clear profile photo so your doctor can recognize
+                        Add a clear profile photo so your healer can recognize
                         your consultation record quickly.
                       </p>
                       <label className={styles.photoButton}>
@@ -835,7 +835,7 @@ export default function HealieProfilePage({
                     Your saved consultation details
                   </h2>
                   <p className={styles.formBody}>
-                    These details help doctors prepare before an appointment and
+                    These details help healers prepare before an appointment and
                     keep your booking flow quicker.
                   </p>
                 </div>
@@ -957,7 +957,7 @@ export default function HealieProfilePage({
                 </p>
                 <p className={styles.formBody}>
                   Your age is calculated from your date of birth and shared with
-                  doctors only when you book consultation support.
+                  healers only when you book consultation support.
                 </p>
               </div>
             </article>

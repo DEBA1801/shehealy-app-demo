@@ -25,7 +25,9 @@ export default function AdminResetPage({
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathDoctorUserId =
-    pathSegments[1] === "doctors" ? (pathSegments[2] ?? null) : null;
+    pathSegments[1] === "healers" || pathSegments[1] === "doctors"
+      ? (pathSegments[2] ?? null)
+      : null;
   const pathPatientUserId =
     pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
   const pathAppointmentId =
@@ -34,7 +36,10 @@ export default function AdminResetPage({
     pathSegments[1] === "system-health" && pathSegments[2] === "issues";
   const workspaceParam = searchParams.get("workspace");
   const activeWorkspace =
-    pathSegments[1] === "doctors" || workspaceParam === "doctors"
+    pathSegments[1] === "healers" ||
+    pathSegments[1] === "doctors" ||
+    workspaceParam === "healers" ||
+    workspaceParam === "doctors"
       ? "doctors"
       : pathSegments[1] === "patients" || workspaceParam === "patients"
         ? "patients"

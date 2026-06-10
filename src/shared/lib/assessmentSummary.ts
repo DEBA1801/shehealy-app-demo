@@ -1,4 +1,3 @@
-import { supabaseServer } from '../../../lib/supabase-server.ts';
 import { withTimeout } from '../../../lib/withTimeout.ts';
 import {
   mentalFlow,
@@ -16,7 +15,7 @@ export type AssessmentAnswerRecord = {
 };
 
 type AssessmentAnswerMap = Record<string, AssessmentAnswerRecord['response_value']>;
-export type AssessmentSummaryAudience = 'patient' | 'doctor';
+export type AssessmentSummaryAudience = 'patient' | 'healer' | 'doctor';
 export type AssessmentSignalSnapshot = {
   emotional_state: string | null;
   duration: string | null;
@@ -44,9 +43,15 @@ let assessmentAnswersCache = new Map<
 
 let assessmentAnswersPromiseCache = new Map<string, Promise<AssessmentAnswerRecord[]>>();
 
+async function getSupabaseServer() {
+  const { supabaseServer } = await import('../../../lib/supabase-server.ts');
+  return supabaseServer;
+}
+
 export async function fetchAssessmentAnswers(
   assessmentSessionId: string
 ): Promise<AssessmentAnswerRecord[]> {
+  const supabaseServer = await getSupabaseServer();
   const now = Date.now();
   const cached = assessmentAnswersCache.get(assessmentSessionId);
 
@@ -93,6 +98,7 @@ export async function fetchAssessmentAnswers(
 export async function fetchAssessmentAnswersBatch(
   assessmentSessionIds: string[]
 ): Promise<Map<string, AssessmentAnswerRecord[]>> {
+  const supabaseServer = await getSupabaseServer();
   const uniqueAssessmentSessionIds = [...new Set(assessmentSessionIds.filter(Boolean))];
 
   if (uniqueAssessmentSessionIds.length === 0) {

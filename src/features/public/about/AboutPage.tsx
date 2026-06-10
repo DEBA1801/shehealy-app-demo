@@ -21,10 +21,10 @@ const navLinks = [
   { label: "About", href: "/about" },
   { label: "Healie Access", href: "/auth?type=healie" },
   {
-    label: "Talk to a Doctor",
-    href: "/auth?next=/healie/doctors&type=healie",
+    label: "Talk to a Healer",
+    href: "/auth?next=/healie/healers&type=healie",
   },
-  { label: "Doctor Sign In", href: "/doctor/auth" },
+  { label: "Healer Sign In", href: "/healer/auth" },
 ];
 
 type SupportTheme = {
@@ -358,7 +358,7 @@ export function AboutPage() {
 
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
                   <Link
-                    href="/auth?next=/healie/doctors&type=healie"
+                    href="/auth?next=/healie/healers&type=healie"
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                   >
                     Book a Consultation
@@ -721,10 +721,10 @@ export function AboutPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/auth?next=/healie/doctors&type=healie"
+                  href="/auth?next=/healie/healers&type=healie"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
-                  Find a Doctor
+                  Find a Healer
                 </Link>
                 <Link
                   href="/auth?type=healie"

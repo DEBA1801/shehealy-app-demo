@@ -66,9 +66,9 @@ function resolveSignedInDestination(
 
   const allowedPrefixes =
     normalizedRole === "doctor"
-      ? ["/doctor"]
+      ? ["/healer"]
       : ["/healie", "/chat", "/eiva-session"];
-  const defaultPath = normalizedRole === "doctor" ? "/doctor" : "/healie";
+  const defaultPath = normalizedRole === "doctor" ? "/healer" : "/healie";
 
   if (
     isSafeNextPath(nextPath) &&
@@ -144,7 +144,7 @@ export async function prepareOtpRequest(params: {
   if (accounts.length === 0) {
     throw new Error(
       params.role === "doctor"
-        ? "We could not find a doctor account for that identifier."
+        ? "We could not find a healer account for that identifier."
         : "We could not find a Healie account for that identifier.",
     );
   }
@@ -210,7 +210,7 @@ export async function ensureOtpSignupIsAllowed(params: {
     if (existingAccounts.length > 0) {
       throw new Error(
         params.role === "doctor"
-          ? "A doctor account already exists for that email or phone number. Try signing in instead."
+          ? "A healer account already exists for that email or phone number. Try signing in instead."
           : "A Healie account already exists for that email or phone number. Try signing in instead.",
       );
     }

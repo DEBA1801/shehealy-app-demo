@@ -19,7 +19,7 @@ import type {
   AdminUserRoleFilter,
   AdminUsersListResponse,
 } from '@/src/features/admin/lib/adminUsers';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminHealers';
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from '@/src/shared/lib/toast';
 
 const USERS_API_ENDPOINT = '/api/admin/users';
@@ -31,7 +31,7 @@ const ACTION_MENU_VIEWPORT_PADDING = 16;
 const ROLE_FILTER_LABELS: Record<AdminUserRoleFilter, string> = {
   all: 'All users',
   patient: 'Patients',
-  doctor: 'Doctors',
+  doctor: 'Healers',
   admin: 'Admins',
 };
 
@@ -170,7 +170,7 @@ function getVerificationLabel(emailVerified: boolean): string {
 }
 
 function formatRoleLabel(role: AdminUserListItem['role']): string {
-  return role === 'doctor' ? 'Doctor' : role === 'admin' ? 'Admin' : 'Patient';
+  return role === 'doctor' ? 'Healer' : role === 'admin' ? 'Admin' : 'Patient';
 }
 
 function formatTimestamp(value: string | null): string {
@@ -191,13 +191,13 @@ function getProfilePath(user: AdminUserListItem): string | null {
   return user.role === 'admin'
     ? null
     : user.role === 'doctor'
-      ? `/admin/doctors/${user.user_id}`
+      ? `/admin/healers/${user.user_id}`
       : `/admin/patients/${user.user_id}`;
 }
 
 function getDeleteHeading(user: AdminUserListItem): string {
   return user.role === 'doctor'
-    ? 'Are you sure you want to Delete this doctor?'
+    ? 'Are you sure you want to Delete this healer?'
     : user.role === 'admin'
       ? 'Are you sure you want to Delete this admin?'
       : 'Are you sure you want to Delete this patient?';
@@ -205,7 +205,7 @@ function getDeleteHeading(user: AdminUserListItem): string {
 
 function getDeleteBody(user: AdminUserListItem): string {
   return user.role === 'doctor'
-    ? "This action cannot be undone. The doctor's data will be permanently removed."
+    ? "This action cannot be undone. The healer's data will be permanently removed."
     : user.role === 'admin'
       ? "This action cannot be undone. The admin's data will be permanently removed."
       : "This action cannot be undone. The patient's data will be permanently removed.";
@@ -871,7 +871,7 @@ export default function AdminUsersPage({
                       disabled={modalState.type === 'edit'}
                     >
                       <option value="patient">Patient</option>
-                      <option value="doctor">Doctor</option>
+                      <option value="doctor">Healer</option>
                       {modalState.type === 'edit' && editForm.role === 'admin' ? (
                         <option value="admin">Admin</option>
                       ) : null}

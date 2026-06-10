@@ -203,7 +203,7 @@ export function buildUserNotificationDraftForEvent(
         id: params.notificationId,
         kind: 'doctor_review_submitted',
         title: 'Profile under review',
-        message: 'Your doctor profile was submitted successfully and is now waiting for admin review.',
+        message: 'Your healer profile was submitted successfully and is now waiting for admin review.',
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -212,7 +212,7 @@ export function buildUserNotificationDraftForEvent(
         id: params.notificationId,
         kind: 'doctor_review_approved',
         title: 'Profile approved',
-        message: 'Your doctor profile is approved and your account is ready to use.',
+        message: 'Your healer profile is approved and your account is ready to use.',
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -243,7 +243,7 @@ export function buildUserNotificationDraftForEvent(
         id: params.notificationId,
         kind: 'doctor_access_restored',
         title: 'Access restored',
-        message: 'Your doctor portal access has been restored.',
+        message: 'Your healer portal access has been restored.',
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -253,8 +253,8 @@ export function buildUserNotificationDraftForEvent(
         kind: 'doctor_access_terminated',
         title: 'Access changed',
         message: params.reason?.trim()
-          ? `Your doctor access was changed: ${params.reason.trim()}`
-          : 'Your doctor access was changed by the admin team.',
+          ? `Your healer access was changed: ${params.reason.trim()}`
+          : 'Your healer access was changed by the admin team.',
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -262,10 +262,10 @@ export function buildUserNotificationDraftForEvent(
       return {
         id: params.notificationId,
         kind: 'doctor_review_required',
-        title: 'Doctor review required',
+        title: 'Healer review required',
         message: params.summary?.trim()
           ? `${actorName}: ${params.summary.trim()}`
-          : `${actorName} submitted a doctor profile that needs review.`,
+          : `${actorName} submitted a healer profile that needs review.`,
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -274,7 +274,7 @@ export function buildUserNotificationDraftForEvent(
         id: params.notificationId,
         kind: 'doctor_payout_processed',
         title: 'Payout processed',
-        message: 'A doctor payout was processed and the transfer details are now available in your earnings page.',
+        message: 'A healer payout was processed and the transfer details are now available in your earnings page.',
         timestamp: params.timestamp,
         href: params.href,
       };

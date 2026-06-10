@@ -216,6 +216,7 @@ type PrescriptionEmailNotificationLookup = {
 
 type OverdueAppointmentScope = {
   healieUserId?: string;
+  healerUserId?: string;
   doctorUserId?: string;
   appointmentId?: string;
 };
@@ -223,7 +224,7 @@ type OverdueAppointmentScope = {
 let appointmentsSupportPricingColumns = true;
 
 function baseAppointmentsSelect(): string {
-  return 'id, healie_user_id, doctor_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
@@ -321,8 +322,10 @@ async function markOverdueAppointmentsAsNoShowForScope(
     query = query.eq('healie_user_id', scope.healieUserId);
   }
 
-  if (scope.doctorUserId) {
-    query = query.eq('doctor_user_id', scope.doctorUserId);
+  const providerUserId = scope.doctorUserId ?? scope.healerUserId;
+
+  if (providerUserId) {
+    query = query.eq('healer_user_id', providerUserId);
   }
 
   if (scope.appointmentId) {
@@ -854,12 +857,18 @@ async function insertAppointment(
     created_by_user_id: string;
   }
 ): Promise<RawAppointmentRecord> {
+  const { doctor_user_id: doctorUserId, ...appointmentInsertBasePayload } = insertPayload;
+  const appointmentInsertPayload = {
+    ...appointmentInsertBasePayload,
+    healer_user_id: doctorUserId,
+  };
+
   if (appointmentsSupportPricingColumns) {
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
           .from('appointments')
-          .insert(insertPayload)
+          .insert(appointmentInsertPayload)
           .select(pricingAppointmentsSelect())
           .single<RawAppointmentRecord>())(),
       8000
@@ -882,7 +891,7 @@ async function insertAppointment(
 
   const fallbackPayload = {
     slot_id: insertPayload.slot_id,
-    doctor_user_id: insertPayload.doctor_user_id,
+    healer_user_id: insertPayload.doctor_user_id,
     healie_user_id: insertPayload.healie_user_id,
     starts_at: insertPayload.starts_at,
     ends_at: insertPayload.ends_at,
@@ -1159,10 +1168,10 @@ export async function createAppointment(params: {
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
-        .select('id, doctor_user_id, starts_at, ends_at, mode, status')
+        .from('healer_availability_slots')
+        .select('id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status')
         .eq('id', params.slotId)
-        .eq('doctor_user_id', params.doctorUserId)
+        .eq('healer_user_id', params.doctorUserId)
         .maybeSingle<SlotLookup>())(),
     8000
   );
@@ -1266,10 +1275,10 @@ export async function createAppointment(params: {
   const { error: slotUpdateError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
+        .from('healer_availability_slots')
         .update({ status: 'booked' })
         .eq('id', slot.id)
-        .eq('doctor_user_id', slot.doctor_user_id)
+        .eq('healer_user_id', slot.doctor_user_id)
         .eq('status', 'available'))(),
     8000
   );
@@ -1324,10 +1333,10 @@ export async function createAppointment(params: {
       const { error: slotCleanupError } = await withTimeout(
         (async () =>
           supabaseServer
-            .from('doctor_availability_slots')
+            .from('healer_availability_slots')
             .update({ status: 'available' })
             .eq('id', slot.id)
-            .eq('doctor_user_id', slot.doctor_user_id))(),
+            .eq('healer_user_id', slot.doctor_user_id))(),
         8000
       );
 
@@ -1477,10 +1486,10 @@ export async function cancelAppointment(params: {
     const { error: slotUpdateError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from('doctor_availability_slots')
+          .from('healer_availability_slots')
           .update({ status: 'available' })
           .eq('id', appointment.slot_id)
-          .eq('doctor_user_id', appointment.doctor_user_id))(),
+          .eq('healer_user_id', appointment.doctor_user_id))(),
       8000
     );
 
