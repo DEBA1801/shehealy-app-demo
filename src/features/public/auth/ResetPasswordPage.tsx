@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
 import styles from "@/src/features/public/auth/AuthPage.module.css";
+import { MinimalFooter } from "@/src/features/public/homepage/MinimalFooter";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 
 export default function ResetPasswordPage() {
@@ -90,16 +91,17 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.utilityBar}>
-        <div className={styles.utilityBarTop}>
-          <Link href="/" className={styles.brandLink}>
-            SheHealy
-          </Link>
+    <>
+      <main className={styles.shell}>
+        <div className={styles.utilityBar}>
+          <div className={styles.utilityBarTop}>
+            <Link href="/" className={styles.brandLink}>
+              SheHealy
+            </Link>
+          </div>
         </div>
-      </div>
-      <div className={styles.layout}>
-        <section className={styles.panel}>
+        <div className={styles.layout}>
+          <section className={styles.panel}>
           <div>
             <p className={styles.eyebrow}>Account Recovery</p>
             <h1 className={styles.title}>Set a new password</h1>
@@ -204,8 +206,10 @@ export default function ResetPasswordPage() {
               </Link>
             </>
           )}
-        </section>
-      </div>
-    </main>
+          </section>
+        </div>
+      </main>
+      <MinimalFooter />
+    </>
   );
 }

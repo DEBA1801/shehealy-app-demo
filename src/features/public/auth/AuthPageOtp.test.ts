@@ -66,6 +66,15 @@ test('public marketing entry points use healie language', () => {
   assert.match(authSource, /Eiva/);
 });
 
+test('public auth page reuses the shared public site header', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /PublicSiteHeader/);
+  assert.match(source, /publicHomepageNavLinks/);
+  assert.doesNotMatch(source, /const publicNavLinks = \[/);
+  assert.doesNotMatch(source, /const \[mobileMenuOpen, setMobileMenuOpen\]/);
+});
+
 test('public auth page updates visible patient copy to healie language', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 

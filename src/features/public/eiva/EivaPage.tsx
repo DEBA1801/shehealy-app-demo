@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 
+import { MinimalFooter } from "@/src/features/public/homepage/MinimalFooter";
 import { homepageEase } from "@/src/features/public/homepage/motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 import {
@@ -872,16 +873,9 @@ export function EivaPage() {
           </div>
         </div>
 
-        <div className="mx-auto mt-8 max-w-6xl border-t border-white/60 pt-6 text-center text-sm text-shehealy-muted">
-          <span className="inline-flex items-center gap-2">
-            <span className="text-[#b58cff]">
-              <HeartIcon />
-            </span>
-            Your feelings are valid. Your story matters. And you deserve
-            support.
-          </span>
-        </div>
       </SectionReveal>
+
+      <MinimalFooter />
     </main>
   );
 }

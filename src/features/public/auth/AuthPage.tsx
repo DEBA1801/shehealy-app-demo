@@ -17,6 +17,11 @@ import {
   getSignupNoSessionMessage,
   isDuplicateSignupResult,
 } from "@/src/features/public/auth/signupResult";
+import {
+  PublicSiteHeader,
+  publicHomepageNavLinks,
+} from "@/src/features/public/homepage/PublicSiteHeader";
+import { MinimalFooter } from "@/src/features/public/homepage/MinimalFooter";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   buildAdminAuthHref,
@@ -67,13 +72,6 @@ type OtpVerifyResponse =
   | {
       error: string;
     };
-
-const publicNavLinks = [
-  { label: "Back to home", href: "/" },
-  { label: "What Eiva does", href: "/#what-eiva-does" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Why women trust Eiva", href: "/#trust" },
-] as const;
 
 function normalizeNextPath(nextPath?: string): string | undefined {
   if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
@@ -494,7 +492,6 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [authStepDirection, setAuthStepDirection] =
     useState<AuthStepDirection>("forward");
   const [otpStep, setOtpStep] = useState<OtpStep>("identify");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userType, setUserType] = useState<AuthUserType>(
     normalizeAuthTypeHint(typeHint),
   );
@@ -994,87 +991,48 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   }
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.utilityBar}>
-        <div className={styles.utilityBarTop}>
-          <Link href="/" className={styles.brandLink}>
-            Eiva
-          </Link>
-          <button
-            type="button"
-            aria-expanded={mobileMenuOpen}
-            aria-label={
-              mobileMenuOpen
-                ? "Close public navigation menu"
-                : "Open public navigation menu"
-            }
-            className={styles.menuButton}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <span className={styles.menuIcon}>
-              <span
-                className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ""}`.trim()}
-              />
-              <span
-                className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ""}`.trim()}
-              />
-              <span
-                className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ""}`.trim()}
-              />
-            </span>
-          </button>
-        </div>
-        <nav
-          className={`${styles.utilityNav} ${mobileMenuOpen ? styles.utilityNavOpen : ""}`.trim()}
-          aria-label="Public navigation"
-        >
-          {publicNavLinks.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className={styles.utilityLink}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <div className={styles.layout}>
-        <section className={styles.formCard}>
-          {loading ? (
-            <div className={styles.formHeader}>
-              <p className={styles.stepTag}>Checking your session</p>
-              <h1 className={styles.pageTitle}>Opening your account</h1>
-              <h2 className={styles.formTitle}>Just a moment</h2>
-              <p className={styles.formSubtext}>
-                We're checking whether you're already signed in.
-              </p>
-            </div>
-          ) : (
-            <div
-              key={`${authStep}-${authStepDirection}`}
-              className={`${styles.stage} ${
-                authStepDirection === "forward"
-                  ? styles.stageForward
-                  : styles.stageBackward
-              }`.trim()}
-            >
-              {authStep === "role" ? (
-                <RoleSelectStep
-                  userType={userType}
-                  onSelect={handleRoleSelection}
-                />
-              ) : (
-                <RoleAuthStep
-                  error={error}
-                  info={info}
-                  mode={mode}
-                  modeSummary={modeSummary}
-                  onBack={handleBackToRoleSelection}
-                  onModeChange={handleModeChange}
-                  showBackButton={!hasExplicitTypeHint}
-                  userType={userType}
-                >
+    <>
+      <main className={styles.shell}>
+        <div className={styles.layout}>
+          <PublicSiteHeader
+            navLinks={publicHomepageNavLinks.map((link) => ({ ...link }))}
+            currentPath="/auth?type=healie"
+          />
+          <section className={styles.formCard}>
+            {loading ? (
+              <div className={styles.formHeader}>
+                <p className={styles.stepTag}>Checking your session</p>
+                <h1 className={styles.pageTitle}>Opening your account</h1>
+                <h2 className={styles.formTitle}>Just a moment</h2>
+                <p className={styles.formSubtext}>
+                  We're checking whether you're already signed in.
+                </p>
+              </div>
+            ) : (
+              <div
+                key={`${authStep}-${authStepDirection}`}
+                className={`${styles.stage} ${
+                  authStepDirection === "forward"
+                    ? styles.stageForward
+                    : styles.stageBackward
+                }`.trim()}
+              >
+                {authStep === "role" ? (
+                  <RoleSelectStep
+                    userType={userType}
+                    onSelect={handleRoleSelection}
+                  />
+                ) : (
+                  <RoleAuthStep
+                    error={error}
+                    info={info}
+                    mode={mode}
+                    modeSummary={modeSummary}
+                    onBack={handleBackToRoleSelection}
+                    onModeChange={handleModeChange}
+                    showBackButton={!hasExplicitTypeHint}
+                    userType={userType}
+                  >
                   {mode === "forgot" ? (
                     <form
                       className={styles.form}
@@ -1518,12 +1476,14 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                       </button>
                     </form>
                   )}
-                </RoleAuthStep>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+                  </RoleAuthStep>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+      <MinimalFooter />
+    </>
   );
 }
