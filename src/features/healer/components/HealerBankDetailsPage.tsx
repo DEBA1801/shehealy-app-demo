@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from 'react';
 
-import styles from './HealerPortalPage.module.css';
+import styles from './HealerBankDetailsPage.module.css';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 import type {
   HealerBankAccountRecord,
@@ -12,6 +12,23 @@ import {
   getBankNameForIfsc,
   INDIAN_BANK_OPTIONS,
 } from '../lib/indianBanks.ts';
+import {
+  Building2,
+  User,
+  CreditCard,
+  CheckCircle2,
+  Trash2,
+  Plus,
+  AlertCircle,
+  Check,
+  Edit,
+  X,
+  ShieldCheck,
+  Info,
+  ChevronRight,
+  ArrowRight,
+  Globe
+} from 'lucide-react';
 
 type HealerBankDetailsPageProps = {
   initialBankAccounts: HealerBankAccountsResponse;
@@ -207,35 +224,49 @@ export default function HealerBankDetailsPage({
   return (
     <div className={styles.layout}>
       <section className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>Bank details</p>
-          <h1 className={styles.title}>Add your bank account for payouts</h1>
-          <p className={styles.body}>
-            This is where SheHealy will send your payout payments.
-          </p>
+        <div className={styles.heroContent}>
+          <div className={styles.heroIconWrapper}>
+            <Building2 size={24} />
+          </div>
+          <div>
+            <p className={styles.eyebrow}>Bank details</p>
+            <h1 className={styles.title}>Add your bank account for payouts</h1>
+            <p className={styles.body}>
+              This is where SheHealy will send your payout payments.
+            </p>
+          </div>
         </div>
       </section>
 
       {bankAccounts.accounts.length === 0 ? (
         <section className={styles.statusNotice}>
-          <p className={styles.statusNoticeTitle}>Complete payout setup</p>
-          <p className={styles.statusNoticeBody}>
-            Add your bank account now so the admin team can send your future payouts
-            without delays.
-          </p>
+          <AlertCircle className={styles.alertIcon} size={20} />
+          <div>
+            <p className={styles.statusNoticeTitle}>Complete payout setup</p>
+            <p className={styles.statusNoticeBody}>
+              Add your bank account now so the admin team can send your future payouts
+              without delays.
+            </p>
+          </div>
         </section>
       ) : null}
 
       {bankMessage ? (
         <section className={styles.statusNoticeSuccess}>
-          <p className={styles.statusNoticeTitle}>{bankMessage}</p>
+          <CheckCircle2 className={styles.successIcon} size={20} />
+          <div>
+            <p className={styles.statusNoticeTitle}>{bankMessage}</p>
+          </div>
         </section>
       ) : null}
 
       {bankError ? (
         <section className={styles.statusNotice}>
-          <p className={styles.statusNoticeTitle}>Bank account error</p>
-          <p className={styles.statusNoticeBody}>{bankError}</p>
+          <AlertCircle className={styles.alertIcon} size={20} />
+          <div>
+            <p className={styles.statusNoticeTitle}>Bank account error</p>
+            <p className={styles.statusNoticeBody}>{bankError}</p>
+          </div>
         </section>
       ) : null}
 
@@ -264,120 +295,142 @@ export default function HealerBankDetailsPage({
               </div>
             ) : null}
 
-            <label className={styles.fieldStack}>
+            <div className={styles.fieldStack}>
               <span className={styles.inputLabel}>Account holder name</span>
-              <input
-                className={styles.input}
-                value={bankForm.account_holder_name}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_holder_name: event.target.value,
-                  }))
-                }
-                autoComplete="name"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Account number</span>
-              <input
-                className={styles.input}
-                value={bankForm.account_number}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_number: event.target.value,
-                  }))
-                }
-                inputMode="numeric"
-                autoComplete="off"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>IFSC code</span>
-              <input
-                className={styles.input}
-                value={bankForm.ifsc_code}
-                onChange={(event) => {
-                  const nextIfscCode = event.target.value.toUpperCase();
-                  const nextBankName = getBankNameForIfsc(nextIfscCode);
-
-                  setBankForm((current) => ({
-                    ...current,
-                    ifsc_code: nextIfscCode,
-                    bank_name: nextBankName ?? current.bank_name,
-                  }));
-                  if (nextBankName) {
-                    setCustomBankSelected(false);
-                  }
-                }}
-                autoCapitalize="characters"
-                required
-              />
-            </label>
-            <label className={styles.fieldStack}>
-              <span className={styles.inputLabel}>Bank name</span>
-              <select
-                className={styles.input}
-                value={selectedBankValue}
-                onChange={(event) => {
-                  const isOtherBank = event.target.value === OTHER_BANK_VALUE;
-
-                  setCustomBankSelected(isOtherBank);
-                  setBankForm((current) => ({
-                    ...current,
-                    bank_name: isOtherBank ? '' : event.target.value,
-                  }));
-                }}
-                required
-              >
-                <option value="" disabled>
-                  Select bank
-                </option>
-                {INDIAN_BANK_OPTIONS.map((bank) => (
-                  <option key={bank.code} value={bank.name}>
-                    {bank.name}
-                  </option>
-                ))}
-                <option value={OTHER_BANK_VALUE}>Other bank</option>
-              </select>
-              {showCustomBankInput ? (
+              <div className={styles.inputContainer}>
+                <User className={styles.inputIcon} size={18} />
                 <input
-                  className={styles.input}
-                  value={bankForm.bank_name}
+                  className={styles.inputWithIcon}
+                  value={bankForm.account_holder_name}
                   onChange={(event) =>
                     setBankForm((current) => ({
                       ...current,
-                      bank_name: event.target.value,
+                      account_holder_name: event.target.value,
                     }))
                   }
-                  placeholder="Enter bank name"
+                  autoComplete="name"
                   required
                 />
+              </div>
+            </div>
+
+            <div className={styles.fieldStack}>
+              <span className={styles.inputLabel}>Account number</span>
+              <div className={styles.inputContainer}>
+                <CreditCard className={styles.inputIcon} size={18} />
+                <input
+                  className={styles.inputWithIcon}
+                  value={bankForm.account_number}
+                  onChange={(event) =>
+                    setBankForm((current) => ({
+                      ...current,
+                      account_number: event.target.value,
+                    }))
+                  }
+                  inputMode="numeric"
+                  autoComplete="off"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className={styles.fieldStack}>
+              <span className={styles.inputLabel}>IFSC code</span>
+              <div className={styles.inputContainer}>
+                <Building2 className={styles.inputIcon} size={18} />
+                <input
+                  className={styles.inputWithIcon}
+                  value={bankForm.ifsc_code}
+                  onChange={(event) => {
+                    const nextIfscCode = event.target.value.toUpperCase();
+                    const nextBankName = getBankNameForIfsc(nextIfscCode);
+
+                    setBankForm((current) => ({
+                      ...current,
+                      ifsc_code: nextIfscCode,
+                      bank_name: nextBankName ?? current.bank_name,
+                    }));
+                    if (nextBankName) {
+                      setCustomBankSelected(false);
+                    }
+                  }}
+                  autoCapitalize="characters"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className={styles.fieldStack}>
+              <span className={styles.inputLabel}>Bank name</span>
+              <div className={styles.inputContainer}>
+                <Building2 className={styles.inputIcon} size={18} />
+                <select
+                  className={styles.inputWithIcon}
+                  value={selectedBankValue}
+                  onChange={(event) => {
+                    const isOtherBank = event.target.value === OTHER_BANK_VALUE;
+
+                    setCustomBankSelected(isOtherBank);
+                    setBankForm((current) => ({
+                      ...current,
+                      bank_name: isOtherBank ? '' : event.target.value,
+                    }));
+                  }}
+                  required
+                >
+                  <option value="" disabled>
+                    Select bank
+                  </option>
+                  {INDIAN_BANK_OPTIONS.map((bank) => (
+                    <option key={bank.code} value={bank.name}>
+                      {bank.name}
+                    </option>
+                  ))}
+                  <option value={OTHER_BANK_VALUE}>Other bank</option>
+                </select>
+              </div>
+              {showCustomBankInput ? (
+                <div className={styles.inputContainer} style={{ marginTop: '8px' }}>
+                  <Building2 className={styles.inputIcon} size={18} />
+                  <input
+                    className={styles.inputWithIcon}
+                    value={bankForm.bank_name}
+                    onChange={(event) =>
+                      setBankForm((current) => ({
+                        ...current,
+                        bank_name: event.target.value,
+                      }))
+                    }
+                    placeholder="Enter bank name"
+                    required
+                  />
+                </div>
               ) : null}
               <span className={styles.inputHint}>
                 Your bank account will be detected automatically. Select another
                 bank only if it does not appear in the list.
               </span>
-            </label>
-            <label className={styles.fieldStack}>
+            </div>
+
+            <div className={styles.fieldStack}>
               <span className={styles.inputLabel}>Account type</span>
-              <select
-                className={styles.input}
-                value={bankForm.account_type}
-                onChange={(event) =>
-                  setBankForm((current) => ({
-                    ...current,
-                    account_type: event.target.value as BankFormState['account_type'],
-                  }))
-                }
-              >
-                <option value="savings">Savings</option>
-                <option value="current">Current</option>
-              </select>
-            </label>
+              <div className={styles.inputContainer}>
+                <ShieldCheck className={styles.inputIcon} size={18} />
+                <select
+                  className={styles.inputWithIcon}
+                  value={bankForm.account_type}
+                  onChange={(event) =>
+                    setBankForm((current) => ({
+                      ...current,
+                      account_type: event.target.value as BankFormState['account_type'],
+                    }))
+                  }
+                >
+                  <option value="savings">Savings</option>
+                  <option value="current">Current</option>
+                </select>
+              </div>
+            </div>
 
             <div className={styles.formActionRow}>
               {selectedAccount ? (
@@ -391,6 +444,7 @@ export default function HealerBankDetailsPage({
                     setBankError(null);
                   }}
                 >
+                  <X size={16} style={{ marginRight: '6px' }} />
                   Cancel edit
                 </button>
               ) : null}
@@ -439,9 +493,14 @@ export default function HealerBankDetailsPage({
                     }`.trim()}
                   >
                     <div className={styles.bankAccountCardHeader}>
-                      <div>
-                        <p className={styles.summaryLabel}>{account.bank_name}</p>
-                        <h3 className={styles.sectionTitle}>{account.account_number_masked}</h3>
+                      <div className={styles.cardHeaderInfo}>
+                        <div className={styles.cardIconWrapper}>
+                          <Building2 size={20} />
+                        </div>
+                        <div>
+                          <p className={styles.summaryLabel}>{account.bank_name}</p>
+                          <h3 className={styles.sectionTitle}>{account.account_number_masked}</h3>
+                        </div>
                       </div>
                       {account.is_primary ? (
                         <span className={styles.bankPrimaryBadge}>Primary payout account</span>
@@ -479,6 +538,7 @@ export default function HealerBankDetailsPage({
                           setBankMessage(null);
                         }}
                       >
+                        <Edit size={14} style={{ marginRight: '4px' }} />
                         Edit
                       </button>
                       {!account.is_primary ? (
@@ -488,6 +548,7 @@ export default function HealerBankDetailsPage({
                           onClick={() => void handleSetPrimary(account.id)}
                           disabled={bankSaving}
                         >
+                          <Check size={14} style={{ marginRight: '4px' }} />
                           Make primary
                         </button>
                       ) : null}
@@ -501,6 +562,7 @@ export default function HealerBankDetailsPage({
                           setBankMessage(null);
                         }}
                       >
+                        <Trash2 size={14} style={{ marginRight: '4px' }} />
                         Delete bank account
                       </button>
                     </div>
@@ -513,25 +575,28 @@ export default function HealerBankDetailsPage({
                               Choose a new primary account before deleting this one.
                             </p>
                             {alternativeAccounts.length > 0 ? (
-                              <label className={styles.fieldStack}>
+                              <div className={styles.fieldStack} style={{ marginTop: '8px' }}>
                                 <span className={styles.inputLabel}>Replacement primary account</span>
-                                <select
-                                  className={styles.input}
-                                  value={replacementPrimaryAccountId}
-                                  onChange={(event) =>
-                                    setReplacementPrimaryAccountId(event.target.value)
-                                  }
-                                >
-                                  <option value="" disabled>
-                                    Select replacement account
-                                  </option>
-                                  {alternativeAccounts.map((alternative) => (
-                                    <option key={alternative.id} value={alternative.id}>
-                                      {alternative.bank_name} - {alternative.account_number_masked}
+                                <div className={styles.inputContainer}>
+                                  <Building2 className={styles.inputIcon} size={18} />
+                                  <select
+                                    className={styles.inputWithIcon}
+                                    value={replacementPrimaryAccountId}
+                                    onChange={(event) =>
+                                      setReplacementPrimaryAccountId(event.target.value)
+                                    }
+                                  >
+                                    <option value="" disabled>
+                                      Select replacement account
                                     </option>
-                                  ))}
-                                </select>
-                              </label>
+                                    {alternativeAccounts.map((alternative) => (
+                                      <option key={alternative.id} value={alternative.id}>
+                                        {alternative.bank_name} - {alternative.account_number_masked}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
                             ) : (
                               <p className={styles.statusNoticeBody}>
                                 Add another bank account before deleting your primary payout account.
@@ -544,7 +609,7 @@ export default function HealerBankDetailsPage({
                           </p>
                         )}
 
-                        <div className={styles.bankAccountCardActions}>
+                        <div className={styles.bankAccountCardActions} style={{ marginTop: '8px' }}>
                           <button
                             type="button"
                             className={styles.secondaryAction}
@@ -558,6 +623,7 @@ export default function HealerBankDetailsPage({
                           <button
                             type="button"
                             className={styles.primaryAction}
+                            style={{ background: '#f43f5e', color: '#fff' }}
                             disabled={
                               bankSaving ||
                               (account.is_primary &&
