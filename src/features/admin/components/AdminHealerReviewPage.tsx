@@ -71,6 +71,7 @@ type AboutItem = {
     | "fee"
     | "specialty"
     | "language"
+    | "education"
     | "mode"
     | "directory"
     | "schedule"
@@ -154,6 +155,35 @@ function AboutIcon({ kind }: { kind: AboutItem["icon"] }) {
         <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
           <path
             d="M4 6h9M8.5 6c0 5.5-2 9-4.5 12m3-5c1.5 2.5 3.5 4 6 5m5-10h2m-5 0h5m-3 0c0 4.4 1.2 7.8 3 10m-5.2-3h4.4"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      );
+    case "education":
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+          <path
+            d="M2.5 9 12 4l9.5 5-9.5 5-9.5-5Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M6 11v4c0 1.5 2.7 2.5 6 2.5s6-1 6-2.5v-4"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M21.5 9v5"
             fill="none"
             stroke="currentColor"
             strokeLinecap="round"
@@ -817,6 +847,14 @@ export default function AdminHealerReviewPage({
         value:
           healerDetail.languages.length > 0
             ? healerDetail.languages.join(", ")
+            : "Not added yet",
+      },
+      {
+        icon: "education",
+        label: "Education",
+        value:
+          healerDetail.education && healerDetail.education.length > 0
+            ? healerDetail.education.map((entry) => `${entry.degree} (${entry.school_college}, ${entry.passing_year})`).join("; ")
             : "Not added yet",
       },
       {

@@ -382,6 +382,7 @@ async function updateUserProfileRecord(params: {
           years_experience: 0,
           bio: '',
           languages: [],
+          education: [],
           consultation_modes: ['video'],
           verification_status: 'pending',
           verified_at: null,

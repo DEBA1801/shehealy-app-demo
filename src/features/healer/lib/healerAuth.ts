@@ -23,6 +23,12 @@ export class HealerAuthError extends Error {
   }
 }
 
+export type HealerEducationEntry = {
+  school_college: string;
+  degree: string;
+  passing_year: string;
+};
+
 export type HealerProfileRecord = {
   user_id: string;
   slug: string;
@@ -32,6 +38,7 @@ export type HealerProfileRecord = {
   years_experience: number;
   bio: string;
   languages: string[];
+  education: HealerEducationEntry[];
   consultation_modes: HealerConsultationMode[];
   verification_status: 'pending' | 'verified' | 'rejected';
   verified_at: string | null;
@@ -208,6 +215,7 @@ export async function getHealerProfileByUserId(
     'years_experience',
     'bio',
     'languages',
+    'education',
     'consultation_modes',
     'verification_status',
     'verified_at',
@@ -249,6 +257,7 @@ export async function getHealerProfileByUserId(
                 'years_experience',
                 'bio',
                 'languages',
+                'education',
                 'consultation_modes',
                 'verification_status',
                 'verified_at',
@@ -449,6 +458,7 @@ export async function upsertHealerProfile(params: {
   yearsExperience: number;
   bio: string;
   languages: string[];
+  education: HealerEducationEntry[];
   consultationModes: HealerConsultationMode[];
   specializationIds: number[];
   primarySpecializationId: number;
@@ -501,6 +511,7 @@ export async function upsertHealerProfile(params: {
     years_experience: params.yearsExperience,
     bio: params.bio.trim(),
     languages: params.languages,
+    education: params.education,
     consultation_modes: params.consultationModes,
     verification_status: existingProfile?.verification_status ?? 'pending',
     verified_at: existingProfile?.verified_at ?? null,
@@ -517,6 +528,7 @@ export async function upsertHealerProfile(params: {
     'years_experience',
     'bio',
     'languages',
+    'education',
     'consultation_modes',
     'verification_status',
     'verified_at',
@@ -563,6 +575,7 @@ export async function upsertHealerProfile(params: {
                 years_experience: params.yearsExperience,
                 bio: params.bio.trim(),
                 languages: params.languages,
+                education: params.education,
                 consultation_modes: params.consultationModes,
                 verification_status: existingProfile?.verification_status ?? 'pending',
                 verified_at: existingProfile?.verified_at ?? null,
@@ -575,7 +588,7 @@ export async function upsertHealerProfile(params: {
               }
             )
             .select(
-              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+              'user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
             )
             .single<Omit<HealerProfileRecord, 'photo_path'>>())(),
         8000

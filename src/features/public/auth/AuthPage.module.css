@@ -1,151 +1,146 @@
 .shell {
   min-height: 100vh;
-  padding: 48px 20px 72px;
-}
-
-.formHelpLink {
-  color: var(--color-shehealy-muted);
-  font-size: 0.89rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.formHelpLink:focus-visible {
-  outline: 2px solid var(--color-shehealy-lilac-500);
-  outline-offset: 3px;
+  padding: 64px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 .layout {
-  width: min(100%, 1040px);
+  width: 100%;
+  max-width: 1040px;
   margin: 0 auto;
-  display: block;
 }
 
-.panel,
+/* Glassmorphism auth card */
 .formCard {
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    var(--color-shehealy-surface-start) 0%,
-    var(--color-shehealy-surface-end) 100%
-  );
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
-}
-
-.panel {
-  padding: 28px;
-  display: grid;
-  gap: 18px;
-  align-content: start;
-}
-
-.formCard {
-  padding: 18px 20px 20px;
+  width: 100%;
+  max-width: 480px;
+  margin: 40px auto 0;
+  padding: 36px 32px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(174, 135, 239, 0.14);
+  box-shadow: 
+    0 24px 70px var(--color-shehealy-shadow-soft),
+    0 4px 24px rgba(174, 135, 239, 0.03),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: 100%;
-  animation: authFadeUp 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+  animation: authFadeUp 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.formCardWide {
+  max-width: 680px;
+}
+
+/* Add a premium glowing gradient background effect inside the card */
+.formCard::before {
+  content: "";
+  position: absolute;
+  top: -150px;
+  left: -150px;
+  width: 300px;
+  height: 300px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(238, 228, 255, 0.45) 0%,
+    rgba(238, 228, 255, 0) 70%
+  );
+  z-index: -1;
+  pointer-events: none;
+}
+
+.formCard::after {
+  content: "";
+  position: absolute;
+  bottom: -150px;
+  right: -150px;
+  width: 300px;
+  height: 300px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(253, 239, 247, 0.45) 0%,
+    rgba(253, 239, 247, 0) 70%
+  );
+  z-index: -1;
+  pointer-events: none;
 }
 
 .stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+  width: 100%;
 }
 
 .stageForward {
-  animation: authStageForward 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: authStageForward 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .stageBackward {
-  animation: authStageBackward 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.eyebrow {
-  margin: 0 0 8px;
-  color: var(--color-shehealy-lilac-500);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.title {
-  margin: 0;
-  font-size: clamp(2.19rem, 7vw, 4.66rem);
-  line-height: 0.94;
-  letter-spacing: -0.05em;
-  max-width: 11ch;
-  color: var(--color-shehealy-ink);
-}
-
-.body {
-  margin: 12px 0 0;
-  max-width: 58ch;
-  color: var(--color-shehealy-muted);
-  font-size: 0.97rem;
-  line-height: 1.7;
-}
-
-.featureList {
-  display: grid;
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.featureCard {
-  padding: 16px 18px;
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
-  border: 1px solid var(--color-shehealy-line-soft);
-}
-
-.featureTitle,
-.formTitle,
-.roleLabel {
-  margin: 0;
-  color: var(--color-shehealy-ink);
-}
-
-.featureBody,
-.formSubtext,
-.roleCopy {
-  margin: 6px 0 0;
-  color: var(--color-shehealy-muted);
-  line-height: 1.6;
-  font-size: 0.90rem;
-}
-
-.pageTitle {
-  margin: 0;
-  width: 100%;
-  color: var(--color-shehealy-ink);
-  font-size: clamp(1.90rem, 4vw, 2.85rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  max-width: none;
+  animation: authStageBackward 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .formHeader {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   text-align: center;
+  margin-bottom: 8px;
+}
+
+.pageTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
 .formTitle {
-  font-size: 1.12rem;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-shehealy-muted);
+}
+
+.formSubtext {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.5;
+  font-size: 0.86rem;
 }
 
 .stepIntro {
-  margin-top: 0;
+  font-weight: 500;
+  color: var(--color-shehealy-lilac-500);
+}
+
+.stepTag {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(174, 135, 239, 0.1);
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .stepBackRow {
@@ -153,440 +148,343 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: -4px;
 }
 
 .stepBackButton {
   appearance: none;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 999px;
-  min-height: 36px;
-  padding: 0 14px;
-  background: var(--color-shehealy-surface-card);
-  color: var(--color-shehealy-ink);
-  font: inherit;
-  font-size: 0.80rem;
-  font-weight: 700;
+  border: 0;
+  background: transparent;
+  color: var(--color-shehealy-muted);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  transition: color 180ms ease, transform 180ms ease;
 }
 
-.stepBackButton:hover,
-.stepBackButton:focus-visible {
-  transform: translateY(-1px);
-  border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-surface-tint-strong);
-  box-shadow: 0 8px 18px var(--color-shehealy-shadow-soft);
+.stepBackButton::before {
+  content: "←";
+  font-size: 0.85rem;
+}
+
+.stepBackButton:hover {
+  color: var(--color-shehealy-ink);
+  transform: translateX(-2px);
 }
 
 .stepContext {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  font-weight: 700;
-}
-
-.stepTag {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--color-shehealy-accent-soft);
-  color: var(--color-shehealy-ink);
   font-size: 0.76rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.modeGroup,
-.groupBlock {
-  display: grid;
-  gap: 8px;
+.modeGroup {
+  width: 100%;
 }
 
-.groupLabel {
-  margin: 0;
-  color: var(--color-shehealy-ink);
-  font-size: 0.80rem;
-  font-weight: 700;
-}
-
-.formHelpLink {
-  width: fit-content;
-  margin-top: 2px;
-  text-align: center;
-}
-
-.formHelpLink:hover,
-.formHelpLink:focus-visible {
-  color: var(--color-shehealy-ink);
-}
-
+/* Pill layout switch for sign-in / sign-up selection */
 .modeRow {
-  display: inline-flex;
-  gap: 18px;
-  width: fit-content;
-  max-width: 100%;
-  padding-bottom: 2px;
-  border-bottom: 1px solid var(--color-shehealy-line);
+  display: flex;
+  width: 100%;
+  background: rgba(82, 67, 112, 0.04);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-line);
 }
 
 .modeButton {
+  flex: 1;
   appearance: none;
   border: 0;
-  position: relative;
-  min-height: 24px;
-  padding: 0 0 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
   background: transparent;
   color: var(--color-shehealy-muted);
+  font-family: var(--font-sans);
   font-weight: 700;
-  font-size: 0.90rem;
+  font-size: 0.85rem;
   cursor: pointer;
+  transition: all 220ms ease;
 }
 
 .modeButtonActive {
+  background: white;
   color: var(--color-shehealy-ink);
-}
-
-.modeButtonActive::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -3px;
-  height: 2px;
-  border-radius: 10px;
-  background: var(--color-shehealy-lilac-500);
+  box-shadow: 
+    0 4px 10px var(--color-shehealy-shadow-soft),
+    0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .roleGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 16px;
+  width: 100%;
 }
 
+/* Modern role card styles */
 .roleCard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  text-align: left;
-  padding: 14px 16px;
-  border-radius: 10px;
-  border: 1px solid var(--color-shehealy-line);
+  gap: 8px;
+  text-align: center;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--color-shehealy-line);
   background: var(--color-shehealy-surface-card);
   cursor: pointer;
   position: relative;
-  padding-right: 44px;
   overflow: hidden;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    background-color 220ms ease,
-    box-shadow 220ms ease;
-  animation: authFadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: all 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .roleImageWrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: 14px;
+  aspect-ratio: 1.15 / 1;
+  border-radius: 12px;
   overflow: hidden;
-  background: color-mix(
-    in srgb,
-    var(--color-shehealy-surface-card) 86%,
-    white 14%
-  );
-  margin: 0 0 4px;
+  background: var(--color-shehealy-lilac-100);
+  margin-bottom: 4px;
 }
 
 .roleImage {
   object-fit: cover;
   object-position: center;
+  transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .roleImageBadge {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
+  right: 8px;
+  bottom: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--color-shehealy-surface-card) 82%,
-    white 18%
-  );
-  box-shadow: 0 12px 28px rgba(49, 41, 63, 0.16);
-  backdrop-filter: blur(10px);
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms ease,
-    background-color 220ms ease;
-}
-
-.roleCard::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at top right,
-      rgba(174, 135, 239, 0.18),
-      transparent 42%
-    ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 62%);
-  opacity: 0;
-  transition: opacity 220ms ease;
-  pointer-events: none;
-}
-
-.roleCard:hover,
-.roleCard:focus-visible {
-  transform: translateY(-2px) scale(1.01);
-  border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-surface-tint-strong);
-  box-shadow:
-    0 18px 36px var(--color-shehealy-shadow-soft),
-    0 0 0 1px rgba(174, 135, 239, 0.08);
-}
-
-.roleCard:hover::before,
-.roleCard:focus-visible::before {
-  opacity: 1;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(49, 41, 63, 0.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: all 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .roleIcon {
-  position: relative;
-  width: 32px;
-  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   color: var(--color-shehealy-lilac-500);
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 220ms ease,
-    opacity 220ms ease;
+  transition: all 260ms ease;
 }
 
-.roleIcon svg,
-.signInChoiceIcon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.roleCardActive {
-  border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-surface-tint-strong);
-  box-shadow:
-    0 18px 36px var(--color-shehealy-shadow-soft),
-    0 0 0 1px rgba(174, 135, 239, 0.16);
-}
-
-.roleCardActive::before {
-  opacity: 1;
-}
-
-.roleCard:hover .roleIcon,
-.roleCard:focus-visible .roleIcon,
-.roleCardActive .roleIcon {
-  transform: translateY(-1px) scale(1.08);
+.roleLabel {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
   color: var(--color-shehealy-ink);
 }
 
-.roleCard:hover .roleImageBadge,
-.roleCard:focus-visible .roleImageBadge,
-.roleCardActive .roleImageBadge {
-  transform: translateY(-4px) scale(1.04);
-  box-shadow: 0 16px 34px rgba(49, 41, 63, 0.22);
+.roleCopy {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  line-height: 1.4;
+  font-size: 0.76rem;
 }
 
+/* Hover and active states for role cards */
+.roleCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-surface-tint);
+  box-shadow: 
+    0 16px 36px var(--color-shehealy-shadow-soft),
+    inset 0 1px 1px white;
+}
+
+.roleCard:hover .roleImage {
+  transform: scale(1.06);
+}
+
+.roleCardActive {
+  border-color: var(--color-shehealy-lilac-500);
+  background: var(--color-shehealy-surface-tint-strong);
+  box-shadow: 
+    0 12px 28px rgba(174, 135, 239, 0.08),
+    0 0 0 2.5px var(--color-shehealy-lilac-500),
+    inset 0 1px 1px white;
+}
+
+.roleCardActive .roleImageBadge {
+  background: var(--color-shehealy-lilac-500);
+  color: white;
+}
+
+.roleCard:hover .roleImageBadge {
+  transform: translateY(-2px);
+}
+
+.roleCardActive .roleIcon {
+  color: white;
+}
+
+/* Sign-in channel choice buttons */
 .signInChoiceRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
 }
 
 .signInChoiceButton {
   appearance: none;
   border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 999px;
-  min-height: 44px;
-  padding: 0 16px;
+  border-radius: 12px;
+  min-height: 40px;
+  padding: 0 12px;
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-muted);
-  font: inherit;
+  font-family: var(--font-sans);
   font-weight: 700;
+  font-size: 0.8rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  justify-content: space-between;
-  min-width: 190px;
-  position: relative;
-  overflow: hidden;
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    background-color 220ms ease,
-    box-shadow 220ms ease,
-    color 220ms ease;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.signInChoiceButton::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    transparent 0%,
-    rgba(174, 135, 239, 0.14) 50%,
-    transparent 100%
-  );
-  opacity: 0;
-  transform: translateX(-18%);
-  transition:
-    opacity 220ms ease,
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.signInChoiceButton:hover,
-.signInChoiceButton:focus-visible {
-  transform: translateY(-1px) scale(1.01);
+.signInChoiceButton:hover {
   border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-surface-tint-strong);
+  background: var(--color-shehealy-surface-tint);
   color: var(--color-shehealy-ink);
-  box-shadow:
-    0 12px 26px var(--color-shehealy-shadow-soft),
-    0 0 0 1px rgba(174, 135, 239, 0.08);
-}
-
-.signInChoiceButton:hover::before,
-.signInChoiceButton:focus-visible::before {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.signInChoiceIcon {
-  width: 36px;
-  height: 36px;
-  color: currentColor;
-  flex: 0 0 auto;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .signInChoiceButtonActive {
-  border-color: var(--color-shehealy-accent-border);
+  border-color: var(--color-shehealy-lilac-500);
   background: var(--color-shehealy-surface-tint-strong);
   color: var(--color-shehealy-ink);
-  box-shadow:
-    0 10px 24px var(--color-shehealy-shadow-soft),
-    0 0 0 1px rgba(174, 135, 239, 0.14);
-}
-
-.signInChoiceButtonActive::before {
-  opacity: 1;
-  transform: translateX(0);
-}
-
-.signInChoiceButton:hover .signInChoiceIcon,
-.signInChoiceButton:focus-visible .signInChoiceIcon,
-.signInChoiceButtonActive .signInChoiceIcon {
-  transform: translateX(2px) scale(1.08);
+  box-shadow: 0 0 0 2.5px rgba(174, 135, 239, 0.18);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+  width: 100%;
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.inputShell {
-  position: relative;
-}
-
-.inputIcon {
-  position: absolute;
-  left: 15px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  color: var(--color-shehealy-muted);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.inputIcon svg {
-  display: block;
   width: 100%;
-  height: 100%;
-}
-
-.checkboxRow {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 11px 14px;
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
-}
-
-.checkbox {
-  margin-top: 4px;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.checkboxText {
-  color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  line-height: 1.45;
 }
 
 .label {
   font-size: 0.80rem;
   font-weight: 700;
   color: var(--color-shehealy-ink);
+  letter-spacing: 0.01em;
+}
+
+.inputShell {
+  position: relative;
+  width: 100%;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  color: var(--color-shehealy-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 200ms ease;
 }
 
 .input {
   width: 100%;
   min-height: 44px;
-  padding: 0 15px;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card-strong);
+  padding: 0 16px;
+  border: 1.5px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
   color: var(--color-shehealy-ink);
-  font: inherit;
+  font-family: var(--font-sans);
+  font-size: 0.90rem;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.inputWithIcon {
+  padding-left: 42px;
+  padding-right: 42px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-500);
+  background: white;
+  box-shadow: 
+    0 0 0 4px rgba(174, 135, 239, 0.12),
+    0 4px 10px rgba(174, 135, 239, 0.02);
+}
+
+.input:focus + .inputIcon {
+  color: var(--color-shehealy-lilac-500);
 }
 
 .input:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.inputWithIcon {
-  padding-left: 46px;
-  padding-right: 46px;
+/* User interaction validation styling */
+.input:user-invalid {
+  border-color: var(--color-shehealy-rose-text) !important;
+  background-color: var(--color-shehealy-rose-soft) !important;
+}
+
+.input:user-invalid:focus {
+  box-shadow: 0 0 0 4px rgba(138, 95, 124, 0.12) !important;
+}
+
+.input:required:user-valid {
+  border-color: var(--color-shehealy-success-text) !important;
+  background-color: var(--color-shehealy-success-soft) !important;
+}
+
+.input:required:user-valid:focus {
+  box-shadow: 0 0 0 4px rgba(70, 113, 87, 0.12) !important;
+}
+
+/* Custom autofill highlight styling */
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover, 
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-shehealy-ink);
+  -webkit-box-shadow: 0 0 0px 1000px var(--color-shehealy-surface-tint-strong) inset;
+  transition: background-color 5000s ease-in-out 0s;
 }
 
 .passwordToggle {
   position: absolute;
-  right: 15px;
+  right: 14px;
   top: 50%;
   width: 18px;
   height: 18px;
@@ -611,17 +509,106 @@
   opacity: 0.5;
 }
 
-.passwordToggle svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+/* Inline input error message styling */
+.errorMsg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-shehealy-rose-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  margin-top: 4px;
+  animation: authFadeIn 220ms ease;
 }
 
-.statusCard {
+.checkboxRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
   padding: 12px 14px;
-  border-radius: 10px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.4);
+  transition: border-color 200ms ease;
+  cursor: pointer;
+}
+
+.checkboxRow:hover {
+  border-color: var(--color-shehealy-accent-border);
+}
+
+.checkbox {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
+}
+
+.checkboxText {
+  color: var(--color-shehealy-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  user-select: none;
+}
+
+.altAccessCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(174, 135, 239, 0.05);
+  border: 1px solid var(--color-shehealy-accent-border);
+  margin-top: 8px;
+}
+
+.altAccessTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.altAccessBody {
+  margin: 2px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.altAccessButton {
+  appearance: none;
+  border: 1px solid var(--color-shehealy-accent-border);
+  border-radius: 999px;
+  min-height: 30px;
+  padding: 0 12px;
+  background: white;
+  color: var(--color-shehealy-lilac-500);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 180ms ease;
+  flex-shrink: 0;
+}
+
+.altAccessButton:hover {
+  border-color: var(--color-shehealy-lilac-500);
+  background: var(--color-shehealy-lilac-50);
+}
+
+/* Warnings and information status cards */
+.statusCard {
+  padding: 12px 16px;
+  border-radius: 12px;
   line-height: 1.45;
-  font-size: 0.80rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .errorCard {
@@ -630,114 +617,70 @@
   color: var(--color-shehealy-rose-text);
 }
 
+.errorCard::before {
+  content: "⚠️";
+}
+
 .infoCard {
   background: var(--color-shehealy-surface-tint-strong);
   border: 1px solid var(--color-shehealy-accent);
   color: var(--color-shehealy-ink);
 }
 
+.infoCard::before {
+  content: "ℹ️";
+}
+
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-}
-
-.altAccessCard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 2px;
-}
-
-.altAccessCard > div {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.altAccessTitle {
-  margin: 0;
-  color: var(--color-shehealy-muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-}
-
-.altAccessBody {
-  margin: 0;
-  color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  line-height: 1.3;
-}
-
-.altAccessButton {
-  appearance: none;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 999px;
-  min-height: 34px;
-  padding: 0 12px;
-  background: var(--color-shehealy-surface-card);
-  color: var(--color-shehealy-ink);
-  font: inherit;
-  font-size: 0.80rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
-}
-
-.altAccessButton:hover,
-.altAccessButton:focus-visible {
-  transform: translateY(-1px);
-  border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-surface-tint-strong);
-  box-shadow: 0 8px 18px var(--color-shehealy-shadow-soft);
-}
-
-.primaryButton,
-.secondaryButton {
-  appearance: none;
-  border: 0;
-  border-radius: 999px;
-  min-height: 48px;
-  padding: 0 20px;
-  font-size: 0.93rem;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+  width: 100%;
 }
 
 .primaryButton {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 24px;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
   background: var(--color-shehealy-ink);
   color: white;
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    opacity 180ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.primaryButton:hover,
-.primaryButton:focus-visible {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 30px rgba(49, 41, 63, 0.18);
+.primaryButton:hover:not(:disabled),
+.primaryButton:focus-visible:not(:disabled) {
+  background: #251e31;
+  transform: translateY(-1.5px);
+  box-shadow: 
+    0 10px 24px var(--color-shehealy-shadow),
+    0 2px 6px rgba(49, 41, 63, 0.12);
+}
+
+.primaryButton:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .primaryButton:disabled {
-  cursor: wait;
-  opacity: 0.92;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .buttonContent {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .loadingSpinner {
@@ -747,14 +690,7 @@
   border: 2px solid rgba(255, 255, 255, 0.28);
   border-top-color: white;
   animation: authSpin 700ms linear infinite;
-}
-
-.secondaryButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-shehealy-accent-soft);
-  color: var(--color-shehealy-ink);
+  display: inline-block;
 }
 
 .forgotLink {
@@ -762,18 +698,19 @@
   border: 0;
   background: transparent;
   color: var(--color-shehealy-muted);
-  font: inherit;
-  font-size: 0.875rem;
+  font-family: var(--font-sans);
+  font-size: 0.80rem;
   font-weight: 600;
   cursor: pointer;
   padding: 0;
   width: fit-content;
+  align-self: center;
   text-decoration: none;
   transition: color 180ms ease;
+  margin-top: 4px;
 }
 
-.forgotLink:hover,
-.forgotLink:focus-visible {
+.forgotLink:hover {
   color: var(--color-shehealy-ink);
 }
 
@@ -782,6 +719,7 @@
   outline-offset: 3px;
 }
 
+/* Animations */
 @keyframes authSpin {
   to {
     transform: rotate(360deg);
@@ -791,9 +729,19 @@
 @keyframes authFadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(16px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
+@keyframes authFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
@@ -803,9 +751,8 @@
 @keyframes authStageForward {
   from {
     opacity: 0;
-    transform: translateX(18px);
+    transform: translateX(16px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
@@ -815,44 +762,49 @@
 @keyframes authStageBackward {
   from {
     opacity: 0;
-    transform: translateX(-18px);
+    transform: translateX(-16px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
   }
 }
 
+/* Responsive layout overrides */
 @media (max-width: 640px) {
   .shell {
-    padding: 18px 16px 28px;
+    padding: 32px 16px 48px;
   }
 
-  .panel,
   .formCard {
-    padding: 16px;
-    border-radius: 10px;
+    padding: 28px 20px;
+    margin-top: 24px;
+    border-radius: 16px;
   }
 
-  .pageTitle,
-  .title {
-    max-width: none;
-    font-size: clamp(1.90rem, 11vw, 3.14rem);
+  .pageTitle {
+    font-size: 1.55rem;
   }
 
   .roleGrid {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
 
   .altAccessCard {
-    flex-wrap: wrap;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
   }
 
-  .stepBackRow {
-    flex-wrap: wrap;
-    align-items: flex-start;
+  .altAccessButton {
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+
+  .signInChoiceRow {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 }
 
@@ -862,11 +814,11 @@
   .roleCard,
   .roleIcon,
   .signInChoiceButton,
-  .signInChoiceIcon,
   .altAccessButton,
   .stepBackButton,
   .primaryButton,
-  .modeButton {
+  .modeButton,
+  .errorMsg {
     animation: none !important;
     transition: none !important;
   }

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { HealerPortalLoadingState } from "./HealerPortalStates.tsx";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
-import styles from "./HealerPortalPage.module.css";
+import styles from "./HealerPortalDashboardPage.module.css";
 import {
   getHealerAppointmentQuickActions,
   getHealerAppointmentStatusPresentation,

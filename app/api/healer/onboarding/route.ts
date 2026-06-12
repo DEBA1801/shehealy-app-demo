@@ -5,6 +5,7 @@ import {
   listActiveMedicalSpecializations,
   requireAuthenticatedHealerFromRequest,
   upsertHealerProfile,
+  type HealerEducationEntry,
 } from '@/src/features/healer/lib/healerAuth';
 import { sanitizeHealerProfileConsultationModes } from '@/src/features/healer/lib/healerConsultationModes';
 import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
@@ -17,6 +18,7 @@ type HealerOnboardingRequestBody = {
   years_experience?: unknown;
   bio?: unknown;
   languages?: unknown;
+  education?: unknown;
   specialization_ids?: unknown;
   primary_specialization_id?: unknown;
   consultation_modes?: unknown;
@@ -73,6 +75,28 @@ export async function POST(
         .map((entry) => entry.trim())
         .filter(Boolean)
     : [];
+  const education = Array.isArray(body.education)
+    ? body.education
+        .map((entry): HealerEducationEntry | null => {
+          if (!entry || typeof entry !== 'object') {
+            return null;
+          }
+          const { school_college, degree, passing_year } = entry as Record<string, unknown>;
+          if (
+            typeof school_college !== 'string' ||
+            typeof degree !== 'string' ||
+            (typeof passing_year !== 'string' && typeof passing_year !== 'number')
+          ) {
+            return null;
+          }
+          return {
+            school_college: school_college.trim(),
+            degree: degree.trim(),
+            passing_year: String(passing_year).trim(),
+          };
+        })
+        .filter((entry): entry is HealerEducationEntry => entry !== null)
+    : [];
   const specializationIds = Array.isArray(body.specialization_ids)
     ? body.specialization_ids
         .map((entry) =>
@@ -123,6 +147,21 @@ export async function POST(
       { error: 'At least one language is required.' },
       { status: 400 }
     );
+  }
+  if (education.length === 0) {
+    return NextResponse.json(
+      { error: 'At least one educational qualification is required.' },
+      { status: 400 }
+    );
+  }
+
+  for (const entry of education) {
+    if (!entry.school_college || !entry.degree || !entry.passing_year) {
+      return NextResponse.json(
+        { error: 'All fields (School/College, Degree, and Passing Year) are required for each qualification.' },
+        { status: 400 }
+      );
+    }
   }
 
   if (specializationIds.length === 0) {
@@ -187,6 +226,7 @@ export async function POST(
       yearsExperience: Math.trunc(yearsExperience),
       bio,
       languages,
+      education,
       specializationIds,
       primarySpecializationId,
       consultationModes,

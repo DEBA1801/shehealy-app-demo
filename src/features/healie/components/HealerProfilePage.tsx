@@ -145,6 +145,34 @@ export default async function HealerProfilePage({
             </article>
 
             <article className={styles.sectionCard}>
+              <p className={styles.sectionKicker}>Education</p>
+              <h2 className={styles.sectionTitle}>Qualifications & Academic Background</h2>
+              <div className={styles.listStack} style={{ marginTop: '16px' }}>
+                {(healer.education ?? []).length > 0 ? (
+                  (healer.education ?? []).map((entry, index) => (
+                    <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '12px 0', borderBottom: index < healer.education.length - 1 ? '1px solid var(--color-shehealy-line-light, #f1f5f9)' : 'none', width: '100%' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-shehealy-ink, #0f172a)' }}>
+                          {entry.degree}
+                        </span>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--color-shehealy-muted, #64748b)' }}>
+                          {entry.school_college}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--color-shehealy-ink, #0f172a)', whiteSpace: 'nowrap' }}>
+                        Class of {entry.passing_year}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ margin: 0, color: 'var(--color-shehealy-muted)', fontSize: '0.88rem' }}>
+                    No educational qualifications listed.
+                  </p>
+                )}
+              </div>
+            </article>
+
+            <article className={styles.sectionCard}>
               <p className={styles.sectionKicker}>Care Style</p>
               <h2 className={styles.sectionTitle}>How this healer usually works</h2>
               <div className={styles.tagRow}>

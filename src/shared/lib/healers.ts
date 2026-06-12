@@ -4,6 +4,7 @@ export type {
   HealerLanguage,
   HealerRecord,
   HealerSlotRecord,
+  HealerEducationEntry,
 } from './healerDirectory.ts';
 export {
   createHealerProfilePhotoProxyUrl,

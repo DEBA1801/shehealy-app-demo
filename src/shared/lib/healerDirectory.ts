@@ -3,6 +3,7 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import type { HealerConsultationMode } from "@/src/features/healer/lib/healerConsultationModes";
+import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
 import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
 import { formatHealerDisplayName } from "@/src/shared/lib/healerName";
@@ -16,6 +17,7 @@ export { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos"
 
 export type HealerLanguage = string;
 export type { HealerConsultationMode } from "@/src/features/healer/lib/healerConsultationModes";
+export type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 
 export type HealerSlotRecord = {
   id: string;
@@ -38,6 +40,7 @@ export type HealerRecord = {
   focusAreas: string[];
   experienceYears: number;
   languages: HealerLanguage[];
+  education: HealerEducationEntry[];
   consultationModes: HealerConsultationMode[];
   availabilityLabel: string;
   nextAvailable: string;
@@ -60,6 +63,7 @@ export type HealerAppointmentDetailRecord = {
   specialization: string;
   experienceYears: number;
   languages: HealerLanguage[];
+  education: HealerEducationEntry[];
   consultationModes: HealerConsultationMode[];
   city: string;
   bio: string;
@@ -75,6 +79,7 @@ type HealerProfileRecord = {
   years_experience: number | null;
   bio: string | null;
   languages: string[] | null;
+  education: HealerEducationEntry[] | null;
   consultation_modes: HealerConsultationMode[] | null;
   is_accepting_healies: boolean | null;
   fee_amount: number | null;
@@ -402,7 +407,7 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
@@ -417,7 +422,7 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
           supabaseServer
             .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
@@ -456,7 +461,7 @@ async function loadHealerProfileById(
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
@@ -472,7 +477,7 @@ async function loadHealerProfileById(
           supabaseServer
             .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
@@ -509,7 +514,7 @@ async function loadHealerProfileById(
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
@@ -525,7 +530,7 @@ async function loadHealerProfileById(
           supabaseServer
             .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
@@ -565,7 +570,7 @@ async function loadHealerProfileByUserId(
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
@@ -581,7 +586,7 @@ async function loadHealerProfileByUserId(
           supabaseServer
             .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
@@ -920,6 +925,7 @@ async function buildHealerRecord(
     focusAreas,
     experienceYears: profile.years_experience ?? 0,
     languages: profile.languages ?? [],
+    education: profile.education ?? [],
     consultationModes: profile.consultation_modes ?? [],
     availabilityLabel: firstSlot
       ? "Accepting bookings"
@@ -1001,6 +1007,7 @@ export async function getHealerAppointmentDetailByUserId(
     specialization: specializationNames[0] ?? content.specialization,
     experienceYears: healerProfile.years_experience ?? 0,
     languages: healerProfile.languages ?? [],
+    education: healerProfile.education ?? [],
     consultationModes: healerProfile.consultation_modes ?? [],
     city: content.city,
     bio: healerProfile.bio?.trim() || "No bio available yet.",

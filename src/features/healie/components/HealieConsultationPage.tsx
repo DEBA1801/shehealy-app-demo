@@ -921,6 +921,14 @@ export default function HealieConsultationPage({
                     </span>
                   </div>
                   <div className={styles.detailRow}>
+                    <span className={styles.detailLabel}>Education</span>
+                    <span className={styles.detailValue}>
+                      {consultation.healer.education && consultation.healer.education.length > 0
+                        ? consultation.healer.education.map((entry) => entry.degree).join(", ")
+                        : "Not listed"}
+                    </span>
+                  </div>
+                  <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Modes offered</span>
                     <span className={styles.detailValue}>
                       {consultation.healer.consultation_modes

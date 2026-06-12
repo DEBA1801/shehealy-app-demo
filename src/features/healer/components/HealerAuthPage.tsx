@@ -20,6 +20,7 @@ import {
 } from '@/src/shared/lib/clientSession';
 import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
 import { sanitizeHealerProfileConsultationModes } from '../lib/healerConsultationModes.ts';
+import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
 import styles from './HealerAuthPage.module.css';
 
 type HealerMeResponse =
@@ -40,6 +41,7 @@ type HealerMeResponse =
         years_experience: number;
         bio: string;
         languages: string[];
+        education: HealerEducationEntry[];
         consultation_modes: string[];
         verification_status: string;
         is_accepting_healies: boolean;
@@ -113,6 +115,7 @@ function mapProfileToFormValue(
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
     languages: profile.languages.join(', '),
+    education: profile.education ?? [],
     specializationIds: profile.specializations.map((entry) => entry.id),
     primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: sanitizeHealerProfileConsultationModes(
@@ -235,6 +238,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
             .split(',')
             .map((entry) => entry.trim())
             .filter(Boolean),
+          education: value.education,
           specialization_ids: value.specializationIds,
           primary_specialization_id: value.primarySpecializationId,
           consultation_modes: sanitizeHealerProfileConsultationModes(

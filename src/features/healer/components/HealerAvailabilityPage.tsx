@@ -2,7 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import styles from "./HealerPortalPage.module.css";
+import styles from "./HealerAvailabilityPage.module.css";
+import { 
+  Calendar, 
+  Clock, 
+  Check, 
+  X, 
+  ChevronLeft, 
+  ChevronRight, 
+  AlertCircle, 
+  Lock, 
+  CalendarDays,
+  Sparkles,
+  Info,
+  CalendarOff
+} from "lucide-react";
 import { HealerPortalLoadingState } from "./HealerPortalStates.tsx";
 import { hasInitialAvailabilityData } from "../lib/healerPortalInitialState.ts";
 import type {
@@ -743,7 +757,10 @@ export default function HealerAvailabilityPage({
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div>
-            <p className={styles.eyebrow}>Availability</p>
+            <p className={styles.eyebrow}>
+              <Sparkles size={12} />
+              <span>Availability</span>
+            </p>
             <h1 className={styles.title}>
               Set weekly hours and block off dates
             </h1>
@@ -754,6 +771,20 @@ export default function HealerAvailabilityPage({
             </p>
           </div>
         </section>
+
+        {initialized && !loading && !error && (
+          <div className={styles.stepperContainer}>
+            <div className={`${styles.stepperItem} ${scheduleStep === "days" ? styles.stepperItemActive : ""}`}>
+              <span className={styles.stepperNumber}>1</span>
+              <span>Choose Days</span>
+            </div>
+            <div className={styles.stepperLine} />
+            <div className={`${styles.stepperItem} ${scheduleStep === "time" ? styles.stepperItemActive : ""}`}>
+              <span className={styles.stepperNumber}>2</span>
+              <span>Set Hours</span>
+            </div>
+          </div>
+        )}
 
         {!initialized || loading ? (
           <HealerPortalLoadingState
@@ -766,8 +797,13 @@ export default function HealerAvailabilityPage({
 
         {!loading && error ? (
           <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <h2 className={styles.sectionTitle}>Availability issue</h2>
-            <p className={styles.sectionBody}>{error}</p>
+            <div className="flex items-start gap-3">
+              <AlertCircle className="text-red-600 mt-0.5" size={20} />
+              <div>
+                <h2 className={styles.sectionTitle}>Availability issue</h2>
+                <p className={styles.sectionBody}>{error}</p>
+              </div>
+            </div>
           </section>
         ) : null}
 
@@ -785,27 +821,32 @@ export default function HealerAvailabilityPage({
                     </div>
                   </div>
 
-                  <div className={styles.sectionBody}>
+                  <p className={styles.sectionBody}>
                     Pick the weekdays when you usually want to accept
                     consultations.
-                  </div>
+                  </p>
 
                   <div className={styles.calendarCard}>
                     <div className={styles.weekdayPillGrid}>
-                      {WEEKDAY_OPTIONS.map((option) => (
-                        <button
-                          key={option.value}
-                          className={`${styles.weekdaySelectPill} ${
-                            selectedWeekdays.includes(option.value)
-                              ? styles.weekdaySelectPillActive
-                              : ""
-                          }`.trim()}
-                          type="button"
-                          onClick={() => toggleWeekday(option.value)}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
+                      {WEEKDAY_OPTIONS.map((option) => {
+                        const isActive = selectedWeekdays.includes(option.value);
+                        return (
+                          <button
+                            key={option.value}
+                            className={`${styles.weekdaySelectPill} ${
+                              isActive ? styles.weekdaySelectPillActive : ""
+                            }`.trim()}
+                            type="button"
+                            onClick={() => toggleWeekday(option.value)}
+                            aria-pressed={isActive}
+                          >
+                            <span className={styles.weekdayPillText}>{option.label}</span>
+                            <span className={`${styles.weekdayPillIndicator} ${
+                              isActive ? styles.weekdayPillIndicatorActive : ""
+                            }`} />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -816,7 +857,8 @@ export default function HealerAvailabilityPage({
                       disabled={selectedWeekdays.length === 0}
                       onClick={() => setScheduleStep("time")}
                     >
-                      Continue to time slots
+                      <span>Continue to hours</span>
+                      <ChevronRight size={16} />
                     </button>
                   </div>
                 </section>
@@ -837,7 +879,7 @@ export default function HealerAvailabilityPage({
                   >
                     <div className={styles.selectionSummary}>
                       <span className={styles.summaryChipLabel}>
-                        Selected days
+                        Selected Days
                       </span>
                       <div className={styles.tagRow}>
                         {selectedWeekdayLabels.map((label) => (
@@ -851,21 +893,25 @@ export default function HealerAvailabilityPage({
                     <div className={styles.formGrid}>
                       <label className={styles.fieldStack}>
                         <span className={styles.inputLabel}>Start time</span>
-                        <input
-                          className={styles.input}
-                          type="time"
-                          value={startTime}
-                          onChange={(event) => setStartTime(event.target.value)}
-                        />
+                        <div className="relative">
+                          <input
+                            className={styles.input}
+                            type="time"
+                            value={startTime}
+                            onChange={(event) => setStartTime(event.target.value)}
+                          />
+                        </div>
                       </label>
                       <label className={styles.fieldStack}>
                         <span className={styles.inputLabel}>End time</span>
-                        <input
-                          className={styles.input}
-                          type="time"
-                          value={endTime}
-                          onChange={(event) => setEndTime(event.target.value)}
-                        />
+                        <div className="relative">
+                          <input
+                            className={styles.input}
+                            type="time"
+                            value={endTime}
+                            onChange={(event) => setEndTime(event.target.value)}
+                          />
+                        </div>
                       </label>
                     </div>
 
@@ -877,6 +923,7 @@ export default function HealerAvailabilityPage({
                         <div className={styles.tagRow}>
                           {consultationSlotPreview.map((slot) => (
                             <span key={slot.key} className={styles.tag}>
+                              <Clock size={12} className="inline mr-1 text-purple-400" />
                               {slot.label}
                             </span>
                           ))}
@@ -890,11 +937,14 @@ export default function HealerAvailabilityPage({
                     </div>
 
                     <div className={styles.infoBanner}>
-                      Consultations will be online through SheHealy. Meeting
-                      details will be handled by the platform when Google Meet
-                      or Zoom is finalized. Your weekly availability will repeat
-                      automatically, with bookable 60-minute slots kept open on
-                      a rolling schedule.
+                      <Info size={16} className="shrink-0 mt-0.5 text-purple-500" />
+                      <div>
+                        Consultations will be online through SheHealy. Meeting
+                        details will be handled by the platform when Google Meet
+                        or Zoom is finalized. Your weekly availability will repeat
+                        automatically, with bookable 60-minute slots kept open on
+                        a rolling schedule.
+                      </div>
                     </div>
 
                     <div className={styles.inlineActions}>
@@ -903,7 +953,8 @@ export default function HealerAvailabilityPage({
                         type="button"
                         onClick={() => setScheduleStep("days")}
                       >
-                        Back to days
+                        <ChevronLeft size={16} />
+                        <span>Back to days</span>
                       </button>
                       <button
                         className={styles.primaryButton}
@@ -926,14 +977,14 @@ export default function HealerAvailabilityPage({
                             className={styles.buttonContent}
                             aria-live="polite"
                           >
-                            <span
-                              className={styles.saveSuccessIcon}
-                              aria-hidden="true"
-                            />
-                            <span>Saved</span>
+                            <Check size={16} className="text-green-400" />
+                            <span>Saved Successfully</span>
                           </span>
                         ) : (
-                          "Save recurring availability"
+                          <>
+                            <span>Save recurring availability</span>
+                            <Check size={16} />
+                          </>
                         )}
                       </button>
                     </div>
@@ -944,7 +995,7 @@ export default function HealerAvailabilityPage({
               <section className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <p className={styles.kicker}>Block dates</p>
+                    <p className={styles.kicker}>Block Dates</p>
                     <h2 className={styles.sectionTitle}>
                       Blocked dates chosen
                     </h2>
@@ -955,6 +1006,7 @@ export default function HealerAvailabilityPage({
                   <div className={styles.tagRow}>
                     {blockedDateLabels.map((dateValue) => (
                       <span key={dateValue} className={styles.tag}>
+                        <CalendarOff size={12} className="inline mr-1 text-red-400" />
                         {formatDateOnly(dateValue)}
                       </span>
                     ))}
@@ -974,7 +1026,7 @@ export default function HealerAvailabilityPage({
                   <div>
                     <p className={styles.kicker}>Upcoming availability</p>
                     <h2 className={styles.sectionTitle}>
-                      Monthly reference schedule (upto 90days)
+                      Monthly reference schedule
                     </h2>
                   </div>
                 </div>
@@ -1089,13 +1141,16 @@ export default function HealerAvailabilityPage({
                                 onClick={(event) => event.stopPropagation()}
                               >
                                 <div className={styles.dateWarningPopupHeader}>
-                                  <div>
-                                    <p className={styles.kicker}>
-                                      Unable to block date
-                                    </p>
-                                    <p className={styles.dateWarningPopupTitle}>
-                                      Reschedule first
-                                    </p>
+                                  <div className="flex items-start gap-1.5">
+                                    <Lock size={12} className="text-red-500 mt-0.5" />
+                                    <div>
+                                      <p className={styles.kicker}>
+                                        Unable to block
+                                      </p>
+                                      <p className={styles.dateWarningPopupTitle}>
+                                        Reschedule first
+                                      </p>
+                                    </div>
                                   </div>
                                   <button
                                     className={styles.dateWarningPopupClose}
@@ -1130,7 +1185,7 @@ export default function HealerAvailabilityPage({
                           );
                         }}
                       >
-                        ←
+                        <ChevronLeft size={18} />
                       </button>
                       <button
                         className={styles.monthNavButton}
@@ -1146,7 +1201,7 @@ export default function HealerAvailabilityPage({
                           );
                         }}
                       >
-                        →
+                        <ChevronRight size={18} />
                       </button>
                     </div>
                   </div>

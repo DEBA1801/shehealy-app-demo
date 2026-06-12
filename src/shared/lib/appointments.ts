@@ -23,6 +23,7 @@ import {
   getHealerAppointmentDetailByUserId,
   invalidateHealerDirectoryCache,
   type HealerConsultationMode,
+  type HealerEducationEntry,
 } from '@/src/shared/lib/healers';
 import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
@@ -111,6 +112,7 @@ export type AppointmentDetail = {
     specialization: string | null;
     experience_years: number | null;
     languages: string[];
+    education: HealerEducationEntry[];
     consultation_modes: HealerConsultationMode[];
     city: string | null;
     bio: string | null;
@@ -1136,6 +1138,7 @@ export async function getAppointmentById(params: {
       specialization: healer?.specialization ?? null,
       experience_years: healer?.experienceYears ?? null,
       languages: healer?.languages ?? [],
+      education: healer?.education ?? [],
       consultation_modes: healer?.consultationModes ?? [appointment.consultation_mode],
       city: healer?.city ?? null,
       bio: healer?.bio ?? null,

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import styles from './HealerProfileEditor.module.css';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import type { HealerConsultationMode } from '../lib/healerConsultationModes.ts';
+import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
 
 export type HealerProfileFormValue = {
   fullName: string;
@@ -15,6 +16,7 @@ export type HealerProfileFormValue = {
   yearsExperience: string;
   bio: string;
   languages: string;
+  education: HealerEducationEntry[];
   specializationIds: number[];
   primarySpecializationId: number | null;
   consultationModes: HealerConsultationMode[];
@@ -63,6 +65,7 @@ export function createEmptyHealerProfileFormValue(
     yearsExperience: '',
     bio: '',
     languages: 'English',
+    education: [{ school_college: '', degree: '', passing_year: '' }],
     specializationIds: [],
     primarySpecializationId: null,
     consultationModes: ['video'],
@@ -103,6 +106,17 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
       .filter(Boolean).length === 0
   ) {
     errors.push('At least one language is required.');
+  }
+
+  if (value.education.length === 0) {
+    errors.push('At least one educational qualification is required.');
+  } else {
+    for (const entry of value.education) {
+      if (!entry.school_college.trim() || !entry.degree.trim() || !entry.passing_year.trim()) {
+        errors.push('All educational qualifications must have a school/college, degree, and passing year.');
+        break;
+      }
+    }
   }
 
   if (value.specializationIds.length === 0) {
@@ -404,6 +418,90 @@ export default function HealerProfileEditor({
               placeholder="English, Hindi"
             />
           </label>
+
+          <div className={styles.field}>
+            <span className={styles.label}>Educational Qualifications & Certifications</span>
+            <div className={styles.educationList}>
+              {value.education.map((entry, index) => (
+                <div key={index} className={styles.educationItem}>
+                  <label className={styles.field}>
+                    <span className={styles.label}>Degree / Certificate</span>
+                    <input
+                      className={styles.input}
+                      value={entry.degree}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = { ...updated[index], degree: event.target.value };
+                        setValue((current) => ({ ...current, education: updated }));
+                      }}
+                      placeholder="MBBS, MD, Certification"
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>School / College / University</span>
+                    <input
+                      className={styles.input}
+                      value={entry.school_college}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = { ...updated[index], school_college: event.target.value };
+                        setValue((current) => ({ ...current, education: updated }));
+                      }}
+                      placeholder="All India Institute of Medical Sciences"
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    <span className={styles.label}>Passing Year</span>
+                    <input
+                      className={styles.input}
+                      value={entry.passing_year}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = { ...updated[index], passing_year: event.target.value };
+                        setValue((current) => ({ ...current, education: updated }));
+                      }}
+                      placeholder="2020"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={styles.educationDeleteButton}
+                    onClick={() => {
+                      const updated = value.education.filter((_, i) => i !== index);
+                      setValue((current) => ({ ...current, education: updated }));
+                    }}
+                    title="Remove qualification"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 20, height: 20 }}>
+                      <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                    </svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={styles.educationAddButton}
+              onClick={() => {
+                setValue((current) => ({
+                  ...current,
+                  education: [
+                    ...current.education,
+                    { school_college: '', degree: '', passing_year: '' },
+                  ],
+                }));
+              }}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 16, height: 16 }}>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Add Qualification / Certification</span>
+            </button>
+          </div>
 
           <label className={styles.field}>
             <span className={styles.label}>Consultation fee</span>

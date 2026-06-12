@@ -3,7 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
-import type { HealerConsultationMode } from '@/src/shared/lib/healers';
+import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 import { invalidateHealerDirectoryCache } from '@/src/shared/lib/healers';
 import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import { getHealerRecurringAvailabilityRule } from '@/src/shared/lib/healerRecurringAvailability';
@@ -34,6 +34,7 @@ type RawHealerProfile = {
   years_experience: number | null;
   bio: string | null;
   languages: string[] | null;
+  education: HealerEducationEntry[] | null;
   consultation_modes: HealerConsultationMode[] | null;
   verification_status: 'pending' | 'verified' | 'rejected';
   verified_at: string | null;
@@ -175,6 +176,10 @@ function deriveHealerReadiness(
     missingFields.push('Languages');
   }
 
+  if ((healer.education ?? []).length === 0) {
+    missingFields.push('Education');
+  }
+
   if ((healer.consultation_modes ?? []).length === 0) {
     missingFields.push('Consultation modes');
   }
@@ -225,6 +230,7 @@ function normalizeHealerRecord(params: {
     years_experience: profile.years_experience ?? 0,
     bio: profile.bio?.trim() || '',
     languages: profile.languages ?? [],
+    education: profile.education ?? [],
     consultation_modes: profile.consultation_modes ?? [],
     verification_status: profile.verification_status,
     verified_at: profile.verified_at,
@@ -499,7 +505,7 @@ async function getHealerProfiles(params?: {
   let query = supabaseServer
     .from('healer_profiles')
     .select(
-      'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
+      'user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
     )
     .order('created_at', { ascending: false });
 

@@ -1,24 +1,31 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .formCompact {
-  gap: 14px;
+  gap: 16px;
 }
 
 .validationCard {
-  padding: 14px 16px;
+  padding: 16px 20px;
   border: 1px solid var(--color-shehealy-rose-border);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--color-shehealy-rose-soft);
+  animation: profileEditorShake 0.3s ease-out;
+}
+
+@keyframes profileEditorShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
 }
 
 .validationTitle {
   margin: 0;
   color: var(--color-shehealy-rose-text);
-  font-size: 0.89rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -26,27 +33,29 @@
   margin: 10px 0 0;
   padding-left: 18px;
   color: var(--color-shehealy-rose-text);
+  font-size: 0.86rem;
   line-height: 1.7;
 }
 
 .photoSection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: 12px;
+  padding: 24px;
   border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
+  border-radius: 20px;
   background: var(--color-shehealy-surface-card);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .photoSectionCompact {
-  padding: 14px;
+  padding: 18px;
 }
 
 .photoPreview {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
 .photoFrame {
@@ -61,23 +70,24 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .verifiedPhotoBadge {
-  right: 6px;
-  bottom: 6px;
+  right: 2px;
+  bottom: 2px;
   width: 28px;
   height: 28px;
-  border: 2px solid var(--color-shehealy-surface-card);
+  border: 2px solid white;
   background: var(--color-shehealy-success-text);
   color: white;
-  box-shadow: 0 8px 18px rgba(70, 113, 87, 0.22);
+  box-shadow: 0 4px 10px rgba(70, 113, 87, 0.25);
 }
 
 .verifiedPhotoBadge svg,
 .photoRemoveButton svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -85,38 +95,36 @@
 }
 
 .verifiedPhotoBadge svg {
-  stroke-width: 2.4;
+  stroke-width: 2.5;
 }
 
 .photoRemoveButton {
-  top: 2px;
-  right: 2px;
-  width: 32px;
-  height: 32px;
+  top: 0px;
+  right: 0px;
+  width: 30px;
+  height: 30px;
   border: 1px solid var(--color-shehealy-rose-border);
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.96);
   color: var(--color-shehealy-rose-text);
   cursor: pointer;
   opacity: 0;
-  transform: translateY(-2px);
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease,
-    background-color 140ms ease;
+  transform: translateY(-2px) scale(0.9);
+  box-shadow: 0 4px 12px rgba(255, 0, 0, 0.08);
 }
 
 .photoRemoveButton svg {
-  stroke-width: 1.8;
+  stroke-width: 2;
 }
 
 .photoFrame:hover .photoRemoveButton,
 .photoFrame:focus-within .photoRemoveButton {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .photoRemoveButton:hover:not(:disabled) {
   background: var(--color-shehealy-rose-soft);
+  color: #c92a2a;
 }
 
 .photoRemoveButton:disabled {
@@ -135,6 +143,7 @@
 .photoError {
   margin: 0;
   line-height: 1.6;
+  font-size: 0.86rem;
 }
 
 .photoBody,
@@ -144,6 +153,7 @@
 
 .photoError {
   color: var(--color-shehealy-rose-text);
+  font-weight: 600;
 }
 
 .fileInput {
@@ -154,42 +164,54 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0 16px;
-  border-radius: 999px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 12px;
   background: var(--color-shehealy-accent-soft);
+  border: 1px solid var(--color-shehealy-accent-border);
   color: var(--color-shehealy-ink);
-  font-size: 0.875rem;
+  font-size: 0.86rem;
   font-weight: 700;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.photoButton:hover {
+  transform: translateY(-1.5px);
+  background: var(--color-shehealy-accent);
+  box-shadow: 0 4px 10px rgba(174, 135, 239, 0.1);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 20px;
 }
 
 .sectionCard {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 12px;
+  gap: 20px;
+  padding: 32px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 24px;
   background: var(--color-shehealy-surface-card);
+  box-shadow: 
+    0 10px 30px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 .sectionHeader {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px 18px;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  padding-bottom: 16px;
+  margin-bottom: 4px;
 }
 
 .sectionEyebrow {
-  margin: 0 0 4px;
+  margin: 0;
   color: var(--color-shehealy-lilac-500);
   font-size: 0.68rem;
   font-weight: 700;
@@ -197,22 +219,19 @@
   text-transform: uppercase;
 }
 
-.sectionTitle,
-.sectionBody {
-  margin: 0;
-}
-
 .sectionTitle {
   color: var(--color-shehealy-ink);
-  font-size: 0.90rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 4px 0 0;
 }
 
 .sectionBody {
-  max-width: 380px;
+  margin: 4px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 .field {
@@ -224,48 +243,61 @@
 .fieldStack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .label {
-  color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
 }
-
 
 .input,
 .textarea {
   width: 100%;
   border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card-strong);
+  border-radius: 12px;
+  background: white;
   color: var(--color-shehealy-ink);
   font: inherit;
+  font-size: 0.92rem;
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .input {
   min-height: 48px;
-  padding: 0 15px;
+  padding: 0 16px;
 }
 
 .textarea {
-  min-height: 132px;
-  padding: 14px 15px;
+  min-height: 140px;
+  padding: 16px;
   line-height: 1.6;
   resize: vertical;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-400);
+  box-shadow: 0 0 0 4px var(--color-shehealy-accent-soft);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #a8a0b5;
 }
 
 .optionGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .selectionColumns {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
-  gap: 14px;
+  gap: 20px;
   align-items: start;
 }
 
@@ -273,36 +305,53 @@
 .toggleRow {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: white;
   color: var(--color-shehealy-ink);
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
 .optionCard {
   justify-content: space-between;
 }
 
+.optionCard:hover,
+.toggleRow:hover {
+  border-color: var(--color-shehealy-lilac-300);
+  background: var(--color-shehealy-lilac-50);
+}
+
+.optionCard:has(input:checked),
+.toggleRow:has(input:checked) {
+  border-color: var(--color-shehealy-lilac-400);
+  background: var(--color-shehealy-accent-soft);
+}
+
 .optionChoice {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex: 1;
+  cursor: pointer;
 }
 
 .optionCopy {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .optionMeta {
   color: var(--color-shehealy-muted);
-  font-size: 0.70rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -311,13 +360,36 @@
   align-items: center;
   gap: 8px;
   color: var(--color-shehealy-muted);
-  font-size: 0.70rem;
+  font-size: 0.72rem;
   font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.primarySelector:hover {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: var(--color-shehealy-line);
+}
+
+.primarySelector:has(input:checked) {
+  color: var(--color-shehealy-lilac-500);
+  background: white;
+  border-color: var(--color-shehealy-accent-border);
 }
 
 .checkbox {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
+}
+
+.primarySelector input[type="radio"] {
+  accent-color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
 }
 
 .submitButton {
@@ -327,13 +399,30 @@
   justify-content: center;
   border: 0;
   min-height: 48px;
-  padding: 0 18px;
-  border-radius: 999px;
+  padding: 0 24px;
+  border-radius: 14px;
   background: var(--color-shehealy-ink);
   color: white;
-  font-size: 0.87rem;
+  font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 4px 10px rgba(49, 41, 63, 0.2);
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.submitButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(49, 41, 63, 0.3);
+  background: #241e2f;
+}
+
+.submitButton:active:not(:disabled) {
+  transform: translateY(-0.5px);
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .buttonContent {
@@ -373,12 +462,21 @@
   transform: rotate(45deg);
 }
 
+/* Success styling for submit button when saved */
+.formFooter:has(.buttonContent) .submitButton[disabled] {
+  background: var(--color-shehealy-success-text);
+  opacity: 1;
+}
+
 .formFooter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 16px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+  padding-top: 24px;
+  margin-top: 8px;
 }
 
 .footerNote {
@@ -388,18 +486,13 @@
   line-height: 1.55;
 }
 
-.submitButton:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
 @keyframes profileEditorSpin {
   to {
     transform: rotate(360deg);
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 768px) {
   .grid,
   .optionGrid,
   .selectionColumns {
@@ -414,5 +507,82 @@
   .formFooter {
     flex-direction: column;
     align-items: stretch;
+    gap: 16px;
+  }
+
+  .footerNote {
+    text-align: center;
   }
 }
+
+/* Dynamic list editor for education */
+.educationList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.educationItem {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 130px auto;
+  gap: 12px;
+  align-items: end;
+  background: var(--color-shehealy-bg-alt, #f8fafc);
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-shehealy-line-strong, #cbd5e1);
+}
+
+@media (max-width: 768px) {
+  .educationItem {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.educationDeleteButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  width: 48px;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #ef4444;
+  border: 1px dashed #fee2e2;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.educationDeleteButton:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
+.educationAddButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--color-shehealy-line-strong, #cbd5e1);
+  background: var(--color-shehealy-bg-alt, #f8fafc);
+  color: var(--color-shehealy-ink, #0f172a);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+
+.educationAddButton:hover {
+  background: var(--color-shehealy-line-light, #f1f5f9);
+  border-color: var(--color-shehealy-ink, #0f172a);
+}
+

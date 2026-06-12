@@ -10,7 +10,7 @@ const componentPath = join(
 );
 const stylesheetPath = join(
   projectRoot,
-  'src/features/healer/components/HealerPortalPage.module.css'
+  'src/features/healer/components/HealerProfilePage.module.css'
 );
 
 function readComponent(): string {

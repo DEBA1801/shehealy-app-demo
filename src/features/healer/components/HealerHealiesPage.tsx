@@ -4,12 +4,32 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import styles from "./HealerPortalPage.module.css";
+import styles from "./HealerHealiesPage.module.css";
 import { HealerPortalLoadingState } from "./HealerPortalStates.tsx";
 import { hasInitialHealiesData } from "../lib/healerPortalInitialState.ts";
 import type { HealerAssignedHealie } from "../lib/healerPortal.ts";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
+import {
+  Search,
+  Filter,
+  ArrowUpDown,
+  Grid,
+  List,
+  AlertCircle,
+  Clock,
+  Check,
+  MoreVertical,
+  Calendar,
+  User,
+  Users,
+  Activity,
+  FileText,
+  AlertTriangle,
+  Sparkles,
+  MessageSquare,
+  ChevronRight
+} from "lucide-react";
 
 type SortBy = "last_contact" | "follow_up_due" | "assessment" | "urgency";
 type QuickFilter =
@@ -88,7 +108,7 @@ function formatDateLabel(dateString: string | null): string {
 
 function formatHealieDemographics(healie: HealerAssignedHealie): string {
   const ageLabel =
-    healie.healie_age !== null ? String(healie.healie_age) : "Age N/A";
+    healie.healie_age !== null ? `${healie.healie_age} yrs` : "Age N/A";
   const genderLabel = healie.healie_gender ?? "Gender N/A";
 
   return `${ageLabel} • ${genderLabel}`;
@@ -323,6 +343,24 @@ export default function HealerHealiesPage({
   const [actionMenuState, setActionMenuState] =
     useState<ActionMenuState | null>(null);
 
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("healer_healies_view_mode");
+      if (saved === "grid" || saved === "list") {
+        setViewMode(saved);
+      }
+    }
+  }, []);
+
+  const handleViewModeChange = (mode: "list" | "grid") => {
+    setViewMode(mode);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("healer_healies_view_mode", mode);
+    }
+  };
+
   useEffect(() => {
     const nextQuickFilter = searchParams.get("filter");
     const nextSortBy = searchParams.get("sort");
@@ -479,29 +517,27 @@ export default function HealerHealiesPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={`${styles.hero} ${styles.dashboardHero}`}>
+        <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Healies</p>
+            <span className={styles.eyebrow}>Healies</span>
             <div className={styles.heroHeader}>
               <div className={styles.heroTitleBlock}>
-                <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
-                  Healie roster
-                </h1>
-                <p className={`${styles.body} ${styles.dashboardBody}`}>
+                <h1 className={styles.title}>Healie roster</h1>
+                <p className={styles.body}>
                   Manage your assigned healies, surface who needs attention
                   first, and move into the next clinical action from one
                   consistent roster view.
                 </p>
               </div>
-              <div className={styles.dashboardActions}>
-                <Link
-                  className={styles.secondaryAction}
-                  href="/healer/appointments"
-                >
-                  Open appointments
-                </Link>
-              </div>
             </div>
+          </div>
+          <div className={styles.dashboardActions}>
+            <Link
+              className={styles.secondaryAction}
+              href="/healer/appointments"
+            >
+              Open appointments
+            </Link>
           </div>
         </section>
 
@@ -522,8 +558,13 @@ export default function HealerHealiesPage({
         {!loading && !error ? (
           <>
             <section className={styles.utilityBand}>
-              <article className={styles.utilityPill}>
-                <span className={styles.utilityLabel}>Needs attention</span>
+              <article className={`${styles.utilityPill} ${styles.attention}`}>
+                <div className={styles.utilityPillHeader}>
+                  <span className={styles.utilityLabel}>Needs attention</span>
+                  <div className={styles.utilityIconWrapper}>
+                    <AlertTriangle size={18} />
+                  </div>
+                </div>
                 <span className={styles.utilityValue}>
                   {summary.needsAttentionCount}
                 </span>
@@ -531,8 +572,13 @@ export default function HealerHealiesPage({
                   Escalations, high attention, and overdue reviews.
                 </p>
               </article>
-              <article className={styles.utilityPill}>
-                <span className={styles.utilityLabel}>Due follow-ups</span>
+              <article className={`${styles.utilityPill} ${styles.followup}`}>
+                <div className={styles.utilityPillHeader}>
+                  <span className={styles.utilityLabel}>Due follow-ups</span>
+                  <div className={styles.utilityIconWrapper}>
+                    <Clock size={18} />
+                  </div>
+                </div>
                 <span className={styles.utilityValue}>
                   {summary.dueFollowUpCount}
                 </span>
@@ -541,7 +587,12 @@ export default function HealerHealiesPage({
                 </p>
               </article>
               <article className={styles.utilityPill}>
-                <span className={styles.utilityLabel}>Awaiting response</span>
+                <div className={styles.utilityPillHeader}>
+                  <span className={styles.utilityLabel}>Awaiting response</span>
+                  <div className={styles.utilityIconWrapper}>
+                    <MessageSquare size={18} />
+                  </div>
+                </div>
                 <span className={styles.utilityValue}>
                   {summary.awaitingResponseCount}
                 </span>
@@ -550,7 +601,12 @@ export default function HealerHealiesPage({
                 </p>
               </article>
               <article className={styles.utilityPill}>
-                <span className={styles.utilityLabel}>Total assigned</span>
+                <div className={styles.utilityPillHeader}>
+                  <span className={styles.utilityLabel}>Total assigned</span>
+                  <div className={styles.utilityIconWrapper}>
+                    <Users size={18} />
+                  </div>
+                </div>
                 <span className={styles.utilityValue}>
                   {summary.totalAssignedCount}
                 </span>
@@ -567,63 +623,97 @@ export default function HealerHealiesPage({
                   <h2 className={styles.sectionTitle}>Assigned healies</h2>
                   <p className={styles.sectionBody}>
                     Search the roster, filter by workflow state, and open
-                    actions directly from each healie row.
+                    actions directly from each healie card.
                   </p>
                 </div>
               </div>
 
-              <div className={styles.healieRosterToolbar}>
-                <label className={styles.healieSearchField}>
-                  <span className={styles.inputLabel}>Search healies</span>
-                  <input
-                    className={styles.input}
-                    type="search"
-                    placeholder="Search healies..."
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                  />
-                </label>
+              <div className={styles.toolbarWrapper}>
+                <div className={styles.rosterToolbarLeft}>
+                  <label className={`${styles.fieldLabel} ${styles.searchField}`}>
+                    <span>Search healies</span>
+                    <div className={styles.inputWrapper}>
+                      <Search className={styles.inputIcon} size={18} />
+                      <input
+                        className={`${styles.input} ${styles.inputWithIcon}`}
+                        type="search"
+                        placeholder="Search by name, email or phone..."
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                      />
+                    </div>
+                  </label>
 
-                <label className={styles.healieSelectField}>
-                  <span className={styles.inputLabel}>Filter</span>
-                  <select
-                    className={styles.input}
-                    value={quickFilter}
-                    onChange={(event) =>
-                      setQuickFilter(event.target.value as QuickFilter)
-                    }
-                  >
-                    <option value="all">All healies</option>
-                    <option value="needs_review">Needs review</option>
-                    <option value="due_follow_up">Due follow-up</option>
-                    <option value="high_attention">High attention</option>
-                    <option value="awaiting_response">Awaiting response</option>
-                  </select>
-                </label>
+                  <label className={`${styles.fieldLabel} ${styles.selectField}`}>
+                    <span>Filter</span>
+                    <div className={styles.inputWrapper}>
+                      <Filter className={styles.inputIcon} size={16} />
+                      <select
+                        className={`${styles.input} ${styles.select} ${styles.inputWithIcon}`}
+                        value={quickFilter}
+                        onChange={(event) =>
+                          setQuickFilter(event.target.value as QuickFilter)
+                        }
+                      >
+                        <option value="all">All healies</option>
+                        <option value="needs_review">Needs review</option>
+                        <option value="due_follow_up">Due follow-up</option>
+                        <option value="high_attention">High attention</option>
+                        <option value="awaiting_response">Awaiting response</option>
+                      </select>
+                    </div>
+                  </label>
 
-                <label className={styles.healieSelectField}>
-                  <span className={styles.inputLabel}>Sort by</span>
-                  <select
-                    className={styles.input}
-                    value={sortBy}
-                    onChange={(event) =>
-                      setSortBy(event.target.value as SortBy)
-                    }
-                  >
-                    <option value="urgency">Urgency</option>
-                    <option value="last_contact">Last contact</option>
-                    <option value="follow_up_due">Follow-up due</option>
-                    <option value="assessment">Latest assessment</option>
-                  </select>
-                </label>
+                  <label className={`${styles.fieldLabel} ${styles.selectField}`}>
+                    <span>Sort by</span>
+                    <div className={styles.inputWrapper}>
+                      <ArrowUpDown className={styles.inputIcon} size={16} />
+                      <select
+                        className={`${styles.input} ${styles.select} ${styles.inputWithIcon}`}
+                        value={sortBy}
+                        onChange={(event) =>
+                          setSortBy(event.target.value as SortBy)
+                        }
+                      >
+                        <option value="urgency">Urgency</option>
+                        <option value="last_contact">Last contact</option>
+                        <option value="follow_up_due">Follow-up due</option>
+                        <option value="assessment">Latest assessment</option>
+                      </select>
+                    </div>
+                  </label>
+                </div>
+
+                <div className={styles.rosterToolbarRight}>
+                  <div className={styles.fieldLabel}>
+                    <span>Layout View</span>
+                    <div className={styles.viewToggle}>
+                      <button
+                        type="button"
+                        className={`${styles.toggleBtn} ${viewMode === "list" ? styles.toggleBtnActive : ""}`}
+                        onClick={() => handleViewModeChange("list")}
+                        title="List View"
+                      >
+                        <List size={20} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`${styles.toggleBtn} ${viewMode === "grid" ? styles.toggleBtnActive : ""}`}
+                        onClick={() => handleViewModeChange("grid")}
+                        title="Grid View"
+                      >
+                        <Grid size={20} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className={styles.healieRosterMetaRow}>
-                <p className={styles.utilityMeta}>
-                  Showing {visibleHealies.length} of {healies.length} assigned
-                  healie
+              <div className={styles.rosterMetaRow}>
+                <span>
+                  Showing {visibleHealies.length} of {healies.length} assigned healie
                   {healies.length === 1 ? "" : "s"}.
-                </p>
+                </span>
                 {hasActiveFilters ? (
                   <button
                     className={styles.secondaryButton}
@@ -636,106 +726,215 @@ export default function HealerHealiesPage({
               </div>
 
               {visibleHealies.length > 0 ? (
-                <div className={styles.healieTableWrap}>
-                  <table className={styles.healieTable}>
-                    <thead>
-                      <tr>
-                        <th>Healie</th>
-                        <th>Age/Gender</th>
-                        <th>Status</th>
-                        <th>Last contact</th>
-                        <th>Snapshot</th>
-                        <th>Workflow</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleHealies.map((healie) => {
-                        const actionMenuOpen =
-                          actionMenuState?.healieUserId ===
-                          healie.healie_user_id;
-                        const healieSummary = truncateCopy(
-                          getHealieSummary(healie),
-                          108,
-                        );
+                viewMode === "list" ? (
+                  <div className={styles.healieList}>
+                    {visibleHealies.map((healie) => {
+                      const actionMenuOpen =
+                        actionMenuState?.healieUserId ===
+                        healie.healie_user_id;
+                      const healieSummary = getHealieSummary(healie);
 
-                        return (
-                          <tr
-                            key={healie.healie_user_id}
-                            className={styles.clickableRow}
-                            onClick={(event) => {
-                              const target = event.target as HTMLElement;
-                              if (
-                                !target.closest(`.${styles.actionMenuWrap}`) &&
-                                !target.closest("button")
-                              ) {
-                                router.push(
-                                  `/healer/healies/${healie.healie_user_id}`,
-                                );
-                              }
-                            }}
-                          >
-                            <td>
-                              <div className={styles.healieIdentityCell}>
-                                <PhotoInitialsAvatar
-                                  src={healie.healie_photo_url}
-                                  initials={getHealieInitials(
-                                    healie.healie_name,
-                                  )}
-                                  className={styles.healieAvatar}
-                                  imageClassName={styles.scheduleAvatarImage}
-                                />
-                                <div className={styles.healieIdentityCopy}>
-                                  <p className={styles.healieTableName}>
-                                    {healie.healie_name}
-                                  </p>
-                                  <p className={styles.healieTableMeta}>
-                                    {formatHealieContact(healie)}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <p className={styles.healieTableValue}>
+                      let workflowClass = styles.stable;
+                      if (healie.due_follow_up_count > 0) {
+                        workflowClass = styles.due;
+                      } else if (isReviewDue(healie) || healie.care_status === "high_attention") {
+                        workflowClass = styles.attention;
+                      }
+
+                      return (
+                        <div
+                          key={healie.healie_user_id}
+                          className={styles.rowCard}
+                          onClick={(event) => {
+                            const target = event.target as HTMLElement;
+                            if (
+                              !target.closest(`.${styles.actionMenuWrap}`) &&
+                              !target.closest("button")
+                            ) {
+                              router.push(
+                                `/healer/healies/${healie.healie_user_id}`,
+                              );
+                            }
+                          }}
+                        >
+                          <div className={styles.profileSection}>
+                            <div className={styles.avatarWrapper}>
+                              <PhotoInitialsAvatar
+                                src={healie.healie_photo_url}
+                                initials={getHealieInitials(
+                                  healie.healie_name,
+                                )}
+                                className={styles.avatar}
+                                imageClassName={styles.avatar}
+                              />
+                            </div>
+                            <div className={styles.identityCopy}>
+                              <p className={styles.healieName}>
+                                {healie.healie_name}
+                              </p>
+                              <p className={styles.healieContact}>
+                                {formatHealieContact(healie)}
+                              </p>
+                              <span className={styles.demographics}>
                                 {formatHealieDemographics(healie)}
-                              </p>
-                            </td>
-                            <td>
-                              <span
-                                className={`${styles.healieStatusBadge} ${getCareStatusClass(
-                                  healie.care_status,
-                                )}`.trim()}
-                              >
-                                {getCareStatusLabel(healie.care_status)}
                               </span>
-                            </td>
-                            <td>
-                              <p className={styles.healieTableValue}>
-                                {formatDateLabel(healie.last_contact_at)}
+                            </div>
+                          </div>
+
+                          <div className={styles.statusSection}>
+                            <span
+                              className={`${styles.statusBadge} ${getCareStatusClass(
+                                healie.care_status,
+                              )}`}
+                            >
+                              {healie.care_status === "high_attention" && <AlertTriangle size={12} />}
+                              {healie.care_status === "awaiting_response" && <Clock size={12} />}
+                              {healie.care_status === "new_healie" && <Sparkles size={12} />}
+                              {healie.care_status === "ongoing_care" && <Activity size={12} />}
+                              {healie.care_status === "completed_care" && <Check size={12} />}
+                              {getCareStatusLabel(healie.care_status)}
+                            </span>
+                          </div>
+
+                          <div className={styles.snapshotSection}>
+                            <div className={styles.snapshotCard}>
+                              <p className={styles.snapshotText}>
+                                {truncateCopy(healieSummary, 120)}
                               </p>
-                              <p className={styles.healieTableMeta}>
-                                Review{" "}
-                                {formatDateLabel(healie.last_reviewed_at)}
-                              </p>
-                            </td>
-                            <td>
-                              <p className={styles.healieSummaryText}>
-                                {healieSummary}
-                              </p>
-                              <p className={styles.healieTableMeta}>
-                                Assessment{" "}
-                                {formatDateLabel(healie.latest_assessment_at)}
-                              </p>
-                            </td>
-                            <td>
-                              <p className={styles.healieTableValue}>
-                                {getWorkflowSummary(healie)}
-                              </p>
-                              <p className={styles.healieTableMeta}>
+                            </div>
+                            <p className={styles.assessmentLabel}>
+                              <FileText size={12} />
+                              Assessment: {formatDateLabel(healie.latest_assessment_at)}
+                            </p>
+                          </div>
+
+                          <div className={styles.workflowSection}>
+                            <span className={`${styles.workflowStatus} ${workflowClass}`}>
+                              {healie.due_follow_up_count > 0 ? (
+                                <AlertCircle size={14} />
+                              ) : (
+                                <Check size={14} />
+                              )}
+                              {getWorkflowSummary(healie)}
+                            </span>
+                            <div className={styles.timelineDetails}>
+                              <span className={styles.timelineItem}>
+                                <Calendar size={12} />
+                                Contact: {formatDateLabel(healie.last_contact_at)}
+                              </span>
+                              <span className={styles.timelineItem}>
+                                <User size={12} />
                                 {getWorkflowMeta(healie)}
-                              </p>
-                            </td>
-                            <td>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={styles.actionsSection}>
+                            <div
+                              className={styles.actionMenuWrap}
+                              ref={actionMenuOpen ? actionMenuRef : null}
+                            >
+                              <button
+                                type="button"
+                                className={styles.actionButton}
+                                data-healie-action-button="true"
+                                aria-label={`Open actions for ${healie.healie_name}`}
+                                aria-expanded={actionMenuOpen}
+                                onClick={(event) => {
+                                  if (actionMenuOpen) {
+                                    setActionMenuState(null);
+                                    return;
+                                  }
+
+                                  const rect =
+                                    event.currentTarget.getBoundingClientRect();
+                                  const menuWidth = 248;
+                                  const viewportPadding = 16;
+                                  const estimatedMenuHeight = 150;
+                                  const opensUpward =
+                                    rect.bottom + estimatedMenuHeight >
+                                      window.innerHeight - viewportPadding &&
+                                    rect.top > estimatedMenuHeight;
+                                  const left = Math.min(
+                                    Math.max(
+                                      viewportPadding,
+                                      rect.right - menuWidth,
+                                    ),
+                                    window.innerWidth -
+                                      menuWidth -
+                                      viewportPadding,
+                                  );
+
+                                  setActionMenuState({
+                                    healieUserId: healie.healie_user_id,
+                                    top: opensUpward
+                                      ? rect.top - 10
+                                      : rect.bottom + 10,
+                                    left,
+                                    opensUpward,
+                                  });
+                                }}
+                              >
+                                <MoreVertical size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className={styles.healieGrid}>
+                    {visibleHealies.map((healie) => {
+                      const actionMenuOpen =
+                        actionMenuState?.healieUserId ===
+                        healie.healie_user_id;
+                      const healieSummary = getHealieSummary(healie);
+
+                      let workflowClass = styles.stable;
+                      if (healie.due_follow_up_count > 0) {
+                        workflowClass = styles.due;
+                      } else if (isReviewDue(healie) || healie.care_status === "high_attention") {
+                        workflowClass = styles.attention;
+                      }
+
+                      return (
+                        <div
+                          key={healie.healie_user_id}
+                          className={styles.gridCard}
+                          onClick={(event) => {
+                            const target = event.target as HTMLElement;
+                            if (
+                              !target.closest(`.${styles.actionMenuWrap}`) &&
+                              !target.closest("button") &&
+                              !target.closest("a")
+                            ) {
+                              router.push(
+                                `/healer/healies/${healie.healie_user_id}`,
+                              );
+                            }
+                          }}
+                        >
+                          <div className={styles.gridCardHeader}>
+                            <div className={styles.gridCardHeaderLeft}>
+                              <PhotoInitialsAvatar
+                                src={healie.healie_photo_url}
+                                initials={getHealieInitials(
+                                  healie.healie_name,
+                                )}
+                                className={styles.avatar}
+                                imageClassName={styles.avatar}
+                              />
+                              <div className={styles.gridCardIdentity}>
+                                <p className={styles.gridHealieName}>
+                                  {healie.healie_name}
+                                </p>
+                                <p className={styles.gridHealieContact}>
+                                  {formatHealieContact(healie)}
+                                </p>
+                              </div>
+                            </div>
+                            <div className={styles.gridCardHeaderRight}>
                               <div
                                 className={styles.actionMenuWrap}
                                 ref={actionMenuOpen ? actionMenuRef : null}
@@ -756,7 +955,7 @@ export default function HealerHealiesPage({
                                       event.currentTarget.getBoundingClientRect();
                                     const menuWidth = 248;
                                     const viewportPadding = 16;
-                                    const estimatedMenuHeight = 232;
+                                    const estimatedMenuHeight = 150;
                                     const opensUpward =
                                       rect.bottom + estimatedMenuHeight >
                                         window.innerHeight - viewportPadding &&
@@ -781,40 +980,75 @@ export default function HealerHealiesPage({
                                     });
                                   }}
                                 >
-                                  <svg viewBox="0 0 20 20" focusable="false">
-                                    <circle
-                                      cx="5"
-                                      cy="10"
-                                      r="1.25"
-                                      fill="currentColor"
-                                      stroke="none"
-                                    />
-                                    <circle
-                                      cx="10"
-                                      cy="10"
-                                      r="1.25"
-                                      fill="currentColor"
-                                      stroke="none"
-                                    />
-                                    <circle
-                                      cx="15"
-                                      cy="10"
-                                      r="1.25"
-                                      fill="currentColor"
-                                      stroke="none"
-                                    />
-                                  </svg>
+                                  <MoreVertical size={16} />
                                 </button>
                               </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            </div>
+                          </div>
+
+                          <div className={styles.gridCardSnapshot}>
+                            <p className={styles.gridCardSnapshotText}>
+                              {truncateCopy(healieSummary, 90)}
+                            </p>
+                            <p className={styles.gridCardAssessmentDate}>
+                              <FileText size={12} />
+                              Latest assessment: {formatDateLabel(healie.latest_assessment_at)}
+                            </p>
+                          </div>
+
+                          <div className={styles.gridCardStats}>
+                            <div className={styles.gridStatItem}>
+                              <span className={styles.gridStatLabel}>Care Status</span>
+                              <span
+                                className={`${styles.statusBadge} ${getCareStatusClass(
+                                  healie.care_status,
+                                )}`}
+                                style={{ padding: "3px 10px", fontSize: "0.7rem", display: "inline-flex", width: "fit-content" }}
+                              >
+                                {getCareStatusLabel(healie.care_status)}
+                              </span>
+                            </div>
+                            <div className={styles.gridStatItem}>
+                              <span className={styles.gridStatLabel}>Workflow</span>
+                              <span className={`${styles.workflowStatus} ${workflowClass}`} style={{ fontSize: "0.8rem" }}>
+                                {getWorkflowSummary(healie)}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={styles.gridCardTimeline}>
+                            <div className={styles.gridTimelineRow}>
+                              <span>Last contact:</span>
+                              <span style={{ fontWeight: 500, color: "var(--color-shehealy-ink)" }}>
+                                {formatDateLabel(healie.last_contact_at)}
+                              </span>
+                            </div>
+                            <div className={styles.gridTimelineRow}>
+                              <span>Next Review:</span>
+                              <span style={{ fontWeight: 500, color: "var(--color-shehealy-ink)" }}>
+                                {healie.next_review_due_at ? formatDateLabel(healie.next_review_due_at) : "Not scheduled"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className={styles.gridCardActionArea}>
+                            <span className={styles.gridCardDemographics}>
+                              {formatHealieDemographics(healie)}
+                            </span>
+                            <span className={styles.gridCardLink}>
+                              Open Profile <ChevronRight size={14} />
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
               ) : (
                 <article className={styles.emptyWorkflowItem}>
+                  <div className={styles.emptyIconWrapper}>
+                    <AlertCircle size={32} />
+                  </div>
                   <p className={styles.itemTitle}>
                     No healies match this view
                   </p>
@@ -822,6 +1056,15 @@ export default function HealerHealiesPage({
                     Try broadening your search or clearing the active filters to
                     see more of your roster.
                   </p>
+                  {hasActiveFilters && (
+                    <button
+                      className={styles.emptyBtn}
+                      type="button"
+                      onClick={resetFilters}
+                    >
+                      Reset filters
+                    </button>
+                  )}
                 </article>
               )}
             </section>

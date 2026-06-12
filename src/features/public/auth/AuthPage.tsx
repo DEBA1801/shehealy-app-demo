@@ -531,6 +531,54 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [healieConsentAccepted, setHealieConsentAccepted] = useState(false);
 
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+
+  const markTouched = (field: string) => {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+  };
+
+  const markAllTouched = () => {
+    setTouched({
+      email: true,
+      password: true,
+      fullName: true,
+      identifier: true,
+      phoneNumber: true,
+      otpCode: true,
+    });
+  };
+
+  const isEmailInvalid =
+    touched.email &&
+    (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+
+  const isFullNameInvalid = touched.fullName && !fullName.trim();
+
+  const isPasswordInvalid =
+    touched.password && (!password.trim() || password.length < 6);
+
+  const isPhoneNumberInvalid = touched.phoneNumber && !phoneNumber.trim();
+
+  const isOtpCodeInvalid =
+    touched.otpCode && (!otpCode.trim() || otpCode.trim().length !== 6);
+
+  const isIdentifierInvalid = useMemo(() => {
+    if (!touched.identifier) return false;
+    const val = identifier.trim();
+    if (!val) return true;
+    if (mode === "signup") {
+      return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    }
+    const type = getOtpIdentifierType(val);
+    if (type === "phone") {
+      return false;
+    }
+    if (val.includes("@")) {
+      return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    }
+    return false;
+  }, [touched.identifier, identifier, mode]);
+
   const signInIdentifierType = getOtpIdentifierType(identifier);
   const signInUsesPhoneOtp =
     mode === "signin" && signInIdentifierType === "phone";
@@ -624,6 +672,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     setNormalizedIdentifier("");
     setError(null);
     setInfo(null);
+    setTouched({});
   }, [mode, userType, useMagicLinkForSignIn, usePasswordFallback]);
 
   function getOptionalContactPayload() {
@@ -708,6 +757,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
   async function handleOtpStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    markAllTouched();
     setPending(true);
     setError(null);
     setInfo(null);
@@ -727,6 +777,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
   async function handleOtpVerify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    markAllTouched();
     setPending(true);
     setError(null);
     setInfo(null);
@@ -802,6 +853,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
   async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    markAllTouched();
     setPending(true);
     setError(null);
     setInfo(null);
@@ -1031,7 +1083,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
             navLinks={publicHomepageNavLinks.map((link) => ({ ...link }))}
             currentPath="/auth?type=healie"
           />
-          <section className={styles.formCard}>
+          <section
+            className={`${styles.formCard} ${
+              authStep === "role" && !loading ? styles.formCardWide : ""
+            }`.trim()}
+          >
             {loading ? (
               <div className={styles.formHeader}>
                 <p className={styles.stepTag}>Checking your session</p>
@@ -1063,7 +1119,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                     modeSummary={modeSummary}
                     onBack={handleBackToRoleSelection}
                     onModeChange={handleModeChange}
-                    showBackButton={!hasExplicitTypeHint}
+                    showBackButton={true}
                     userType={userType}
                   >
                   {mode === "forgot" ? (
@@ -1083,10 +1139,19 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             autoComplete="email"
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
+                            onBlur={() => markTouched("email")}
                             placeholder="you@example.com"
                             disabled={pending}
+                            required
+                            aria-invalid={isEmailInvalid ? "true" : "false"}
+                            aria-describedby={isEmailInvalid ? "email-error" : undefined}
                           />
                         </div>
+                        {isEmailInvalid && (
+                          <div className={styles.errorMsg} id="email-error" role="alert">
+                            <span aria-hidden="true">⚠️</span> Please enter a valid email address.
+                          </div>
+                        )}
                       </label>
 
                       <div className={styles.actions}>
@@ -1137,14 +1202,23 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               onChange={(event) =>
                                 setFullName(event.target.value)
                               }
+                              onBlur={() => markTouched("fullName")}
                               placeholder={
                                 userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }
                               disabled={pending}
+                              required
+                              aria-invalid={isFullNameInvalid ? "true" : "false"}
+                              aria-describedby={isFullNameInvalid ? "fullName-error" : undefined}
                             />
                           </div>
+                          {isFullNameInvalid && (
+                            <div className={styles.errorMsg} id="fullName-error" role="alert">
+                              <span aria-hidden="true">⚠️</span> Please enter your full name.
+                            </div>
+                          )}
                         </label>
                       ) : null}
 
@@ -1170,14 +1244,33 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 ? setIdentifier(event.target.value)
                                 : setEmail(event.target.value)
                             }
+                            onBlur={() => markTouched(mode === "signin" ? "identifier" : "email")}
                             placeholder={
                               mode === "signin"
                                 ? "you@example.com or +91 98765 43210"
                                 : "you@example.com"
                             }
                             disabled={pending}
+                            required
+                            aria-invalid={(mode === "signin" ? isIdentifierInvalid : isEmailInvalid) ? "true" : "false"}
+                            aria-describedby={
+                              mode === "signin"
+                                ? (isIdentifierInvalid ? "identifier-error" : undefined)
+                                : (isEmailInvalid ? "email-error" : undefined)
+                            }
                           />
                         </div>
+                        {mode === "signin"
+                          ? isIdentifierInvalid && (
+                              <div className={styles.errorMsg} id="identifier-error" role="alert">
+                                <span aria-hidden="true">⚠️</span> Please enter a valid email address or phone number.
+                              </div>
+                            )
+                          : isEmailInvalid && (
+                              <div className={styles.errorMsg} id="email-error" role="alert">
+                                <span aria-hidden="true">⚠️</span> Please enter a valid email address.
+                              </div>
+                            )}
                       </label>
 
                       {mode === "signin" ? (
@@ -1204,8 +1297,13 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             onChange={(event) =>
                               setPassword(event.target.value)
                             }
+                            onBlur={() => markTouched("password")}
                             placeholder="At least 6 characters"
                             disabled={pending}
+                            required
+                            minLength={6}
+                            aria-invalid={isPasswordInvalid ? "true" : "false"}
+                            aria-describedby={isPasswordInvalid ? "password-error" : undefined}
                           />
                           <button
                             type="button"
@@ -1219,6 +1317,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             <EyeIcon open={showPassword} />
                           </button>
                         </div>
+                        {isPasswordInvalid && (
+                          <div className={styles.errorMsg} id="password-error" role="alert">
+                            <span aria-hidden="true">⚠️</span> Password must be at least 6 characters.
+                          </div>
+                        )}
                       </label>
 
                       {mode === "signin" ? (
@@ -1294,14 +1397,23 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               onChange={(event) =>
                                 setFullName(event.target.value)
                               }
+                              onBlur={() => markTouched("fullName")}
                               placeholder={
                                 userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }
                               disabled={pending}
+                              required
+                              aria-invalid={isFullNameInvalid ? "true" : "false"}
+                              aria-describedby={isFullNameInvalid ? "fullName-error" : undefined}
                             />
                           </div>
+                          {isFullNameInvalid && (
+                            <div className={styles.errorMsg} id="fullName-error" role="alert">
+                              <span aria-hidden="true">⚠️</span> Please enter your full name.
+                            </div>
+                          )}
                         </label>
                       ) : null}
 
@@ -1323,14 +1435,23 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             onChange={(event) =>
                               setIdentifier(event.target.value)
                             }
+                            onBlur={() => markTouched("identifier")}
                             placeholder={
                               mode === "signup"
                                 ? "you@example.com"
                                 : "you@example.com or +91 98765 43210"
                             }
                             disabled={pending}
+                            required
+                            aria-invalid={isIdentifierInvalid ? "true" : "false"}
+                            aria-describedby={isIdentifierInvalid ? "identifier-error" : undefined}
                           />
                         </div>
+                        {isIdentifierInvalid && (
+                          <div className={styles.errorMsg} id="identifier-error" role="alert">
+                            <span aria-hidden="true">⚠️</span> {mode === "signup" ? "Please enter a valid email address." : "Please enter a valid email address or phone number."}
+                          </div>
+                        )}
                       </label>
 
                       {mode === "signup" ? (
@@ -1348,10 +1469,19 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                               onChange={(event) =>
                                 setPhoneNumber(event.target.value)
                               }
+                              onBlur={() => markTouched("phoneNumber")}
                               placeholder="+91 98765 43210"
                               disabled={pending}
+                              required
+                              aria-invalid={isPhoneNumberInvalid ? "true" : "false"}
+                              aria-describedby={isPhoneNumberInvalid ? "phoneNumber-error" : undefined}
                             />
                           </div>
+                          {isPhoneNumberInvalid && (
+                            <div className={styles.errorMsg} id="phoneNumber-error" role="alert">
+                              <span aria-hidden="true">⚠️</span> Please enter a valid phone number.
+                            </div>
+                          )}
                         </label>
                       ) : null}
 
@@ -1459,10 +1589,20 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             autoComplete="one-time-code"
                             value={otpCode}
                             onChange={(event) => setOtpCode(event.target.value)}
+                            onBlur={() => markTouched("otpCode")}
                             placeholder="6-digit code"
                             disabled={pending}
+                            required
+                            pattern="[0-9]{6}"
+                            aria-invalid={isOtpCodeInvalid ? "true" : "false"}
+                            aria-describedby={isOtpCodeInvalid ? "otpCode-error" : undefined}
                           />
                         </div>
+                        {isOtpCodeInvalid && (
+                          <div className={styles.errorMsg} id="otpCode-error" role="alert">
+                            <span aria-hidden="true">⚠️</span> Verification code must be exactly 6 digits.
+                          </div>
+                        )}
                       </label>
 
                       {maskedDestination ? (

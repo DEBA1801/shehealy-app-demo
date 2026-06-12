@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { HealerPortalLoadingState } from './HealerPortalStates.tsx';
-import styles from './HealerPortalPage.module.css';
+import styles from './HealerPayoutsPage.module.css';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 import type {
   HealerPayoutDetail,
@@ -500,7 +500,9 @@ export default function HealerPayoutsPage({
                     aria-label="Close payout details"
                     onClick={() => setDetailDrawerOpen(false)}
                   >
-                    x
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" style={{ width: '14px', height: '14px' }}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
                   </button>
                 </div>
 
@@ -611,7 +613,9 @@ export default function HealerPayoutsPage({
                                   className={styles.infoTooltipButton}
                                   aria-label="Bank account details info"
                                 >
-                                  i
+                                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor" style={{ width: '10px', height: '10px' }}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 16v-5M12 8h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                  </svg>
                                 </button>
                                 <span className={styles.infoTooltipPopup} role="tooltip">
                                   This is the A/C details associated with this payment and

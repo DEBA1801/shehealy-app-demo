@@ -83,6 +83,7 @@ export function buildHealieConsultationPreview(params: {
       consultation_modes: params.healer.consultationModes,
       city: params.healer.city || null,
       bio: params.healer.bio || null,
+      education: params.healer.education,
       fee_amount: params.appointment.price_amount ?? params.healer.feeAmount,
       fee_currency: params.appointment.currency ?? params.healer.feeCurrency,
     },

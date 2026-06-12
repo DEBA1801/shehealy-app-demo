@@ -1,4 +1,4 @@
-import type { HealerConsultationMode } from '@/src/shared/lib/healers';
+import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 
 export type AdminEntityType = 'healer' | 'healie' | 'admin' | 'appointment' | 'payout';
 export type AdminHealerVerificationStatus = 'pending' | 'verified' | 'rejected';
@@ -67,6 +67,7 @@ export type AdminHealerRecord = {
   years_experience: number;
   bio: string;
   languages: string[];
+  education: HealerEducationEntry[];
   consultation_modes: HealerConsultationMode[];
   verification_status: AdminHealerVerificationStatus;
   verified_at: string | null;

@@ -8,8 +8,9 @@ import HealerProfileEditor, {
   type HealerProfileFormValue,
 } from "./HealerProfileEditor.tsx";
 import { HealerPortalLoadingState } from "./HealerPortalStates.tsx";
-import styles from "./HealerPortalPage.module.css";
+import styles from "./HealerProfilePage.module.css";
 import { sanitizeHealerProfileConsultationModes } from "../lib/healerConsultationModes.ts";
+import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import {
   clientAuthedFetchJson,
   getClientAccessToken,
@@ -41,6 +42,7 @@ type HealerMeResponse =
         years_experience: number;
         bio: string;
         languages: string[];
+        education: HealerEducationEntry[];
         consultation_modes: string[];
         verification_status: string;
         is_accepting_healies: boolean;
@@ -152,6 +154,7 @@ function mapProfileToFormValue(
     yearsExperience: String(profile.years_experience ?? ""),
     bio: profile.bio,
     languages: profile.languages.join(", "),
+    education: profile.education ?? [],
     specializationIds: profile.specializations.map((entry) => entry.id),
     primarySpecializationId: primarySpecialization?.id ?? null,
     consultationModes: sanitizeHealerProfileConsultationModes(
@@ -279,6 +282,15 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
           <path d="M10.5 5.2c-.7 2.5-2.4 4.5-5.2 5.7M10.2 16.2l3.1-7.4 3.1 7.4M11.4 13.8h3.8" />
         </svg>
       );
+    case "Education":
+      return (
+        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+          <path d="M10 2.5 3 6.2v6.4l7 3.7 7-3.7V6.2L10 2.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M3 6.2V13l7 3.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M17 6.2V13l-7 3.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M10 6.2v10.1" fill="none" stroke="currentColor" strokeWidth="1.8" />
+        </svg>
+      );
     case "Consultation modes":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
@@ -299,6 +311,7 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
           <circle cx="10" cy="10" r="2.2" />
         </svg>
       );
+    case "Profile Status":
     case "Verification":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
@@ -644,8 +657,8 @@ export default function HealerProfilePage() {
           : "Not accepting new healies",
       },
       {
-        label: "Verification",
-        value: verificationStatusLabel || "Verification not set",
+        label: "Profile Status",
+        value: verificationStatusLabel || "Profile status not set",
       },
     ];
   }, [healer?.profile, verificationStatusLabel]);
@@ -720,6 +733,7 @@ export default function HealerProfilePage() {
             .split(",")
             .map((entry) => entry.trim())
             .filter(Boolean),
+          education: value.education,
           specialization_ids: value.specializationIds,
           primary_specialization_id: value.primarySpecializationId,
           consultation_modes: sanitizeHealerProfileConsultationModes(
@@ -760,6 +774,7 @@ export default function HealerProfilePage() {
                       .split(",")
                       .map((entry) => entry.trim())
                       .filter(Boolean),
+                    education: value.education,
                     specializations: specializationOptions
                       .filter((entry) =>
                         value.specializationIds.includes(entry.id),
@@ -1059,286 +1074,258 @@ export default function HealerProfilePage() {
         ) : null}
 
         {!loading && !error && healer?.profile ? (
-          <>
+          editingProfile ? (
             <section className={`${styles.panel} ${styles.settingsPanel}`}>
-              {editingProfile ? (
-                <>
-                  <div className={styles.profileViewHeader}>
-                    <div>
-                      <p className={styles.kicker}>Your profile</p>
-                      <h2 className={styles.sectionTitle}>
-                        Edit profile and listing settings
-                      </h2>
-                      <p className={styles.sectionBody}>
-                        Update your public listing, fee, consultation modes, and
-                        availability status.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.profileEditButton}
-                      onClick={() => {
-                        setEditingProfile(false);
-                        setSaveSucceeded(false);
-                        clearSaveSucceededTimeout();
-                      }}
-                      disabled={saving || saveSucceeded}
-                    >
-                      Cancel
-                    </button>
-                  </div>
+              <div className={styles.profileViewHeader}>
+                <div>
+                  <p className={styles.kicker}>Your profile</p>
+                  <h2 className={styles.sectionTitle}>
+                    Edit profile and listing settings
+                  </h2>
+                  <p className={styles.sectionBody}>
+                    Update your public listing, fee, consultation modes, and
+                    availability status.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={styles.profileEditButton}
+                  onClick={() => {
+                    setEditingProfile(false);
+                    setSaveSucceeded(false);
+                    clearSaveSucceededTimeout();
+                  }}
+                  disabled={saving || saveSucceeded}
+                >
+                  Cancel
+                </button>
+              </div>
 
-                  <div className={styles.settingsEditorWrap}>
-                    <HealerProfileEditor
-                      initialValue={profileValue}
-                      specializationOptions={specializationOptions}
-                      submitLabel="Save changes"
-                      pending={saving}
-                      succeeded={saveSucceeded}
-                      variant="compact"
-                      isVerifiedHealer={isHealerVerified}
-                      onPhotoUpload={handlePhotoUpload}
-                      onSubmit={handleProfileSubmit}
-                    />
-                  </div>
-                </>
-              ) : (
-                <article className={styles.profileViewCard}>
-                  <div className={styles.profileViewHeader}>
-                    <div>
-                      <p className={styles.kicker}>Healer profile</p>
-                      <p className={styles.sectionBody}>
-                        Manage your directory listing, consultation details,
-                        fees, visibility, and practice information from one
-                        place.
-                      </p>
-                      <p className={styles.sectionBody}>
-                        These details are used for your public listing and
-                        healer workspace.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.profileEditButton}
-                      onClick={() => {
-                        setSaveSucceeded(false);
-                        clearSaveSucceededTimeout();
-                        setEditingProfile(true);
-                      }}
-                    >
-                      <svg
-                        viewBox="0 0 20 20"
-                        focusable="false"
-                        aria-hidden="true"
-                      >
-                        <path d="M4 14.8V17h2.2L15.1 8.1l-2.2-2.2L4 14.8Z" />
-                        <path d="m11.8 7 2.2 2.2" />
-                      </svg>
-                      <span>Edit profile</span>
-                    </button>
-                  </div>
+              <div className={styles.settingsEditorWrap}>
+                <HealerProfileEditor
+                  initialValue={profileValue}
+                  specializationOptions={specializationOptions}
+                  submitLabel="Save changes"
+                  pending={saving}
+                  succeeded={saveSucceeded}
+                  variant="compact"
+                  isVerifiedHealer={isHealerVerified}
+                  onPhotoUpload={handlePhotoUpload}
+                  onSubmit={handleProfileSubmit}
+                />
+              </div>
+            </section>
+          ) : (
+            <>
+              {/* Hero Banner */}
+              <div className={styles.hero}>
+                <div className={styles.heroCopy}>
+                  <span className={styles.eyebrow}>Practice Profile</span>
+                  <h1 className={styles.title}>Your Professional Profile</h1>
+                  <p className={styles.body}>
+                    Manage your directory visibility, professional listing, consultation details, and calendar sync.
+                  </p>
+                </div>
+                <div className={styles.heroActions}>
+                  <button
+                    type="button"
+                    className={styles.profileEditButton}
+                    onClick={() => {
+                      setSaveSucceeded(false);
+                      clearSaveSucceededTimeout();
+                      setEditingProfile(true);
+                    }}
+                  >
+                    <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                      <path d="M4 14.8V17h2.2L15.1 8.1l-2.2-2.2L4 14.8Z" />
+                      <path d="m11.8 7 2.2 2.2" />
+                    </svg>
+                    <span>Edit profile</span>
+                  </button>
+                </div>
+              </div>
 
-                  <div className={styles.profileViewIdentity}>
-                    <div className={styles.profileViewPhotoFrame}>
-                      <ProfilePhoto
-                        src={healer.profile.photo_url}
-                        alt={`${healerDisplayName} profile photo`}
-                        size="lg"
-                        className={styles.profileViewPhoto}
-                      />
-                      {isHealerVerified && healer.profile.photo_url ? (
-                        <span
-                          className={styles.profileVerifiedPhotoBadge}
-                          aria-label="Verified healer"
-                        >
-                          <svg
-                            viewBox="0 0 20 20"
-                            focusable="false"
-                            aria-hidden="true"
+              {/* Responsive Layout Grid */}
+              <div className={styles.profileGrid}>
+                <div className={styles.profileColMain}>
+                  {/* Identity Card */}
+                  <article className={`${styles.card} ${styles.identityCard}`}>
+                    <div className={styles.profileViewIdentity}>
+                      <div className={styles.profileViewPhotoFrame}>
+                        <ProfilePhoto
+                          src={healer.profile.photo_url}
+                          alt={`${healerDisplayName} profile photo`}
+                          size="lg"
+                          className={styles.profileViewPhoto}
+                        />
+                        {isHealerVerified && healer.profile.photo_url ? (
+                          <span
+                            className={styles.profileVerifiedPhotoBadge}
+                            aria-label="Verified healer"
                           >
-                            <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
-                          </svg>
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className={styles.profileViewIdentityCopy}>
-                      <div className={styles.profileViewNameRow}>
-                        <h3 className={styles.profileViewName}>
-                          {healerDisplayName}
-                        </h3>
-                        <span
-                          className={`${styles.profileViewStatusBadge} ${verificationStatusClassName}`.trim()}
-                        >
-                          <span className={styles.statusBadgeIcon}>
-                            {renderVerificationStatusIcon(
-                              healer.profile.verification_status,
+                            <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                              <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
+                            </svg>
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className={styles.profileViewIdentityCopy}>
+                        <div className={styles.profileViewNameRow}>
+                          <h3 className={styles.profileViewName}>
+                            {healerDisplayName}
+                          </h3>
+                          <span
+                            className={`${styles.profileViewStatusBadge} ${verificationStatusClassName}`.trim()}
+                          >
+                            <span className={styles.statusBadgeIcon}>
+                              {renderVerificationStatusIcon(
+                                healer.profile.verification_status,
+                              )}
+                            </span>
+                            <span>{verificationStatusLabel}</span>
+                          </span>
+                        </div>
+                        <p className={styles.profileViewUserId}>
+                          <span className={styles.profileViewUserIdText}>
+                            <span className={styles.profileViewUserIdLabel}>
+                              User ID:
+                            </span>{" "}
+                            <span>{healer.user.id}</span>
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.profileViewUserIdCopyButton}
+                            onClick={handleCopyUserId}
+                            aria-label={
+                              userIdCopied ? "User ID copied" : "Copy user ID"
+                            }
+                            title={userIdCopied ? "Copied" : "Copy user ID"}
+                          >
+                            {userIdCopied ? (
+                              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                                <path d="m5.3 10.5 2.9 2.9 6.5-6.8" />
+                              </svg>
+                            ) : (
+                              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                                <rect x="7" y="5" width="8.5" height="10.5" rx="1.8" />
+                                <path d="M5 13V4.8A1.8 1.8 0 0 1 6.8 3h6.2" />
+                              </svg>
                             )}
-                          </span>
-                          <span>{verificationStatusLabel}</span>
-                        </span>
+                          </button>
+                        </p>
+                        {healer.user.email ? (
+                          <p className={styles.profileViewEmail}>
+                            <span className={styles.profileEmailIcon} aria-hidden="true">
+                              <svg viewBox="0 0 18 18" focusable="false">
+                                <rect x="2.25" y="4.25" width="13.5" height="9.5" rx="2.2" />
+                                <path d="M3.75 5.75 9 9.75l5.25-4" />
+                              </svg>
+                            </span>
+                            <span>{healer.user.email}</span>
+                          </p>
+                        ) : null}
+                        <div className={styles.settingsSummaryRow}>
+                          {settingsSummary.map((entry) => (
+                            <span key={entry} className={styles.settingsSummaryChip}>
+                              {entry}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                      <p className={styles.profileViewUserId}>
-                        <span className={styles.profileViewUserIdText}>
-                          <span className={styles.profileViewUserIdLabel}>
-                            User ID:
-                          </span>{" "}
-                          <span>{healer.user.id}</span>
+                    </div>
+                  </article>
+
+                  {/* Bio block card */}
+                  <article className={`${styles.card} ${styles.growCard}`}>
+                    <div className={styles.profileViewBioBlock}>
+                      <p className={styles.profileDetailTitle}>
+                        <span className={styles.profileDetailIcon} aria-hidden="true">
+                          {renderProfileCardTitleIcon("Bio and services summary")}
                         </span>
-                        <button
-                          type="button"
-                          className={styles.profileViewUserIdCopyButton}
-                          onClick={handleCopyUserId}
-                          aria-label={
-                            userIdCopied ? "User ID copied" : "Copy user ID"
-                          }
-                          title={userIdCopied ? "Copied" : "Copy user ID"}
-                        >
-                          {userIdCopied ? (
-                            <svg
-                              viewBox="0 0 20 20"
-                              focusable="false"
-                              aria-hidden="true"
-                            >
-                              <path d="m5.3 10.5 2.9 2.9 6.5-6.8" />
-                            </svg>
-                          ) : (
-                            <svg
-                              viewBox="0 0 20 20"
-                              focusable="false"
-                              aria-hidden="true"
-                            >
-                              <rect
-                                x="7"
-                                y="5"
-                                width="8.5"
-                                height="10.5"
-                                rx="1.8"
-                              />
-                              <path d="M5 13V4.8A1.8 1.8 0 0 1 6.8 3h6.2" />
-                            </svg>
-                          )}
-                        </button>
+                        <span>Bio and services summary</span>
                       </p>
-                      {healer.user.email ? (
-                        <p className={styles.profileViewEmail}>
-                          <span
-                            className={styles.profileEmailIcon}
-                            aria-hidden="true"
-                          >
-                            <svg viewBox="0 0 18 18" focusable="false">
-                              <rect
-                                x="2.25"
-                                y="4.25"
-                                width="13.5"
-                                height="9.5"
-                                rx="2.2"
-                              />
-                              <path d="M3.75 5.75 9 9.75l5.25-4" />
-                            </svg>
-                          </span>
-                          <span>{healer.user.email}</span>
-                        </p>
-                      ) : null}
-                      <div className={styles.settingsSummaryRow}>
-                        {settingsSummary.map((entry) => (
-                          <span
-                            key={entry}
-                            className={styles.settingsSummaryChip}
-                          >
-                            {entry}
-                          </span>
-                        ))}
-                      </div>
+                      <p className={styles.profileViewBio}>
+                        {healer.profile.bio || "Bio and services summary not set."}
+                      </p>
                     </div>
-                  </div>
+                  </article>
 
-                  <div className={styles.profileViewDetailGrid}>
-                    {savedProfileDetails.map((entry) => (
-                      <div
-                        key={entry.label}
-                        className={styles.profileViewDetail}
-                      >
-                        <p className={styles.profileDetailTitle}>
-                          <span
-                            className={styles.profileDetailIcon}
-                            aria-hidden="true"
-                          >
-                            {renderProfileCardTitleIcon(entry.label)}
-                          </span>
-                          <span>{entry.label}</span>
-                        </p>
-                        <p className={styles.detailValue}>{entry.value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className={styles.profileViewBioBlock}>
-                    <p className={styles.profileDetailTitle}>
-                      <span
-                        className={styles.profileDetailIcon}
-                        aria-hidden="true"
-                      >
-                        {renderProfileCardTitleIcon("Bio and services summary")}
-                      </span>
-                      <span>Bio and services summary</span>
-                    </p>
-                    <p className={styles.profileViewBio}>
-                      {healer.profile.bio ||
-                        "Bio and services summary not set."}
-                    </p>
-                  </div>
-
-                  <div className={styles.profileViewBioBlock}>
-                    <p className={styles.profileDetailTitle}>
-                      <span
-                        className={styles.profileDetailIcon}
-                        aria-hidden="true"
-                      >
-                        {renderProfileCardTitleIcon("Specializations")}
-                      </span>
-                      <span>Specializations</span>
-                    </p>
-                    <div className={styles.settingsSummaryRow}>
-                      {specializationNames.length > 0 ? (
-                        specializationNames.map((entry) => (
-                          <span
-                            key={entry}
-                            className={styles.settingsSummaryChip}
-                          >
-                            {entry}
-                          </span>
-                        ))
-                      ) : (
-                        <span className={styles.settingsSummaryChip}>
-                          Specialization not set
+                  {/* Specializations list card */}
+                  <article className={styles.card}>
+                    <div className={styles.profileViewBioBlock}>
+                      <p className={styles.profileDetailTitle}>
+                        <span className={styles.profileDetailIcon} aria-hidden="true">
+                          {renderProfileCardTitleIcon("Specializations")}
                         </span>
-                      )}
+                        <span>Specializations & Focus Areas</span>
+                      </p>
+                      <div className={styles.settingsSummaryRow}>
+                        {specializationNames.length > 0 ? (
+                          specializationNames.map((entry) => (
+                            <span key={entry} className={styles.settingsSummaryChip}>
+                              {entry}
+                            </span>
+                          ))
+                        ) : (
+                          <span className={styles.settingsSummaryChip}>
+                            Specialization not set
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </article>
 
+                  {/* Education & Certifications Card */}
+                  <article className={styles.card}>
+                    <div className={styles.profileViewBioBlock}>
+                      <p className={styles.profileDetailTitle}>
+                        <span className={styles.profileDetailIcon} aria-hidden="true">
+                          {renderProfileCardTitleIcon("Education")}
+                        </span>
+                        <span>Education & Certifications</span>
+                      </p>
+                      <div className={styles.credentialsList} style={{ width: "100%", marginTop: "12px" }}>
+                        {(healer.profile.education ?? []).length > 0 ? (
+                          (healer.profile.education ?? []).map((entry, index) => (
+                            <div key={index} className={styles.credentialsRow} style={{ padding: "12px 0", borderBottom: index < healer.profile!.education.length - 1 ? "1px solid var(--color-shehealy-line-light, #f1f5f9)" : "none" }}>
+                              <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                                <span style={{ fontWeight: 600, fontSize: "0.95rem", color: "var(--color-shehealy-ink)" }}>
+                                  {entry.degree}
+                                </span>
+                                <span style={{ fontSize: "0.85rem", color: "var(--color-shehealy-muted)" }}>
+                                  {entry.school_college}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--color-shehealy-ink)" }}>
+                                Class of {entry.passing_year}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <p style={{ margin: 0, color: "var(--color-shehealy-muted)", fontSize: "0.88rem" }}>
+                            No educational qualifications listed.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <div className={styles.profileColSidebar}>
+                  {/* Google Calendar Sync Card */}
                   <div className={styles.calendarCard}>
                     <div className={styles.profileViewHeader}>
                       <div>
                         <p className={styles.profileDetailTitle}>
-                          <span
-                            className={styles.profileDetailIcon}
-                            aria-hidden="true"
-                          >
+                          <span className={styles.profileDetailIcon} aria-hidden="true">
                             <svg viewBox="0 0 20 20" focusable="false">
-                              <rect
-                                x="3.2"
-                                y="4.2"
-                                width="13.6"
-                                height="12.2"
-                                rx="2"
-                              />
+                              <rect x="3.2" y="4.2" width="13.6" height="12.2" rx="2" />
                               <path d="M6.2 2.8v3M13.8 2.8v3M3.2 8h13.6M6.4 11h2M11 11h2.6M6.4 13.8h2" />
                             </svg>
                           </span>
                           <span>Google Calendar sync</span>
                         </p>
-                        {selectedCalendarName ||
-                        showGoogleCalendarAccountEmail ? (
+                        {selectedCalendarName || showGoogleCalendarAccountEmail ? (
                           <div className={styles.settingsSummaryRow}>
                             {selectedCalendarName ? (
                               <span
@@ -1362,11 +1349,7 @@ export default function HealerProfilePage() {
                           className={styles.calendarConnectedStatusPill}
                           aria-label="Google Calendar connected"
                         >
-                          <svg
-                            viewBox="0 0 20 20"
-                            focusable="false"
-                            aria-hidden="true"
-                          >
+                          <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
                             <path d="M5.2 10.4 8.5 13.6 15.1 6.8" />
                           </svg>
                           <span>{calendarStatusLabel}</span>
@@ -1384,14 +1367,10 @@ export default function HealerProfilePage() {
                     </div>
 
                     {calendarError ? (
-                      <p className={styles.calendarStatusError}>
-                        {calendarError}
-                      </p>
+                      <p className={styles.calendarStatusError}>{calendarError}</p>
                     ) : null}
                     {calendarMessage ? (
-                      <p className={styles.calendarStatusSuccess}>
-                        {calendarMessage}
-                      </p>
+                      <p className={styles.calendarStatusSuccess}>{calendarMessage}</p>
                     ) : null}
 
                     {calendarConnected ? (
@@ -1472,10 +1451,51 @@ export default function HealerProfilePage() {
                       </p>
                     ) : null}
                   </div>
-                </article>
-              )}
-            </section>
-          </>
+
+                  {/* Practice Credentials Card */}
+                  <article className={`${styles.card} ${styles.credentialsCard} ${styles.growCard}`}>
+                    <p className={styles.profileDetailTitle}>
+                      <span className={styles.profileDetailIcon} aria-hidden="true">
+                        <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
+                          <rect x="4" y="3" width="12" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                          <path d="M7 7h6M7 10h6M7 13h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                        </svg>
+                      </span>
+                      <span>Practice Details</span>
+                    </p>
+                    <div className={styles.credentialsList}>
+                      {savedProfileDetails.map((entry) => (
+                        <div key={entry.label} className={styles.credentialsRow}>
+                          <div className={styles.credentialsRowLabel}>
+                            <span className={styles.credentialsRowIcon} aria-hidden="true">
+                              {renderProfileCardTitleIcon(entry.label)}
+                            </span>
+                            <span>{entry.label}</span>
+                          </div>
+                          <div className={styles.credentialsRowValue}>
+                            {entry.label === "Profile Status" ? (
+                              <span
+                                className={`${styles.profileViewStatusBadge} ${verificationStatusClassName}`.trim()}
+                              >
+                                <span className={styles.statusBadgeIcon}>
+                                  {renderVerificationStatusIcon(
+                                    healer.profile!.verification_status,
+                                  )}
+                                </span>
+                                <span>{entry.value}</span>
+                              </span>
+                            ) : (
+                              entry.value
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </>
+          )
         ) : null}
       </div>
     </main>

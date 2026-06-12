@@ -6,6 +6,7 @@ import {
   getHealerSpecializationsByUserId,
   listActiveMedicalSpecializations,
   requireAuthenticatedHealerFromRequest,
+  type HealerEducationEntry,
 } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoSignedUrl } from "@/src/features/healer/lib/healerPhotos";
 
@@ -27,6 +28,7 @@ type HealerMeResponse =
         years_experience: number;
         bio: string;
         languages: string[];
+        education: HealerEducationEntry[];
         consultation_modes: string[];
         verification_status: string;
         is_accepting_healies: boolean;
@@ -97,6 +99,7 @@ export async function GET(
                 years_experience: 0,
                 bio: "",
                 languages: [],
+                education: [],
                 consultation_modes: [],
                 verification_status: healerProfile.verification_status,
                 is_accepting_healies: healerProfile.is_accepting_healies,
@@ -151,6 +154,7 @@ export async function GET(
               years_experience: profile.years_experience,
               bio: profile.bio,
               languages: profile.languages,
+              education: profile.education,
               consultation_modes: profile.consultation_modes,
               verification_status: profile.verification_status,
               is_accepting_healies: profile.is_accepting_healies,
