@@ -66,9 +66,9 @@ export function hasInitialHealieCollectionData<T>(
 }
 
 type PartialAppointmentDetailInput =
-  | (Partial<Omit<AppointmentDetail, "appointment" | "doctor">> & {
+  | (Partial<Omit<AppointmentDetail, "appointment" | "healer">> & {
       appointment?: Partial<AppointmentDetail["appointment"]>;
-      doctor?: Partial<AppointmentDetail["doctor"]>;
+      healer?: Partial<AppointmentDetail["healer"]>;
     })
   | null
   | undefined;
@@ -76,7 +76,7 @@ type PartialAppointmentDetailInput =
 export function hasInitialHealieConsultationDetailData(
   input: PartialAppointmentDetailInput,
 ): input is AppointmentDetail {
-  return Boolean(input?.appointment?.id && input.doctor?.user_id);
+  return Boolean(input?.appointment?.id && input.healer?.user_id);
 }
 
 export type InitialEivaSessionData = {

@@ -82,7 +82,7 @@ function HealieNavIcon({ icon }: Pick<HealieNavItem, 'icon'>) {
           <path d="M2.5 3.5h13v11h-13z" stroke="currentColor" strokeWidth="1.5" rx="2" />
         </svg>
       );
-    case 'doctors':
+    case 'healers':
       return (
         <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <circle cx="9" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.5" />
@@ -494,7 +494,7 @@ export default function HealieShell({ children }: { children: ReactNode }) {
 
   useNotificationRealtimeRefresh({
     enabled: !hidden && notificationsAccessAllowed,
-    role: 'patient',
+    role: 'healie',
     onRefresh: requestNotificationsRefresh,
   });
 

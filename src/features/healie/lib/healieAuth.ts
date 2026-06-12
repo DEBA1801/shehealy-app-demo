@@ -232,7 +232,7 @@ export async function getHealieProfileByUserId(
     }
 
     if (!isMissingHealieConsultationProfileColumnError(error)) {
-      throw new Error(error.message || "Failed to load the patient profile.");
+      throw new Error(error.message || "Failed to load the healie profile.");
     }
 
     healieProfilesSupportConsultationFields = false;
@@ -251,7 +251,7 @@ export async function getHealieProfileByUserId(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load the patient profile.");
+    throw new Error(error.message || "Failed to load the healie profile.");
   }
 
   return data ? normalizeLegacyHealieProfileRecord(data) : null;
@@ -300,7 +300,7 @@ export async function upsertHealieProfile(params: {
     }
 
     if (!isMissingHealieConsultationProfileColumnError(error)) {
-      throw new Error(error.message || "Failed to save the patient profile.");
+      throw new Error(error.message || "Failed to save the healie profile.");
     }
 
     healieProfilesSupportConsultationFields = false;
@@ -328,7 +328,7 @@ export async function upsertHealieProfile(params: {
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to save the patient profile.");
+    throw new Error(error.message || "Failed to save the healie profile.");
   }
 
   return normalizeLegacyHealieProfileRecord(data);
@@ -344,7 +344,7 @@ export async function upsertHealieConsultationProfile(params: {
 }): Promise<HealieProfileRecord> {
   if (!healieProfilesSupportConsultationFields) {
     throw new Error(
-      "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
+      "Consultation profile fields are not available yet because the latest healie profile migration has not been applied.",
     );
   }
 
@@ -385,7 +385,7 @@ export async function upsertHealieConsultationProfile(params: {
     if (isMissingHealieConsultationProfileColumnError(error)) {
       healieProfilesSupportConsultationFields = false;
       throw new Error(
-        "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
+        "Consultation profile fields are not available yet because the latest healie profile migration has not been applied.",
       );
     }
 

@@ -8,8 +8,8 @@ import styles from "@/src/features/healie/components/HealiePortalPage.module.css
 
 type HealieConsultationActionMenuProps = {
   appointmentHref: string;
-  doctorProfileHref: string;
-  doctorName: string;
+  healerProfileHref: string;
+  healerName: string;
 };
 
 type ActionMenuPosition = {
@@ -24,8 +24,8 @@ const ACTION_MENU_VIEWPORT_PADDING = 16;
 
 export default function HealieConsultationActionMenu({
   appointmentHref,
-  doctorProfileHref,
-  doctorName,
+  healerProfileHref,
+  healerName,
 }: HealieConsultationActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<ActionMenuPosition | null>(null);
@@ -133,7 +133,7 @@ export default function HealieConsultationActionMenu({
       <button
         type="button"
         className={styles.healieActionButton}
-        aria-label={`Open actions for consultation with ${doctorName}`}
+        aria-label={`Open actions for consultation with ${healerName}`}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
@@ -167,7 +167,7 @@ export default function HealieConsultationActionMenu({
                 Appointment details
               </Link>
               <Link
-                href={doctorProfileHref}
+                href={healerProfileHref}
                 className={styles.healieActionMenuItem}
                 role="menuitem"
                 onClick={() => setOpen(false)}

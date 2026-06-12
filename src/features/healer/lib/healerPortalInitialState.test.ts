@@ -27,7 +27,7 @@ test('appointments guard accepts a populated response object', () => {
   assert.equal(hasInitialAppointmentsData({ healer_name: 'Dr. A', appointments: [] }), true);
 });
 
-test('patients guard accepts an array even when empty', () => {
+test('healies guard accepts an array even when empty', () => {
   assert.equal(hasInitialHealiesData(null), false);
   assert.equal(hasInitialHealiesData([]), true);
 });
@@ -53,11 +53,11 @@ test('notifications guard accepts an array even when empty', () => {
   assert.equal(hasInitialNotificationsData([]), true);
 });
 
-test('patient profile guard accepts a detail payload with patient and consultations', () => {
+test('healie profile guard accepts a detail payload with healie and consultations', () => {
   assert.equal(hasInitialHealieProfileData(null), false);
   assert.equal(
     hasInitialHealieProfileData({
-      patient: { user_id: 'patient-id' },
+      healie: { user_id: 'healie-id' },
       consultations: [],
       prescription_history: [],
     }),

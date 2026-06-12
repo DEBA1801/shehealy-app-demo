@@ -86,21 +86,21 @@ function formatDateLabel(dateString: string | null): string {
   }).format(date);
 }
 
-function formatHealieDemographics(patient: HealerAssignedHealie): string {
+function formatHealieDemographics(healie: HealerAssignedHealie): string {
   const ageLabel =
-    patient.healie_age !== null ? String(patient.healie_age) : "Age N/A";
-  const genderLabel = patient.healie_gender ?? "Gender N/A";
+    healie.healie_age !== null ? String(healie.healie_age) : "Age N/A";
+  const genderLabel = healie.healie_gender ?? "Gender N/A";
 
   return `${ageLabel} • ${genderLabel}`;
 }
 
-function formatHealieContact(patient: HealerAssignedHealie): string {
-  if (patient.healie_email?.trim()) {
-    return patient.healie_email.trim();
+function formatHealieContact(healie: HealerAssignedHealie): string {
+  if (healie.healie_email?.trim()) {
+    return healie.healie_email.trim();
   }
 
-  if (patient.healie_phone_number?.trim()) {
-    return patient.healie_phone_number.trim();
+  if (healie.healie_phone_number?.trim()) {
+    return healie.healie_phone_number.trim();
   }
 
   return "No contact details";
@@ -117,60 +117,60 @@ function getHealieInitials(name: string): string {
   return initials.toUpperCase() || "PT";
 }
 
-function isReviewDue(patient: HealerAssignedHealie): boolean {
+function isReviewDue(healie: HealerAssignedHealie): boolean {
   return (
-    patient.care_status === "high_attention" ||
-    (patient.next_review_due_at
-      ? getTimestamp(patient.next_review_due_at) <= Date.now()
+    healie.care_status === "high_attention" ||
+    (healie.next_review_due_at
+      ? getTimestamp(healie.next_review_due_at) <= Date.now()
       : false)
   );
 }
 
-function needsAttention(patient: HealerAssignedHealie): boolean {
+function needsAttention(healie: HealerAssignedHealie): boolean {
   return (
-    patient.care_status === "high_attention" ||
-    patient.latest_chat_escalation ||
-    patient.latest_chat_severity === "high" ||
-    patient.latest_chat_severity === "medium" ||
-    isReviewDue(patient) ||
-    patient.due_follow_up_count > 0
+    healie.care_status === "high_attention" ||
+    healie.latest_chat_escalation ||
+    healie.latest_chat_severity === "high" ||
+    healie.latest_chat_severity === "medium" ||
+    isReviewDue(healie) ||
+    healie.due_follow_up_count > 0
   );
 }
 
-function urgencyScore(patient: HealerAssignedHealie): number {
+function urgencyScore(healie: HealerAssignedHealie): number {
   return (
-    (patient.care_status === "high_attention" ? 4 : 0) +
-    (patient.latest_chat_escalation ? 3 : 0) +
-    Math.min(patient.due_follow_up_count, 2) +
-    (patient.latest_chat_severity === "high"
+    (healie.care_status === "high_attention" ? 4 : 0) +
+    (healie.latest_chat_escalation ? 3 : 0) +
+    Math.min(healie.due_follow_up_count, 2) +
+    (healie.latest_chat_severity === "high"
       ? 2
-      : patient.latest_chat_severity === "medium"
+      : healie.latest_chat_severity === "medium"
         ? 1
         : 0) +
-    (isReviewDue(patient) ? 1 : 0)
+    (isReviewDue(healie) ? 1 : 0)
   );
 }
 
 function matchesQuickFilter(
-  patient: HealerAssignedHealie,
+  healie: HealerAssignedHealie,
   filter: QuickFilter,
 ): boolean {
   switch (filter) {
     case "needs_review":
-      return isReviewDue(patient);
+      return isReviewDue(healie);
     case "due_follow_up":
-      return patient.due_follow_up_count > 0;
+      return healie.due_follow_up_count > 0;
     case "high_attention":
-      return patient.care_status === "high_attention";
+      return healie.care_status === "high_attention";
     case "awaiting_response":
-      return patient.care_status === "awaiting_response";
+      return healie.care_status === "awaiting_response";
     default:
       return true;
   }
 }
 
 function matchesSearch(
-  patient: HealerAssignedHealie,
+  healie: HealerAssignedHealie,
   searchQuery: string,
 ): boolean {
   if (!searchQuery.trim()) {
@@ -179,9 +179,9 @@ function matchesSearch(
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const haystack = [
-    patient.healie_name,
-    patient.healie_email,
-    patient.healie_phone_number,
+    healie.healie_name,
+    healie.healie_email,
+    healie.healie_phone_number,
   ]
     .filter(Boolean)
     .join(" ")
@@ -191,10 +191,10 @@ function matchesSearch(
 }
 
 function sortHealies(
-  patients: HealerAssignedHealie[],
+  healies: HealerAssignedHealie[],
   sortBy: SortBy,
 ): HealerAssignedHealie[] {
-  const next = [...patients];
+  const next = [...healies];
 
   next.sort((left, right) => {
     if (sortBy === "follow_up_due") {
@@ -220,11 +220,11 @@ function sortHealies(
   return next;
 }
 
-function getHealieSummary(patient: HealerAssignedHealie): string {
+function getHealieSummary(healie: HealerAssignedHealie): string {
   return (
-    patient.healer_brief.summary ??
-    patient.latest_assessment_summary ??
-    "No completed assessment summary is available yet for this patient."
+    healie.healer_brief.summary ??
+    healie.latest_assessment_summary ??
+    "No completed assessment summary is available yet for this healie."
   );
 }
 
@@ -240,7 +240,7 @@ function getCareStatusLabel(
   status: HealerAssignedHealie["care_status"],
 ): string {
   switch (status) {
-    case "new_patient":
+    case "new_healie":
       return "New";
     case "ongoing_care":
       return "Active";
@@ -265,39 +265,39 @@ function getCareStatusClass(
       return styles.healieStatusWaiting;
     case "completed_care":
       return styles.healieStatusComplete;
-    case "new_patient":
+    case "new_healie":
       return styles.healieStatusNew;
     default:
       return styles.healieStatusActive;
   }
 }
 
-function getWorkflowSummary(patient: HealerAssignedHealie): string {
-  if (patient.due_follow_up_count > 0) {
-    return `${patient.due_follow_up_count} due follow-up${patient.due_follow_up_count === 1 ? "" : "s"}`;
+function getWorkflowSummary(healie: HealerAssignedHealie): string {
+  if (healie.due_follow_up_count > 0) {
+    return `${healie.due_follow_up_count} due follow-up${healie.due_follow_up_count === 1 ? "" : "s"}`;
   }
 
-  if (patient.open_follow_up_count > 0) {
-    return `${patient.open_follow_up_count} open follow-up${patient.open_follow_up_count === 1 ? "" : "s"}`;
+  if (healie.open_follow_up_count > 0) {
+    return `${healie.open_follow_up_count} open follow-up${healie.open_follow_up_count === 1 ? "" : "s"}`;
   }
 
-  if (isReviewDue(patient)) {
+  if (isReviewDue(healie)) {
     return "Review due";
   }
 
   return "Stable workflow";
 }
 
-function getWorkflowMeta(patient: HealerAssignedHealie): string {
-  if (patient.next_review_due_at) {
-    return `Review by ${formatDateLabel(patient.next_review_due_at)}`;
+function getWorkflowMeta(healie: HealerAssignedHealie): string {
+  if (healie.next_review_due_at) {
+    return `Review by ${formatDateLabel(healie.next_review_due_at)}`;
   }
 
-  if (patient.last_reviewed_at) {
-    return `Reviewed ${formatDateLabel(patient.last_reviewed_at)}`;
+  if (healie.last_reviewed_at) {
+    return `Reviewed ${formatDateLabel(healie.last_reviewed_at)}`;
   }
 
-  return `Latest assessment ${formatDateLabel(patient.latest_assessment_at)}`;
+  return `Latest assessment ${formatDateLabel(healie.latest_assessment_at)}`;
 }
 
 export default function HealerHealiesPage({
@@ -310,7 +310,7 @@ export default function HealerHealiesPage({
     !hasInitialHealiesData(initialHealies),
   );
   const [error, setError] = useState<string | null>(null);
-  const [patients, setHealies] = useState<HealerAssignedHealie[]>(
+  const [healies, setHealies] = useState<HealerAssignedHealie[]>(
     initialHealies ?? [],
   );
   const [searchQuery, setSearchQuery] = useState("");
@@ -355,16 +355,16 @@ export default function HealerHealiesPage({
         const data = (await clientAuthedFetchJson("/api/healer/healies", {
           onMissingSession: () => {
             window.location.href =
-              "/auth?type=healer&next=%2Fhealer%2Fpatients";
+              "/auth?type=healer&next=%2Fhealer%2Fhealies";
           },
-          defaultErrorMessage: "Failed to load assigned patients.",
-        })) as { patients: HealerAssignedHealie[] };
+          defaultErrorMessage: "Failed to load assigned healies.",
+        })) as { healies: HealerAssignedHealie[] };
 
         if (!active) {
           return;
         }
 
-        setHealies(data.patients);
+        setHealies(data.healies);
       } catch (caughtError) {
         if (!active) {
           return;
@@ -373,7 +373,7 @@ export default function HealerHealiesPage({
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : "Something went wrong while loading patients.",
+            : "Something went wrong while loading healies.",
         );
       } finally {
         if (active) {
@@ -397,7 +397,7 @@ export default function HealerHealiesPage({
     function handlePointerDown(event: MouseEvent) {
       if (!actionMenuRef.current) {
         const target = event.target as HTMLElement | null;
-        if (!target?.closest('[data-patient-action-button="true"]')) {
+        if (!target?.closest('[data-healie-action-button="true"]')) {
           setActionMenuState(null);
         }
         return;
@@ -407,7 +407,7 @@ export default function HealerHealiesPage({
 
       if (
         !actionMenuRef.current.contains(event.target as Node) &&
-        !target?.closest('[data-patient-action-button="true"]')
+        !target?.closest('[data-healie-action-button="true"]')
       ) {
         setActionMenuState(null);
       }
@@ -438,31 +438,31 @@ export default function HealerHealiesPage({
 
   const summary = useMemo(
     () => ({
-      needsAttentionCount: patients.filter((patient) => needsAttention(patient))
+      needsAttentionCount: healies.filter((healie) => needsAttention(healie))
         .length,
-      dueFollowUpCount: patients.reduce(
-        (count, patient) => count + patient.due_follow_up_count,
+      dueFollowUpCount: healies.reduce(
+        (count, healie) => count + healie.due_follow_up_count,
         0,
       ),
-      awaitingResponseCount: patients.filter(
-        (patient) => patient.care_status === "awaiting_response",
+      awaitingResponseCount: healies.filter(
+        (healie) => healie.care_status === "awaiting_response",
       ).length,
-      totalAssignedCount: patients.length,
+      totalAssignedCount: healies.length,
     }),
-    [patients],
+    [healies],
   );
 
   const visibleHealies = useMemo(
     () =>
       sortHealies(
-        patients.filter(
-          (patient) =>
-            matchesQuickFilter(patient, quickFilter) &&
-            matchesSearch(patient, searchQuery),
+        healies.filter(
+          (healie) =>
+            matchesQuickFilter(healie, quickFilter) &&
+            matchesSearch(healie, searchQuery),
         ),
         sortBy,
       ),
-    [patients, quickFilter, searchQuery, sortBy],
+    [healies, quickFilter, searchQuery, sortBy],
   );
 
   const hasActiveFilters =
@@ -488,7 +488,7 @@ export default function HealerHealiesPage({
                   Healie roster
                 </h1>
                 <p className={`${styles.body} ${styles.dashboardBody}`}>
-                  Manage your assigned patients, surface who needs attention
+                  Manage your assigned healies, surface who needs attention
                   first, and move into the next clinical action from one
                   consistent roster view.
                 </p>
@@ -507,8 +507,8 @@ export default function HealerHealiesPage({
 
         {loading ? (
           <HealerPortalLoadingState
-            title="Loading patients"
-            body="Pulling together your assigned patients."
+            title="Loading healies"
+            body="Pulling together your assigned healies."
           />
         ) : null}
 
@@ -564,21 +564,21 @@ export default function HealerHealiesPage({
               <div className={styles.panelHeader}>
                 <div>
                   <p className={styles.kicker}>Healies list</p>
-                  <h2 className={styles.sectionTitle}>Assigned patients</h2>
+                  <h2 className={styles.sectionTitle}>Assigned healies</h2>
                   <p className={styles.sectionBody}>
                     Search the roster, filter by workflow state, and open
-                    actions directly from each patient row.
+                    actions directly from each healie row.
                   </p>
                 </div>
               </div>
 
               <div className={styles.healieRosterToolbar}>
                 <label className={styles.healieSearchField}>
-                  <span className={styles.inputLabel}>Search patients</span>
+                  <span className={styles.inputLabel}>Search healies</span>
                   <input
                     className={styles.input}
                     type="search"
-                    placeholder="Search patients..."
+                    placeholder="Search healies..."
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                   />
@@ -593,7 +593,7 @@ export default function HealerHealiesPage({
                       setQuickFilter(event.target.value as QuickFilter)
                     }
                   >
-                    <option value="all">All patients</option>
+                    <option value="all">All healies</option>
                     <option value="needs_review">Needs review</option>
                     <option value="due_follow_up">Due follow-up</option>
                     <option value="high_attention">High attention</option>
@@ -620,9 +620,9 @@ export default function HealerHealiesPage({
 
               <div className={styles.healieRosterMetaRow}>
                 <p className={styles.utilityMeta}>
-                  Showing {visibleHealies.length} of {patients.length} assigned
-                  patient
-                  {patients.length === 1 ? "" : "s"}.
+                  Showing {visibleHealies.length} of {healies.length} assigned
+                  healie
+                  {healies.length === 1 ? "" : "s"}.
                 </p>
                 {hasActiveFilters ? (
                   <button
@@ -650,18 +650,18 @@ export default function HealerHealiesPage({
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleHealies.map((patient) => {
+                      {visibleHealies.map((healie) => {
                         const actionMenuOpen =
                           actionMenuState?.healieUserId ===
-                          patient.healie_user_id;
+                          healie.healie_user_id;
                         const healieSummary = truncateCopy(
-                          getHealieSummary(patient),
+                          getHealieSummary(healie),
                           108,
                         );
 
                         return (
                           <tr
-                            key={patient.healie_user_id}
+                            key={healie.healie_user_id}
                             className={styles.clickableRow}
                             onClick={(event) => {
                               const target = event.target as HTMLElement;
@@ -670,7 +670,7 @@ export default function HealerHealiesPage({
                                 !target.closest("button")
                               ) {
                                 router.push(
-                                  `/healer/healies/${patient.healie_user_id}`,
+                                  `/healer/healies/${healie.healie_user_id}`,
                                 );
                               }
                             }}
@@ -678,44 +678,44 @@ export default function HealerHealiesPage({
                             <td>
                               <div className={styles.healieIdentityCell}>
                                 <PhotoInitialsAvatar
-                                  src={patient.healie_photo_url}
+                                  src={healie.healie_photo_url}
                                   initials={getHealieInitials(
-                                    patient.healie_name,
+                                    healie.healie_name,
                                   )}
                                   className={styles.healieAvatar}
                                   imageClassName={styles.scheduleAvatarImage}
                                 />
                                 <div className={styles.healieIdentityCopy}>
                                   <p className={styles.healieTableName}>
-                                    {patient.healie_name}
+                                    {healie.healie_name}
                                   </p>
                                   <p className={styles.healieTableMeta}>
-                                    {formatHealieContact(patient)}
+                                    {formatHealieContact(healie)}
                                   </p>
                                 </div>
                               </div>
                             </td>
                             <td>
                               <p className={styles.healieTableValue}>
-                                {formatHealieDemographics(patient)}
+                                {formatHealieDemographics(healie)}
                               </p>
                             </td>
                             <td>
                               <span
                                 className={`${styles.healieStatusBadge} ${getCareStatusClass(
-                                  patient.care_status,
+                                  healie.care_status,
                                 )}`.trim()}
                               >
-                                {getCareStatusLabel(patient.care_status)}
+                                {getCareStatusLabel(healie.care_status)}
                               </span>
                             </td>
                             <td>
                               <p className={styles.healieTableValue}>
-                                {formatDateLabel(patient.last_contact_at)}
+                                {formatDateLabel(healie.last_contact_at)}
                               </p>
                               <p className={styles.healieTableMeta}>
                                 Review{" "}
-                                {formatDateLabel(patient.last_reviewed_at)}
+                                {formatDateLabel(healie.last_reviewed_at)}
                               </p>
                             </td>
                             <td>
@@ -724,15 +724,15 @@ export default function HealerHealiesPage({
                               </p>
                               <p className={styles.healieTableMeta}>
                                 Assessment{" "}
-                                {formatDateLabel(patient.latest_assessment_at)}
+                                {formatDateLabel(healie.latest_assessment_at)}
                               </p>
                             </td>
                             <td>
                               <p className={styles.healieTableValue}>
-                                {getWorkflowSummary(patient)}
+                                {getWorkflowSummary(healie)}
                               </p>
                               <p className={styles.healieTableMeta}>
-                                {getWorkflowMeta(patient)}
+                                {getWorkflowMeta(healie)}
                               </p>
                             </td>
                             <td>
@@ -743,8 +743,8 @@ export default function HealerHealiesPage({
                                 <button
                                   type="button"
                                   className={styles.actionButton}
-                                  data-patient-action-button="true"
-                                  aria-label={`Open actions for ${patient.healie_name}`}
+                                  data-healie-action-button="true"
+                                  aria-label={`Open actions for ${healie.healie_name}`}
                                   aria-expanded={actionMenuOpen}
                                   onClick={(event) => {
                                     if (actionMenuOpen) {
@@ -772,7 +772,7 @@ export default function HealerHealiesPage({
                                     );
 
                                     setActionMenuState({
-                                      healieUserId: patient.healie_user_id,
+                                      healieUserId: healie.healie_user_id,
                                       top: opensUpward
                                         ? rect.top - 10
                                         : rect.bottom + 10,
@@ -816,7 +816,7 @@ export default function HealerHealiesPage({
               ) : (
                 <article className={styles.emptyWorkflowItem}>
                   <p className={styles.itemTitle}>
-                    No patients match this view
+                    No healies match this view
                   </p>
                   <p className={styles.itemMeta}>
                     Try broadening your search or clearing the active filters to
@@ -829,8 +829,8 @@ export default function HealerHealiesPage({
             {actionMenuState
               ? (() => {
                   const activeHealie = visibleHealies.find(
-                    (patient) =>
-                      patient.healie_user_id === actionMenuState.healieUserId,
+                    (healie) =>
+                      healie.healie_user_id === actionMenuState.healieUserId,
                   );
 
                   if (!activeHealie) {

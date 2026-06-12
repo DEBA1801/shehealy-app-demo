@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Change the public auth page so users first choose `Patient` or `Doctor`, then transition into a role-specific auth step with animated navigation and a back control.
+**Goal:** Change the public auth page so users first choose `Healie` or `Healer`, then transition into a role-specific auth step with animated navigation and a back control.
 
 **Architecture:** Keep the existing `/auth` page and auth handlers intact, but split the UI into focused step components inside `AuthPage.tsx`. Add a small `authStep` state machine plus directional animation classes, and cover the new structure with focused auth-page tests.
 
@@ -24,8 +24,8 @@ test('public auth page introduces a role-first step and back navigation', () => 
 
   assert.match(source, /type AuthStep = "role" \| "form"/);
   assert.match(source, /const \[authStep, setAuthStep\] = useState<AuthStep>\("role"\)/);
-  assert.match(source, /Choose whether you're continuing as a patient or a doctor\./);
-  assert.match(source, /Continue as \{userType === "patient" \? "Patient" : "Doctor"\}/);
+  assert.match(source, /Choose whether you're continuing as a healie or a healer\./);
+  assert.match(source, /Continue as \{userType === "healie" \? "Healie" : "Healer"\}/);
   assert.match(source, />\s*Back\s*</);
 });
 ```

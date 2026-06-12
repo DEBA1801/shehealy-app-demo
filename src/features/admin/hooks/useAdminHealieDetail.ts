@@ -48,7 +48,7 @@ async function requestAdminHealieDetail(
   );
 
   if ('error' in data) {
-    throw new Error(data.error || 'Failed to load the patient support record.');
+    throw new Error(data.error || 'Failed to load the healie support record.');
   }
 
   return data;
@@ -132,7 +132,7 @@ export function useAdminHealieDetail(healieUserId: string | null | undefined) {
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading the patient support record.'
+            : 'Something went wrong while loading the healie support record.'
         );
       } finally {
         if (active) {
@@ -166,7 +166,7 @@ export function useAdminHealieDetail(healieUserId: string | null | undefined) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while refreshing the patient record.'
+          : 'Something went wrong while refreshing the healie record.'
       );
       throw caughtError;
     } finally {
@@ -203,7 +203,7 @@ export function useAdminHealieDetail(healieUserId: string | null | undefined) {
       );
 
       if ('error' in response) {
-        throw new Error(response.error || 'Failed to update the patient record.');
+        throw new Error(response.error || 'Failed to update the healie record.');
       }
 
       await reloadDetail();
@@ -211,7 +211,7 @@ export function useAdminHealieDetail(healieUserId: string | null | undefined) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while updating the patient record.'
+          : 'Something went wrong while updating the healie record.'
       );
       throw caughtError;
     } finally {
@@ -279,7 +279,7 @@ export function useAdminHealieDetail(healieUserId: string | null | undefined) {
           body: JSON.stringify({
             action: 'delete_account',
             user_id: healieUserId,
-            role: 'patient',
+            role: 'healie',
             full_name: input.fullName,
             email: input.email ?? null,
             phone_number: input.phoneNumber ?? null,

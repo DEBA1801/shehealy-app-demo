@@ -15,8 +15,8 @@ import {
 
 const baseAppointment: VideoConsultationAppointment = {
   id: '4b2dbf54-a2a4-4de0-93ce-77f27f3f9df6',
-  healie_user_id: 'patient-1',
-  doctor_user_id: 'doctor-1',
+  healie_user_id: 'healie-1',
+  healer_user_id: 'healer-1',
   mode: 'video',
   status: 'confirmed',
   starts_at: '2099-05-01T10:00:00.000Z',
@@ -43,14 +43,14 @@ test('getAppointmentVideoJoinPath returns role-specific portal video paths', () 
   assert.equal(
     getAppointmentVideoJoinPath({
       appointmentId: 'appointment-1',
-      role: 'patient',
+      role: 'healie',
     }),
     '/healie/consultations/appointment-1/video'
   );
   assert.equal(
     getAppointmentVideoJoinPath({
       appointmentId: 'appointment-1',
-      role: 'doctor',
+      role: 'healer',
     }),
     '/healer/consultations/appointment-1/video'
   );
@@ -131,7 +131,7 @@ test('getVideoAccessStateForAppointment returns join path only when joinable', (
   assert.deepEqual(
     getVideoAccessStateForAppointment({
       appointment: appointment({ status: 'confirmed' }),
-      role: 'patient',
+      role: 'healie',
       nowMs: Date.parse('2099-05-01T09:30:00.000Z'),
     }),
     {
@@ -145,7 +145,7 @@ test('getVideoAccessStateForAppointment returns join path only when joinable', (
   assert.deepEqual(
     getVideoAccessStateForAppointment({
       appointment: appointment({ status: 'payment_pending' }),
-      role: 'doctor',
+      role: 'healer',
       nowMs: Date.parse('2099-05-01T09:30:00.000Z'),
     }),
     {
@@ -218,28 +218,28 @@ test('getConsultationUrlPathForAppointment chooses video paths only for eligible
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'requested' }),
-      role: 'patient',
+      role: 'healie',
     }),
     `/healie/consultations/${baseAppointment.id}`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'confirmed' }),
-      role: 'patient',
+      role: 'healie',
     }),
     `/healie/consultations/${baseAppointment.id}/video`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ status: 'payment_pending' }),
-      role: 'patient',
+      role: 'healie',
     }),
     `/healie/consultations/${baseAppointment.id}`
   );
   assert.equal(
     getConsultationUrlPathForAppointment({
       appointment: appointment({ mode: 'voice', status: 'confirmed' }),
-      role: 'doctor',
+      role: 'healer',
     }),
     `/healer/consultations/${baseAppointment.id}`
   );

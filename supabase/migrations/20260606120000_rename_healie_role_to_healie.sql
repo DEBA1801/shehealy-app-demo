@@ -4,7 +4,7 @@ alter table public.user_directory
 update auth.users as users
 set raw_user_meta_data =
   coalesce(users.raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'healie')
-where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('patient', 'healie')
+where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'healie')
   or (
     nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is null
     and exists (
@@ -14,23 +14,23 @@ where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('p
     )
     and not exists (
       select 1
-      from public.doctor_profiles as doctor_profiles
-      where doctor_profiles.user_id = users.id
+      from public.healer_profiles as healer_profiles
+      where healer_profiles.user_id = users.id
     )
   );
 
 update public.user_directory
 set
   role = case
-    when role = 'patient' then 'healie'
+    when role = 'healie' then 'healie'
     else role
   end,
   account_type = case
-    when account_type = 'patient' then 'healie'
+    when account_type = 'healie' then 'healie'
     else account_type
   end
-where role = 'patient'
-   or account_type = 'patient';
+where role = 'healie'
+   or account_type = 'healie';
 
 create or replace function public.sync_user_directory_from_auth_user()
 returns trigger
@@ -44,8 +44,8 @@ declare
 begin
   metadata_role := nullif(trim(coalesce(new.raw_user_meta_data ->> 'role', '')), '');
   normalized_account_type := case
-    when metadata_role = 'patient' then 'healie'
-    when metadata_role in ('healie', 'doctor', 'admin') then metadata_role
+    when metadata_role = 'healie' then 'healie'
+    when metadata_role in ('healie', 'healer', 'admin') then metadata_role
     else null
   end;
 
@@ -64,8 +64,8 @@ begin
     new.email,
     nullif(trim(coalesce(new.raw_user_meta_data ->> 'full_name', '')), ''),
     case
-      when metadata_role = 'patient' then 'healie'
-      when metadata_role in ('healie', 'doctor', 'admin') then metadata_role
+      when metadata_role = 'healie' then 'healie'
+      when metadata_role in ('healie', 'healer', 'admin') then metadata_role
       else metadata_role
     end,
     normalized_account_type,
@@ -101,14 +101,14 @@ select
   users.email,
   nullif(trim(coalesce(users.raw_user_meta_data ->> 'full_name', '')), ''),
   case
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') = 'patient' then 'healie'
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'doctor', 'admin')
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') = 'healie' then 'healie'
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'healer', 'admin')
       then nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '')
     else nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '')
   end,
   case
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') = 'patient' then 'healie'
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'doctor', 'admin')
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') = 'healie' then 'healie'
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'healer', 'admin')
       then nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '')
     else null
   end,
@@ -127,4 +127,4 @@ set
 
 alter table public.user_directory
   add constraint user_directory_account_type_check
-    check (account_type is null or account_type in ('healie', 'doctor', 'admin'));
+    check (account_type is null or account_type in ('healie', 'healer', 'admin'));

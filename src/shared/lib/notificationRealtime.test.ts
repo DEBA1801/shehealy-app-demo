@@ -11,8 +11,8 @@ import {
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 
-test('patient notification realtime watches persisted notifications and appointments', () => {
-  assert.deepEqual(buildNotificationRealtimeWatches('patient', USER_ID), [
+test('healie notification realtime watches persisted notifications and appointments', () => {
+  assert.deepEqual(buildNotificationRealtimeWatches('healie', USER_ID), [
     {
       table: 'user_notifications',
       filter: `recipient_user_id=eq.${USER_ID}`,
@@ -24,27 +24,27 @@ test('patient notification realtime watches persisted notifications and appointm
   ]);
 });
 
-test('doctor notification realtime watches persisted notifications and workflow sources', () => {
-  assert.deepEqual(buildNotificationRealtimeWatches('doctor', USER_ID), [
+test('healer notification realtime watches persisted notifications and workflow sources', () => {
+  assert.deepEqual(buildNotificationRealtimeWatches('healer', USER_ID), [
     {
       table: 'user_notifications',
       filter: `recipient_user_id=eq.${USER_ID}`,
     },
     {
       table: 'appointments',
-      filter: `doctor_user_id=eq.${USER_ID}`,
+      filter: `healer_user_id=eq.${USER_ID}`,
     },
     {
-      table: 'doctor_consultation_notes',
-      filter: `doctor_user_id=eq.${USER_ID}`,
+      table: 'healer_consultation_notes',
+      filter: `healer_user_id=eq.${USER_ID}`,
     },
     {
-      table: 'doctor_follow_up_tasks',
-      filter: `doctor_user_id=eq.${USER_ID}`,
+      table: 'healer_follow_up_tasks',
+      filter: `healer_user_id=eq.${USER_ID}`,
     },
     {
-      table: 'doctor_healie_care_statuses',
-      filter: `doctor_user_id=eq.${USER_ID}`,
+      table: 'healer_healie_care_statuses',
+      filter: `healer_user_id=eq.${USER_ID}`,
     },
   ]);
 });

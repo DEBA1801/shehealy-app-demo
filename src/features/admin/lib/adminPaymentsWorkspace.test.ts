@@ -58,10 +58,10 @@ test('admin payments page is wired to payout operations', () => {
   assert.match(source, /selectedMonth/);
   assert.match(source, /Mark as paid/);
   assert.match(source, /Cancel payout/);
-  assert.match(source, /\/api\/admin\/doctor-payouts/);
-  assert.match(source, /\/api\/admin\/doctor-payouts\/monthly/);
-  assert.match(source, /getHealerInitials\(payout\.doctor_name\)/);
-  assert.match(source, /<strong>\{payout\.doctor_name\}<\/strong>/);
+  assert.match(source, /\/api\/admin\/healer-payouts/);
+  assert.match(source, /\/api\/admin\/healer-payouts\/monthly/);
+  assert.match(source, /getHealerInitials\(payout\.healer_name\)/);
+  assert.match(source, /<strong>\{payout\.healer_name\}<\/strong>/);
 });
 
 test('admin payments page makes manual payout completion visible after order creation', () => {

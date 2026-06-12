@@ -5,12 +5,12 @@ import { requireHealerPageSession } from '@/src/features/healer/lib/healerServer
 
 export default async function HealerHealiesRoute() {
   const { user } = await requireHealerPageSession('/healer/healies');
-  const patients = await listAssignedHealies(user.id);
+  const healies = await listAssignedHealies(user.id);
 
   return (
     <>
       <ScrollToTopOnMount />
-      <HealerHealiesPage initialHealies={patients} />
+      <HealerHealiesPage initialHealies={healies} />
     </>
   );
 }

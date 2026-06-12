@@ -17,7 +17,7 @@ export type TrustPoint = {
 
 export type ShowcaseMessage = {
   id: string;
-  sender: "assistant" | "patient";
+  sender: "assistant" | "healie";
   label: string;
   content: string;
 };
@@ -238,7 +238,7 @@ export const EivaMessages: ShowcaseMessage[] = [
   },
   {
     id: "m2",
-    sender: "patient",
+    sender: "healie",
     label: "You",
     content:
       "I’ve been feeling anxious for weeks, and I can’t explain it properly to anyone.",
@@ -262,7 +262,7 @@ export const EivaMessages: ShowcaseMessage[] = [
     sender: "assistant",
     label: "Eiva",
     content:
-      "If it keeps feeling intense, I can also help guide you toward a SheHealy doctor for deeper support.",
+      "If it keeps feeling intense, I can also help guide you toward a SheHealy healer for deeper support.",
   },
 ];
 
@@ -280,6 +280,6 @@ export const EivaStoryMoments: StoryMoment[] = [
   {
     eyebrow: "A guided next step",
     title: "From private reflection to real support, gently.",
-    body: "As the chat unfolds, the path becomes clearer: keep exploring with Eiva or move toward a SheHealy doctor when you are ready.",
+    body: "As the chat unfolds, the path becomes clearer: keep exploring with Eiva or move toward a SheHealy healer when you are ready.",
   },
 ];

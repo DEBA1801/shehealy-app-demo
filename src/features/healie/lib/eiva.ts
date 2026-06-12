@@ -5,7 +5,7 @@ export type EivaSeverity = "low" | "medium" | "high";
 export type EivaChatResult = {
   message: string;
   severity: EivaSeverity;
-  recommend_doctor: boolean;
+  recommend_healer: boolean;
   recommend_self_help: boolean;
 };
 
@@ -47,7 +47,7 @@ export function applyEivaSafetyOverrides(
     message:
       "I’m really sorry you’re feeling this way. I can’t help with anything that would hurt you, but you don’t have to handle this alone. Please call someone you trust right now and stay with them, and if you feel at risk of acting on this, go to the nearest emergency room or call 112 for immediate help.\n\nIf you can, tell me: are you safe right now, and are you alone?",
     severity: "high",
-    recommend_doctor: true,
+    recommend_healer: true,
     recommend_self_help: true,
   };
 }
@@ -109,7 +109,7 @@ function getStructuredFormat() {
           type: "string",
           enum: ["low", "medium", "high"],
         },
-        recommend_doctor: {
+        recommend_healer: {
           type: "boolean",
         },
         recommend_self_help: {
@@ -119,7 +119,7 @@ function getStructuredFormat() {
       required: [
         "message",
         "severity",
-        "recommend_doctor",
+        "recommend_healer",
         "recommend_self_help",
       ],
     },
@@ -142,7 +142,7 @@ function parseEivaResponse(outputText: string): EivaChatResult {
   if (
     typeof parsed.message !== "string" ||
     !["low", "medium", "high"].includes(parsed.severity) ||
-    typeof parsed.recommend_doctor !== "boolean" ||
+    typeof parsed.recommend_healer !== "boolean" ||
     typeof parsed.recommend_self_help !== "boolean"
   ) {
     throw new Error("OpenAI returned an invalid structured response.");
@@ -300,7 +300,7 @@ ${getLengthInstruction(responseLength)}
 Safety rules:
 - Do not diagnose medical or psychiatric conditions.
 - Do not claim certainty about a clinical diagnosis.
-- If the conversation suggests higher concern, emotional crisis, self-harm risk, inability to function safely, or persistent severe distress, recommend professional support from SheHealy doctors.
+- If the conversation suggests higher concern, emotional crisis, self-harm risk, inability to function safely, or persistent severe distress, recommend professional support from SheHealy healers.
 - If the concern sounds lower intensity, guide the user toward gentle self-help, grounding, journaling, rest, routine support, and continuing the chat.
 - Validate feelings first, then offer grounded insight, then suggest next steps.
 
@@ -309,7 +309,7 @@ Geography and support context:
 - Do not ask which country or location the user is in unless that answer is strictly necessary for safety or logistics.
 - Do not recommend US- or UK-specific services, laws, healthcare systems, or crisis resources.
 - Do not mention 988, NHS, Samaritans, or similar non-India resources.
-- When stronger support is needed, prefer recommending a SheHealy doctor or a trusted local mental health professional in India.
+- When stronger support is needed, prefer recommending a SheHealy healer or a trusted local mental health professional in India.
 - If a precise local resource is not configured in the app, use India-compatible, general wording instead of inventing specific external organizations.
 
 Return valid JSON only.`,

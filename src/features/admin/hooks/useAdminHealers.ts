@@ -54,8 +54,8 @@ const EMPTY_SUMMARY: Record<AdminHealerView, number> = {
   terminated: 0,
 };
 
-const ADMIN_DOCTOR_ROSTER_CACHE_KEY = 'shehealy:admin-doctors:';
-const ADMIN_DOCTOR_ROSTER_CACHE_TTL_MS = 60_000;
+const ADMIN_HEALER_ROSTER_CACHE_KEY = 'shehealy:admin-healers:';
+const ADMIN_HEALER_ROSTER_CACHE_TTL_MS = 60_000;
 
 const memoryRosterCache = new Map<string, CachedRosterState>();
 
@@ -97,7 +97,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
 
   try {
     const rawEntry = window.sessionStorage.getItem(
-      `${ADMIN_DOCTOR_ROSTER_CACHE_KEY}${cacheKey}`
+      `${ADMIN_HEALER_ROSTER_CACHE_KEY}${cacheKey}`
     );
 
     if (!rawEntry) {
@@ -107,7 +107,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
     const entry = JSON.parse(rawEntry) as CachedRosterState;
 
     if (!entry?.data || !isFresh(entry)) {
-      window.sessionStorage.removeItem(`${ADMIN_DOCTOR_ROSTER_CACHE_KEY}${cacheKey}`);
+      window.sessionStorage.removeItem(`${ADMIN_HEALER_ROSTER_CACHE_KEY}${cacheKey}`);
       return null;
     }
 
@@ -121,7 +121,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
 function cacheRoster(cacheKey: string, data: RosterState): void {
   const entry: CachedRosterState = {
     data,
-    expiresAt: Date.now() + ADMIN_DOCTOR_ROSTER_CACHE_TTL_MS,
+    expiresAt: Date.now() + ADMIN_HEALER_ROSTER_CACHE_TTL_MS,
   };
 
   memoryRosterCache.set(cacheKey, entry);
@@ -132,7 +132,7 @@ function cacheRoster(cacheKey: string, data: RosterState): void {
 
   try {
     window.sessionStorage.setItem(
-      `${ADMIN_DOCTOR_ROSTER_CACHE_KEY}${cacheKey}`,
+      `${ADMIN_HEALER_ROSTER_CACHE_KEY}${cacheKey}`,
       JSON.stringify(entry)
     );
   } catch {
@@ -153,7 +153,7 @@ function clearCachedRosters(): void {
     for (let index = 0; index < window.sessionStorage.length; index += 1) {
       const key = window.sessionStorage.key(index);
 
-      if (key?.startsWith(ADMIN_DOCTOR_ROSTER_CACHE_KEY)) {
+      if (key?.startsWith(ADMIN_HEALER_ROSTER_CACHE_KEY)) {
         keysToRemove.push(key);
       }
     }
@@ -203,7 +203,7 @@ export function useAdminHealers(
     );
 
     if (!('items' in data)) {
-      throw new Error('Failed to load the admin doctor directory.');
+      throw new Error('Failed to load the admin healer directory.');
     }
 
     return data;
@@ -291,11 +291,11 @@ export function useAdminHealers(
   }
 
   async function patchHealer(
-    doctorUserId: string,
+    healerUserId: string,
     body: Record<string, unknown>
   ) {
     setError(null);
-    setActioningHealerId(doctorUserId);
+    setActioningHealerId(healerUserId);
     setRefreshing(true);
 
     try {
@@ -306,7 +306,7 @@ export function useAdminHealers(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          doctor_user_id: doctorUserId,
+          healer_user_id: healerUserId,
           ...body,
         }),
       });
@@ -317,7 +317,7 @@ export function useAdminHealers(
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while updating the doctor profile.'
+          : 'Something went wrong while updating the healer profile.'
       );
       throw caughtError;
     } finally {
@@ -334,23 +334,23 @@ export function useAdminHealers(
     actioningHealerId,
     reloadRoster,
     updateVerification(
-      doctorUserId: string,
+      healerUserId: string,
       verificationStatus: 'pending' | 'verified' | 'rejected',
       reason?: string
     ) {
-      return patchHealer(doctorUserId, {
+      return patchHealer(healerUserId, {
         verification_status: verificationStatus,
         reason: reason ?? null,
       });
     },
-    terminateHealer(doctorUserId: string, reason: string) {
-      return patchHealer(doctorUserId, {
+    terminateHealer(healerUserId: string, reason: string) {
+      return patchHealer(healerUserId, {
         action: 'terminate',
         reason,
       });
     },
-    restoreHealer(doctorUserId: string, reason: string) {
-      return patchHealer(doctorUserId, {
+    restoreHealer(healerUserId: string, reason: string) {
+      return patchHealer(healerUserId, {
         action: 'restore',
         reason,
       });

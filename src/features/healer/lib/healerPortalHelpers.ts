@@ -2,7 +2,7 @@ import type { AssessmentSignalSnapshot } from "@/src/shared/lib/assessmentSummar
 import type { HealerConsultationMode } from "@/src/shared/lib/healers";
 
 type HealerCareStatusLike =
-  | "new_patient"
+  | "new_healie"
   | "ongoing_care"
   | "high_attention"
   | "awaiting_response"
@@ -82,8 +82,8 @@ export function truncateText(
 
 export function formatCareStatusLabel(status: HealerCareStatusLike): string {
   switch (status) {
-    case "new_patient":
-      return "New patient";
+    case "new_healie":
+      return "New healie";
     case "ongoing_care":
       return "Ongoing care";
     case "high_attention":
@@ -235,11 +235,11 @@ function buildAssessmentRiskFlags(params: {
   }
 
   if (params.careStatus === "high_attention") {
-    flags.push("This patient is currently marked as high attention.");
+    flags.push("This healie is currently marked as high attention.");
   }
 
   if (params.dueFollowUpCount > 0) {
-    flags.push("There are overdue follow-up tasks for this patient.");
+    flags.push("There are overdue follow-up tasks for this healie.");
   }
 
   return flags;
@@ -289,7 +289,7 @@ function buildSinceLastVisitSummary(params: {
       params.previousSignals.support_state &&
     params.latestSignals.support_state
   ) {
-    return `Since the previous assessment, the patient's support picture has shifted to: ${params.latestSignals.support_state}.`;
+    return `Since the previous assessment, the healie's support picture has shifted to: ${params.latestSignals.support_state}.`;
   }
 
   return "Since the previous assessment, symptom burden looks broadly stable.";
@@ -311,7 +311,7 @@ export function buildHealerBrief(params: {
 } {
   const assessment = params.assessment;
   const chat = params.chat;
-  const careStatus = params.careStatus?.care_status ?? "new_patient";
+  const careStatus = params.careStatus?.care_status ?? "new_healie";
   const dueFollowUpCount = params.followUpTasks.filter(
     (task) =>
       task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),

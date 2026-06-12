@@ -48,7 +48,7 @@ type PaymentRecord = {
 type AppointmentLookup = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   mode: string;
 };
@@ -648,7 +648,7 @@ async function getAppointmentLookup(
     (async () =>
       supabaseServer
         .from("appointments")
-        .select("id, healie_user_id, doctor_user_id:healer_user_id, starts_at, mode")
+        .select("id, healie_user_id, healer_user_id:healer_user_id, starts_at, mode")
         .eq("id", appointmentId)
         .maybeSingle<AppointmentLookup>())(),
     8000,
@@ -939,7 +939,7 @@ async function sendRefundEmail(params: {
     const queued = await queueAppointmentRefundInitiatedNotification({
       appointmentId: params.appointmentId,
       healieUserId: params.payment.healie_user_id,
-      doctorUserId: params.payment.healer_user_id,
+      healerUserId: params.payment.healer_user_id,
       startsAt: appointment.starts_at,
       consultationMode: appointment.mode,
       refundAmountSubunits: params.refund.amount_subunits ?? 0,
@@ -956,7 +956,7 @@ async function sendRefundEmail(params: {
         notificationId: null,
         error: queued?.duplicate
           ? null
-          : "No patient email address was available.",
+          : "No healie email address was available.",
       };
     }
 

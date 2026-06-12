@@ -34,7 +34,7 @@ test('admin routes redirect non-admin sessions to admin login', () => {
       authenticated: true,
       hasAdminAccess: false,
     }),
-    '/admin/login?next=%2Fadmin%3Fworkspace%3Dpatients'
+    '/admin/login?next=%2Fadmin%3Fworkspace%3Dhealies'
   );
 });
 
@@ -73,7 +73,7 @@ test('isAdminUser rejects non-admin users', () => {
 
   try {
     assert.equal(
-      isAdminUser(buildUser({ email: 'patient@example.com', role: 'patient' })),
+      isAdminUser(buildUser({ email: 'healie@example.com', role: 'healie' })),
       false
     );
   } finally {

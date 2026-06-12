@@ -31,7 +31,7 @@ export async function GET(
 
     return NextResponse.json(report, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading the patient report:', error);
+    console.error('Unexpected error while loading the healie report:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(

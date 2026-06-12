@@ -23,10 +23,10 @@ type PhoneLookupRow = {
   phone_number: string | null;
 };
 
-let doctorProfilesSupportPhoneNumber = true;
+let healerProfilesSupportPhoneNumber = true;
 
-function normalizeOtpRole(role: AuthOtpRole): 'healie' | 'doctor' {
-  return role === 'doctor' ? 'doctor' : 'healie';
+function normalizeOtpRole(role: AuthOtpRole): 'healie' | 'healer' {
+  return role === 'healer' ? 'healer' : 'healie';
 }
 
 function isMissingHealerPhoneColumnError(error: {
@@ -36,7 +36,7 @@ function isMissingHealerPhoneColumnError(error: {
   const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
 
   return (
-    combinedMessage.includes('doctor_profiles.phone_number') ||
+    combinedMessage.includes('healer_profiles.phone_number') ||
     combinedMessage.includes('column phone_number does not exist')
   );
 }
@@ -59,14 +59,14 @@ async function lookupHealieUserIdsByPhone(phoneNumber: string): Promise<string[]
 }
 
 async function lookupHealerUserIdsByPhone(phoneNumber: string): Promise<string[]> {
-  if (!doctorProfilesSupportPhoneNumber) {
+  if (!healerProfilesSupportPhoneNumber) {
     return [];
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .select('user_id, phone_number')
         .eq('phone_number', phoneNumber))(),
     8000
@@ -74,11 +74,11 @@ async function lookupHealerUserIdsByPhone(phoneNumber: string): Promise<string[]
 
   if (error) {
     if (isMissingHealerPhoneColumnError(error)) {
-      doctorProfilesSupportPhoneNumber = false;
+      healerProfilesSupportPhoneNumber = false;
       return [];
     }
 
-    throw new Error(error.message || 'Failed to load doctor phone identities.');
+    throw new Error(error.message || 'Failed to load healer phone identities.');
   }
 
   return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
@@ -136,7 +136,7 @@ async function getPhoneNumbersByRole(
   }
 
   const tableName =
-    normalizeOtpRole(role) === 'doctor' ? 'doctor_profiles' : 'healie_profiles';
+    normalizeOtpRole(role) === 'healer' ? 'healer_profiles' : 'healie_profiles';
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -147,8 +147,8 @@ async function getPhoneNumbersByRole(
   );
 
   if (error) {
-    if (role === 'doctor' && isMissingHealerPhoneColumnError(error)) {
-      doctorProfilesSupportPhoneNumber = false;
+    if (role === 'healer' && isMissingHealerPhoneColumnError(error)) {
+      healerProfilesSupportPhoneNumber = false;
       return new Map(uniqueUserIds.map((userId) => [userId, null]));
     }
 
@@ -183,7 +183,7 @@ export async function lookupOtpAccountsByIdentifier(params: {
   }
 
   const userIds =
-    normalizeOtpRole(params.role) === 'doctor'
+    normalizeOtpRole(params.role) === 'healer'
       ? await lookupHealerUserIdsByPhone(normalizedPhone)
       : await lookupHealieUserIdsByPhone(normalizedPhone);
   const directoryEntries = await getUserDirectoryEntries(userIds);

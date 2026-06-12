@@ -3,4 +3,4 @@ alter table public.user_notifications
 
 alter table public.user_notifications
   add constraint user_notifications_recipient_role_check
-  check (recipient_role in ('patient', 'doctor', 'admin'));
+  check (recipient_role in ('healie', 'healer', 'admin'));

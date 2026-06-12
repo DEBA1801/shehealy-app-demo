@@ -4,9 +4,9 @@ declare
   realtime_tables text[] := array[
     'user_notifications',
     'appointments',
-    'doctor_consultation_notes',
-    'doctor_follow_up_tasks',
-    'doctor_healie_care_statuses'
+    'healer_consultation_notes',
+    'healer_follow_up_tasks',
+    'healer_healie_care_statuses'
   ];
 begin
   if to_regclass('public.appointments') is not null then
@@ -18,9 +18,9 @@ begin
       from pg_policies
       where schemaname = 'public'
         and tablename = 'appointments'
-        and policyname = 'Patients can view their own realtime appointment updates'
+        and policyname = 'Healies can view their own realtime appointment updates'
     ) then
-      create policy "Patients can view their own realtime appointment updates"
+      create policy "Healies can view their own realtime appointment updates"
         on public.appointments
         for select
         to authenticated
@@ -32,13 +32,13 @@ begin
       from pg_policies
       where schemaname = 'public'
         and tablename = 'appointments'
-        and policyname = 'Doctors can view their own realtime appointment updates'
+        and policyname = 'Healers can view their own realtime appointment updates'
     ) then
-      create policy "Doctors can view their own realtime appointment updates"
+      create policy "Healers can view their own realtime appointment updates"
         on public.appointments
         for select
         to authenticated
-        using (auth.uid() = doctor_user_id);
+        using (auth.uid() = healer_user_id);
     end if;
   end if;
 

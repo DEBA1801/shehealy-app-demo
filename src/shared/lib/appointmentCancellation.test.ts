@@ -6,7 +6,7 @@ import {
   getHealieCancellationNotificationMessage,
 } from "./appointmentCancellation.ts";
 
-test("patient cancellation requests are blocked once a request is already pending", () => {
+test("healie cancellation requests are blocked once a request is already pending", () => {
   assert.equal(
     canHealieRequestAppointmentCancellation({
       status: "confirmed",
@@ -17,7 +17,7 @@ test("patient cancellation requests are blocked once a request is already pendin
   );
 });
 
-test("patient cancellation requests are allowed only for future active consultations", () => {
+test("healie cancellation requests are allowed only for future active consultations", () => {
   assert.equal(
     canHealieRequestAppointmentCancellation({
       status: "confirmed",
@@ -36,20 +36,20 @@ test("patient cancellation requests are allowed only for future active consultat
   );
 });
 
-test("doctor-triggered cancellations now use healer-specific patient notification copy", () => {
+test("healer-triggered cancellations now use healer-specific healie notification copy", () => {
   assert.equal(
     getHealieCancellationNotificationMessage({
-      cancelledByRole: "doctor",
+      cancelledByRole: "healer",
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),
     "Dr. Sharma on 1 Jun 2099, 3:30 pm was cancelled by your healer.",
   );
 });
 
-test("non-doctor cancellations use neutral patient notification copy", () => {
+test("non-healer cancellations use neutral healie notification copy", () => {
   assert.equal(
     getHealieCancellationNotificationMessage({
-      cancelledByRole: "patient",
+      cancelledByRole: "healie",
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),
     "Dr. Sharma on 1 Jun 2099, 3:30 pm has been cancelled.",

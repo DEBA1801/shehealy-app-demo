@@ -47,7 +47,7 @@ type AuthPageProps = {
   typeHint?: string;
 };
 
-type FieldIconName = "doctor" | "email" | "healie" | "lock" | "user";
+type FieldIconName = "healer" | "email" | "healie" | "lock" | "user";
 
 type OtpRequestResponse =
   | {
@@ -84,14 +84,14 @@ function normalizeNextPath(nextPath?: string): string | undefined {
 function isProfilePermissionDeniedError(error: unknown): boolean {
   return (
     error instanceof Error &&
-    (error.message.includes("permission denied for view doctor_profiles") ||
+    (error.message.includes("permission denied for view healer_profiles") ||
       error.message.includes("permission denied for view healer_profiles") ||
       error.message.includes("permission denied"))
   );
 }
 
 function FieldIcon({ name }: { name: FieldIconName }) {
-  if (name === "doctor") {
+  if (name === "healer") {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
@@ -364,7 +364,7 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
           </button>
           <button
             className={`${styles.roleCard} ${
-              userType === "doctor" || userType === "healer"
+              userType === "healer"
                 ? styles.roleCardActive
                 : ""
             }`.trim()}
@@ -381,7 +381,7 @@ function RoleSelectStep({ userType, onSelect }: RoleSelectStepProps) {
               />
               <span className={styles.roleImageBadge}>
                 <span className={styles.roleIcon}>
-                  <FieldIcon name="doctor" />
+                  <FieldIcon name="healer" />
                 </span>
               </span>
             </span>
@@ -496,7 +496,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     [nextPath],
   );
   const hasExplicitTypeHint =
-    typeHint === "healie" || typeHint === "doctor" || typeHint === "healer";
+    typeHint === "healie" || typeHint === "healer" || typeHint === "healer";
 
   const [mode, setMode] = useState<AuthMode>("signin");
   const [authStep, setAuthStep] = useState<AuthStep>("role");
@@ -878,7 +878,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
         const fallbackDestination =
           resolvedNextPath ??
-          (userType === "doctor" || userType === "healer"
+          (userType === "healer"
             ? "/healer"
             : "/healie");
 
@@ -917,7 +917,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                   registration_consent_accepted_at: new Date().toISOString(),
                 }
               : {}),
-            ...(userType === "doctor" || userType === "healer"
+            ...(userType === "healer"
               ? { role: "healer" }
               : {}),
           },
@@ -1138,7 +1138,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 setFullName(event.target.value)
                               }
                               placeholder={
-                                userType === "doctor" || userType === "healer"
+                                userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }
@@ -1295,7 +1295,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                 setFullName(event.target.value)
                               }
                               placeholder={
-                                userType === "doctor" || userType === "healer"
+                                userType === "healer"
                                   ? "Dr. Jane Doe"
                                   : "Your full name"
                               }

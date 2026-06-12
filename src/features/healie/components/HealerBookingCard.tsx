@@ -25,7 +25,7 @@ import {
 import { buildAuthHref } from '@/src/shared/lib/authRouting';
 
 type HealerBookingCardProps = {
-  doctor: HealerRecord;
+  healer: HealerRecord;
   initialSelectedSlotId?: string;
 };
 
@@ -220,13 +220,13 @@ function formatCurrencyAmount(amount: number, currency: string): string {
 }
 
 export default function HealerBookingCard({
-  doctor,
+  healer,
   initialSelectedSlotId,
 }: HealerBookingCardProps) {
   const router = useRouter();
-  const hasOpenSlots = doctor.slots.length > 0;
+  const hasOpenSlots = healer.slots.length > 0;
   const initialSlotId =
-    doctor.slots.some((slot) => slot.id === initialSelectedSlotId)
+    healer.slots.some((slot) => slot.id === initialSelectedSlotId)
       ? initialSelectedSlotId ?? ''
       : '';
   const [selectedSlotId, setSelectedSlotId] = useState(initialSlotId);
@@ -257,7 +257,7 @@ export default function HealerBookingCard({
   const [selectedDateKey, setSelectedDateKey] = useState(
     initialSlotId
       ? getLocalDateKey(
-          doctor.slots.find((slot) => slot.id === initialSlotId)?.startsAt ?? ''
+          healer.slots.find((slot) => slot.id === initialSlotId)?.startsAt ?? ''
         )
       : ''
   );
@@ -321,13 +321,13 @@ export default function HealerBookingCard({
         appointments
           .filter(
             (appointment) =>
-              appointment.doctor_user_id === doctor.userId &&
+              appointment.healer_user_id === healer.userId &&
               (appointment.status === 'payment_pending' ||
                 appointment.status === 'requested' ||
                 appointment.status === 'confirmed')
           )
           .map((appointment) => {
-            const matchingSlot = doctor.slots.find(
+            const matchingSlot = healer.slots.find(
               (slot) => slot.id === appointment.slot_id
             );
 
@@ -335,9 +335,9 @@ export default function HealerBookingCard({
           })
           .filter(Boolean)
       ),
-    [appointments, doctor.id, doctor.slots]
+    [appointments, healer.id, healer.slots]
   );
-  const isPaidConsultation = Boolean(doctor.feeAmount && doctor.feeAmount > 0);
+  const isPaidConsultation = Boolean(healer.feeAmount && healer.feeAmount > 0);
 
   const slotGroups = useMemo(() => {
     const grouped = new Map<
@@ -349,7 +349,7 @@ export default function HealerBookingCard({
       }
     >();
 
-    for (const slot of doctor.slots) {
+    for (const slot of healer.slots) {
       const key = getLocalDateKey(slot.startsAt);
       const existing = grouped.get(key);
 
@@ -366,7 +366,7 @@ export default function HealerBookingCard({
     }
 
     return [...grouped.values()];
-  }, [doctor.slots]);
+  }, [healer.slots]);
 
   const selectedGroup = slotGroups.find((group) => group.key === selectedDateKey) ?? null;
   const selectedDateSlots = selectedGroup?.slots ?? [];
@@ -394,7 +394,7 @@ export default function HealerBookingCard({
     setCouponPreview(null);
   }, [selectedSlotId]);
 
-  const selectedSlot = doctor.slots.find((slot) => slot.id === selectedSlotId) ?? null;
+  const selectedSlot = healer.slots.find((slot) => slot.id === selectedSlotId) ?? null;
   const canSubmitBooking =
     Boolean(selectedDateKey) &&
     Boolean(selectedSlotId) &&
@@ -429,7 +429,7 @@ export default function HealerBookingCard({
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          doctor_user_id: doctor.userId,
+          healer_user_id: healer.userId,
           slot_id: selectedSlotId,
           coupon_code: couponCode.trim(),
         }),
@@ -486,8 +486,8 @@ export default function HealerBookingCard({
 
       if (!accessToken) {
         const nextPath = selectedSlotId
-          ? `/healie/healers/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`
-          : `/healie/healers/${doctor.id}`;
+          ? `/healie/healers/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`
+          : `/healie/healers/${healer.id}`;
 
         router.push(buildAuthHref({ nextPath, type: 'healie' }));
         return;
@@ -500,7 +500,7 @@ export default function HealerBookingCard({
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          doctor_user_id: doctor.userId,
+          healer_user_id: healer.userId,
           slot_id: selectedSlotId,
           booking_notes: bookingNotes.trim(),
           coupon_code: couponCode.trim()
@@ -508,7 +508,7 @@ export default function HealerBookingCard({
               ? couponPreview.couponCode
               : couponCode.trim()
             : null,
-          doctor_profile_path: `/healie/healers/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`,
+          healer_profile_path: `/healie/healers/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`,
         }),
       });
 
@@ -535,7 +535,7 @@ export default function HealerBookingCard({
         cacheHealieConsultationPreview(
           buildHealieConsultationPreview({
             appointment: data.appointment,
-            doctor,
+            healer,
           })
         );
         router.prefetch(consultationHref);
@@ -600,11 +600,11 @@ export default function HealerBookingCard({
                   {
                     id: data.appointment.id,
                     slot_id: data.appointment.slot_id,
-                    doctor_user_id: data.appointment.doctor_user_id,
-                    doctor_slug: data.appointment.doctor_slug,
-                    doctor_name: data.appointment.doctor_name,
-                    doctor_photo_url: data.appointment.doctor_photo_url,
-                    doctor_title: data.appointment.doctor_title,
+                    healer_user_id: data.appointment.healer_user_id,
+                    healer_slug: data.appointment.healer_slug,
+                    healer_name: data.appointment.healer_name,
+                    healer_photo_url: data.appointment.healer_photo_url,
+                    healer_title: data.appointment.healer_title,
                     consultation_mode: data.appointment.consultation_mode,
                     starts_at: data.appointment.starts_at,
                     booked_at: data.appointment.booked_at,
@@ -618,7 +618,7 @@ export default function HealerBookingCard({
                 cacheHealieConsultationPreview(
                   buildHealieConsultationPreview({
                     appointment: data.appointment,
-                    doctor,
+                    healer,
                     status: 'requested',
                   })
                 );
@@ -660,11 +660,11 @@ export default function HealerBookingCard({
         {
           id: data.appointment.id,
           slot_id: data.appointment.slot_id,
-          doctor_user_id: data.appointment.doctor_user_id,
-          doctor_slug: data.appointment.doctor_slug,
-          doctor_name: data.appointment.doctor_name,
-          doctor_photo_url: data.appointment.doctor_photo_url,
-          doctor_title: data.appointment.doctor_title,
+          healer_user_id: data.appointment.healer_user_id,
+          healer_slug: data.appointment.healer_slug,
+          healer_name: data.appointment.healer_name,
+          healer_photo_url: data.appointment.healer_photo_url,
+          healer_title: data.appointment.healer_title,
           consultation_mode: data.appointment.consultation_mode,
           starts_at: data.appointment.starts_at,
           booked_at: data.appointment.booked_at,
@@ -680,12 +680,12 @@ export default function HealerBookingCard({
       cacheHealieConsultationPreview(
         buildHealieConsultationPreview({
           appointment: data.appointment,
-          doctor,
+          healer,
         })
       );
       router.prefetch(consultationHref);
       setSuccessMessage(
-        `Booked ${doctor.name} for ${selectedSlot?.label ?? 'your selected slot'}.`
+        `Booked ${healer.name} for ${selectedSlot?.label ?? 'your selected slot'}.`
       );
       setBookingNotes('');
       setCouponCode('');

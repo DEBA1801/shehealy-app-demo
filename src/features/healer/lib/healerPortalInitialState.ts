@@ -39,14 +39,14 @@ export function hasInitialNotificationsData(input: unknown[] | null): boolean {
 
 export function hasInitialHealieProfileData(
   input: {
-    patient?: { user_id?: unknown };
+    healie?: { user_id?: unknown };
     consultations?: unknown[];
     prescription_history?: unknown[];
   } | null
 ): boolean {
   return Boolean(
     input &&
-      typeof input.patient?.user_id === 'string' &&
+      typeof input.healie?.user_id === 'string' &&
       Array.isArray(input.consultations) &&
       Array.isArray(input.prescription_history)
   );

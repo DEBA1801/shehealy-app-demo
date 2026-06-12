@@ -98,7 +98,7 @@ export async function GET(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Unexpected error while loading patient session:', error);
+    console.error('Unexpected error while loading healie session:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(
@@ -112,7 +112,7 @@ export async function GET(
       error.message === 'Supabase request timed out.'
     ) {
       return NextResponse.json(
-        { authenticated: false, error: 'Timed out while loading your patient profile.' },
+        { authenticated: false, error: 'Timed out while loading your healie profile.' },
         { status: 504 }
       );
     }

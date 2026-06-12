@@ -5,7 +5,7 @@ export type HealieNavItem = {
     | "dashboard"
     | "consultations"
     | "activity"
-    | "doctors"
+    | "healers"
     | "profile"
     | "checkin"
     | "reports"
@@ -20,7 +20,7 @@ export const healiePrimaryNavItems: HealieNavItem[] = [
     icon: "consultations",
   },
   { href: "/healie/activity", label: "Activity", icon: "activity" },
-  { href: "/healie/healers", label: "Healers", icon: "doctors" },
+  { href: "/healie/healers", label: "Healers", icon: "healers" },
   { href: "/healie/profile", label: "Profile", icon: "profile" },
 ];
 

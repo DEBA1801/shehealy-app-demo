@@ -54,7 +54,7 @@ type DiscountCouponRow = {
 
 type SlotLookup = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: string | null;
 };
 
@@ -269,16 +269,16 @@ async function hasHealieRedeemedCoupon(params: {
 }
 
 async function loadSlotPricing(params: {
-  doctorUserId: string;
+  healerUserId: string;
   slotId: string;
 }): Promise<{ baseAmount: number; currency: string }> {
   const { data: slot, error: slotError } = await withTimeout(
     (async () =>
       supabaseServer
         .from('healer_availability_slots')
-        .select('id, doctor_user_id:healer_user_id, status')
+        .select('id, healer_user_id:healer_user_id, status')
         .eq('id', params.slotId)
-        .eq('healer_user_id', params.doctorUserId)
+        .eq('healer_user_id', params.healerUserId)
         .maybeSingle<SlotLookup>())(),
     8000
   );
@@ -288,42 +288,42 @@ async function loadSlotPricing(params: {
   }
 
   if (!slot) {
-    throw new Error('slot_id was not found for this doctor.');
+    throw new Error('slot_id was not found for this healer.');
   }
 
   if (slot.status !== 'available') {
     throw new Error('That slot is no longer available.');
   }
 
-  const { data: doctorProfile, error: doctorProfileError } = await withTimeout(
+  const { data: healerProfile, error: healerProfileError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .select('fee_amount, fee_currency')
-        .eq('user_id', params.doctorUserId)
+        .eq('user_id', params.healerUserId)
         .maybeSingle<HealerFeeLookup>())(),
     8000
   );
 
-  if (doctorProfileError) {
-    throw new Error(doctorProfileError.message || 'Failed to load doctor pricing.');
+  if (healerProfileError) {
+    throw new Error(healerProfileError.message || 'Failed to load healer pricing.');
   }
 
   return {
-    baseAmount: doctorProfile?.fee_amount ?? 0,
-    currency: normalizeCurrency(doctorProfile?.fee_currency),
+    baseAmount: healerProfile?.fee_amount ?? 0,
+    currency: normalizeCurrency(healerProfile?.fee_currency),
   };
 }
 
 export async function previewAppointmentCoupon(params: {
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   slotId: string;
   couponCode: string;
 }): Promise<CouponPreviewResult> {
   const normalizedCode = normalizeCouponCode(params.couponCode);
   const { baseAmount, currency } = await loadSlotPricing({
-    doctorUserId: params.doctorUserId,
+    healerUserId: params.healerUserId,
     slotId: params.slotId,
   });
   const coupon = normalizedCode ? await loadCouponByCode(normalizedCode) : null;

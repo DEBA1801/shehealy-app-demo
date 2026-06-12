@@ -25,7 +25,7 @@ export type HealieConsultationMissingField =
   | 'gender_self_describe'
   | 'phone_number';
 
-export const PATIENT_CONSULTATION_GENDER_OPTIONS: Array<{
+export const HEALIE_CONSULTATION_GENDER_OPTIONS: Array<{
   value: HealieConsultationGender;
   label: string;
 }> = [

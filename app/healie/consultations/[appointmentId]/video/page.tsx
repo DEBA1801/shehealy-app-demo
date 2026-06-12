@@ -25,11 +25,11 @@ export default async function HealieConsultationVideoRoute({
     <>
       <ScrollToTopOnMount />
       <ConsultationVideoPage
-        role="patient"
+        role="healie"
         appointmentId={appointmentId}
         access={consultation.video_access}
         counterpartLabel="Healer"
-        counterpartName={consultation.doctor.name}
+        counterpartName={consultation.healer.name}
         startsAt={consultation.appointment.starts_at}
         status={consultation.appointment.status}
         mode={consultation.appointment.consultation_mode}

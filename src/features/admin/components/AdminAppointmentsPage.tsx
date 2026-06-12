@@ -97,12 +97,12 @@ function AppointmentRow({
         <p className={styles.detailMeta}>{formatModeLabel(item.consultation_mode)}</p>
       </td>
       <td data-label="Healie">
-        <p className={styles.nameValue}>{item.patient.full_name}</p>
-        <p className={styles.detailMeta}>{item.patient.email ?? 'Email unavailable'}</p>
+        <p className={styles.nameValue}>{item.healie.full_name}</p>
+        <p className={styles.detailMeta}>{item.healie.email ?? 'Email unavailable'}</p>
       </td>
       <td data-label="Healer">
-        <p className={styles.nameValue}>{item.doctor.full_name}</p>
-        <p className={styles.detailMeta}>{item.doctor.email ?? 'Email unavailable'}</p>
+        <p className={styles.nameValue}>{item.healer.full_name}</p>
+        <p className={styles.detailMeta}>{item.healer.email ?? 'Email unavailable'}</p>
       </td>
       <td data-label="Status">
         <div className={styles.statusCell}>

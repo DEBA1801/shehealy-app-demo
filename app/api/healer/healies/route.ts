@@ -9,7 +9,7 @@ import {
 } from '@/src/features/healer/lib/healerPortal';
 
 type HealerHealiesResponse =
-  | { patients: HealerAssignedHealie[] }
+  | { healies: HealerAssignedHealie[] }
   | { error: string };
 
 export async function GET(
@@ -17,11 +17,11 @@ export async function GET(
 ): Promise<NextResponse<HealerHealiesResponse>> {
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);
-    const patients = await listAssignedHealies(user.id);
+    const healies = await listAssignedHealies(user.id);
 
-    return NextResponse.json({ patients }, { status: 200 });
+    return NextResponse.json({ healies }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading assigned patients:', error);
+    console.error('Unexpected error while loading assigned healies:', error);
 
     if (error instanceof HealerAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
@@ -53,11 +53,11 @@ export async function PATCH(
   }
 
   if (typeof body.healie_user_id !== 'string' || body.healie_user_id.trim().length === 0) {
-    return NextResponse.json({ error: 'A valid patient user id is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'A valid healie user id is required.' }, { status: 400 });
   }
 
   const validCareStatuses: HealerCareStatus[] = [
-    'new_patient',
+    'new_healie',
     'ongoing_care',
     'high_attention',
     'awaiting_response',
@@ -93,7 +93,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while updating patient care status:', error);
+    console.error('Unexpected error while updating healie care status:', error);
 
     if (error instanceof HealerAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

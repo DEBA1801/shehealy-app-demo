@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 
-export type UserNotificationRecipientRole = 'patient' | 'healie' | 'healer' | 'doctor' | 'admin';
+export type UserNotificationRecipientRole = 'healie' | 'healer' | 'admin';
 
 export type UserNotificationDraft = {
   id: string;

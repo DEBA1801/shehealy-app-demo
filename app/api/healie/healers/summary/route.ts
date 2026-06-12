@@ -10,7 +10,7 @@ type HealieHealerSummaryResponse =
   | {
       authenticated: true;
       available_count: number;
-      preview_doctor: {
+      preview_healer: {
         name: string;
         photo_url: string | null;
       } | null;
@@ -26,15 +26,15 @@ export async function GET(
   try {
     await requireAuthenticatedUserFromRequest(request);
 
-    const doctors = await listHealers();
-    const availableHealers = doctors.filter((doctor) => doctor.slots.length > 0);
+    const healers = await listHealers();
+    const availableHealers = healers.filter((healer) => healer.slots.length > 0);
     const previewHealer = availableHealers[0] ?? null;
 
     return NextResponse.json(
       {
         authenticated: true,
         available_count: availableHealers.length,
-        preview_doctor: previewHealer
+        preview_healer: previewHealer
           ? {
               name: previewHealer.name,
               photo_url: previewHealer.photoUrl,
@@ -44,7 +44,7 @@ export async function GET(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Unexpected error while loading patient doctor summary:', error);
+    console.error('Unexpected error while loading healie healer summary:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(

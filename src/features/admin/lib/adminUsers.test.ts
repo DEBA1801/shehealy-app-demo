@@ -13,8 +13,8 @@ test('normalizeAdminUserRoleFilter uses healer and healie roles', () => {
 });
 
 test('normalizeAdminUserRoleFilter maps legacy role values forward', () => {
-  assert.equal(normalizeAdminUserRoleFilter('patient'), 'healie');
-  assert.equal(normalizeAdminUserRoleFilter('doctor'), 'healer');
+  assert.equal(normalizeAdminUserRoleFilter('healie'), 'healie');
+  assert.equal(normalizeAdminUserRoleFilter('healer'), 'healer');
 });
 
 test('normalizeAdminUserRoleFilter falls back to all for unknown roles', () => {

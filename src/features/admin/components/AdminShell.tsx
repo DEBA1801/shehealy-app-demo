@@ -151,13 +151,13 @@ function isActive(
     return (
       pathname === "/admin" &&
       (searchParams.get("workspace") === "healers" ||
-        searchParams.get("workspace") === "doctors")
+        searchParams.get("workspace") === "healers")
     );
   }
 
   if (href === "/admin?workspace=healies") {
     return (
-      pathname === "/admin" && searchParams.get("workspace") === "patients"
+      pathname === "/admin" && searchParams.get("workspace") === "healies"
     );
   }
 
@@ -226,7 +226,7 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
-    case "doctors":
+    case "healers":
       return (
         <svg
           className={styles.navIcon}
@@ -255,7 +255,7 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
-    case "patients":
+    case "healies":
       return (
         <svg
           className={styles.navIcon}
@@ -477,9 +477,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
-    patients:
+    healies:
       pathname.startsWith("/admin/healies") ||
-      searchParams.get("workspace") === "patients",
+      searchParams.get("workspace") === "healies",
     coupons: pathname.startsWith("/admin/coupons"),
     appointments:
       pathname.startsWith("/admin/appointments") ||
@@ -491,7 +491,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathHealieUserId =
-    pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
+    pathSegments[1] === "healies" ? (pathSegments[2] ?? null) : null;
   const pathAppointmentId =
     pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
 
@@ -565,12 +565,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         current: `Healie #${pathHealieUserId.slice(0, 8)}...`,
       };
     }
-    if (searchParams.get("workspace") === "patients") {
+    if (searchParams.get("workspace") === "healies") {
       return { label: "Healies", current: "Healie Roster" };
     }
     if (
       searchParams.get("workspace") === "healers" ||
-      searchParams.get("workspace") === "doctors"
+      searchParams.get("workspace") === "healers"
     ) {
       return { label: "Healers", current: "Healer Directory" };
     }
@@ -853,14 +853,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                           type="button"
                           className={`${styles.navLink} ${isHealieActive ? styles.navLinkActive : ""}`.trim()}
                           onClick={() => {
-                            toggleSection("patients");
+                            toggleSection("healies");
                             setMobileMenuOpen(false);
                           }}
                         >
                           <AdminNavIcon icon={item.icon} />
                           <span>{item.label}</span>
                           <svg
-                            className={`${styles.chevron} ${expandedSections.patients ? styles.chevronOpen : ""}`.trim()}
+                            className={`${styles.chevron} ${expandedSections.healies ? styles.chevronOpen : ""}`.trim()}
                             viewBox="0 0 18 18"
                             fill="none"
                             aria-hidden="true"
@@ -875,12 +875,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                           </svg>
                         </button>
 
-                        {expandedSections.patients && (
+                        {expandedSections.healies && (
                           <div className={styles.subnavSection}>
                             <div className={styles.subnavList}>
                               <Link
                                 href="/admin?workspace=healies"
-                                className={`${styles.subnavLink} ${!pathHealieUserId && searchParams.get("workspace") === "patients" ? styles.subnavLinkActive : ""}`.trim()}
+                                className={`${styles.subnavLink} ${!pathHealieUserId && searchParams.get("workspace") === "healies" ? styles.subnavLinkActive : ""}`.trim()}
                                 onClick={() => setMobileMenuOpen(false)}
                               >
                                 <span className={styles.subnavDot} />

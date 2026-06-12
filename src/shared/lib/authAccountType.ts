@@ -1,4 +1,4 @@
-export type AuthAccountType = 'healie' | 'patient' | 'healer' | 'doctor' | 'admin';
+export type AuthAccountType = 'healie' | 'healer' | 'admin';
 
 type AuthAccountUser = {
   email?: string | null;
@@ -24,11 +24,11 @@ export function getAuthMetadataRole(
   const role =
     typeof user.user_metadata?.role === 'string' ? user.user_metadata.role : null;
 
-  if (role === 'patient' || role === 'healie') {
+  if (role === 'healie') {
     return 'healie';
   }
 
-  if (role === 'doctor' || role === 'healer') {
+  if (role === 'healer') {
     return 'healer';
   }
 
@@ -50,9 +50,9 @@ export function getAuthAccountType(user: AuthAccountUser): AuthAccountType | nul
 }
 
 export function canUseHealieAccount(accountType: AuthAccountType | null): boolean {
-  return accountType === null || accountType === 'healie' || accountType === 'patient';
+  return accountType === null || accountType === 'healie';
 }
 
 export function canUseHealerAccount(accountType: AuthAccountType | null): boolean {
-  return accountType === 'healer' || accountType === 'doctor';
+  return accountType === 'healer';
 }

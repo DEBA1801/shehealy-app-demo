@@ -128,7 +128,7 @@ export type HealerAssignedHealie = {
 };
 
 export type HealerCareStatus =
-  | "new_patient"
+  | "new_healie"
   | "ongoing_care"
   | "high_attention"
   | "awaiting_response"
@@ -261,7 +261,7 @@ export type HealerConsultationDetail = {
 };
 
 export type HealerHealieProfileDetail = {
-  patient: {
+  healie: {
     user_id: string;
     name: string;
     email: string | null;
@@ -350,14 +350,14 @@ export type HealerNotification = PersistedUserNotification & {
 
 export type HealerDashboardData = {
   availability_count: number;
-  assigned_patients_count: number;
+  assigned_healies_count: number;
   upcoming_consultations_count: number;
   pending_consultations_count: number;
   confirmed_appointments_count: number;
   follow_ups_due_count: number;
-  follow_up_patients_due_count: number;
+  follow_up_healies_due_count: number;
   notes_pending_count: number;
-  high_attention_patients_count: number;
+  high_attention_healies_count: number;
   today_consultations_count: number;
   pending_schedule: HealerDashboardScheduleAppointment[];
   today_schedule: HealerDashboardScheduleAppointment[];
@@ -365,7 +365,7 @@ export type HealerDashboardData = {
   pending_notes_schedule: HealerDashboardScheduleAppointment[];
   today_consultations: HealerDashboardActionItem[];
   due_follow_ups: HealerDashboardActionItem[];
-  patients_requiring_review: HealerDashboardActionItem[];
+  healies_requiring_review: HealerDashboardActionItem[];
 };
 
 export class HealerAppointmentTransitionError extends Error {
@@ -414,7 +414,6 @@ export type HealerAppointmentRescheduleData = {
 
 type RawSlotRecord = HealerAvailabilitySlot & {
   healer_user_id: string;
-  doctor_user_id?: string;
 };
 
 type RawHealerAppointmentRecord = {
@@ -545,7 +544,7 @@ type ChatSessionLookup = {
 
 type ChatMessageLookup = {
   chat_session_id: string;
-  sender_role: "assistant" | "patient";
+  sender_role: "assistant" | "healie";
   content: string;
   created_at: string;
   risk_level: string | null;
@@ -693,7 +692,7 @@ async function getHealieConsultationProfiles(
 
     if (!isMissingHealieConsultationProfileColumnError(error)) {
       throw new Error(
-        error.message || "Failed to load patient consultation profiles.",
+        error.message || "Failed to load healie consultation profiles.",
       );
     }
 
@@ -990,7 +989,7 @@ async function queueCompletedConsultationHealieEmail(params: {
       healieUserId: params.detail.appointment.healie_user_id,
       healieEmail,
       healieName: params.detail.appointment.healie_name,
-      doctorName: params.healerName,
+      healerName: params.healerName,
       prescriptionEvent,
       prescriptionUpdatedAt: note.updated_at,
       appointmentType: params.detail.appointment.appointment_type,
@@ -1027,7 +1026,7 @@ async function queueCompletedConsultationHealieEmail(params: {
     healieUserId: params.detail.appointment.healie_user_id,
     healieName: params.detail.appointment.healie_name,
     healieEmail,
-    doctorName: params.healerName,
+    healerName: params.healerName,
     startsAt: params.detail.appointment.starts_at,
     followUpPlan: note.follow_up_plan ?? null,
     noteUpdatedAt: note.updated_at,
@@ -1072,7 +1071,7 @@ async function listHealiePrescriptionEmailHistory(params: {
           "id, payload, sent_at, created_at, queue_status, delivery_status",
         )
         .eq("recipient_user_id", params.healieUserId)
-        .eq("recipient_role", "patient")
+        .eq("recipient_role", "healie")
         .eq("template_key", "healie_prescription_pdf")
         .order("created_at", { ascending: false }))(),
     8000,
@@ -1240,10 +1239,10 @@ function deriveDashboardAppointmentType(params: {
   }
 
   if (
-    params.careStatus === "new_patient" ||
+    params.careStatus === "new_healie" ||
     params.appointmentHistoryCount <= 1
   ) {
-    return "New patient";
+    return "New healie";
   }
 
   if (
@@ -1399,7 +1398,7 @@ function buildAssignedHealieRecords(params: {
       params.workflow.latestNoteUpdatedAtByHealie.get(healieUserId) ?? null;
 
     if (!latestAppointment) {
-      throw new Error("Missing appointment while building assigned patients.");
+      throw new Error("Missing appointment while building assigned healies.");
     }
 
     const openFollowUpCount = followUpTasks.filter(
@@ -1428,7 +1427,7 @@ function buildAssignedHealieRecords(params: {
       healie_name:
         authUser?.full_name?.trim() ||
         profile?.full_name?.trim() ||
-        "SheHealy patient",
+        "SheHealy healie",
       healie_photo_url: params.healiePhotoUrlById.get(healieUserId) ?? null,
       healie_email: authUser?.email ?? null,
       healie_age: computeAgeFromDateOfBirth(
@@ -1449,7 +1448,7 @@ function buildAssignedHealieRecords(params: {
       latest_assessment_at: assessment?.latest_timestamp ?? null,
       latest_chat_severity: chat?.latest_chat_severity ?? null,
       latest_chat_escalation: chat?.latest_chat_escalation ?? false,
-      care_status: careStatus?.care_status ?? "new_patient",
+      care_status: careStatus?.care_status ?? "new_healie",
       care_status_note: careStatus?.notes ?? null,
       last_reviewed_at: careStatus?.last_reviewed_at ?? null,
       next_review_due_at: careStatus?.next_review_due_at ?? null,
@@ -1605,7 +1604,7 @@ async function listChatSessionsByHealieIds(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient chat sessions.");
+    throw new Error(error.message || "Failed to load healie chat sessions.");
   }
 
   return (data ?? []) as ChatSessionLookup[];
@@ -1632,7 +1631,7 @@ async function listChatMessagesBySessionIds(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient chat messages.");
+    throw new Error(error.message || "Failed to load healie chat messages.");
   }
 
   const latestAssistantMessageByChat = new Map<string, ChatMessageLookup>();
@@ -1715,7 +1714,7 @@ async function listCareStatusesByHealieIds(
       return new Map();
     }
 
-    throw new Error(error.message || "Failed to load patient care statuses.");
+    throw new Error(error.message || "Failed to load healie care statuses.");
   }
 
   return new Map(
@@ -2207,7 +2206,7 @@ async function listHealerAppointmentsByHealie(params: {
 
   if (error) {
     throw new Error(
-      error.message || "Failed to load patient consultation history.",
+      error.message || "Failed to load healie consultation history.",
     );
   }
 
@@ -2522,7 +2521,7 @@ function buildHealieTimeline(params: {
       timestamp: params.assessment.latest_timestamp,
       href: null,
       tone: "default",
-      source: "Added by patient assessment",
+      source: "Added by healie assessment",
       meta: params.assessment.latest_summary
         ? truncateText(params.assessment.latest_summary, 120)
         : null,
@@ -2695,7 +2694,7 @@ async function buildHealerDashboardData(
   let notesPendingCount = 0;
 
   const dueFollowUpActions: HealerDashboardActionItem[] = [];
-  const patientsRequiringReview: HealerDashboardActionItem[] = [];
+  const healiesRequiringReview: HealerDashboardActionItem[] = [];
   const appointmentTypeById = new Map<string, string>();
   const healieNameById = new Map<string, string>();
 
@@ -2708,7 +2707,7 @@ async function buildHealerDashboardData(
     const healieName =
       authUsers.get(healieUserId)?.full_name?.trim() ||
       profiles.get(healieUserId)?.full_name?.trim() ||
-      "SheHealy patient";
+      "SheHealy healie";
     healieNameById.set(healieUserId, healieName);
     const dueTasks = followUpTasks.filter(
       (task) => task.status === "open" && getTimestampMs(task.due_at) <= now,
@@ -2739,7 +2738,7 @@ async function buildHealerDashboardData(
 
     const appointmentType = deriveDashboardAppointmentType({
       appointmentHistoryCount: healieAppointments.length,
-      careStatus: careStatus?.care_status ?? "new_patient",
+      careStatus: careStatus?.care_status ?? "new_healie",
       dueFollowUpCount: dueTasks.length,
       latestChatEscalation: chat?.latest_chat_escalation ?? false,
     });
@@ -2770,11 +2769,11 @@ async function buildHealerDashboardData(
         ? getTimestampMs(careStatus.next_review_due_at) <= now
         : false);
 
-    if (reviewIsDue && patientsRequiringReview.length < 4) {
-      patientsRequiringReview.push({
+    if (reviewIsDue && healiesRequiringReview.length < 4) {
+      healiesRequiringReview.push({
         id: healieUserId,
         title: healieName,
-        meta: `${formatCareStatusLabel(careStatus?.care_status ?? "new_patient")} • ${dueTasks.length} due follow-up${dueTasks.length === 1 ? "" : "s"}`,
+        meta: `${formatCareStatusLabel(careStatus?.care_status ?? "new_healie")} • ${dueTasks.length} due follow-up${dueTasks.length === 1 ? "" : "s"}`,
         href: mostRecentAppointment
           ? `/healer/consultations/${mostRecentAppointment.id}`
           : "/healer/healies",
@@ -2838,7 +2837,7 @@ async function buildHealerDashboardData(
         appointment,
         healieName:
           healieNameById.get(appointment.healie_user_id) ??
-          "SheHealy patient",
+          "SheHealy healie",
         healiePhotoUrl:
           healiePhotoUrlById.get(appointment.healie_user_id) ?? null,
         appointmentType:
@@ -2862,7 +2861,7 @@ async function buildHealerDashboardData(
         appointment,
         healieName:
           healieNameById.get(appointment.healie_user_id) ??
-          "SheHealy patient",
+          "SheHealy healie",
         healiePhotoUrl:
           healiePhotoUrlById.get(appointment.healie_user_id) ?? null,
         appointmentType:
@@ -2885,7 +2884,7 @@ async function buildHealerDashboardData(
         appointment,
         healieName:
           healieNameById.get(appointment.healie_user_id) ??
-          "SheHealy patient",
+          "SheHealy healie",
         healiePhotoUrl:
           healiePhotoUrlById.get(appointment.healie_user_id) ?? null,
         appointmentType:
@@ -2904,7 +2903,7 @@ async function buildHealerDashboardData(
         appointment,
         healieName:
           healieNameById.get(appointment.healie_user_id) ??
-          "SheHealy patient",
+          "SheHealy healie",
         healiePhotoUrl:
           healiePhotoUrlById.get(appointment.healie_user_id) ?? null,
         appointmentType:
@@ -2930,14 +2929,14 @@ async function buildHealerDashboardData(
 
   return {
     availability_count: availableCount,
-    assigned_patients_count: assignedHealies.size,
+    assigned_healies_count: assignedHealies.size,
     upcoming_consultations_count: upcomingConsultationsCount,
     pending_consultations_count: pendingConsultationsCount,
     confirmed_appointments_count: confirmedAppointmentsCount,
     follow_ups_due_count: followUpsDueCount,
-    follow_up_patients_due_count: followUpHealiesDueCount,
+    follow_up_healies_due_count: followUpHealiesDueCount,
     notes_pending_count: notesPendingCount,
-    high_attention_patients_count: highAttentionHealiesCount,
+    high_attention_healies_count: highAttentionHealiesCount,
     today_consultations_count: todayConsultationsCount,
     pending_schedule: pendingSchedule,
     today_schedule: todaySchedule,
@@ -2945,7 +2944,7 @@ async function buildHealerDashboardData(
     pending_notes_schedule: pendingNotesSchedule,
     today_consultations: todayConsultations,
     due_follow_ups: dueFollowUpActions,
-    patients_requiring_review: patientsRequiringReview,
+    healies_requiring_review: healiesRequiringReview,
   };
 }
 
@@ -3015,7 +3014,7 @@ export async function listAssignedHealies(
 ): Promise<HealerAssignedHealie[]> {
   const cached = unstable_cache(
     async () => buildAssignedHealies(healerUserId),
-    ["healer-patients", healerUserId],
+    ["healer-healies", healerUserId],
     {
       revalidate: HEALER_WORKSPACE_REVALIDATE_SECONDS,
       tags: [getHealerWorkspaceTag(healerUserId)],
@@ -3086,12 +3085,12 @@ export async function getHealerHealieProfileDetail(params: {
   });
 
   return {
-    patient: {
+    healie: {
       user_id: params.healieUserId,
       name:
         authUser?.full_name?.trim() ||
         profile?.full_name?.trim() ||
-        "SheHealy patient",
+        "SheHealy healie",
       email: authUser?.email ?? null,
       age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
@@ -3172,13 +3171,13 @@ async function buildHealerAppointmentsIndex(
     const healieName =
       authUsers.get(healieUserId)?.full_name?.trim() ||
       profiles.get(healieUserId)?.full_name?.trim() ||
-      "SheHealy patient";
+      "SheHealy healie";
     const dueTasks = followUpTasks.filter(
       (task) => task.status === "open" && getTimestampMs(task.due_at) <= now,
     );
     const appointmentType = deriveDashboardAppointmentType({
       appointmentHistoryCount: healieAppointments.length,
-      careStatus: careStatus?.care_status ?? "new_patient",
+      careStatus: careStatus?.care_status ?? "new_healie",
       dueFollowUpCount: dueTasks.length,
       latestChatEscalation: chat?.latest_chat_escalation ?? false,
     });
@@ -3200,7 +3199,7 @@ async function buildHealerAppointmentsIndex(
     buildScheduleAppointment({
       appointment,
       healieName:
-        healieNameById.get(appointment.healie_user_id) ?? "SheHealy patient",
+        healieNameById.get(appointment.healie_user_id) ?? "SheHealy healie",
       healiePhotoUrl:
         healiePhotoUrlById.get(appointment.healie_user_id) ?? null,
       appointmentType:
@@ -3332,7 +3331,7 @@ export async function getHealerNotifications(params: {
     const healieName =
       authUsers.get(healieUserId)?.full_name?.trim() ||
       profiles.get(healieUserId)?.full_name?.trim() ||
-      "SheHealy patient";
+      "SheHealy healie";
     const latestAppointment =
       latestAppointmentByHealie.get(healieUserId) ?? null;
     const careStatus = workflow.careStatusesByHealie.get(healieUserId);
@@ -3536,7 +3535,7 @@ export async function getHealerConsultationDetail(params: {
   );
   const appointmentType = deriveDashboardAppointmentType({
     appointmentHistoryCount: healieAppointments.length,
-    careStatus: careStatus?.care_status ?? "new_patient",
+    careStatus: careStatus?.care_status ?? "new_healie",
     dueFollowUpCount: dueTasks.length,
     latestChatEscalation: chat?.latest_chat_escalation ?? false,
   });
@@ -3584,7 +3583,7 @@ export async function getHealerConsultationDetail(params: {
       healie_name:
         authUser?.full_name?.trim() ||
         profile?.full_name?.trim() ||
-        "SheHealy patient",
+        "SheHealy healie",
       healie_photo_url: healiePhotoUrl,
       healie_email: authUser?.email ?? null,
       healie_age: computeAgeFromDateOfBirth(
@@ -3622,7 +3621,7 @@ export async function getHealerConsultationDetail(params: {
       appointment: {
         id: data.id,
         healie_user_id: data.healie_user_id,
-        doctor_user_id: params.healerUserId,
+        healer_user_id: params.healerUserId,
         mode: data.mode as AppointmentVideoMode,
         status: data.status as AppointmentVideoStatus,
         starts_at: data.starts_at,
@@ -3740,7 +3739,7 @@ export async function getHealerAppointmentRescheduleData(params: {
   const healieName =
     authUsers.get(data.healie_user_id)?.full_name?.trim() ||
     profiles.get(data.healie_user_id)?.full_name?.trim() ||
-    "SheHealy patient";
+    "SheHealy healie";
   const healiePhotoUrl = await createHealieProfilePhotoSignedUrl(
     consultationProfiles.get(data.healie_user_id)?.photo_path ?? null,
   );
@@ -3759,7 +3758,7 @@ export async function getHealerAppointmentRescheduleData(params: {
   );
   const appointmentType = deriveDashboardAppointmentType({
     appointmentHistoryCount: healieAppointments.length,
-    careStatus: careStatus?.care_status ?? "new_patient",
+    careStatus: careStatus?.care_status ?? "new_healie",
     dueFollowUpCount: dueTasks.length,
     latestChatEscalation: chat?.latest_chat_escalation ?? false,
   });
@@ -3932,7 +3931,7 @@ export async function saveHealerConsultationDetail(params: {
         care_status:
           params.careStatus ??
           appointment.care_status?.status ??
-          (params.status === "completed" ? "ongoing_care" : "new_patient"),
+          (params.status === "completed" ? "ongoing_care" : "new_healie"),
         notes:
           params.careStatusNote !== undefined
             ? params.careStatusNote?.trim() || null
@@ -3963,7 +3962,7 @@ export async function saveHealerConsultationDetail(params: {
         )
       ) {
         throw new Error(
-          careStatusError.message || "Failed to update patient care status.",
+          careStatusError.message || "Failed to update healie care status.",
         );
       }
     } catch (error) {
@@ -4100,7 +4099,7 @@ export async function saveHealerConsultationDetail(params: {
       await queueAppointmentStatusChangedNotification({
         appointmentId: params.appointmentId,
         healieUserId: updatedDetail.appointment.healie_user_id,
-        doctorName: healerName,
+        healerName: healerName,
         startsAt: updatedDetail.appointment.starts_at,
         consultationMode: updatedDetail.appointment.mode,
         previousStatus: appointment.appointment.status,
@@ -4130,7 +4129,7 @@ export async function saveHealerConsultationDetail(params: {
     try {
       await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
         appointmentId: params.appointmentId,
-        doctorUserId: params.healerUserId,
+        healerUserId: params.healerUserId,
         previousStatus: appointment.appointment.status,
         nextStatus: updatedDetail.appointment.status,
       });
@@ -4160,7 +4159,7 @@ export async function saveHealerConsultationDetail(params: {
         healerName,
       });
     } catch (notificationError) {
-      console.error("Failed to queue completed consultation patient email.", {
+      console.error("Failed to queue completed consultation healie email.", {
         appointmentId: params.appointmentId,
         error:
           notificationError instanceof Error
@@ -4204,7 +4203,7 @@ export async function sendHealerPrescriptionToHealie(params: {
 
   if (!healieEmail) {
     throw new Error(
-      "This patient doesn't have a registered email address yet.",
+      "This healie doesn't have a registered email address yet.",
     );
   }
 
@@ -4232,7 +4231,7 @@ export async function sendHealerPrescriptionToHealie(params: {
 
   if (!hasContent) {
     throw new Error(
-      "Add prescription details before sending them to the patient.",
+      "Add prescription details before sending them to the healie.",
     );
   }
 
@@ -4260,11 +4259,11 @@ export async function sendHealerPrescriptionToHealie(params: {
   const prescriptionNotificationResult =
     await queueHealiePrescriptionPdfNotification({
       appointmentId: params.appointmentId,
-      doctorUserId: params.healerUserId,
+      healerUserId: params.healerUserId,
       healieUserId: detail.appointment.healie_user_id,
       healieEmail,
       healieName: detail.appointment.healie_name,
-      doctorName: detail.appointment.healer_name,
+      healerName: detail.appointment.healer_name,
       prescriptionEvent,
       prescriptionUpdatedAt: savedPrescriptionNote.updated_at,
       appointmentType: detail.appointment.appointment_type,
@@ -4527,7 +4526,7 @@ export async function rescheduleHealerAppointment(params: {
   const healieName =
     authUsers.get(appointment.healie_user_id)?.full_name?.trim() ||
     profiles.get(appointment.healie_user_id)?.full_name?.trim() ||
-    "SheHealy patient";
+    "SheHealy healie";
   const healerName = formatHealerDisplayName(
     authUsers.get(params.healerUserId)?.full_name?.trim() ||
       profiles.get(params.healerUserId)?.full_name?.trim() ||
@@ -4538,9 +4537,9 @@ export async function rescheduleHealerAppointment(params: {
     const notificationResults = await queueAppointmentRescheduledNotifications({
       appointmentId: params.appointmentId,
       healieUserId: appointment.healie_user_id,
-      doctorUserId: params.healerUserId,
+      healerUserId: params.healerUserId,
       healieName,
-      doctorName: healerName,
+      healerName: healerName,
       previousStartsAt: appointment.starts_at,
       nextStartsAt: targetSlot.starts_at,
       consultationMode: targetSlot.mode,
@@ -4661,7 +4660,7 @@ export async function updateHealerHealieCareStatus(params: {
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to update patient care status.");
+    throw new Error(error.message || "Failed to update healie care status.");
   }
 
   invalidateHealerWorkspaceCache(params.healerUserId);
@@ -4682,7 +4681,7 @@ export async function listHealersForAdmin(): Promise<
     license_number: string;
     years_experience: number;
     verification_status: "pending" | "verified" | "rejected";
-    is_accepting_patients: boolean;
+    is_accepting_healies: boolean;
     terminated: boolean;
     fee_amount: number | null;
     fee_currency: string | null;
@@ -4693,7 +4692,7 @@ export async function listHealersForAdmin(): Promise<
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, license_number, years_experience, verification_status, is_accepting_patients, fee_amount, fee_currency",
+          "user_id, slug, license_number, years_experience, verification_status, is_accepting_healies, fee_amount, fee_currency",
         )
         .order("created_at", { ascending: false }))(),
     8000,
@@ -4711,7 +4710,7 @@ export async function listHealersForAdmin(): Promise<
     license_number: string;
     years_experience: number;
     verification_status: "pending" | "verified" | "rejected";
-    is_accepting_patients: boolean;
+    is_accepting_healies: boolean;
     fee_amount: number | null;
     fee_currency: string | null;
   }>;
@@ -4726,7 +4725,7 @@ export async function listHealersForAdmin(): Promise<
       profiles.get(entry.user_id)?.full_name,
       "Healer",
     ),
-    terminated: !entry.is_accepting_patients,
+    terminated: !entry.is_accepting_healies,
   }));
 }
 
@@ -4764,7 +4763,7 @@ export async function terminateHealerProfile(params: {
       supabaseServer
         .from("healer_profiles")
         .update({
-          is_accepting_patients: false,
+          is_accepting_healies: false,
         })
         .eq("user_id", params.healerUserId))(),
     8000,
@@ -4785,7 +4784,7 @@ export async function restoreHealerProfile(params: {
       supabaseServer
         .from("healer_profiles")
         .update({
-          is_accepting_patients: true,
+          is_accepting_healies: true,
         })
         .eq("user_id", params.healerUserId))(),
     8000,

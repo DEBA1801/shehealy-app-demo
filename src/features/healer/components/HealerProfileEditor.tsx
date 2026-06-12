@@ -315,7 +315,7 @@ export default function HealerProfileEditor({
             <div className={styles.photoCopy}>
               <span className={styles.label}>Profile photo</span>
               <p className={styles.photoBody}>
-                Add a clear headshot so patients can recognize and trust your profile.
+                Add a clear headshot so healies can recognize and trust your profile.
               </p>
               <label className={styles.photoButton}>
                 <input
@@ -452,7 +452,7 @@ export default function HealerProfileEditor({
             <h3 className={styles.sectionTitle}>Bio and positioning</h3>
           </div>
           <p className={styles.sectionBody}>
-            Summarize your practice clearly so patients can quickly understand your fit.
+            Summarize your practice clearly so healies can quickly understand your fit.
           </p>
         </div>
 
@@ -464,7 +464,7 @@ export default function HealerProfileEditor({
             onChange={(event) =>
               setValue((current) => ({ ...current, bio: event.target.value }))
             }
-            placeholder="Describe the kind of support you offer, who you commonly work with, and what patients can expect."
+            placeholder="Describe the kind of support you offer, who you commonly work with, and what healies can expect."
           />
         </label>
       </section>
@@ -554,7 +554,7 @@ export default function HealerProfileEditor({
                   }))
                 }
               />
-              <span>I am currently accepting new patients on SheHealy</span>
+              <span>I am currently accepting new healies on SheHealy</span>
             </label>
           </div>
         </div>

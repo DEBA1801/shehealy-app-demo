@@ -12,7 +12,7 @@ import {
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 type CouponPreviewRequestBody = {
-  doctor_user_id?: string;
+  healer_user_id?: string;
   slot_id?: string;
   coupon_code?: string;
 };
@@ -43,7 +43,7 @@ export const POST = withRouteMonitoring(
       });
       const preview = await previewAppointmentCoupon({
         healieUserId: user.id,
-        doctorUserId: body.doctor_user_id?.trim() ?? '',
+        healerUserId: body.healer_user_id?.trim() ?? '',
         slotId: body.slot_id?.trim() ?? '',
         couponCode: body.coupon_code?.trim() ?? '',
       });

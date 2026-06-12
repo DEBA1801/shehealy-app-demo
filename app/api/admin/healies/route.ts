@@ -55,7 +55,7 @@ export async function GET(
 
     return NextResponse.json(roster, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading admin patient operations:', error);
+    console.error('Unexpected error while loading admin healie operations:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -176,7 +176,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while updating admin patient controls:', error);
+    console.error('Unexpected error while updating admin healie controls:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(

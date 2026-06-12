@@ -52,7 +52,7 @@ export async function GET(
 
     return NextResponse.json(notifications, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading patient notifications:', error);
+    console.error('Unexpected error while loading healie notifications:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(

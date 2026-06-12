@@ -12,7 +12,7 @@ import {
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
 import {
-  PATIENT_CONSULTATION_GENDER_OPTIONS,
+  HEALIE_CONSULTATION_GENDER_OPTIONS,
   computeAgeFromDateOfBirth,
   formatHealieGenderLabel,
   type HealieConsultationGender,
@@ -771,7 +771,7 @@ export default function HealieProfilePage({
                     required
                   >
                     <option value="">Select gender</option>
-                    {PATIENT_CONSULTATION_GENDER_OPTIONS.map((option) => (
+                    {HEALIE_CONSULTATION_GENDER_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
                       </option>

@@ -1,19 +1,19 @@
 alter table public.appointment_payments
   add column if not exists service_charge_rate_bps integer not null default 3000,
   add column if not exists service_charge_subunits integer,
-  add column if not exists doctor_share_subunits integer,
+  add column if not exists healer_share_subunits integer,
   add column if not exists earnings_split_calculated_at timestamptz;
 
 update public.appointment_payments
 set
   service_charge_rate_bps = 3000,
   service_charge_subunits = round(amount_subunits * 0.3)::integer,
-  doctor_share_subunits = amount_subunits - round(amount_subunits * 0.3)::integer,
+  healer_share_subunits = amount_subunits - round(amount_subunits * 0.3)::integer,
   earnings_split_calculated_at = coalesce(captured_at, updated_at, now())
 where status = 'captured'
   and (
     service_charge_subunits is null
-    or doctor_share_subunits is null
+    or healer_share_subunits is null
     or earnings_split_calculated_at is null
   );
 
@@ -43,7 +43,7 @@ begin
       add constraint appointment_payments_earnings_split_non_negative_check
       check (
         (service_charge_subunits is null or service_charge_subunits >= 0)
-        and (doctor_share_subunits is null or doctor_share_subunits >= 0)
+        and (healer_share_subunits is null or healer_share_subunits >= 0)
       );
   end if;
 end $$;
@@ -60,8 +60,8 @@ begin
       add constraint appointment_payments_earnings_split_total_check
       check (
         service_charge_subunits is null
-        or doctor_share_subunits is null
-        or service_charge_subunits + doctor_share_subunits = amount_subunits
+        or healer_share_subunits is null
+        or service_charge_subunits + healer_share_subunits = amount_subunits
       );
   end if;
 end $$;

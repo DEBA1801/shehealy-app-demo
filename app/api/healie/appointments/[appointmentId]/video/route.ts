@@ -32,12 +32,12 @@ export async function GET(
     const access = await getAppointmentVideoAccessForUser({
       appointmentId: appointmentId.trim(),
       userId: user.id,
-      role: 'patient',
+      role: 'healie',
     });
 
     return NextResponse.json(access, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading patient video access:', error);
+    console.error('Unexpected error while loading healie video access:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

@@ -37,7 +37,7 @@ export default function HealieReportPage({
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<HealieAssessmentReport | null>(null);
 
-  const doctorBookingHref = `/healie/healers?source=assessment-report&assessment_session_id=${encodeURIComponent(
+  const healerBookingHref = `/healie/healers?source=assessment-report&assessment_session_id=${encodeURIComponent(
     assessmentSessionId,
   )}`;
 
@@ -199,7 +199,7 @@ export default function HealieReportPage({
                     {report.latest_chat_escalation ? (
                       <Link
                         className={styles.primaryAction}
-                        href={doctorBookingHref}
+                        href={healerBookingHref}
                       >
                         Book a healer
                       </Link>

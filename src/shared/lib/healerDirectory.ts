@@ -76,7 +76,7 @@ type HealerProfileRecord = {
   bio: string | null;
   languages: string[] | null;
   consultation_modes: HealerConsultationMode[] | null;
-  is_accepting_patients: boolean | null;
+  is_accepting_healies: boolean | null;
   fee_amount: number | null;
   fee_currency: string | null;
 };
@@ -88,7 +88,7 @@ type ProfileRecord = {
 
 type SlotRecord = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   ends_at: string;
   mode: HealerConsultationMode;
@@ -100,7 +100,7 @@ type SlotRecord = {
 const CONSULTATION_SLOT_DURATION_MINUTES = 60;
 
 type HealerSpecializationAssignmentRecord = {
-  doctor_user_id: string;
+  healer_user_id: string;
   specialization_id: number;
   is_primary: boolean | null;
 };
@@ -123,7 +123,7 @@ type HealerContent = {
   title?: string;
 };
 
-const FALLBACK_DOCTOR_CONTENT: Record<string, HealerContent> = {
+const FALLBACK_HEALER_CONTENT: Record<string, HealerContent> = {
   "ananya-sen": {
     title: "Consultant Psychiatrist",
     specialization: "Emotional health and anxiety support",
@@ -131,7 +131,7 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, HealerContent> = {
     city: "Kolkata",
     credentials: [
       "Women-focused emotional health practice",
-      "Structured outpatient support for stress and overwhelm",
+      "Structured out-of-session support for stress and overwhelm",
     ],
     careStyle: ["Structured", "Calm", "Supportive", "Practical"],
     idealFor: [
@@ -190,8 +190,8 @@ const FALLBACK_DOCTOR_CONTENT: Record<string, HealerContent> = {
   },
 };
 
-const DOCTOR_DIRECTORY_CACHE_TAG = "doctor-directory";
-const DOCTOR_DIRECTORY_REVALIDATE_SECONDS = 60;
+const HEALER_DIRECTORY_CACHE_TAG = "healer-directory";
+const HEALER_DIRECTORY_REVALIDATE_SECONDS = 60;
 
 type LoadHealerSlotsOptions = {
   refreshAvailability?: boolean;
@@ -299,7 +299,7 @@ export async function normalizeLegacyAvailableSlots(
     }
 
     const replacementPayload: Array<{
-      doctor_user_id: string;
+      healer_user_id: string;
       starts_at: string;
       ends_at: string;
       mode: HealerConsultationMode;
@@ -321,7 +321,7 @@ export async function normalizeLegacyAvailableSlots(
         CONSULTATION_SLOT_DURATION_MINUTES,
       );
       replacementPayload.push({
-        doctor_user_id: legacySlot.doctor_user_id,
+        healer_user_id: legacySlot.healer_user_id,
         starts_at: slotStart,
         ends_at: slotEnd,
         mode: legacySlot.mode,
@@ -340,10 +340,10 @@ export async function normalizeLegacyAvailableSlots(
     const { error: deleteError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .delete()
           .eq("id", legacySlot.id)
-          .eq("doctor_user_id", legacySlot.doctor_user_id))(),
+          .eq("healer_user_id", legacySlot.healer_user_id))(),
       8000,
     );
 
@@ -354,10 +354,10 @@ export async function normalizeLegacyAvailableSlots(
     const { data: insertedSlots, error: insertError } = await withTimeout(
       (async () =>
         supabaseServer
-          .from("doctor_availability_slots")
+          .from("healer_availability_slots")
           .insert(replacementPayload)
           .select(
-            "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+            "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
           ))(),
       8000,
     );
@@ -400,12 +400,12 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_profiles")
+        .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
-        .eq("is_accepting_patients", true)
+        .eq("is_accepting_healies", true)
         .order("years_experience", { ascending: false }))(),
     8000,
   );
@@ -415,19 +415,19 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       const fallbackResponse = await withTimeout(
         (async () =>
           supabaseServer
-            .from("doctor_profiles")
+            .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
-            .eq("is_accepting_patients", true)
+            .eq("is_accepting_healies", true)
             .order("years_experience", { ascending: false }))(),
         8000,
       );
 
       if (fallbackResponse.error) {
         throw new Error(
-          fallbackResponse.error.message || "Failed to load doctor profiles.",
+          fallbackResponse.error.message || "Failed to load healer profiles.",
         );
       }
 
@@ -442,25 +442,25 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       }));
     }
 
-    throw new Error(error.message || "Failed to load doctor profiles.");
+    throw new Error(error.message || "Failed to load healer profiles.");
   }
 
   return (data ?? []) as HealerProfileRecord[];
 }
 
 async function loadHealerProfileById(
-  doctorId: string,
+  healerId: string,
 ): Promise<HealerProfileRecord | null> {
   const { data: profileBySlug, error: slugError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_profiles")
+        .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
-        .eq("is_accepting_patients", true)
-        .eq("slug", doctorId)
+        .eq("is_accepting_healies", true)
+        .eq("slug", healerId)
         .maybeSingle<HealerProfileRecord>())(),
     8000,
   );
@@ -470,20 +470,20 @@ async function loadHealerProfileById(
       const fallbackBySlug = await withTimeout(
         (async () =>
           supabaseServer
-            .from("doctor_profiles")
+            .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
-            .eq("is_accepting_patients", true)
-            .eq("slug", doctorId)
+            .eq("is_accepting_healies", true)
+            .eq("slug", healerId)
             .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
         8000,
       );
 
       if (fallbackBySlug.error) {
         throw new Error(
-          fallbackBySlug.error.message || "Failed to load the doctor profile.",
+          fallbackBySlug.error.message || "Failed to load the healer profile.",
         );
       }
 
@@ -495,7 +495,7 @@ async function loadHealerProfileById(
       }
     } else {
       throw new Error(
-        slugError.message || "Failed to load the doctor profile.",
+        slugError.message || "Failed to load the healer profile.",
       );
     }
   }
@@ -507,13 +507,13 @@ async function loadHealerProfileById(
   const { data: profileByUserId, error: userIdError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_profiles")
+        .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
-        .eq("is_accepting_patients", true)
-        .eq("user_id", doctorId)
+        .eq("is_accepting_healies", true)
+        .eq("user_id", healerId)
         .maybeSingle<HealerProfileRecord>())(),
     8000,
   );
@@ -523,13 +523,13 @@ async function loadHealerProfileById(
       const fallbackByUserId = await withTimeout(
         (async () =>
           supabaseServer
-            .from("doctor_profiles")
+            .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
-            .eq("is_accepting_patients", true)
-            .eq("user_id", doctorId)
+            .eq("is_accepting_healies", true)
+            .eq("user_id", healerId)
             .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
         8000,
       );
@@ -537,7 +537,7 @@ async function loadHealerProfileById(
       if (fallbackByUserId.error) {
         throw new Error(
           fallbackByUserId.error.message ||
-            "Failed to load the doctor profile.",
+            "Failed to load the healer profile.",
         );
       }
 
@@ -550,7 +550,7 @@ async function loadHealerProfileById(
     }
 
     throw new Error(
-      userIdError.message || "Failed to load the doctor profile.",
+      userIdError.message || "Failed to load the healer profile.",
     );
   }
 
@@ -558,18 +558,18 @@ async function loadHealerProfileById(
 }
 
 async function loadHealerProfileByUserId(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<HealerProfileRecord | null> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_profiles")
+        .from("healer_profiles")
         .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
         )
         .eq("verification_status", "verified")
-        .eq("is_accepting_patients", true)
-        .eq("user_id", doctorUserId)
+        .eq("is_accepting_healies", true)
+        .eq("user_id", healerUserId)
         .maybeSingle<HealerProfileRecord>())(),
     8000,
   );
@@ -579,13 +579,13 @@ async function loadHealerProfileByUserId(
       const fallbackByUserId = await withTimeout(
         (async () =>
           supabaseServer
-            .from("doctor_profiles")
+            .from("healer_profiles")
             .select(
-              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_patients, fee_amount, fee_currency",
+              "user_id, slug, license_number, years_experience, bio, languages, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
             )
             .eq("verification_status", "verified")
-            .eq("is_accepting_patients", true)
-            .eq("user_id", doctorUserId)
+            .eq("is_accepting_healies", true)
+            .eq("user_id", healerUserId)
             .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
         8000,
       );
@@ -593,7 +593,7 @@ async function loadHealerProfileByUserId(
       if (fallbackByUserId.error) {
         throw new Error(
           fallbackByUserId.error.message ||
-            "Failed to load the doctor profile.",
+            "Failed to load the healer profile.",
         );
       }
 
@@ -605,7 +605,7 @@ async function loadHealerProfileByUserId(
         : null;
     }
 
-    throw new Error(error.message || "Failed to load the doctor profile.");
+    throw new Error(error.message || "Failed to load the healer profile.");
   }
 
   return data ?? null;
@@ -639,10 +639,10 @@ async function loadProfiles(
 }
 
 async function loadHealerSlots(
-  doctorUserIds: string[],
+  healerUserIds: string[],
   options: LoadHealerSlotsOptions = {},
 ): Promise<Map<string, SlotRecord[]>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds)];
+  const uniqueHealerUserIds = [...new Set(healerUserIds)];
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -664,11 +664,11 @@ async function loadHealerSlots(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .select(
-          "id, doctor_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
         )
-        .in("doctor_user_id", uniqueHealerUserIds)
+        .in("healer_user_id", uniqueHealerUserIds)
         .eq("status", "available")
         .gte("starts_at", slotWindow.startsAtIso)
         .lte("starts_at", slotWindow.endsAtIso)
@@ -678,7 +678,7 @@ async function loadHealerSlots(
 
   if (error) {
     throw new Error(
-      error.message || "Failed to load doctor availability slots.",
+      error.message || "Failed to load healer availability slots.",
     );
   }
 
@@ -693,18 +693,18 @@ async function loadHealerSlots(
       continue;
     }
 
-    const current = grouped.get(slot.doctor_user_id) ?? [];
+    const current = grouped.get(slot.healer_user_id) ?? [];
     current.push(slot);
-    grouped.set(slot.doctor_user_id, current);
+    grouped.set(slot.healer_user_id, current);
   }
 
   return grouped;
 }
 
 async function loadHealerSpecializations(
-  doctorUserIds: string[],
+  healerUserIds: string[],
 ): Promise<Map<string, MedicalSpecializationRecord[]>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds)];
+  const uniqueHealerUserIds = [...new Set(healerUserIds)];
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -713,16 +713,16 @@ async function loadHealerSpecializations(
   const { data: assignmentData, error: assignmentError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_specialization_assignments")
-        .select("doctor_user_id, specialization_id, is_primary")
-        .in("doctor_user_id", uniqueHealerUserIds))(),
+        .from("healer_specialization_assignments")
+        .select("healer_user_id, specialization_id, is_primary")
+        .in("healer_user_id", uniqueHealerUserIds))(),
     8000,
   );
 
   if (assignmentError) {
     throw new Error(
       assignmentError.message ||
-        "Failed to load doctor specialization assignments.",
+        "Failed to load healer specialization assignments.",
     );
   }
 
@@ -766,23 +766,23 @@ async function loadHealerSpecializations(
   >();
 
   for (const assignment of assignments) {
-    const current = assignmentsByHealerId.get(assignment.doctor_user_id) ?? [];
+    const current = assignmentsByHealerId.get(assignment.healer_user_id) ?? [];
     current.push(assignment);
-    assignmentsByHealerId.set(assignment.doctor_user_id, current);
+    assignmentsByHealerId.set(assignment.healer_user_id, current);
   }
 
-  for (const doctorUserId of uniqueHealerUserIds) {
-    const doctorAssignments = (
-      assignmentsByHealerId.get(doctorUserId) ?? []
+  for (const healerUserId of uniqueHealerUserIds) {
+    const healerAssignments = (
+      assignmentsByHealerId.get(healerUserId) ?? []
     ).sort(
       (left, right) =>
         Number(Boolean(right.is_primary)) - Number(Boolean(left.is_primary)),
     );
 
     const seen = new Set<number>();
-    const doctorSpecializations: MedicalSpecializationRecord[] = [];
+    const healerSpecializations: MedicalSpecializationRecord[] = [];
 
-    for (const assignment of doctorAssignments) {
+    for (const assignment of healerAssignments) {
       if (seen.has(assignment.specialization_id)) {
         continue;
       }
@@ -796,11 +796,11 @@ async function loadHealerSpecializations(
       }
 
       seen.add(assignment.specialization_id);
-      doctorSpecializations.push(specialization);
+      healerSpecializations.push(specialization);
     }
 
-    if (doctorSpecializations.length > 0) {
-      grouped.set(doctorUserId, doctorSpecializations);
+    if (healerSpecializations.length > 0) {
+      grouped.set(healerUserId, healerSpecializations);
     }
   }
 
@@ -808,22 +808,22 @@ async function loadHealerSpecializations(
 }
 
 async function hydrateHealerRecords(
-  doctorProfiles: HealerProfileRecord[],
+  healerProfiles: HealerProfileRecord[],
   options?: {
     refreshAvailability?: boolean;
     normalizeLegacySlots?: boolean;
   },
 ): Promise<HealerRecord[]> {
-  const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
+  const healerUserIds = healerProfiles.map((entry) => entry.user_id);
   const [profilesById, slotsByHealerId, specializationsByHealerId] =
     await Promise.all([
-      loadProfiles(doctorUserIds),
-      loadHealerSlots(doctorUserIds, options),
-      loadHealerSpecializations(doctorUserIds),
+      loadProfiles(healerUserIds),
+      loadHealerSlots(healerUserIds, options),
+      loadHealerSpecializations(healerUserIds),
     ]);
 
   return Promise.all(
-    doctorProfiles.map((entry) =>
+    healerProfiles.map((entry) =>
       buildHealerRecord(
         entry,
         profilesById.get(entry.user_id),
@@ -835,37 +835,37 @@ async function hydrateHealerRecords(
 }
 
 export function invalidateHealerDirectoryCache(): void {
-  revalidateTag(DOCTOR_DIRECTORY_CACHE_TAG, "max");
+  revalidateTag(HEALER_DIRECTORY_CACHE_TAG, "max");
 }
 
 async function buildHealerDirectory(): Promise<HealerRecord[]> {
-  const doctorProfiles = await loadHealerProfiles();
-  return hydrateHealerRecords(doctorProfiles);
+  const healerProfiles = await loadHealerProfiles();
+  return hydrateHealerRecords(healerProfiles);
 }
 
 async function buildHealerById(
-  doctorId: string,
+  healerId: string,
   options?: {
     refreshAvailability?: boolean;
     normalizeLegacySlots?: boolean;
   },
 ): Promise<HealerRecord | null> {
-  const doctorProfile = await loadHealerProfileById(doctorId);
+  const healerProfile = await loadHealerProfileById(healerId);
 
-  if (!doctorProfile) {
+  if (!healerProfile) {
     return null;
   }
 
-  const [doctor] = await hydrateHealerRecords([doctorProfile], options);
-  return doctor ?? null;
+  const [healer] = await hydrateHealerRecords([healerProfile], options);
+  return healer ?? null;
 }
 
 const getCachedHealerDirectory = unstable_cache(
   async () => buildHealerDirectory(),
-  ["doctor-directory"],
+  ["healer-directory"],
   {
-    revalidate: DOCTOR_DIRECTORY_REVALIDATE_SECONDS,
-    tags: [DOCTOR_DIRECTORY_CACHE_TAG],
+    revalidate: HEALER_DIRECTORY_REVALIDATE_SECONDS,
+    tags: [HEALER_DIRECTORY_CACHE_TAG],
   },
 );
 
@@ -875,15 +875,15 @@ async function buildHealerRecord(
   slots: SlotRecord[],
   specializations: MedicalSpecializationRecord[],
 ): Promise<HealerRecord> {
-  const content = FALLBACK_DOCTOR_CONTENT[profile.slug] ?? {
-    specialization: "Verified SheHealy doctor",
+  const content = FALLBACK_HEALER_CONTENT[profile.slug] ?? {
+    specialization: "Verified SheHealy healer",
     focusAreas: ["Emotional support"],
     city: "Online",
-    credentials: ["Verified doctor on SheHealy"],
+    credentials: ["Verified healer on SheHealy"],
     careStyle: ["Supportive"],
     idealFor: ["Healies looking for guided follow-up care"],
     sessionOverview:
-      "This doctor profile is available for consultation and follow-up care through SheHealy.",
+      "This healer profile is available for consultation and follow-up care through SheHealy.",
   };
 
   const specializationNames = specializations
@@ -915,7 +915,7 @@ async function buildHealerRecord(
     name: formatHealerDisplayName(person?.full_name, profile.slug),
     slug: profile.slug,
     photoUrl,
-    title: content.title ?? "SheHealy doctor",
+    title: content.title ?? "SheHealy healer",
     specialization: specializationLabel,
     focusAreas,
     experienceYears: profile.years_experience ?? 0,
@@ -945,75 +945,75 @@ export async function listHealers(): Promise<HealerRecord[]> {
 }
 
 export async function getHealerById(
-  doctorId: string,
+  healerId: string,
 ): Promise<HealerRecord | null> {
-  return buildHealerById(doctorId, {
+  return buildHealerById(healerId, {
     refreshAvailability: true,
     normalizeLegacySlots: true,
   });
 }
 
 export async function getVerifiedHealerProfilePhotoPath(
-  doctorId: string,
+  healerId: string,
 ): Promise<string | null> {
-  const doctorProfile = await loadHealerProfileById(doctorId);
+  const healerProfile = await loadHealerProfileById(healerId);
 
-  return doctorProfile?.photo_path ?? null;
+  return healerProfile?.photo_path ?? null;
 }
 
 export async function getHealerAppointmentDetailByUserId(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<HealerAppointmentDetailRecord | null> {
-  const doctorProfile = await loadHealerProfileByUserId(doctorUserId);
+  const healerProfile = await loadHealerProfileByUserId(healerUserId);
 
-  if (!doctorProfile) {
+  if (!healerProfile) {
     return null;
   }
 
   const [profilesById, specializationsByHealerId] = await Promise.all([
-    loadProfiles([doctorProfile.user_id]),
-    loadHealerSpecializations([doctorProfile.user_id]),
+    loadProfiles([healerProfile.user_id]),
+    loadHealerSpecializations([healerProfile.user_id]),
   ]);
-  const content = FALLBACK_DOCTOR_CONTENT[doctorProfile.slug] ?? {
-    specialization: "Verified SheHealy doctor",
+  const content = FALLBACK_HEALER_CONTENT[healerProfile.slug] ?? {
+    specialization: "Verified SheHealy healer",
     focusAreas: ["Emotional support"],
     city: "Online",
-    credentials: ["Verified doctor on SheHealy"],
+    credentials: ["Verified healer on SheHealy"],
     careStyle: ["Supportive"],
     idealFor: ["Healies looking for guided follow-up care"],
     sessionOverview:
-      "This doctor profile is available for consultation and follow-up care through SheHealy.",
+      "This healer profile is available for consultation and follow-up care through SheHealy.",
   };
   const specializationNames = (
-    specializationsByHealerId.get(doctorProfile.user_id) ?? []
+    specializationsByHealerId.get(healerProfile.user_id) ?? []
   )
     .map((entry) => entry.name.trim())
     .filter(Boolean);
 
   return {
-    userId: doctorProfile.user_id,
-    slug: doctorProfile.slug,
+    userId: healerProfile.user_id,
+    slug: healerProfile.slug,
     name: formatHealerDisplayName(
-      profilesById.get(doctorProfile.user_id)?.full_name,
-      doctorProfile.slug,
+      profilesById.get(healerProfile.user_id)?.full_name,
+      healerProfile.slug,
     ),
-    title: content.title ?? "SheHealy doctor",
+    title: content.title ?? "SheHealy healer",
     specialization: specializationNames[0] ?? content.specialization,
-    experienceYears: doctorProfile.years_experience ?? 0,
-    languages: doctorProfile.languages ?? [],
-    consultationModes: doctorProfile.consultation_modes ?? [],
+    experienceYears: healerProfile.years_experience ?? 0,
+    languages: healerProfile.languages ?? [],
+    consultationModes: healerProfile.consultation_modes ?? [],
     city: content.city,
-    bio: doctorProfile.bio?.trim() || "No bio available yet.",
-    feeAmount: doctorProfile.fee_amount,
-    feeCurrency: doctorProfile.fee_currency,
+    bio: healerProfile.bio?.trim() || "No bio available yet.",
+    feeAmount: healerProfile.fee_amount,
+    feeCurrency: healerProfile.fee_currency,
   };
 }
 
 export function getHealerSlotById(
-  doctor: HealerRecord,
+  healer: HealerRecord,
   slotId: string,
 ): HealerSlotRecord | null {
-  return doctor.slots.find((slot) => slot.id === slotId) ?? null;
+  return healer.slots.find((slot) => slot.id === slotId) ?? null;
 }
 
 export function formatHealerMode(mode: HealerConsultationMode): string {

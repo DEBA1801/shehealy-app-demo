@@ -113,7 +113,7 @@ export function useHealiePaginatedCollection<T>({
             onMissingSession: () => {
               router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
             },
-            defaultErrorMessage: 'Failed to load your patient data.',
+            defaultErrorMessage: 'Failed to load your healie data.',
           }
         )) as HealiePaginatedCollection<T>;
 
@@ -135,7 +135,7 @@ export function useHealiePaginatedCollection<T>({
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your patient data.'
+            : 'Something went wrong while loading your healie data.'
         );
       } finally {
         if (active) {
@@ -166,7 +166,7 @@ export function useHealiePaginatedCollection<T>({
           onMissingSession: () => {
             router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           },
-          defaultErrorMessage: 'Failed to load more patient data.',
+          defaultErrorMessage: 'Failed to load more healie data.',
         }
       )) as HealiePaginatedCollection<T>;
 
@@ -180,7 +180,7 @@ export function useHealiePaginatedCollection<T>({
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while loading more patient data.'
+          : 'Something went wrong while loading more healie data.'
       );
     } finally {
       setLoadingMore(false);

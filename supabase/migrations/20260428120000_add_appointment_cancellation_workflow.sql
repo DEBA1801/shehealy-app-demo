@@ -1,6 +1,6 @@
 alter table public.appointments
   add column if not exists cancelled_by_role text
-    check (cancelled_by_role in ('patient', 'doctor', 'admin')),
+    check (cancelled_by_role in ('healie', 'healer', 'admin')),
   add column if not exists healie_cancellation_requested_at timestamptz;
 
 create index if not exists appointments_healie_cancellation_requested_at_idx

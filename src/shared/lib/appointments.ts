@@ -66,11 +66,11 @@ type AppointmentQueryOptions = {
 export type AppointmentRecord = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
-  doctor_slug: string | null;
-  doctor_name: string;
-  doctor_photo_url: string | null;
-  doctor_title: string;
+  healer_user_id: string;
+  healer_slug: string | null;
+  healer_name: string;
+  healer_photo_url: string | null;
+  healer_title: string;
   slot_id: string | null;
   consultation_mode: HealerConsultationMode;
   price_amount: number | null;
@@ -103,7 +103,7 @@ export type AppointmentDetail = {
   appointment: AppointmentRecord;
   payment: AppointmentPaymentSummary | null;
   video_access: AppointmentVideoAccessState;
-  doctor: {
+  healer: {
     user_id: string;
     slug: string | null;
     name: string;
@@ -132,7 +132,7 @@ export type AppointmentDetail = {
 type RawAppointmentRecord = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
@@ -172,7 +172,7 @@ type ProfileLookup = {
 
 type SlotLookup = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   ends_at: string;
   mode: HealerConsultationMode;
@@ -217,14 +217,13 @@ type PrescriptionEmailNotificationLookup = {
 type OverdueAppointmentScope = {
   healieUserId?: string;
   healerUserId?: string;
-  doctorUserId?: string;
   appointmentId?: string;
 };
 
 let appointmentsSupportPricingColumns = true;
 
 function baseAppointmentsSelect(): string {
-  return 'id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, healer_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
@@ -285,7 +284,7 @@ function appointmentRecordToVideoConsultationAppointment(
   return {
     id: appointment.id,
     healie_user_id: appointment.healie_user_id,
-    doctor_user_id: appointment.doctor_user_id,
+    healer_user_id: appointment.healer_user_id,
     mode: appointment.consultation_mode,
     status: appointment.status,
     starts_at: appointment.starts_at,
@@ -322,7 +321,7 @@ async function markOverdueAppointmentsAsNoShowForScope(
     query = query.eq('healie_user_id', scope.healieUserId);
   }
 
-  const providerUserId = scope.doctorUserId ?? scope.healerUserId;
+  const providerUserId = scope.healerUserId ?? scope.healerUserId;
 
   if (providerUserId) {
     query = query.eq('healer_user_id', providerUserId);
@@ -368,7 +367,7 @@ async function markOverdueAppointmentsAsNoShowForScope(
       throw new Error(updateError.message || 'Failed to update overdue appointment status.');
     }
 
-    invalidateHealerWorkspaceCache(appointment.doctor_user_id);
+    invalidateHealerWorkspaceCache(appointment.healer_user_id);
     invalidateAdminWorkspaceCache();
   }
 }
@@ -393,7 +392,7 @@ function isMissingConsultationNotesTableError(error: {
 } | null): boolean {
   const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
 
-  return combinedMessage.includes("could not find the table 'public.doctor_consultation_notes'");
+  return combinedMessage.includes("could not find the table 'public.healer_consultation_notes'");
 }
 
 function isMissingEmailNotificationsTableError(error: {
@@ -570,7 +569,7 @@ async function getConsultationNoteByAppointmentId(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_consultation_notes')
+        .from('healer_consultation_notes')
         .select(
           'appointment_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, updated_at'
         )
@@ -836,7 +835,7 @@ async function selectAppointmentById(params: {
 async function insertAppointment(
   insertPayload: {
     slot_id: string;
-    doctor_user_id: string;
+    healer_user_id: string;
     healie_user_id: string;
     starts_at: string;
     ends_at: string;
@@ -857,10 +856,10 @@ async function insertAppointment(
     created_by_user_id: string;
   }
 ): Promise<RawAppointmentRecord> {
-  const { doctor_user_id: doctorUserId, ...appointmentInsertBasePayload } = insertPayload;
+  const { healer_user_id: healerUserId, ...appointmentInsertBasePayload } = insertPayload;
   const appointmentInsertPayload = {
     ...appointmentInsertBasePayload,
-    healer_user_id: doctorUserId,
+    healer_user_id: healerUserId,
   };
 
   if (appointmentsSupportPricingColumns) {
@@ -891,7 +890,7 @@ async function insertAppointment(
 
   const fallbackPayload = {
     slot_id: insertPayload.slot_id,
-    healer_user_id: insertPayload.doctor_user_id,
+    healer_user_id: insertPayload.healer_user_id,
     healie_user_id: insertPayload.healie_user_id,
     starts_at: insertPayload.starts_at,
     ends_at: insertPayload.ends_at,
@@ -990,38 +989,38 @@ async function updateAppointmentStatusRecord(params: {
 async function enrichAppointments(
   rawAppointments: RawAppointmentRecord[]
 ): Promise<AppointmentRecord[]> {
-  const doctorIds = [...new Set(rawAppointments.map((entry) => entry.doctor_user_id))];
+  const healerIds = [...new Set(rawAppointments.map((entry) => entry.healer_user_id))];
 
-  const [doctorProfilesResult, profilesResult] = await Promise.all([
-    doctorIds.length > 0
+  const [healerProfilesResult, profilesResult] = await Promise.all([
+    healerIds.length > 0
       ? withTimeout(
           (async () =>
             supabaseServer
-              .from('doctor_profiles')
+              .from('healer_profiles')
               .select('user_id, slug, photo_path, years_experience, fee_amount, fee_currency')
-              .in('user_id', doctorIds))(),
+              .in('user_id', healerIds))(),
           8000
         )
       : Promise.resolve({ data: [], error: null }),
-    doctorIds.length > 0
+    healerIds.length > 0
       ? withTimeout(
           (async () =>
-            supabaseServer.from('profiles').select('id, full_name').in('id', doctorIds))(),
+            supabaseServer.from('profiles').select('id, full_name').in('id', healerIds))(),
           8000
         )
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  if (doctorProfilesResult.error) {
-    throw new Error(doctorProfilesResult.error.message || 'Failed to load doctor profiles.');
+  if (healerProfilesResult.error) {
+    throw new Error(healerProfilesResult.error.message || 'Failed to load healer profiles.');
   }
 
   if (profilesResult.error) {
-    throw new Error(profilesResult.error.message || 'Failed to load doctor names.');
+    throw new Error(profilesResult.error.message || 'Failed to load healer names.');
   }
 
-  const doctorProfileMap = new Map(
-    ((doctorProfilesResult.data ?? []) as HealerProfileLookup[]).map((entry) => [
+  const healerProfileMap = new Map(
+    ((healerProfilesResult.data ?? []) as HealerProfileLookup[]).map((entry) => [
       entry.user_id,
       entry,
     ])
@@ -1032,21 +1031,21 @@ async function enrichAppointments(
   );
 
   return rawAppointments.map<AppointmentRecord>((entry) => {
-    const doctorProfile = doctorProfileMap.get(entry.doctor_user_id);
-    const profile = profileMap.get(entry.doctor_user_id);
+    const healerProfile = healerProfileMap.get(entry.healer_user_id);
+    const profile = profileMap.get(entry.healer_user_id);
 
     return {
       id: entry.id,
       healie_user_id: entry.healie_user_id,
-      doctor_user_id: entry.doctor_user_id,
-      doctor_slug: doctorProfile?.slug ?? null,
-      doctor_name: formatHealerDisplayName(profile?.full_name),
-      doctor_photo_url: doctorProfile
-        ? createHealerProfilePhotoProxyUrl(doctorProfile.slug, doctorProfile.photo_path)
+      healer_user_id: entry.healer_user_id,
+      healer_slug: healerProfile?.slug ?? null,
+      healer_name: formatHealerDisplayName(profile?.full_name),
+      healer_photo_url: healerProfile
+        ? createHealerProfilePhotoProxyUrl(healerProfile.slug, healerProfile.photo_path)
         : null,
-      doctor_title: doctorProfile?.years_experience
-        ? `Verified doctor • ${doctorProfile.years_experience} years`
-        : 'Verified doctor',
+      healer_title: healerProfile?.years_experience
+        ? `Verified healer • ${healerProfile.years_experience} years`
+        : 'Verified healer',
       slot_id: entry.slot_id,
       consultation_mode: entry.mode,
       price_amount: entry.price_amount,
@@ -1105,8 +1104,8 @@ export async function getAppointmentById(params: {
   }
 
   const [appointment] = await enrichAppointments([data]);
-  const [doctor, consultationNote, prescriptionEmailNote, payment] = await Promise.all([
-    getHealerAppointmentDetailByUserId(appointment.doctor_user_id),
+  const [healer, consultationNote, prescriptionEmailNote, payment] = await Promise.all([
+    getHealerAppointmentDetailByUserId(appointment.healer_user_id),
     getConsultationNoteByAppointmentId(appointment.id),
     getLatestPrescriptionEmailNote({
       appointmentId: appointment.id,
@@ -1127,23 +1126,23 @@ export async function getAppointmentById(params: {
     payment,
     video_access: getVideoAccessStateForAppointment({
       appointment: appointmentRecordToVideoConsultationAppointment(appointment),
-      role: 'patient',
+      role: 'healie',
     }),
-    doctor: {
-      user_id: appointment.doctor_user_id,
-      slug: doctor?.slug ?? appointment.doctor_slug,
-      name: appointment.doctor_name,
-      title: doctor?.title ?? appointment.doctor_title,
-      specialization: doctor?.specialization ?? null,
-      experience_years: doctor?.experienceYears ?? null,
-      languages: doctor?.languages ?? [],
-      consultation_modes: doctor?.consultationModes ?? [appointment.consultation_mode],
-      city: doctor?.city ?? null,
-      bio: doctor?.bio ?? null,
+    healer: {
+      user_id: appointment.healer_user_id,
+      slug: healer?.slug ?? appointment.healer_slug,
+      name: appointment.healer_name,
+      title: healer?.title ?? appointment.healer_title,
+      specialization: healer?.specialization ?? null,
+      experience_years: healer?.experienceYears ?? null,
+      languages: healer?.languages ?? [],
+      consultation_modes: healer?.consultationModes ?? [appointment.consultation_mode],
+      city: healer?.city ?? null,
+      bio: healer?.bio ?? null,
       fee_amount:
-        appointment.base_price_amount ?? appointment.price_amount ?? doctor?.feeAmount ?? null,
+        appointment.base_price_amount ?? appointment.price_amount ?? healer?.feeAmount ?? null,
       fee_currency:
-        appointment.currency ?? doctor?.feeCurrency ?? null,
+        appointment.currency ?? healer?.feeCurrency ?? null,
     },
     consultation_note: mergedConsultationNote,
   };
@@ -1151,7 +1150,7 @@ export async function getAppointmentById(params: {
 
 export async function createAppointment(params: {
   userId: string;
-  doctorUserId: string;
+  healerUserId: string;
   slotId: string;
   bookingNotes?: string | null;
   couponCode?: string | null;
@@ -1169,9 +1168,9 @@ export async function createAppointment(params: {
     (async () =>
       supabaseServer
         .from('healer_availability_slots')
-        .select('id, doctor_user_id:healer_user_id, starts_at, ends_at, mode, status')
+        .select('id, healer_user_id:healer_user_id, starts_at, ends_at, mode, status')
         .eq('id', params.slotId)
-        .eq('healer_user_id', params.doctorUserId)
+        .eq('healer_user_id', params.healerUserId)
         .maybeSingle<SlotLookup>())(),
     8000
   );
@@ -1181,7 +1180,7 @@ export async function createAppointment(params: {
   }
 
   if (!slot) {
-    throw new Error('slot_id was not found for this doctor.');
+    throw new Error('slot_id was not found for this healer.');
   }
 
   if (slot.status !== 'available') {
@@ -1212,27 +1211,27 @@ export async function createAppointment(params: {
     throw new Error('You already have a consultation booked for this time.');
   }
 
-  const { data: doctorProfile, error: doctorProfileError } = await withTimeout(
+  const { data: healerProfile, error: healerProfileError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .select('user_id, fee_amount, fee_currency')
-        .eq('user_id', params.doctorUserId)
+        .eq('user_id', params.healerUserId)
         .maybeSingle<Pick<HealerProfileLookup, 'user_id' | 'fee_amount' | 'fee_currency'>>())(),
     8000
   );
 
-  if (doctorProfileError) {
-    throw new Error(doctorProfileError.message || 'Failed to load doctor pricing.');
+  if (healerProfileError) {
+    throw new Error(healerProfileError.message || 'Failed to load healer pricing.');
   }
 
-  const normalizedPriceAmount = doctorProfile?.fee_amount ?? null;
-  const normalizedCurrency = doctorProfile?.fee_currency?.trim() || null;
+  const normalizedPriceAmount = healerProfile?.fee_amount ?? null;
+  const normalizedCurrency = healerProfile?.fee_currency?.trim() || null;
   const couponPreview =
     params.couponCode && normalizedPriceAmount && normalizedPriceAmount > 0
       ? await previewAppointmentCoupon({
           healieUserId: params.userId,
-          doctorUserId: params.doctorUserId,
+          healerUserId: params.healerUserId,
           slotId: params.slotId,
           couponCode: params.couponCode,
         })
@@ -1249,7 +1248,7 @@ export async function createAppointment(params: {
 
   const insertPayload = {
     slot_id: slot.id,
-    doctor_user_id: slot.doctor_user_id,
+    healer_user_id: slot.healer_user_id,
     healie_user_id: params.userId,
     starts_at: slot.starts_at,
     ends_at: slot.ends_at,
@@ -1278,7 +1277,7 @@ export async function createAppointment(params: {
         .from('healer_availability_slots')
         .update({ status: 'booked' })
         .eq('id', slot.id)
-        .eq('healer_user_id', slot.doctor_user_id)
+        .eq('healer_user_id', slot.healer_user_id)
         .eq('status', 'available'))(),
     8000
   );
@@ -1292,7 +1291,7 @@ export async function createAppointment(params: {
   invalidateHealerDirectoryCache();
   const enriched = await enrichAppointments([data]);
   const createdAppointment = enriched[0];
-  invalidateHealerWorkspaceCache(createdAppointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(createdAppointment.healer_user_id);
   invalidateAdminWorkspaceCache();
 
   if (consultationChargeType === 'paid') {
@@ -1300,11 +1299,11 @@ export async function createAppointment(params: {
       const payment = await createAppointmentPayment({
         appointmentId: createdAppointment.id,
         healieUserId: createdAppointment.healie_user_id,
-        doctorUserId: createdAppointment.doctor_user_id,
+        healerUserId: createdAppointment.healer_user_id,
         healieName: params.healieName,
         healieEmail: params.healieEmail ?? null,
         healiePhone: params.healiePhone ?? null,
-        doctorName: createdAppointment.doctor_name,
+        healerName: createdAppointment.healer_name,
         amount: finalPriceAmount ?? 0,
         baseAmount: normalizedPriceAmount,
         discountAmount: couponPreview?.valid ? couponPreview.discountAmount : null,
@@ -1336,7 +1335,7 @@ export async function createAppointment(params: {
             .from('healer_availability_slots')
             .update({ status: 'available' })
             .eq('id', slot.id)
-            .eq('healer_user_id', slot.doctor_user_id))(),
+            .eq('healer_user_id', slot.healer_user_id))(),
         8000
       );
 
@@ -1356,7 +1355,7 @@ export async function createAppointment(params: {
       }
 
       invalidateHealerDirectoryCache();
-      invalidateHealerWorkspaceCache(createdAppointment.doctor_user_id);
+      invalidateHealerWorkspaceCache(createdAppointment.healer_user_id);
       invalidateAdminWorkspaceCache();
 
       throw paymentError;
@@ -1411,28 +1410,28 @@ export async function createAppointment(params: {
       await queueAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,
         healieUserId: createdAppointment.healie_user_id,
-        doctorUserId: createdAppointment.doctor_user_id,
-        doctorName: createdAppointment.doctor_name,
+        healerUserId: createdAppointment.healer_user_id,
+        healerName: createdAppointment.healer_name,
         startsAt: createdAppointment.starts_at,
         consultationMode: createdAppointment.consultation_mode,
         appointmentStatus: createdAppointment.status,
         consultationUrlPath: getConsultationUrlPathForAppointment({
           appointment: videoAppointment,
-          role: 'patient',
+          role: 'healie',
         }),
       });
       await queueHealerAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,
-        doctorUserId: createdAppointment.doctor_user_id,
+        healerUserId: createdAppointment.healer_user_id,
         healieUserId: createdAppointment.healie_user_id,
-        doctorName: createdAppointment.doctor_name,
+        healerName: createdAppointment.healer_name,
         healieName: null,
         startsAt: createdAppointment.starts_at,
         consultationMode: createdAppointment.consultation_mode,
         appointmentStatus: createdAppointment.status,
         consultationUrlPath: getConsultationUrlPathForAppointment({
           appointment: videoAppointment,
-          role: 'doctor',
+          role: 'healer',
         }),
       });
     } catch (notificationError) {
@@ -1478,7 +1477,7 @@ export async function cancelAppointment(params: {
     appointmentId: appointment.id,
     userId: params.userId,
     status: 'cancelled',
-    cancelledByRole: params.cancelledByRole ?? 'patient',
+    cancelledByRole: params.cancelledByRole ?? 'healie',
     healieCancellationRequestedAt: null,
   });
 
@@ -1489,7 +1488,7 @@ export async function cancelAppointment(params: {
           .from('healer_availability_slots')
           .update({ status: 'available' })
           .eq('id', appointment.slot_id)
-          .eq('healer_user_id', appointment.doctor_user_id))(),
+          .eq('healer_user_id', appointment.healer_user_id))(),
       8000
     );
 
@@ -1504,14 +1503,14 @@ export async function cancelAppointment(params: {
   invalidateHealerDirectoryCache();
   const enriched = await enrichAppointments([updatedAppointment]);
   const cancelledAppointment = enriched[0];
-  invalidateHealerWorkspaceCache(cancelledAppointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(cancelledAppointment.healer_user_id);
   invalidateAdminWorkspaceCache();
 
   try {
     await queueAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
       healieUserId: cancelledAppointment.healie_user_id,
-      doctorName: cancelledAppointment.doctor_name,
+      healerName: cancelledAppointment.healer_name,
       startsAt: cancelledAppointment.starts_at,
       consultationMode: cancelledAppointment.consultation_mode,
       previousStatus: appointment.status,
@@ -1519,9 +1518,9 @@ export async function cancelAppointment(params: {
     });
     await queueHealerAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
-      doctorUserId: cancelledAppointment.doctor_user_id,
+      healerUserId: cancelledAppointment.healer_user_id,
       healieUserId: cancelledAppointment.healie_user_id,
-      doctorName: cancelledAppointment.doctor_name,
+      healerName: cancelledAppointment.healer_name,
       startsAt: cancelledAppointment.starts_at,
       consultationMode: cancelledAppointment.consultation_mode,
       previousStatus: appointment.status,
@@ -1540,7 +1539,7 @@ export async function cancelAppointment(params: {
   try {
     await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
       appointmentId: cancelledAppointment.id,
-      doctorUserId: cancelledAppointment.doctor_user_id,
+      healerUserId: cancelledAppointment.healer_user_id,
       previousStatus: appointment.status,
       nextStatus: cancelledAppointment.status,
     });
@@ -1639,12 +1638,12 @@ export async function requestAppointmentCancellation(params: {
   const requestedAppointment = enriched[0];
   const healieName =
     (await getUserDirectoryEntry(requestedAppointment.healie_user_id))?.full_name?.trim() ||
-    'SheHealy patient';
+    'SheHealy healie';
 
   try {
     await queueHealerHealieCancellationRequestedNotification({
       appointmentId: requestedAppointment.id,
-      doctorUserId: requestedAppointment.doctor_user_id,
+      healerUserId: requestedAppointment.healer_user_id,
       healieName,
       startsAt: requestedAppointment.starts_at,
       consultationMode: requestedAppointment.consultation_mode,

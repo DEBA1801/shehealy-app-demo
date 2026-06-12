@@ -17,7 +17,7 @@ export function getHealerPortalRedirectTarget(input: {
 }): string | null {
   const isHealerRole =
     input.userRole === 'healer' ||
-    input.userRole === 'doctor' ||
+    input.userRole === 'healer' ||
     (!input.userRole && input.profileComplete);
 
   if (!isHealerRole) {

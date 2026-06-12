@@ -1,4 +1,4 @@
-export type AppointmentCancellationActor = "patient" | "doctor" | "admin";
+export type AppointmentCancellationActor = "healie" | "healer" | "admin";
 
 type AppointmentCancellationNotificationInput = {
   consultationLabel: string;
@@ -16,7 +16,7 @@ type AppointmentCancellationStatusInput = {
   healie_cancellation_requested_at: string | null | undefined;
 };
 
-const CANCELLABLE_PATIENT_APPOINTMENT_STATUSES = new Set([
+const CANCELLABLE_HEALIE_APPOINTMENT_STATUSES = new Set([
   "payment_pending",
   "requested",
   "confirmed",
@@ -26,7 +26,7 @@ export function hasPendingHealieCancellationRequest(
   appointment: AppointmentCancellationStatusInput,
 ): boolean {
   return (
-    CANCELLABLE_PATIENT_APPOINTMENT_STATUSES.has(appointment.status) &&
+    CANCELLABLE_HEALIE_APPOINTMENT_STATUSES.has(appointment.status) &&
     Boolean(appointment.healie_cancellation_requested_at)
   );
 }
@@ -38,7 +38,7 @@ export function canHealieRequestAppointmentCancellation(
     return false;
   }
 
-  if (!CANCELLABLE_PATIENT_APPOINTMENT_STATUSES.has(appointment.status)) {
+  if (!CANCELLABLE_HEALIE_APPOINTMENT_STATUSES.has(appointment.status)) {
     return false;
   }
 
@@ -54,7 +54,7 @@ export function canHealieRequestAppointmentCancellation(
 export function getHealieCancellationNotificationMessage(
   params: AppointmentCancellationNotificationInput,
 ): string {
-  if (params.cancelledByRole === "doctor") {
+  if (params.cancelledByRole === "healer") {
     return `${params.consultationLabel} was cancelled by your healer.`;
   }
 

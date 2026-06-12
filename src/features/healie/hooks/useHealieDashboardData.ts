@@ -38,7 +38,7 @@ export function useHealieDashboardData(
           onMissingSession: () => {
             router.replace(`/auth?next=${encodeURIComponent(nextPath)}`);
           },
-          defaultErrorMessage: 'Failed to load your patient portal.',
+          defaultErrorMessage: 'Failed to load your healie portal.',
         });
 
         if (!active) {
@@ -59,7 +59,7 @@ export function useHealieDashboardData(
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading your patient portal.'
+            : 'Something went wrong while loading your healie portal.'
         );
       } finally {
         if (active) {

@@ -83,7 +83,7 @@ type AppointmentStatus =
 
 type HealerGoogleCalendarConnectionRow = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   google_account_email: string | null;
   refresh_token_encrypted: string | null;
   access_token_encrypted: string | null;
@@ -103,7 +103,7 @@ type HealerGoogleCalendarConnectionRow = {
 type AppointmentGoogleCalendarEventRow = {
   id: string;
   appointment_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   calendar_id: string;
   provider_event_id: string | null;
   provider_event_etag: string | null;
@@ -116,7 +116,7 @@ type AppointmentGoogleCalendarEventRow = {
 type GoogleCalendarSyncJobRow = {
   id: string;
   appointment_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   action: GoogleCalendarSyncAction;
   queue_status: GoogleCalendarSyncQueueStatus;
   retry_count: number;
@@ -125,7 +125,7 @@ type GoogleCalendarSyncJobRow = {
 type AppointmentSyncLookup = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
@@ -303,7 +303,7 @@ function isMissingGoogleCalendarTableError(error: {
     `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return (
-    combinedMessage.includes("doctor_google_calendar_connections") ||
+    combinedMessage.includes("healer_google_calendar_connections") ||
     combinedMessage.includes("appointment_google_calendar_events") ||
     combinedMessage.includes("google_calendar_sync_jobs") ||
     combinedMessage.includes("schema cache")
@@ -372,7 +372,7 @@ export function buildGoogleCalendarEventPayload(params: {
   endsAt?: string | null;
   consultationMode: string;
   locationLabel?: string | null;
-  doctorAppointmentUrl: string;
+  healerAppointmentUrl: string;
 }): GoogleCalendarEventPayload {
   const start = normalizeDateTime(params.startsAt, "startsAt");
   const end = params.endsAt
@@ -388,7 +388,7 @@ export function buildGoogleCalendarEventPayload(params: {
     description: [
       "SheHealy appointment.",
       "",
-      `Open in SheHealy: ${params.doctorAppointmentUrl}`,
+      `Open in SheHealy: ${params.healerAppointmentUrl}`,
     ].join("\n"),
     start: {
       dateTime: start.toISOString(),
@@ -441,12 +441,12 @@ export function getGoogleCalendarSyncActionForAppointmentChange(params: {
 }
 
 export function createGoogleCalendarOAuthState(params: {
-  doctorUserId: string;
+  healerUserId: string;
   returnPath?: string | null;
 }): string {
   const payload = encodeBase64Url(
     JSON.stringify({
-      doctorUserId: params.doctorUserId,
+      healerUserId: params.healerUserId,
       returnPath: params.returnPath?.startsWith("/")
         ? params.returnPath
         : "/healer/profile",
@@ -458,7 +458,7 @@ export function createGoogleCalendarOAuthState(params: {
 }
 
 function parseGoogleCalendarOAuthState(state: string): {
-  doctorUserId: string;
+  healerUserId: string;
   returnPath: string;
 } {
   const [payload, signature] = state.split(".");
@@ -468,14 +468,14 @@ function parseGoogleCalendarOAuthState(state: string): {
   }
 
   const parsed = JSON.parse(decodeBase64Url(payload).toString("utf8")) as {
-    doctorUserId?: unknown;
+    healerUserId?: unknown;
     returnPath?: unknown;
     expiresAt?: unknown;
   };
 
   if (
-    typeof parsed.doctorUserId !== "string" ||
-    !parsed.doctorUserId ||
+    typeof parsed.healerUserId !== "string" ||
+    !parsed.healerUserId ||
     typeof parsed.expiresAt !== "number" ||
     parsed.expiresAt <= Date.now()
   ) {
@@ -483,7 +483,7 @@ function parseGoogleCalendarOAuthState(state: string): {
   }
 
   return {
-    doctorUserId: parsed.doctorUserId,
+    healerUserId: parsed.healerUserId,
     returnPath:
       typeof parsed.returnPath === "string" && parsed.returnPath.startsWith("/")
         ? parsed.returnPath
@@ -492,15 +492,14 @@ function parseGoogleCalendarOAuthState(state: string): {
 }
 
 export function createGoogleCalendarConnectUrl(params: {
-  doctorUserId?: string;
   healerUserId?: string;
   returnPath?: string | null;
 }): string {
   const { clientId, redirectUri } = assertGoogleOAuthConfig();
   const url = new URL(GOOGLE_AUTH_URL);
-  const doctorUserId = params.doctorUserId ?? params.healerUserId;
+  const healerUserId = params.healerUserId;
 
-  if (!doctorUserId) {
+  if (!healerUserId) {
     throw new Error("A healer user id is required to connect Google Calendar.");
   }
 
@@ -514,7 +513,7 @@ export function createGoogleCalendarConnectUrl(params: {
   url.searchParams.set(
     "state",
     createGoogleCalendarOAuthState({
-      doctorUserId,
+      healerUserId,
       returnPath: params.returnPath,
     }),
   );
@@ -584,7 +583,7 @@ async function refreshGoogleAccessToken(
 
   if (!response.ok || !data.access_token) {
     await markConnectionErrored(
-      connection.doctor_user_id,
+      connection.healer_user_id,
       data.error_description || data.error || "Google token refresh failed.",
     );
     throw new Error(
@@ -599,7 +598,7 @@ async function refreshGoogleAccessToken(
   await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .update({
           access_token_encrypted: encryptToken(data.access_token ?? ""),
           access_token_expires_at: expiresAt,
@@ -651,17 +650,17 @@ async function fetchGoogleCalendarList(
 }
 
 async function getConnectionByHealerUserId(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<HealerGoogleCalendarConnectionRow | null> {
   const { supabaseServer, withTimeout } = await getServerDeps();
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .select(
-          "id, doctor_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
+          "id, healer_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
         )
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .eq("provider", "google")
         .maybeSingle<HealerGoogleCalendarConnectionRow>())(),
     8000,
@@ -679,20 +678,20 @@ async function getConnectionByHealerUserId(
 }
 
 async function markConnectionErrored(
-  doctorUserId: string,
+  healerUserId: string,
   errorMessage: string,
 ): Promise<void> {
   const { supabaseServer, withTimeout } = await getServerDeps();
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .update({
           sync_status: "error",
           sync_enabled: false,
           last_error: errorMessage,
         })
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .eq("provider", "google"))(),
     8000,
   );
@@ -703,9 +702,9 @@ async function markConnectionErrored(
 }
 
 export async function getHealerGoogleCalendarConnectionStatus(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<GoogleCalendarConnectionSummary> {
-  return toConnectionSummary(await getConnectionByHealerUserId(doctorUserId));
+  return toConnectionSummary(await getConnectionByHealerUserId(healerUserId));
 }
 
 export async function completeGoogleCalendarOAuthCallback(params: {
@@ -714,7 +713,7 @@ export async function completeGoogleCalendarOAuthCallback(params: {
 }): Promise<{ returnPath: string; connection: GoogleCalendarConnectionSummary }> {
   const state = parseGoogleCalendarOAuthState(params.state);
   const tokenResponse = await exchangeGoogleAuthorizationCode(params.code);
-  const existingConnection = await getConnectionByHealerUserId(state.doctorUserId);
+  const existingConnection = await getConnectionByHealerUserId(state.healerUserId);
   const refreshToken =
     tokenResponse.refresh_token ??
     (existingConnection?.refresh_token_encrypted
@@ -740,10 +739,10 @@ export async function completeGoogleCalendarOAuthCallback(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .upsert(
           {
-            doctor_user_id: state.doctorUserId,
+            healer_user_id: state.healerUserId,
             provider: "google",
             google_account_email: primaryCalendar?.id ?? null,
             refresh_token_encrypted: encryptToken(refreshToken),
@@ -760,10 +759,10 @@ export async function completeGoogleCalendarOAuthCallback(params: {
             connected_at: existingConnection?.connected_at ?? nowIso,
             disconnected_at: null,
           },
-          { onConflict: "doctor_user_id,provider" },
+          { onConflict: "healer_user_id,provider" },
         )
         .select(
-          "id, doctor_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
+          "id, healer_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
         )
         .single<HealerGoogleCalendarConnectionRow>())(),
     8000,
@@ -780,12 +779,12 @@ export async function completeGoogleCalendarOAuthCallback(params: {
 }
 
 export async function listHealerGoogleCalendars(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<{
   connection: GoogleCalendarConnectionSummary;
   calendars: GoogleCalendarOption[];
 }> {
-  const connection = await getConnectionByHealerUserId(doctorUserId);
+  const connection = await getConnectionByHealerUserId(healerUserId);
 
   if (!connection?.refresh_token_encrypted) {
     return {
@@ -818,18 +817,17 @@ export async function listHealerGoogleCalendars(
 }
 
 export async function updateHealerGoogleCalendarSettings(params: {
-  doctorUserId?: string;
   healerUserId?: string;
   selectedCalendarId: string | null;
   syncEnabled: boolean;
 }): Promise<GoogleCalendarConnectionSummary> {
-  const doctorUserId = params.doctorUserId ?? params.healerUserId;
+  const healerUserId = params.healerUserId;
 
-  if (!doctorUserId) {
+  if (!healerUserId) {
     throw new Error("healerUserId is required.");
   }
 
-  const connection = await getConnectionByHealerUserId(doctorUserId);
+  const connection = await getConnectionByHealerUserId(healerUserId);
 
   if (!connection?.refresh_token_encrypted) {
     throw new Error("Connect Google Calendar before changing sync settings.");
@@ -849,7 +847,7 @@ export async function updateHealerGoogleCalendarSettings(params: {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .update({
           selected_calendar_id: selectedCalendar?.id ?? null,
           selected_calendar_summary: selectedCalendar?.summary ?? null,
@@ -860,7 +858,7 @@ export async function updateHealerGoogleCalendarSettings(params: {
         })
         .eq("id", connection.id)
         .select(
-          "id, doctor_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
+          "id, healer_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
         )
         .single<HealerGoogleCalendarConnectionRow>())(),
     8000,
@@ -874,14 +872,14 @@ export async function updateHealerGoogleCalendarSettings(params: {
 }
 
 export async function disconnectHealerGoogleCalendar(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<GoogleCalendarConnectionSummary> {
   const nowIso = new Date().toISOString();
   const { supabaseServer, withTimeout } = await getServerDeps();
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_google_calendar_connections")
+        .from("healer_google_calendar_connections")
         .update({
           refresh_token_encrypted: null,
           access_token_encrypted: null,
@@ -893,10 +891,10 @@ export async function disconnectHealerGoogleCalendar(
           last_error: null,
           disconnected_at: nowIso,
         })
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .eq("provider", "google")
         .select(
-          "id, doctor_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
+          "id, healer_user_id, google_account_email, refresh_token_encrypted, access_token_encrypted, access_token_expires_at, selected_calendar_id, selected_calendar_summary, scopes, sync_enabled, sync_status, last_error, connected_at, disconnected_at, created_at, updated_at",
         )
         .maybeSingle<HealerGoogleCalendarConnectionRow>())(),
     8000,
@@ -919,7 +917,7 @@ export async function disconnectHealerGoogleCalendar(
           completed_at: nowIso,
           last_error: "Google Calendar disconnected.",
         })
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .in("queue_status", ["pending", "processing"]))(),
     8000,
   );
@@ -929,24 +927,23 @@ export async function disconnectHealerGoogleCalendar(
 
 export async function queueAppointmentGoogleCalendarSyncJob(params: {
   appointmentId: string;
-  doctorUserId?: string;
   healerUserId?: string;
   action: GoogleCalendarSyncAction;
   idempotencyKey?: string;
 }): Promise<{ queued: boolean; jobId: string | null; reason?: string }> {
-  const doctorUserId = params.doctorUserId ?? params.healerUserId;
+  const healerUserId = params.healerUserId;
 
-  if (!doctorUserId) {
+  if (!healerUserId) {
     throw new Error("A healer user id is required to queue Google Calendar sync.");
   }
 
-  const connection = await getConnectionByHealerUserId(doctorUserId);
+  const connection = await getConnectionByHealerUserId(healerUserId);
 
   if (!connection?.sync_enabled || !connection.selected_calendar_id) {
     return {
       queued: false,
       jobId: null,
-      reason: "Google Calendar sync is not enabled for this doctor.",
+      reason: "Google Calendar sync is not enabled for this healer.",
     };
   }
 
@@ -959,7 +956,7 @@ export async function queueAppointmentGoogleCalendarSyncJob(params: {
         .upsert(
           {
             appointment_id: params.appointmentId,
-            doctor_user_id: doctorUserId,
+            healer_user_id: healerUserId,
             action: params.action,
             idempotency_key:
               params.idempotencyKey ??
@@ -995,7 +992,7 @@ export async function queueAppointmentGoogleCalendarSyncJob(params: {
 
 export async function enqueueAppointmentGoogleCalendarSyncFromStatusChange(params: {
   appointmentId: string;
-  doctorUserId: string;
+  healerUserId: string;
   previousStatus: AppointmentStatus;
   nextStatus: AppointmentStatus;
   startsChanged?: boolean;
@@ -1008,7 +1005,7 @@ export async function enqueueAppointmentGoogleCalendarSyncFromStatusChange(param
 
   return queueAppointmentGoogleCalendarSyncJob({
     appointmentId: params.appointmentId,
-    doctorUserId: params.doctorUserId,
+    healerUserId: params.healerUserId,
     action,
   });
 }
@@ -1022,7 +1019,7 @@ async function getAppointmentSyncLookup(
       supabaseServer
         .from("appointments")
         .select(
-          "id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status",
+          "id, healie_user_id, healer_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status",
         )
         .eq("id", appointmentId)
         .maybeSingle<AppointmentSyncLookup>())(),
@@ -1047,7 +1044,7 @@ async function getAppointmentLocationLabel(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_availability_slots")
+        .from("healer_availability_slots")
         .select("location_label")
         .eq("id", slotId)
         .maybeSingle<{ location_label: string | null }>())(),
@@ -1067,7 +1064,7 @@ async function getHealieDisplayName(healieUserId: string): Promise<string | null
     const user = await getUserDirectoryEntry(healieUserId);
     return user?.full_name?.trim() || null;
   } catch (error) {
-    console.warn("Failed to load patient name for Google Calendar sync.", {
+    console.warn("Failed to load healie name for Google Calendar sync.", {
       healieUserId,
       error: getSafeErrorMessage(error),
     });
@@ -1077,7 +1074,7 @@ async function getHealieDisplayName(healieUserId: string): Promise<string | null
 
 async function getAppointmentCalendarEvent(
   appointmentId: string,
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<AppointmentGoogleCalendarEventRow | null> {
   const { supabaseServer, withTimeout } = await getServerDeps();
   const { data, error } = await withTimeout(
@@ -1085,10 +1082,10 @@ async function getAppointmentCalendarEvent(
       supabaseServer
         .from("appointment_google_calendar_events")
         .select(
-          "id, appointment_id, doctor_user_id, calendar_id, provider_event_id, provider_event_etag, html_link, sync_status, last_synced_at, last_error",
+          "id, appointment_id, healer_user_id, calendar_id, provider_event_id, provider_event_etag, html_link, sync_status, last_synced_at, last_error",
         )
         .eq("appointment_id", appointmentId)
-        .eq("doctor_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .eq("provider", "google")
         .maybeSingle<AppointmentGoogleCalendarEventRow>())(),
     8000,
@@ -1145,7 +1142,7 @@ async function upsertAppointmentCalendarEvent(params: {
   const [healieName, locationLabel, existingEvent] = await Promise.all([
     getHealieDisplayName(params.appointment.healie_user_id),
     getAppointmentLocationLabel(params.appointment.slot_id),
-    getAppointmentCalendarEvent(params.appointment.id, params.appointment.doctor_user_id),
+    getAppointmentCalendarEvent(params.appointment.id, params.appointment.healer_user_id),
   ]);
   const accessToken = await refreshGoogleAccessToken(params.connection);
   const payload = buildGoogleCalendarEventPayload({
@@ -1155,7 +1152,7 @@ async function upsertAppointmentCalendarEvent(params: {
     endsAt: params.appointment.ends_at,
     consultationMode: params.appointment.mode,
     locationLabel,
-    doctorAppointmentUrl: buildAppUrl(
+    healerAppointmentUrl: buildAppUrl(
       `/healer/consultations/${params.appointment.id}`,
     ),
   });
@@ -1213,7 +1210,7 @@ async function upsertAppointmentCalendarEvent(params: {
       supabaseServer.from("appointment_google_calendar_events").upsert(
         {
           appointment_id: params.appointment.id,
-          doctor_user_id: params.appointment.doctor_user_id,
+          healer_user_id: params.appointment.healer_user_id,
           provider: "google",
           calendar_id: params.connection.selected_calendar_id,
           provider_event_id: googleEvent.data?.id ?? null,
@@ -1223,7 +1220,7 @@ async function upsertAppointmentCalendarEvent(params: {
           last_synced_at: nowIso,
           last_error: null,
         },
-        { onConflict: "provider,doctor_user_id,appointment_id" },
+        { onConflict: "provider,healer_user_id,appointment_id" },
       ))(),
     8000,
   );
@@ -1236,11 +1233,11 @@ async function upsertAppointmentCalendarEvent(params: {
 async function deleteAppointmentCalendarEvent(params: {
   connection: HealerGoogleCalendarConnectionRow;
   appointmentId: string;
-  doctorUserId: string;
+  healerUserId: string;
 }): Promise<void> {
   const existingEvent = await getAppointmentCalendarEvent(
     params.appointmentId,
-    params.doctorUserId,
+    params.healerUserId,
   );
 
   if (!existingEvent?.provider_event_id) {
@@ -1337,7 +1334,7 @@ async function markJobFailed(
 async function processGoogleCalendarSyncJob(
   job: GoogleCalendarSyncJobRow,
 ): Promise<void> {
-  const connection = await getConnectionByHealerUserId(job.doctor_user_id);
+  const connection = await getConnectionByHealerUserId(job.healer_user_id);
 
   if (!connection?.sync_enabled || !connection.selected_calendar_id) {
     await markJobCompleted(
@@ -1361,7 +1358,7 @@ async function processGoogleCalendarSyncJob(
     await deleteAppointmentCalendarEvent({
       connection,
       appointmentId: appointment.id,
-      doctorUserId: appointment.doctor_user_id,
+      healerUserId: appointment.healer_user_id,
     });
   }
 
@@ -1370,7 +1367,7 @@ async function processGoogleCalendarSyncJob(
 
 export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
   batchSize?: number;
-  doctorUserId?: string;
+  healerUserId?: string;
 }): Promise<{
   attempted: number;
   succeeded: number;
@@ -1384,14 +1381,14 @@ export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
   const { supabaseServer, withTimeout } = await getServerDeps();
   let query = supabaseServer
     .from("google_calendar_sync_jobs")
-    .select("id, appointment_id, doctor_user_id, action, queue_status, retry_count")
+    .select("id, appointment_id, healer_user_id, action, queue_status, retry_count")
     .eq("queue_status", "pending")
     .lte("scheduled_for", new Date().toISOString())
     .order("scheduled_for", { ascending: true })
     .limit(batchSize);
 
-  if (params?.doctorUserId) {
-    query = query.eq("doctor_user_id", params.doctorUserId);
+  if (params?.healerUserId) {
+    query = query.eq("healer_user_id", params.healerUserId);
   }
 
   const { data, error } = await withTimeout(
@@ -1427,7 +1424,7 @@ export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
           })
           .eq("id", job.id)
           .eq("queue_status", "pending")
-          .select("id, appointment_id, doctor_user_id, action, queue_status, retry_count")
+          .select("id, appointment_id, healer_user_id, action, queue_status, retry_count")
           .maybeSingle<GoogleCalendarSyncJobRow>())(),
       8000,
     );
@@ -1450,9 +1447,9 @@ export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
 }
 
 export async function resyncHealerGoogleCalendar(
-  doctorUserId: string,
+  healerUserId: string,
 ): Promise<{ queued: number; dispatched: Awaited<ReturnType<typeof dispatchPendingGoogleCalendarSyncJobs>> }> {
-  const connection = await getConnectionByHealerUserId(doctorUserId);
+  const connection = await getConnectionByHealerUserId(healerUserId);
 
   if (!connection?.sync_enabled || !connection.selected_calendar_id) {
     throw new Error("Enable Google Calendar sync before resyncing appointments.");
@@ -1464,7 +1461,7 @@ export async function resyncHealerGoogleCalendar(
       supabaseServer
         .from("appointments")
         .select("id")
-        .eq("healer_user_id", doctorUserId)
+        .eq("healer_user_id", healerUserId)
         .eq("status", "confirmed")
         .gte("starts_at", new Date().toISOString())
         .order("starts_at", { ascending: true })
@@ -1481,7 +1478,7 @@ export async function resyncHealerGoogleCalendar(
   for (const appointment of data ?? []) {
     const result = await queueAppointmentGoogleCalendarSyncJob({
       appointmentId: appointment.id,
-      doctorUserId,
+      healerUserId,
       action: "upsert",
     });
     queued += result.queued ? 1 : 0;
@@ -1490,7 +1487,7 @@ export async function resyncHealerGoogleCalendar(
   return {
     queued,
     dispatched: await dispatchPendingGoogleCalendarSyncJobs({
-      doctorUserId,
+      healerUserId,
       batchSize: MAX_DISPATCH_BATCH_SIZE,
     }),
   };

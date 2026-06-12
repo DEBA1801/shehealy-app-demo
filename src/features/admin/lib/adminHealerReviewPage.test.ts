@@ -25,7 +25,7 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
   const audit = buildHealerReadinessAudit({
     terminated: false,
     verification_status: "pending",
-    is_accepting_patients: true,
+    is_accepting_healies: true,
     consultation_modes: ["video"],
     fee_amount: null,
     specialization_names: [],

@@ -6,12 +6,12 @@ import {
   shouldIncludeAdminHealieRosterAccount,
 } from './adminHealieRosterFilters.ts';
 
-test('shouldIncludeAdminHealieRosterAccount excludes doctor accounts', () => {
+test('shouldIncludeAdminHealieRosterAccount excludes healer accounts', () => {
   assert.equal(
     shouldIncludeAdminHealieRosterAccount({
-      userId: 'doctor-user',
-      email: 'doctor@example.com',
-      doctorUserIds: new Set(['doctor-user']),
+      userId: 'healer-user',
+      email: 'healer@example.com',
+      healerUserIds: new Set(['healer-user']),
       adminEmails: new Set(),
     }),
     false
@@ -23,19 +23,19 @@ test('shouldIncludeAdminHealieRosterAccount excludes admin emails case-insensiti
     shouldIncludeAdminHealieRosterAccount({
       userId: 'admin-user',
       email: 'Admin@Example.com',
-      doctorUserIds: new Set(),
+      healerUserIds: new Set(),
       adminEmails: parseAdminRosterEmailBlocklist(' admin@example.com,owner@example.com '),
     }),
     false
   );
 });
 
-test('shouldIncludeAdminHealieRosterAccount keeps normal patient accounts', () => {
+test('shouldIncludeAdminHealieRosterAccount keeps normal healie accounts', () => {
   assert.equal(
     shouldIncludeAdminHealieRosterAccount({
-      userId: 'patient-user',
-      email: 'patient@example.com',
-      doctorUserIds: new Set(['different-doctor']),
+      userId: 'healie-user',
+      email: 'healie@example.com',
+      healerUserIds: new Set(['different-healer']),
       adminEmails: parseAdminRosterEmailBlocklist('admin@example.com'),
     }),
     true

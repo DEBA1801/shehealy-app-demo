@@ -38,7 +38,7 @@ async function createSession(
     if (!healieProfile) {
       return NextResponse.json(
         {
-          error: "Complete patient onboarding before starting a Eiva session.",
+          error: "Complete healie onboarding before starting a Eiva session.",
         },
         { status: 403 },
       );
@@ -120,7 +120,7 @@ async function createSession(
         );
       }
 
-      if (error.message.includes("No patient profile found.")) {
+      if (error.message.includes("No healie profile found.")) {
         return NextResponse.json({ error: error.message }, { status: 500 });
       }
 

@@ -41,7 +41,7 @@ export const GET = withRouteMonitoring(
 
       return NextResponse.json(dashboard, { status: 200 });
     } catch (error) {
-      console.error('Unexpected error while loading the patient dashboard:', error);
+      console.error('Unexpected error while loading the healie dashboard:', error);
 
       if (error instanceof HealieAuthError) {
         return NextResponse.json(
@@ -55,7 +55,7 @@ export const GET = withRouteMonitoring(
         error.message === 'Supabase request timed out.'
       ) {
         return NextResponse.json(
-          { error: 'Timed out while loading your patient dashboard.' },
+          { error: 'Timed out while loading your healie dashboard.' },
           { status: 504 }
         );
       }

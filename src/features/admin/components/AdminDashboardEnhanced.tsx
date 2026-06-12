@@ -207,7 +207,7 @@ function getSystemHealthStatusLabel(status: "healthy" | "watch" | "degraded") {
 type DashboardWorkspaceTabId = "overview" | "analytics" | "revenue" | "system";
 
 type DashboardMetricConfig = {
-  icon: "users" | "doctor" | "calendar" | "rupee";
+  icon: "users" | "healer" | "calendar" | "rupee";
   label: string;
   value: number;
   trend: number;
@@ -647,7 +647,7 @@ export default function AdminDashboardEnhanced({
         description: `All healie profiles on SheHealy. Trend compares new signups in ${periodReference}.`,
       },
       {
-        icon: "doctor",
+        icon: "healer",
         label: "Active Healers",
         value: metrics?.activeHealers ?? 0,
         trend: metrics?.activeHealersChange ?? 0,
@@ -829,7 +829,7 @@ export default function AdminDashboardEnhanced({
                             />
                           </>
                         ) : null}
-                        {metric.icon === "doctor" ? (
+                        {metric.icon === "healer" ? (
                           <>
                             <circle cx="12" cy="7.5" r="3.25" strokeWidth="2" />
                             <path
@@ -1091,7 +1091,7 @@ export default function AdminDashboardEnhanced({
                                 <p
                                   className={styles.overviewAppointmentSubline}
                                 >
-                                  With {appointment.doctorName}
+                                  With {appointment.healerName}
                                 </p>
                               </div>
                               <span
@@ -1168,30 +1168,30 @@ export default function AdminDashboardEnhanced({
                     {showDashboardSkeleton ? (
                       <DashboardHealersSkeletonList />
                     ) : topHealers.length > 0 ? (
-                      topHealers.map((doctor) => (
-                        <div key={doctor.id} className={styles.performanceItem}>
+                      topHealers.map((healer) => (
+                        <div key={healer.id} className={styles.performanceItem}>
                           <div className={styles.performanceAvatar}>
-                            {getInitials(doctor.name)}
+                            {getInitials(healer.name)}
                           </div>
                           <div className={styles.performanceInfo}>
                             <p className={styles.performanceName}>
-                              {doctor.name}
+                              {healer.name}
                             </p>
                             <p className={styles.performanceSpecialty}>
-                              {doctor.specialty}
+                              {healer.specialty}
                             </p>
                           </div>
                           <div className={styles.performanceStats}>
                             <div className={styles.performanceStat}>
                               <span className={styles.performanceNumber}>
-                                {doctor.consultations}
+                                {healer.consultations}
                               </span>
                               <span className={styles.performanceLabel}>
                                 consultations
                               </span>
                             </div>
                             <div className={styles.performanceStat}>
-                              {doctor.rating === null ? (
+                              {healer.rating === null ? (
                                 <span className={styles.ratingText}>
                                   No ratings yet
                                 </span>
@@ -1202,7 +1202,7 @@ export default function AdminDashboardEnhanced({
                                       <svg
                                         key={index}
                                         className={`${styles.starIcon} ${
-                                          index < Math.round(doctor.rating ?? 0)
+                                          index < Math.round(healer.rating ?? 0)
                                             ? styles.starFilled
                                             : ""
                                         }`}
@@ -1213,7 +1213,7 @@ export default function AdminDashboardEnhanced({
                                     ))}
                                   </div>
                                   <span className={styles.ratingText}>
-                                    {doctor.rating.toFixed(1)}
+                                    {healer.rating.toFixed(1)}
                                   </span>
                                 </>
                               )}

@@ -12,19 +12,19 @@ function readComponent(): string {
   return readFileSync(componentPath, "utf8");
 }
 
-test("doctor detail hero renders screenshot-style profile and pricing structure", () => {
+test("healer detail hero renders screenshot-style profile and pricing structure", () => {
   const component = readComponent();
 
   assert.match(component, /Healer profile summary/);
   assert.match(component, /Consultation charge/);
-  assert.match(component, /styles\.doctorProfileHero/);
-  assert.match(component, /styles\.doctorProfileHeroMain/);
-  assert.match(component, /styles\.doctorHeroFeeCard/);
-  assert.match(component, /styles\.doctorHeroIdentity/);
-  assert.doesNotMatch(component, /styles\.doctorHeroFeeMeta/);
+  assert.match(component, /styles\.healerProfileHero/);
+  assert.match(component, /styles\.healerProfileHeroMain/);
+  assert.match(component, /styles\.healerHeroFeeCard/);
+  assert.match(component, /styles\.healerHeroIdentity/);
+  assert.doesNotMatch(component, /styles\.healerHeroFeeMeta/);
 });
 
-test("doctor detail renders a weekly availability board", () => {
+test("healer detail renders a weekly availability board", () => {
   const component = readComponent();
 
   assert.match(component, /<h2 className=\{styles\.sectionTitle\}>Healer Availability<\/h2>/);
@@ -37,7 +37,7 @@ test("doctor detail renders a weekly availability board", () => {
   assert.doesNotMatch(component, /Video • Asia\/Calcutta/);
 });
 
-test("doctor detail renders an audit-style readiness card and about rail", () => {
+test("healer detail renders an audit-style readiness card and about rail", () => {
   const component = readComponent();
 
   assert.match(component, /Directory and compliance audit/);
@@ -56,7 +56,7 @@ test("doctor detail renders an audit-style readiness card and about rail", () =>
   assert.match(component, /styles\.aboutRailIcon/);
 });
 
-test("doctor detail renders a simple approval-focused admin review card", () => {
+test("healer detail renders a simple approval-focused admin review card", () => {
   const component = readComponent();
 
   assert.match(component, /Review healer profile/);

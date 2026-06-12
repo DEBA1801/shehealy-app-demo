@@ -7,7 +7,7 @@ import type { HealieConsultationsIndexData } from '@/src/features/healie/lib/hea
 import { hasInitialHealieConsultationsData } from '@/src/features/healie/lib/healiePortalInitialState';
 import { clientAuthedFetchJson } from '@/src/shared/lib/clientSession';
 
-const CONSULTATIONS_INDEX_CACHE_KEY = 'shehealy:patient-consultations-index';
+const CONSULTATIONS_INDEX_CACHE_KEY = 'shehealy:healie-consultations-index';
 const CONSULTATIONS_INDEX_CACHE_TTL_MS = 60_000;
 
 type CachedConsultationsIndexData = {

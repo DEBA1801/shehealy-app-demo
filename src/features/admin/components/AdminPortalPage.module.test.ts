@@ -28,7 +28,7 @@ function readDashboardPage(): string {
   return readFileSync(dashboardPath, 'utf8');
 }
 
-test('detailMetricsGrid keeps patient snapshot cards in a 2x2 layout by default', () => {
+test('detailMetricsGrid keeps healie snapshot cards in a 2x2 layout by default', () => {
   const stylesheet = readStylesheet();
 
   assert.match(
@@ -55,7 +55,7 @@ test('controls section defines row-based toggle styles', () => {
   assert.match(stylesheet, /\.controlToggleActive\s*\{/);
 });
 
-test('appointment payment column aligns with the patient and doctor details card', () => {
+test('appointment payment column aligns with the healie and healer details card', () => {
   const stylesheet = readStylesheet();
 
   assert.match(
@@ -115,7 +115,7 @@ test('cancellation next-step copy stays readable on the dark admin surface', () 
   );
 });
 
-test('cancellation refund action uses patient-facing refund copy', () => {
+test('cancellation refund action uses healie-facing refund copy', () => {
   const component = readAppointmentDetailPage();
 
   assert.match(component, /Record a refund/);

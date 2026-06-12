@@ -4,7 +4,7 @@ export type MonitoredRouteKey =
   | 'auth_session_start'
   | 'healie_dashboard'
   | 'healer_dashboard'
-  | 'doctor_dashboard'
+  | 'healer_dashboard'
   | 'admin_dashboard'
   | 'payment_verify'
   | 'payment_webhook'

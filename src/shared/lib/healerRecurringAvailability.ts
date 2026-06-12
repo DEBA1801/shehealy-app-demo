@@ -38,7 +38,7 @@ export function upsertHealerRecurringAvailabilityRule(params: {
   isActive?: boolean;
 }): Promise<HealerRecurringAvailabilityRule> {
   return upsertCoreHealerRecurringAvailabilityRule({
-    doctorUserId: params.healerUserId,
+    healerUserId: params.healerUserId,
     weekdays: params.weekdays,
     startTime: params.startTime,
     endTime: params.endTime,

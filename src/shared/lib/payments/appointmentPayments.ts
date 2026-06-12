@@ -99,7 +99,7 @@ function buildEarningsSplitSnapshot(amountSubunits: number, calculatedAt: string
 type PaymentAppointmentRecord = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
@@ -123,7 +123,7 @@ export type ExpirePendingPaymentHoldsResult = {
 export type ManualAppointmentPaymentCaptureResult = {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   paymentId: string;
   razorpayOrderId: string;
   razorpayPaymentId: string | null;
@@ -177,7 +177,7 @@ function paymentAppointmentToVideoConsultationAppointment(
   return {
     id: appointment.id,
     healie_user_id: appointment.healie_user_id,
-    doctor_user_id: appointment.doctor_user_id,
+    healer_user_id: appointment.healer_user_id,
     mode: appointment.mode as VideoConsultationAppointment['mode'],
     status: appointment.status as VideoConsultationAppointment['status'],
     starts_at: appointment.starts_at,
@@ -293,11 +293,11 @@ export function amountToSubunits(amount: number): number {
 export async function createAppointmentPayment(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   healieName: string;
   healieEmail: string | null;
   healiePhone: string | null;
-  doctorName: string;
+  healerName: string;
   amount: number;
   baseAmount?: number | null;
   discountAmount?: number | null;
@@ -318,7 +318,7 @@ export async function createAppointmentPayment(params: {
   const notes = {
     appointment_id: params.appointmentId,
     healie_user_id: params.healieUserId,
-    healer_user_id: params.doctorUserId,
+    healer_user_id: params.healerUserId,
   };
   const order = await createRazorpayOrder({
     amount: amountSubunits,
@@ -332,7 +332,7 @@ export async function createAppointmentPayment(params: {
       supabaseServer.from('appointment_payments').insert({
         appointment_id: params.appointmentId,
         healie_user_id: params.healieUserId,
-        healer_user_id: params.doctorUserId,
+        healer_user_id: params.healerUserId,
         provider: 'razorpay',
         status: 'order_created',
         amount_subunits: amountSubunits,
@@ -362,7 +362,7 @@ export async function createAppointmentPayment(params: {
       amount: amountSubunits,
       currency,
       name: 'SheHealy',
-      description: `Consultation with ${params.doctorName}`,
+      description: `Consultation with ${params.healerName}`,
       prefill: {
         name: params.healieName,
         email: params.healieEmail ?? '',
@@ -432,7 +432,7 @@ async function ensureManualCaptureSlotAvailable(
         .from('healer_availability_slots')
         .select('id, status')
         .eq('id', appointment.slot_id)
-        .eq('healer_user_id', appointment.doctor_user_id)
+        .eq('healer_user_id', appointment.healer_user_id)
         .maybeSingle<{ id: string; status: string | null }>())(),
     8000
   );
@@ -459,7 +459,7 @@ async function ensureManualCaptureSlotAvailable(
         .from('healer_availability_slots')
         .update({ status: 'booked' })
         .eq('id', appointment.slot_id)
-        .eq('healer_user_id', appointment.doctor_user_id)
+        .eq('healer_user_id', appointment.healer_user_id)
         .eq('status', 'available'))(),
     8000
   );
@@ -583,7 +583,7 @@ export async function captureAppointmentPaymentManually(params: {
     nextAppointmentStatus = 'confirmed';
   }
 
-  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.healer_user_id);
 
   if (nextAppointmentStatus === 'confirmed' && appointment.status !== 'confirmed') {
     await queueConfirmedNotifications({
@@ -594,7 +594,7 @@ export async function captureAppointmentPaymentManually(params: {
     try {
       await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
         appointmentId: appointment.id,
-        doctorUserId: appointment.doctor_user_id,
+        healerUserId: appointment.healer_user_id,
         previousStatus: appointment.status,
         nextStatus: nextAppointmentStatus,
       });
@@ -612,7 +612,7 @@ export async function captureAppointmentPaymentManually(params: {
   return {
     appointmentId: appointment.id,
     healieUserId: appointment.healie_user_id,
-    doctorUserId: appointment.doctor_user_id,
+    healerUserId: appointment.healer_user_id,
     paymentId: payment.id,
     razorpayOrderId: payment.razorpay_order_id,
     razorpayPaymentId: capturedPaymentId,
@@ -701,7 +701,6 @@ export async function getLatestAppointmentPaymentSummary(params: {
 export async function getLatestAppointmentPaymentSummaryMap(params: {
   appointmentIds: string[];
   healerUserId?: string;
-  doctorUserId?: string;
   healieUserId?: string;
 }): Promise<Map<string, AppointmentPaymentSummary>> {
   const appointmentIds = [...new Set(params.appointmentIds)].filter(Boolean);
@@ -718,7 +717,7 @@ export async function getLatestAppointmentPaymentSummaryMap(params: {
     .in('appointment_id', appointmentIds)
     .order('created_at', { ascending: false });
 
-  const providerUserId = params.doctorUserId ?? params.healerUserId;
+  const providerUserId = params.healerUserId;
 
   if (providerUserId) {
     query = query.eq('healer_user_id', providerUserId);
@@ -886,31 +885,31 @@ export async function verifyAppointmentCheckoutPayment(params: {
       await queueAppointmentRequestedNotification({
         appointmentId: appointment.id,
         healieUserId: appointment.healie_user_id,
-        doctorUserId: appointment.doctor_user_id,
-        doctorName: null,
+        healerUserId: appointment.healer_user_id,
+        healerName: null,
         startsAt: appointment.starts_at,
         consultationMode: appointment.mode,
         appointmentStatus: appointment.status,
         consultationUrlPath: getConsultationUrlPathForAppointment({
           appointment: videoAppointment,
-          role: 'patient',
+          role: 'healie',
         }),
         idempotencyKey: `appointment_requested:${appointment.id}:payment_verified`,
       });
       await queueHealerAppointmentRequestedNotification({
         appointmentId: appointment.id,
-        doctorUserId: appointment.doctor_user_id,
+        healerUserId: appointment.healer_user_id,
         healieUserId: appointment.healie_user_id,
-        doctorName: null,
+        healerName: null,
         healieName: null,
         startsAt: appointment.starts_at,
         consultationMode: appointment.mode,
         appointmentStatus: appointment.status,
         consultationUrlPath: getConsultationUrlPathForAppointment({
           appointment: videoAppointment,
-          role: 'doctor',
+          role: 'healer',
         }),
-        idempotencyKey: `doctor_appointment_requested:${appointment.id}:payment_verified`,
+        idempotencyKey: `healer_appointment_requested:${appointment.id}:payment_verified`,
       });
     } catch (notificationError) {
       console.error('Failed to queue paid appointment requested notification.', {
@@ -934,7 +933,7 @@ async function loadPaymentAppointment(
       supabaseServer
         .from('appointments')
         .select(
-          'id, healie_user_id, doctor_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
+          'id, healie_user_id, healer_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, price_amount, base_price_amount, discount_coupon_id, discount_coupon_code, discount_type, discount_value, discount_amount, final_price_amount'
         )
         .eq('id', appointmentId)
         .maybeSingle<PaymentAppointmentRecord>())(),
@@ -952,13 +951,13 @@ async function queueConfirmedNotifications(params: {
   appointment: PaymentAppointmentRecord;
   previousStatus: string;
 }): Promise<void> {
-  const [doctorProfileResult, healieProfileResult] = await Promise.all([
+  const [healerProfileResult, healieProfileResult] = await Promise.all([
     withTimeout(
       (async () =>
         supabaseServer
           .from('profiles')
           .select('full_name')
-          .eq('id', params.appointment.doctor_user_id)
+          .eq('id', params.appointment.healer_user_id)
           .maybeSingle<{ full_name: string | null }>())(),
       8000
     ),
@@ -973,21 +972,21 @@ async function queueConfirmedNotifications(params: {
     ),
   ]);
 
-  if (doctorProfileResult.error) {
-    throw new Error(doctorProfileResult.error.message || 'Failed to load doctor name.');
+  if (healerProfileResult.error) {
+    throw new Error(healerProfileResult.error.message || 'Failed to load healer name.');
   }
 
   if (healieProfileResult.error) {
-    throw new Error(healieProfileResult.error.message || 'Failed to load patient name.');
+    throw new Error(healieProfileResult.error.message || 'Failed to load healie name.');
   }
 
-  const doctorName = formatHealerDisplayName(doctorProfileResult.data?.full_name);
+  const healerName = formatHealerDisplayName(healerProfileResult.data?.full_name);
   const healieName = healieProfileResult.data?.full_name?.trim() || null;
 
   await queueAppointmentStatusChangedNotification({
     appointmentId: params.appointment.id,
     healieUserId: params.appointment.healie_user_id,
-    doctorName,
+    healerName,
     startsAt: params.appointment.starts_at,
     consultationMode: params.appointment.mode,
     previousStatus: params.previousStatus,
@@ -995,9 +994,9 @@ async function queueConfirmedNotifications(params: {
   });
   await queueHealerAppointmentStatusChangedNotification({
     appointmentId: params.appointment.id,
-    doctorUserId: params.appointment.doctor_user_id,
+    healerUserId: params.appointment.healer_user_id,
     healieUserId: params.appointment.healie_user_id,
-    doctorName,
+    healerName,
     healieName,
     startsAt: params.appointment.starts_at,
     consultationMode: params.appointment.mode,
@@ -1041,7 +1040,7 @@ async function markPaymentCaptured(params: {
   }
 
   if (['confirmed', 'completed', 'cancelled', 'no_show'].includes(appointment.status)) {
-    invalidateHealerWorkspaceCache(appointment.doctor_user_id);
+    invalidateHealerWorkspaceCache(appointment.healer_user_id);
     return;
   }
 
@@ -1062,7 +1061,7 @@ async function markPaymentCaptured(params: {
     throw new Error(appointmentError.message || 'Failed to confirm paid appointment.');
   }
 
-  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.healer_user_id);
 
   await queueConfirmedNotifications({
     appointment,
@@ -1072,7 +1071,7 @@ async function markPaymentCaptured(params: {
   try {
     await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
       appointmentId: appointment.id,
-      doctorUserId: appointment.doctor_user_id,
+      healerUserId: appointment.healer_user_id,
       previousStatus: appointment.status,
       nextStatus: 'confirmed',
     });
@@ -1144,7 +1143,7 @@ async function markPaymentFailed(params: {
           .from('healer_availability_slots')
           .update({ status: 'available' })
           .eq('id', appointment.slot_id)
-          .eq('healer_user_id', appointment.doctor_user_id))(),
+          .eq('healer_user_id', appointment.healer_user_id))(),
       8000
     );
 
@@ -1153,7 +1152,7 @@ async function markPaymentFailed(params: {
     }
   }
 
-  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.healer_user_id);
 }
 
 export async function expirePendingPaymentHolds(params?: {
@@ -1235,7 +1234,7 @@ export async function expirePendingPaymentHolds(params?: {
             .from('healer_availability_slots')
             .update({ status: 'available' })
             .eq('id', appointment.slot_id)
-            .eq('healer_user_id', appointment.doctor_user_id))(),
+            .eq('healer_user_id', appointment.healer_user_id))(),
         8000
       );
 
@@ -1243,7 +1242,7 @@ export async function expirePendingPaymentHolds(params?: {
         throw new Error(slotUpdateError.message || 'Failed to release expired payment slot.');
       }
 
-      releasedHealerUserIds.add(appointment.doctor_user_id);
+      releasedHealerUserIds.add(appointment.healer_user_id);
     }
   }
 

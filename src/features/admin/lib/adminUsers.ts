@@ -54,10 +54,10 @@ export function normalizeAdminUserRoleFilter(
 ): AdminUserRoleFilter {
   switch (value) {
     case 'healie':
-    case 'patient':
+    case 'healie':
       return 'healie';
     case 'healer':
-    case 'doctor':
+    case 'healer':
       return 'healer';
     case 'admin':
       return value;

@@ -20,7 +20,7 @@ const entryLinks = [
   },
   {
     label: "Healer Sign In",
-    detail: "For professionals managing consultations and patient care.",
+    detail: "For professionals managing consultations and healie care.",
     href: "/healer/auth",
   },
 ];

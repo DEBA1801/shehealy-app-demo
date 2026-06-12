@@ -418,7 +418,7 @@ export default function HealerVideoPrescriptionDrawer({
                 <span className={styles.savedText}>Prescription saved</span>
               ) : (
                 <span className={styles.drawerBodyText}>
-                  Visible to the patient only after saving.
+                  Visible to the healie only after saving.
                 </span>
               )}
               <button

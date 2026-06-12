@@ -29,7 +29,7 @@ type HealerMeResponse =
         languages: string[];
         consultation_modes: string[];
         verification_status: string;
-        is_accepting_patients: boolean;
+        is_accepting_healies: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
         specializations: Array<{
@@ -99,7 +99,7 @@ export async function GET(
                 languages: [],
                 consultation_modes: [],
                 verification_status: healerProfile.verification_status,
-                is_accepting_patients: healerProfile.is_accepting_patients,
+                is_accepting_healies: healerProfile.is_accepting_healies,
                 fee_amount: null,
                 fee_currency: null,
                 specializations: [],
@@ -153,7 +153,7 @@ export async function GET(
               languages: profile.languages,
               consultation_modes: profile.consultation_modes,
               verification_status: profile.verification_status,
-              is_accepting_patients: profile.is_accepting_patients,
+              is_accepting_healies: profile.is_accepting_healies,
               fee_amount: profile.fee_amount,
               fee_currency: profile.fee_currency,
               specializations: assignedSpecializations

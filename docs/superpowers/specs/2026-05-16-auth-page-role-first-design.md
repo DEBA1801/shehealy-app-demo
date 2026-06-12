@@ -2,7 +2,7 @@
 
 ## Goal
 
-Change the public auth experience so users first choose whether they are continuing as a `Patient` or a `Doctor`. After that choice, the page should transition into the role-specific auth step, where both `Sign-in` and `Sign-up` tabs remain available.
+Change the public auth experience so users first choose whether they are continuing as a `Healie` or a `Healer`. After that choice, the page should transition into the role-specific auth step, where both `Sign-in` and `Sign-up` tabs remain available.
 
 ## User Experience
 
@@ -10,8 +10,8 @@ Change the public auth experience so users first choose whether they are continu
 
 The first screen shows only:
 
-- a `Patient` card
-- a `Doctor` card
+- a `Healie` card
+- a `Healer` card
 - a short helper line explaining that the user will choose `Sign-in` or `Sign-up` next
 - the existing lightweight public navigation
 
@@ -22,7 +22,7 @@ This step should not show auth fields, password toggles, OTP inputs, or sign-in/
 After choosing a role, the page advances to a second step that shows:
 
 - a visible `Back` control to return to role selection
-- role context text such as `Continue as Patient` or `Continue as Doctor`
+- role context text such as `Continue as Healie` or `Continue as Healer`
 - both `Sign-in` and `Sign-up` tabs
 - the existing auth form system, including OTP and password fallback
 
@@ -57,7 +57,7 @@ This keeps business logic centralized while making the UI easier to maintain and
 The page should use a small shared state model:
 
 - `authStep`: `"role" | "form"`
-- `userType`: `"patient" | "doctor"`
+- `userType`: `"healie" | "healer"`
 - `mode`: `"signin" | "signup" | "forgot"`
 
 Existing auth state remains shared in `AuthPage`, including:
@@ -98,7 +98,7 @@ The existing auth behavior should remain intact:
 - OTP sign-in/sign-up behavior
 - password fallback
 - forgot password flow
-- patient consent requirements
+- healie consent requirements
 - redirect and destination logic
 - role-based onboarding and destination handling
 

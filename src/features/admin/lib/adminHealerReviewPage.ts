@@ -10,7 +10,7 @@ type HealerReadinessAuditInput = Pick<
   AdminHealerRecord,
   | "consultation_modes"
   | "fee_amount"
-  | "is_accepting_patients"
+  | "is_accepting_healies"
   | "readiness"
   | "specialization_names"
   | "terminated"
@@ -71,53 +71,53 @@ export function buildHealerAvailabilityBoard(
 }
 
 export function buildHealerReadinessAudit(
-  doctor: HealerReadinessAuditInput,
+  healer: HealerReadinessAuditInput,
 ): HealerReadinessAudit {
   const checks: HealerReadinessAuditCheck[] = [
     {
       label: "Directory readiness",
-      passed: doctor.readiness.ready_for_directory,
-      detail: doctor.readiness.ready_for_directory
+      passed: healer.readiness.ready_for_directory,
+      detail: healer.readiness.ready_for_directory
         ? "Required profile fields are complete for discovery."
         : "Missing required profile fields still block directory approval.",
     },
     {
       label: "Verification review",
-      passed: doctor.verification_status === "verified",
+      passed: healer.verification_status === "verified",
       detail:
-        doctor.verification_status === "verified"
+        healer.verification_status === "verified"
           ? "The healer has already been approved by admin."
           : "The healer is still waiting on final admin approval.",
     },
     {
       label: "Consultation fee listed",
-      passed: doctor.fee_amount !== null,
+      passed: healer.fee_amount !== null,
       detail:
-        doctor.fee_amount !== null
+        healer.fee_amount !== null
           ? "Healies can see a consultation charge before booking."
           : "Add a fee before publishing this profile broadly.",
     },
     {
       label: "Specialties added",
-      passed: doctor.specialization_names.length > 0,
+      passed: healer.specialization_names.length > 0,
       detail:
-        doctor.specialization_names.length > 0
+        healer.specialization_names.length > 0
           ? "The profile includes at least one specialty."
           : "Add a specialty so healies can discover the healer by expertise.",
     },
     {
       label: "Consult modes enabled",
-      passed: doctor.consultation_modes.length > 0,
+      passed: healer.consultation_modes.length > 0,
       detail:
-        doctor.consultation_modes.length > 0
+        healer.consultation_modes.length > 0
           ? "Booking modes are configured for healies."
           : "Enable at least one consult mode for booking availability.",
     },
     {
       label: "Directory intake open",
-      passed: doctor.is_accepting_patients && !doctor.terminated,
+      passed: healer.is_accepting_healies && !healer.terminated,
       detail:
-        doctor.is_accepting_patients && !doctor.terminated
+        healer.is_accepting_healies && !healer.terminated
           ? "New healies can discover and book this healer."
           : "Healie intake is currently hidden or access is disabled.",
     },
@@ -125,7 +125,7 @@ export function buildHealerReadinessAudit(
 
   const passedChecks = checks.filter((check) => check.passed).length;
   const completionPercent = Math.round((passedChecks / checks.length) * 100);
-  const missingFieldLabels = doctor.readiness.missing_fields.map(
+  const missingFieldLabels = healer.readiness.missing_fields.map(
     formatAdminHealerMissingFieldLabel,
   );
   const missingCount = missingFieldLabels.length;
@@ -135,10 +135,10 @@ export function buildHealerReadinessAudit(
     completionPercent,
     missingCount,
     missingFieldLabels,
-    statusLabel: doctor.readiness.ready_for_directory
+    statusLabel: healer.readiness.ready_for_directory
       ? "Profile ready"
       : "Needs attention",
-    summary: doctor.readiness.ready_for_directory
+    summary: healer.readiness.ready_for_directory
       ? "Profile details are complete enough for public discovery and booking."
       : `${missingCount} required item${missingCount === 1 ? "" : "s"} still need attention before approval.`,
   };

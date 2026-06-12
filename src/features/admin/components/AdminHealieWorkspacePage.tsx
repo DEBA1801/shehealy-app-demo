@@ -24,7 +24,7 @@ type DetailSection =
 
 type ModalActionTarget =
   | {
-      kind: "patient";
+      kind: "healie";
       action: AdminHealieMutationAction;
     }
   | {
@@ -44,7 +44,7 @@ type ModalActionTarget =
 
 type HealieControlAction = Extract<
   ModalActionTarget,
-  { kind: "patient" }
+  { kind: "healie" }
 >["action"];
 
 type ActionConfig = {
@@ -383,7 +383,7 @@ export default function AdminHealieWorkspacePage({
 }: AdminHealieWorkspacePageProps) {
   const router = useRouter();
   const detailState = useAdminHealieDetail(healieUserId);
-  const selectedHealie = detailState.detail?.patient ?? null;
+  const selectedHealie = detailState.detail?.healie ?? null;
   const [activeSection, setActiveSection] = useState<DetailSection>("overview");
   const [pendingModalTarget, setPendingModalTarget] =
     useState<ModalActionTarget | null>(null);
@@ -807,7 +807,7 @@ export default function AdminHealieWorkspacePage({
                     }`.trim()}
                     onClick={() =>
                       setPendingModalTarget({
-                        kind: "patient",
+                        kind: "healie",
                         action: control.action,
                       })
                     }
@@ -890,7 +890,7 @@ export default function AdminHealieWorkspacePage({
                       >
                         <div className={styles.actionSummaryText}>
                           <p className={styles.actionSummaryTitle}>
-                            {consultation.doctor_name}
+                            {consultation.healer_name}
                           </p>
                           <p className={styles.actionSummaryMeta}>
                             {formatAdminDateTime(consultation.starts_at)} •{" "}
@@ -1163,7 +1163,7 @@ export default function AdminHealieWorkspacePage({
                       className={styles.dangerButton}
                       onClick={() =>
                         setPendingModalTarget({
-                          kind: "patient",
+                          kind: "healie",
                           action: "flag_risk",
                         })
                       }
@@ -1175,7 +1175,7 @@ export default function AdminHealieWorkspacePage({
                       className={styles.secondaryButton}
                       onClick={() =>
                         setPendingModalTarget({
-                          kind: "patient",
+                          kind: "healie",
                           action: "resolve_risk",
                         })
                       }

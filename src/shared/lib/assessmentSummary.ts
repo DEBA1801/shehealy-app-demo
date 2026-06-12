@@ -15,7 +15,7 @@ export type AssessmentAnswerRecord = {
 };
 
 type AssessmentAnswerMap = Record<string, AssessmentAnswerRecord['response_value']>;
-export type AssessmentSummaryAudience = 'patient' | 'healer' | 'doctor';
+export type AssessmentSummaryAudience = 'healie' | 'healer';
 export type AssessmentSignalSnapshot = {
   emotional_state: string | null;
   duration: string | null;
@@ -375,31 +375,31 @@ function describeEmotionalState(
   }
 
   let sentence =
-    audience === 'doctor'
-      ? "From the patient's check-in, they report "
+    audience === 'healer'
+      ? "From the healie's check-in, they report "
       : 'From your check-in, it sounds like ';
 
   if (feeling && duration) {
     sentence +=
-      audience === 'doctor'
+      audience === 'healer'
         ? `feeling ${feeling.toLowerCase()} for ${duration.toLowerCase()}.`
         : `you have been feeling ${feeling.toLowerCase()} for ${duration.toLowerCase()}.`;
   } else if (feeling) {
     sentence +=
-      audience === 'doctor'
+      audience === 'healer'
         ? `feeling ${feeling.toLowerCase()} lately.`
         : `you have been feeling ${feeling.toLowerCase()} lately.`;
   } else {
     sentence +=
-      audience === 'doctor'
+      audience === 'healer'
         ? `these feelings have been present ${duration?.toLowerCase()}.`
         : `these feelings have been around ${duration?.toLowerCase()}.`;
   }
 
   if (overwhelmDetail) {
     sentence +=
-      audience === 'doctor'
-        ? ` During heavier moments, the patient describes that ${overwhelmDetail.charAt(0).toLowerCase()}${overwhelmDetail.slice(1)}.`
+      audience === 'healer'
+        ? ` During heavier moments, the healie describes that ${overwhelmDetail.charAt(0).toLowerCase()}${overwhelmDetail.slice(1)}.`
         : ` When it becomes especially heavy, ${overwhelmDetail.charAt(0).toLowerCase()}${overwhelmDetail.slice(1)}.`;
   }
 
@@ -418,24 +418,24 @@ function describeSleep(
 
   switch (sleep) {
     case 'Mostly restful':
-      return audience === 'doctor'
-        ? 'The patient reports that sleep has been mostly restful.'
+      return audience === 'healer'
+        ? 'The healie reports that sleep has been mostly restful.'
         : 'Sleep has been mostly restful.';
     case 'A little disturbed':
-      return audience === 'doctor'
-        ? 'The patient reports that sleep has been a little unsettled lately.'
+      return audience === 'healer'
+        ? 'The healie reports that sleep has been a little unsettled lately.'
         : 'Sleep has been a little unsettled lately.';
     case 'I have had trouble falling asleep':
-      return audience === 'doctor'
-        ? 'The patient reports difficulty sleeping, especially with falling asleep.'
+      return audience === 'healer'
+        ? 'The healie reports difficulty sleeping, especially with falling asleep.'
         : 'Sleep has been difficult, especially when it comes to falling asleep.';
     case 'I wake up often or too early':
-      return audience === 'doctor'
-        ? 'The patient reports sleep disruption from frequent waking or waking too early.'
+      return audience === 'healer'
+        ? 'The healie reports sleep disruption from frequent waking or waking too early.'
         : 'Sleep has been disrupted by frequent waking or waking too early.';
     case 'I feel tired even after sleeping':
-      return audience === 'doctor'
-        ? 'The patient reports still waking up tired even after sleeping.'
+      return audience === 'healer'
+        ? 'The healie reports still waking up tired even after sleeping.'
         : 'Even after sleeping, you still wake up tired.';
     default:
       return null;
@@ -518,13 +518,13 @@ function describeEnergyAndFocus(
   }
 
   if (details.length === 1) {
-    return audience === 'doctor'
-      ? `The patient reports that ${details[0]}.`
+    return audience === 'healer'
+      ? `The healie reports that ${details[0]}.`
       : `Lately, ${details[0]}.`;
   }
 
-  return audience === 'doctor'
-    ? `The patient reports that ${details[0]}, and that ${details[1]}.`
+  return audience === 'healer'
+    ? `The healie reports that ${details[0]}, and that ${details[1]}.`
     : `Lately, ${details[0]}, and ${details[1]}.`;
 }
 
@@ -542,7 +542,7 @@ function describeSupportAndSafety(
     case 'Yes, I feel supported':
     case 'I feel supported and emotionally safe':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they do feel supported by someone they can turn to'
           : 'you do feel supported by someone you can turn to'
       );
@@ -554,21 +554,21 @@ function describeSupportAndSafety(
     case 'Not really':
     case 'I do not really feel supported':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they do not really feel they have someone to talk to'
           : 'you do not really feel you have someone to talk to'
       );
       break;
     case 'I am not sure':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they are unsure whether they have the support they need'
           : 'you are unsure whether you have the support you need'
       );
       break;
     case 'I do not feel emotionally safe right now':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they do not feel emotionally safe or well supported right now'
           : 'you do not feel emotionally safe or well supported right now'
       );
@@ -580,28 +580,28 @@ function describeSupportAndSafety(
   switch (coping) {
     case 'Resting or taking quiet time':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they have mostly been coping by trying to rest and take quiet time'
           : 'you have mostly been coping by trying to rest and take quiet time'
       );
       break;
     case 'Talking to someone I trust':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they have mostly been coping by talking to someone they trust'
           : 'you have mostly been coping by talking to someone you trust'
       );
       break;
     case 'Keeping busy and pushing through':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they have mostly been coping by staying busy and pushing through'
           : 'you have mostly been coping by staying busy and pushing through'
       );
       break;
     case 'I have not really known what to do':
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they have not really known what to do with what they are feeling'
           : 'you have not really known what to do with what you are feeling'
       );
@@ -613,35 +613,35 @@ function describeSupportAndSafety(
   switch (safety) {
     case 1:
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'right now, they do not feel emotionally safe in their day-to-day environment'
           : 'right now, you do not feel emotionally safe in your day-to-day environment'
       );
       break;
     case 2:
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'right now, they feel only a little emotionally safe in their day-to-day environment'
           : 'right now, you feel only a little emotionally safe in your day-to-day environment'
       );
       break;
     case 3:
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'their sense of emotional safety in daily life feels mixed'
           : 'your sense of emotional safety in daily life feels mixed'
       );
       break;
     case 4:
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they mostly feel emotionally safe in daily life'
           : 'you mostly feel emotionally safe in daily life'
       );
       break;
     case 5:
       details.push(
-        audience === 'doctor'
+        audience === 'healer'
           ? 'they feel emotionally safe in daily life'
           : 'you feel emotionally safe in daily life'
       );
@@ -664,8 +664,8 @@ function describeSupportAndSafety(
     return null;
   }
 
-  if (audience === 'doctor') {
-    return `The patient reports that ${details.join(', ')}.`;
+  if (audience === 'healer') {
+    return `The healie reports that ${details.join(', ')}.`;
   }
 
   return `${details[0].charAt(0).toUpperCase()}${details[0].slice(1)}, ${details
@@ -683,8 +683,8 @@ function describeAdditionalContext(
     return null;
   }
 
-  return audience === 'doctor'
-    ? `The patient also shared: "${freeText}".`
+  return audience === 'healer'
+    ? `The healie also shared: "${freeText}".`
     : `You also shared: "${freeText}".`;
 }
 
@@ -696,21 +696,21 @@ function describePreferredNextStep(
 
   switch (nextStep) {
     case 'A gentle summary of what I shared':
-      return audience === 'doctor'
-        ? 'The patient indicated that a calm summary of what they are experiencing would feel helpful next.'
+      return audience === 'healer'
+        ? 'The healie indicated that a calm summary of what they are experiencing would feel helpful next.'
         : 'A calm summary of what you are experiencing would feel helpful next.';
     case 'Ideas for grounding or self-care':
-      return audience === 'doctor'
-        ? 'The patient indicated that gentle grounding ideas or self-care support would feel helpful next.'
+      return audience === 'healer'
+        ? 'The healie indicated that gentle grounding ideas or self-care support would feel helpful next.'
         : 'Gentle grounding ideas or self-care support would feel helpful next.';
     case 'Guidance on whether I should seek extra support':
-      return audience === 'doctor'
-        ? 'The patient indicated that they are looking for guidance on whether it may be time to seek extra support.'
+      return audience === 'healer'
+        ? 'The healie indicated that they are looking for guidance on whether it may be time to seek extra support.'
         : 'You are looking for gentle guidance on whether it may be time to seek extra support.';
     case "I'm not sure yet":
     case 'I am not sure yet':
-      return audience === 'doctor'
-        ? 'The patient indicated that they are not yet sure what would feel most helpful next.'
+      return audience === 'healer'
+        ? 'The healie indicated that they are not yet sure what would feel most helpful next.'
         : 'You are not fully sure what would feel most helpful next yet.';
     default:
       return null;
@@ -721,7 +721,7 @@ export function buildAssessmentSummary(
   answers: AssessmentAnswerRecord[],
   options?: { audience?: AssessmentSummaryAudience }
 ): string {
-  const audience = options?.audience ?? 'patient';
+  const audience = options?.audience ?? 'healie';
   const answerMap = buildAnswerMap(answers);
   const parts = [
     describeEmotionalState(answerMap, audience),

@@ -37,7 +37,7 @@ type RawHealerProfile = {
   consultation_modes: HealerConsultationMode[] | null;
   verification_status: 'pending' | 'verified' | 'rejected';
   verified_at: string | null;
-  is_accepting_patients: boolean | null;
+  is_accepting_healies: boolean | null;
   fee_amount: number | null;
   fee_currency: string | null;
   admin_review_reason: string | null;
@@ -46,7 +46,7 @@ type RawHealerProfile = {
 };
 
 type RawHealerSpecializationAssignment = {
-  doctor_user_id: string;
+  healer_user_id: string;
   is_primary: boolean | null;
   specialization:
     | {
@@ -66,7 +66,7 @@ type RawHealerSpecializationAssignment = {
 
 type RawAvailabilitySlot = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   ends_at: string;
   mode: HealerConsultationMode;
@@ -85,13 +85,13 @@ type AppointmentStatus =
 type RawAppointment = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: AppointmentStatus;
 };
 
 type RawConsultationNote = {
   appointment_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   note_text: string | null;
   prescription_text: string | null;
   follow_up_plan: string | null;
@@ -99,7 +99,7 @@ type RawConsultationNote = {
 
 type RawFollowUpTask = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   due_at: string;
   status: 'open' | 'completed' | 'cancelled';
 };
@@ -126,11 +126,11 @@ type RawAdminActionLog = {
   created_at: string;
 };
 
-function buildHealerSlug(doctorUserId: string, slug: string | null): string {
+function buildHealerSlug(healerUserId: string, slug: string | null): string {
   const trimmedSlug = slug?.trim();
   return trimmedSlug && trimmedSlug.length > 0
     ? trimmedSlug
-    : `doctor-${doctorUserId.slice(0, 6)}`;
+    : `healer-${healerUserId.slice(0, 6)}`;
 }
 
 function isPastDue(value: string | null | undefined): boolean {
@@ -154,28 +154,28 @@ function hasStructuredConsultationNote(
 }
 
 function deriveHealerReadiness(
-  doctor: RawHealerProfile,
+  healer: RawHealerProfile,
   specializationNames: string[]
 ): AdminHealerReadiness {
   const missingFields: string[] = [];
 
-  if (!doctor.photo_path) {
+  if (!healer.photo_path) {
     missingFields.push('Photo');
   }
 
-  if (!doctor.bio?.trim()) {
+  if (!healer.bio?.trim()) {
     missingFields.push('Bio');
   }
 
-  if (!doctor.fee_amount || !doctor.fee_currency) {
+  if (!healer.fee_amount || !healer.fee_currency) {
     missingFields.push('Fee');
   }
 
-  if ((doctor.languages ?? []).length === 0) {
+  if ((healer.languages ?? []).length === 0) {
     missingFields.push('Languages');
   }
 
-  if ((doctor.consultation_modes ?? []).length === 0) {
+  if ((healer.consultation_modes ?? []).length === 0) {
     missingFields.push('Consultation modes');
   }
 
@@ -191,7 +191,7 @@ function deriveHealerReadiness(
 
 function buildEmptyHealerPerformanceSummary(): AdminHealerPerformanceSummary {
   return {
-    assigned_patients_count: 0,
+    assigned_healies_count: 0,
     available_slots_count: 0,
     requested_appointments_count: 0,
     confirmed_appointments_count: 0,
@@ -228,8 +228,8 @@ function normalizeHealerRecord(params: {
     consultation_modes: profile.consultation_modes ?? [],
     verification_status: profile.verification_status,
     verified_at: profile.verified_at,
-    is_accepting_patients: profile.is_accepting_patients ?? false,
-    terminated: !(profile.is_accepting_patients ?? false),
+    is_accepting_healies: profile.is_accepting_healies ?? false,
+    terminated: !(profile.is_accepting_healies ?? false),
     fee_amount: profile.fee_amount,
     fee_currency: profile.fee_currency,
     admin_review_reason: profile.admin_review_reason,
@@ -247,24 +247,24 @@ function toAdminHealerListItem(params: {
   specializationNames: string[];
   performance?: AdminHealerPerformanceSummary;
 }): AdminHealerListItem {
-  const doctor = normalizeHealerRecord(params);
+  const healer = normalizeHealerRecord(params);
 
   return {
-    user_id: doctor.user_id,
-    full_name: doctor.full_name,
-    slug: doctor.slug,
-    photo_path: doctor.photo_path,
-    license_number: doctor.license_number,
-    verification_status: doctor.verification_status,
-    is_accepting_patients: doctor.is_accepting_patients,
-    terminated: doctor.terminated,
-    admin_review_reason: doctor.admin_review_reason,
-    specialization_names: doctor.specialization_names,
-    readiness: doctor.readiness,
-    notes_missing_count: doctor.performance.notes_missing_count,
-    overdue_follow_ups_count: doctor.performance.overdue_follow_ups_count,
-    fee_amount: doctor.fee_amount,
-    fee_currency: doctor.fee_currency,
+    user_id: healer.user_id,
+    full_name: healer.full_name,
+    slug: healer.slug,
+    photo_path: healer.photo_path,
+    license_number: healer.license_number,
+    verification_status: healer.verification_status,
+    is_accepting_healies: healer.is_accepting_healies,
+    terminated: healer.terminated,
+    admin_review_reason: healer.admin_review_reason,
+    specialization_names: healer.specialization_names,
+    readiness: healer.readiness,
+    notes_missing_count: healer.performance.notes_missing_count,
+    overdue_follow_ups_count: healer.performance.overdue_follow_ups_count,
+    fee_amount: healer.fee_amount,
+    fee_currency: healer.fee_currency,
   };
 }
 
@@ -442,7 +442,7 @@ export async function createAdminNote(params: {
 
 async function upsertHealerReviewCase(params: {
   adminUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   status: 'open' | 'resolved';
   priority: 'medium' | 'high';
 }): Promise<void> {
@@ -452,12 +452,12 @@ async function upsertHealerReviewCase(params: {
         .from('admin_cases')
         .upsert(
           {
-            case_type: 'doctor_review',
-            subject_type: 'doctor',
-            subject_id: params.doctorUserId,
-            entity_type: 'doctor',
-            entity_id: params.doctorUserId,
-            queue_type: 'doctor_review',
+            case_type: 'healer_review',
+            subject_type: 'healer',
+            subject_id: params.healerUserId,
+            entity_type: 'healer',
+            entity_id: params.healerUserId,
+            queue_type: 'healer_review',
             status: params.status,
             priority: params.priority,
             resolved_at:
@@ -472,20 +472,20 @@ async function upsertHealerReviewCase(params: {
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to update the doctor review case.');
+    throw new Error(error.message || 'Failed to update the healer review case.');
   }
 
   invalidateAdminWorkspaceCache();
 }
 
 async function getHealerProfiles(params?: {
-  doctorUserIds?: string[];
+  healerUserIds?: string[];
   status?: Exclude<AdminHealerView, 'all'>;
   page?: number;
   limit?: number;
 }): Promise<RawHealerProfile[]> {
   const uniqueHealerUserIds = [
-    ...new Set((params?.doctorUserIds ?? []).filter(Boolean)),
+    ...new Set((params?.healerUserIds ?? []).filter(Boolean)),
   ];
   const offset =
     params?.page && params?.limit
@@ -497,9 +497,9 @@ async function getHealerProfiles(params?: {
       : null;
 
   let query = supabaseServer
-    .from('doctor_profiles')
+    .from('healer_profiles')
     .select(
-      'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
+      'user_id, slug, photo_path, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
     )
     .order('created_at', { ascending: false });
 
@@ -508,10 +508,10 @@ async function getHealerProfiles(params?: {
   }
 
   if (params?.status === 'terminated') {
-    query = query.eq('is_accepting_patients', false);
+    query = query.eq('is_accepting_healies', false);
   } else if (params?.status) {
     query = query
-      .eq('is_accepting_patients', true)
+      .eq('is_accepting_healies', true)
       .eq('verification_status', params.status);
   }
 
@@ -522,7 +522,7 @@ async function getHealerProfiles(params?: {
   const { data, error } = await withTimeout((async () => query)(), 8000);
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor profiles.');
+    throw new Error(error.message || 'Failed to load healer profiles.');
   }
 
   return (data ?? []) as RawHealerProfile[];
@@ -534,13 +534,13 @@ async function getAdminHealerSummaryCounts(): Promise<
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
-        .select('verification_status, is_accepting_patients'))(),
+        .from('healer_profiles')
+        .select('verification_status, is_accepting_healies'))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load admin doctor counts.');
+    throw new Error(error.message || 'Failed to load admin healer counts.');
   }
 
   const summary: Record<AdminHealerView, number> = {
@@ -553,9 +553,9 @@ async function getAdminHealerSummaryCounts(): Promise<
 
   for (const entry of (data ?? []) as Array<{
     verification_status: 'pending' | 'verified' | 'rejected';
-    is_accepting_patients: boolean | null;
+    is_accepting_healies: boolean | null;
   }>) {
-    if (!entry.is_accepting_patients) {
+    if (!entry.is_accepting_healies) {
       summary.terminated += 1;
       continue;
     }
@@ -570,9 +570,9 @@ async function getAdminHealerSummaryCounts(): Promise<
 }
 
 async function getHealerSpecializationNames(
-  doctorUserIds: string[]
+  healerUserIds: string[]
 ): Promise<Map<string, string[]>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds.filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set(healerUserIds.filter(Boolean))];
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -581,17 +581,17 @@ async function getHealerSpecializationNames(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_specialization_assignments')
+        .from('healer_specialization_assignments')
         .select(
-          'doctor_user_id, is_primary, specialization:medical_specializations(id, name, code, is_active)'
+          'healer_user_id, is_primary, specialization:medical_specializations(id, name, code, is_active)'
         )
-        .in('doctor_user_id', uniqueHealerUserIds)
+        .in('healer_user_id', uniqueHealerUserIds)
         .order('is_primary', { ascending: false }))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor specializations.');
+    throw new Error(error.message || 'Failed to load healer specializations.');
   }
 
   const result = new Map<string, string[]>();
@@ -605,19 +605,19 @@ async function getHealerSpecializationNames(
       continue;
     }
 
-    const current = result.get(assignment.doctor_user_id) ?? [];
+    const current = result.get(assignment.healer_user_id) ?? [];
     current.push(specialization.name);
-    result.set(assignment.doctor_user_id, current);
+    result.set(assignment.healer_user_id, current);
   }
 
   return result;
 }
 
 async function getFutureAvailabilitySlots(
-  doctorUserIds: string[],
+  healerUserIds: string[],
   limitPerHealer?: number
 ): Promise<Map<string, RawAvailabilitySlot[]>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds.filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set(healerUserIds.filter(Boolean))];
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -626,11 +626,11 @@ async function getFutureAvailabilitySlots(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_availability_slots')
+        .from('healer_availability_slots')
         .select(
-          'id, doctor_user_id, starts_at, ends_at, mode, status, location_label'
+          'id, healer_user_id, starts_at, ends_at, mode, status, location_label'
         )
-        .in('doctor_user_id', uniqueHealerUserIds)
+        .in('healer_user_id', uniqueHealerUserIds)
         .eq('status', 'available')
         .gte('starts_at', new Date().toISOString())
         .order('starts_at', { ascending: true }))(),
@@ -638,17 +638,17 @@ async function getFutureAvailabilitySlots(
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load future doctor slots.');
+    throw new Error(error.message || 'Failed to load future healer slots.');
   }
 
   const result = new Map<string, RawAvailabilitySlot[]>();
 
   for (const slot of (data ?? []) as RawAvailabilitySlot[]) {
-    const current = result.get(slot.doctor_user_id) ?? [];
+    const current = result.get(slot.healer_user_id) ?? [];
 
     if (!limitPerHealer || current.length < limitPerHealer) {
       current.push(slot);
-      result.set(slot.doctor_user_id, current);
+      result.set(slot.healer_user_id, current);
     }
   }
 
@@ -656,12 +656,12 @@ async function getFutureAvailabilitySlots(
 }
 
 async function getAllAppointments(
-  doctorUserIds?: string[]
+  healerUserIds?: string[]
 ): Promise<RawAppointment[]> {
-  const uniqueHealerUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set((healerUserIds ?? []).filter(Boolean))];
   let query = supabaseServer
     .from('appointments')
-    .select('id, healie_user_id, doctor_user_id:healer_user_id, status')
+    .select('id, healie_user_id, healer_user_id:healer_user_id, status')
     .order('starts_at', { ascending: false });
 
   if (uniqueHealerUserIds.length > 0) {
@@ -678,17 +678,17 @@ async function getAllAppointments(
 }
 
 async function getConsultationNotes(
-  doctorUserIds?: string[]
+  healerUserIds?: string[]
 ): Promise<Map<string, RawConsultationNote>> {
-  const uniqueHealerUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set((healerUserIds ?? []).filter(Boolean))];
   let query = supabaseServer
-    .from('doctor_consultation_notes')
+    .from('healer_consultation_notes')
     .select(
-      'appointment_id, doctor_user_id, note_text, prescription_text, follow_up_plan'
+      'appointment_id, healer_user_id, note_text, prescription_text, follow_up_plan'
     );
 
   if (uniqueHealerUserIds.length > 0) {
-    query = query.in('doctor_user_id', uniqueHealerUserIds);
+    query = query.in('healer_user_id', uniqueHealerUserIds);
   }
 
   const { data, error } = await withTimeout((async () => query)(), 8000);
@@ -705,15 +705,15 @@ async function getConsultationNotes(
   );
 }
 
-async function getFollowUpTasks(doctorUserIds?: string[]): Promise<RawFollowUpTask[]> {
-  const uniqueHealerUserIds = [...new Set((doctorUserIds ?? []).filter(Boolean))];
+async function getFollowUpTasks(healerUserIds?: string[]): Promise<RawFollowUpTask[]> {
+  const uniqueHealerUserIds = [...new Set((healerUserIds ?? []).filter(Boolean))];
   let query = supabaseServer
-    .from('doctor_follow_up_tasks')
-    .select('id, doctor_user_id, due_at, status')
+    .from('healer_follow_up_tasks')
+    .select('id, healer_user_id, due_at, status')
     .order('updated_at', { ascending: false });
 
   if (uniqueHealerUserIds.length > 0) {
-    query = query.in('doctor_user_id', uniqueHealerUserIds);
+    query = query.in('healer_user_id', uniqueHealerUserIds);
   }
 
   const { data, error } = await withTimeout((async () => query)(), 8000);
@@ -726,9 +726,9 @@ async function getFollowUpTasks(doctorUserIds?: string[]): Promise<RawFollowUpTa
 }
 
 async function buildHealerPerformanceMap(
-  doctorUserIds: string[]
+  healerUserIds: string[]
 ): Promise<Map<string, AdminHealerPerformanceSummary>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds.filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set(healerUserIds.filter(Boolean))];
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -745,24 +745,24 @@ async function buildHealerPerformanceMap(
   const performanceMap = new Map<string, AdminHealerPerformanceSummary>();
   const uniqueHealiesByHealer = new Map<string, Set<string>>();
 
-  for (const doctorUserId of uniqueHealerUserIds) {
-    performanceMap.set(doctorUserId, {
+  for (const healerUserId of uniqueHealerUserIds) {
+    performanceMap.set(healerUserId, {
       ...buildEmptyHealerPerformanceSummary(),
-      available_slots_count: availabilitySlots.get(doctorUserId)?.length ?? 0,
+      available_slots_count: availabilitySlots.get(healerUserId)?.length ?? 0,
     });
   }
 
   for (const appointment of appointments) {
-    const summary = performanceMap.get(appointment.doctor_user_id);
+    const summary = performanceMap.get(appointment.healer_user_id);
 
     if (!summary) {
       continue;
     }
 
     const healieSet =
-      uniqueHealiesByHealer.get(appointment.doctor_user_id) ?? new Set<string>();
+      uniqueHealiesByHealer.get(appointment.healer_user_id) ?? new Set<string>();
     healieSet.add(appointment.healie_user_id);
-    uniqueHealiesByHealer.set(appointment.doctor_user_id, healieSet);
+    uniqueHealiesByHealer.set(appointment.healer_user_id, healieSet);
 
     switch (appointment.status) {
       case 'requested':
@@ -791,7 +791,7 @@ async function buildHealerPerformanceMap(
   }
 
   for (const task of followUpTasks) {
-    const summary = performanceMap.get(task.doctor_user_id);
+    const summary = performanceMap.get(task.healer_user_id);
 
     if (!summary) {
       continue;
@@ -802,25 +802,25 @@ async function buildHealerPerformanceMap(
     }
   }
 
-  for (const [doctorUserId, summary] of performanceMap.entries()) {
-    summary.assigned_patients_count =
-      uniqueHealiesByHealer.get(doctorUserId)?.size ?? 0;
+  for (const [healerUserId, summary] of performanceMap.entries()) {
+    summary.assigned_healies_count =
+      uniqueHealiesByHealer.get(healerUserId)?.size ?? 0;
   }
 
   return performanceMap;
 }
 
 async function buildAdminHealerRecords(
-  doctorProfiles: RawHealerProfile[]
+  healerProfiles: RawHealerProfile[]
 ): Promise<AdminHealerRecord[]> {
-  const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
+  const healerUserIds = healerProfiles.map((entry) => entry.user_id);
   const [profiles, specializationsByHealer, performanceMap] = await Promise.all([
-    getUserLookups(doctorUserIds),
-    getHealerSpecializationNames(doctorUserIds),
-    buildHealerPerformanceMap(doctorUserIds),
+    getUserLookups(healerUserIds),
+    getHealerSpecializationNames(healerUserIds),
+    buildHealerPerformanceMap(healerUserIds),
   ]);
 
-  return doctorProfiles.map((entry) =>
+  return healerProfiles.map((entry) =>
     normalizeHealerRecord({
       profile: entry,
       fullName: formatHealerDisplayName(
@@ -835,16 +835,16 @@ async function buildAdminHealerRecords(
 }
 
 async function buildAdminHealerListItems(
-  doctorProfiles: RawHealerProfile[]
+  healerProfiles: RawHealerProfile[]
 ): Promise<AdminHealerListItem[]> {
-  const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
+  const healerUserIds = healerProfiles.map((entry) => entry.user_id);
   const [profiles, specializationsByHealer, performanceMap] = await Promise.all([
-    getUserLookups(doctorUserIds),
-    getHealerSpecializationNames(doctorUserIds),
-    buildHealerPerformanceMap(doctorUserIds),
+    getUserLookups(healerUserIds),
+    getHealerSpecializationNames(healerUserIds),
+    buildHealerPerformanceMap(healerUserIds),
   ]);
 
-  return doctorProfiles.map((entry) =>
+  return healerProfiles.map((entry) =>
     toAdminHealerListItem({
       profile: entry,
       fullName: formatHealerDisplayName(
@@ -878,12 +878,12 @@ export async function listAdminHealerList(params: {
   const summary = await getAdminHealerSummaryCounts();
 
   if (!normalizedSearch) {
-    const doctorProfiles = await getHealerProfiles({
+    const healerProfiles = await getHealerProfiles({
       status: params.status === 'all' ? undefined : params.status,
       page: currentPage,
       limit: currentLimit,
     });
-    const items = await buildAdminHealerListItems(doctorProfiles);
+    const items = await buildAdminHealerListItems(healerProfiles);
     const total = params.status === 'all' ? summary.all : summary[params.status];
 
     return {
@@ -898,13 +898,13 @@ export async function listAdminHealerList(params: {
     };
   }
 
-  const doctorProfiles = await getHealerProfiles({
+  const healerProfiles = await getHealerProfiles({
     status: params.status === 'all' ? undefined : params.status,
   });
-  const doctorUserIds = doctorProfiles.map((entry) => entry.user_id);
-  const profiles = await getUserLookups(doctorUserIds);
+  const healerUserIds = healerProfiles.map((entry) => entry.user_id);
+  const profiles = await getUserLookups(healerUserIds);
 
-  const matchingProfiles = doctorProfiles.filter((entry) =>
+  const matchingProfiles = healerProfiles.filter((entry) =>
     [
       profiles.get(entry.user_id)?.full_name ?? '',
       entry.license_number ?? '',
@@ -934,25 +934,25 @@ export async function listAdminHealerList(params: {
 }
 
 export async function getAdminHealerDetail(
-  doctorUserId: string
+  healerUserId: string
 ): Promise<AdminHealerDetail> {
-  const [doctorProfiles, slotsByHealer, recurringAvailability, notes, recentActions] = await Promise.all([
-    getHealerProfiles({ doctorUserIds: [doctorUserId] }),
-    getFutureAvailabilitySlots([doctorUserId], 6),
-    getHealerRecurringAvailabilityRule(doctorUserId),
-    listAdminNotes({ entityType: 'doctor', entityId: doctorUserId }),
-    listAdminActions({ entityType: 'doctor', entityId: doctorUserId }),
+  const [healerProfiles, slotsByHealer, recurringAvailability, notes, recentActions] = await Promise.all([
+    getHealerProfiles({ healerUserIds: [healerUserId] }),
+    getFutureAvailabilitySlots([healerUserId], 6),
+    getHealerRecurringAvailabilityRule(healerUserId),
+    listAdminNotes({ entityType: 'healer', entityId: healerUserId }),
+    listAdminActions({ entityType: 'healer', entityId: healerUserId }),
   ]);
 
-  if (doctorProfiles.length === 0) {
-    throw new Error('doctor_user_id was not found.');
+  if (healerProfiles.length === 0) {
+    throw new Error('healer_user_id was not found.');
   }
 
-  const [doctor] = await buildAdminHealerRecords(doctorProfiles);
+  const [healer] = await buildAdminHealerRecords(healerProfiles);
 
   return {
-    doctor,
-    available_slots: (slotsByHealer.get(doctorUserId) ?? []).map((slot) => ({
+    healer,
+    available_slots: (slotsByHealer.get(healerUserId) ?? []).map((slot) => ({
       id: slot.id,
       starts_at: slot.starts_at,
       ends_at: slot.ends_at,
@@ -975,13 +975,13 @@ export async function getAdminHealerDetail(
 }
 
 async function updateHealerVerificationStatus(params: {
-  doctorUserId: string;
+  healerUserId: string;
   verificationStatus: 'pending' | 'verified' | 'rejected';
 }): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .update({
           verification_status: params.verificationStatus,
           verified_at:
@@ -989,67 +989,67 @@ async function updateHealerVerificationStatus(params: {
               ? new Date().toISOString()
               : null,
         })
-        .eq('user_id', params.doctorUserId))(),
+        .eq('user_id', params.healerUserId))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to update doctor verification.');
+    throw new Error(error.message || 'Failed to update healer verification.');
   }
 }
 
 async function terminateHealerProfile(params: {
-  doctorUserId: string;
+  healerUserId: string;
 }): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .update({
-          is_accepting_patients: false,
+          is_accepting_healies: false,
         })
-        .eq('user_id', params.doctorUserId))(),
+        .eq('user_id', params.healerUserId))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to terminate doctor access.');
+    throw new Error(error.message || 'Failed to terminate healer access.');
   }
 }
 
 async function restoreHealerProfile(params: {
-  doctorUserId: string;
+  healerUserId: string;
 }): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .update({
-          is_accepting_patients: true,
+          is_accepting_healies: true,
         })
-        .eq('user_id', params.doctorUserId))(),
+        .eq('user_id', params.healerUserId))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to re-enable doctor access.');
+    throw new Error(error.message || 'Failed to re-enable healer access.');
   }
 }
 
-async function ensureHealerReadyForDirectory(doctorUserId: string): Promise<void> {
-  const [doctorProfiles, specializationsByHealer] = await Promise.all([
-    getHealerProfiles({ doctorUserIds: [doctorUserId] }),
-    getHealerSpecializationNames([doctorUserId]),
+async function ensureHealerReadyForDirectory(healerUserId: string): Promise<void> {
+  const [healerProfiles, specializationsByHealer] = await Promise.all([
+    getHealerProfiles({ healerUserIds: [healerUserId] }),
+    getHealerSpecializationNames([healerUserId]),
   ]);
-  const doctorProfile = doctorProfiles[0];
+  const healerProfile = healerProfiles[0];
 
-  if (!doctorProfile) {
-    throw new Error('doctor_user_id was not found.');
+  if (!healerProfile) {
+    throw new Error('healer_user_id was not found.');
   }
 
   const readiness = deriveHealerReadiness(
-    doctorProfile,
-    specializationsByHealer.get(doctorUserId) ?? []
+    healerProfile,
+    specializationsByHealer.get(healerUserId) ?? []
   );
 
   if (!readiness.ready_for_directory) {
@@ -1061,7 +1061,7 @@ async function ensureHealerReadyForDirectory(doctorUserId: string): Promise<void
 
 function buildHealerProfileReminderReason(readiness: AdminHealerReadiness): string {
   if (readiness.missing_fields.length === 0) {
-    return 'Please review your doctor profile details and update any incomplete information.';
+    return 'Please review your healer profile details and update any incomplete information.';
   }
 
   const missingDetails = readiness.missing_fields
@@ -1071,23 +1071,23 @@ function buildHealerProfileReminderReason(readiness: AdminHealerReadiness): stri
   return `Your profile is still incomplete. Please update these details: ${missingDetails}.`;
 }
 
-function invalidateHealerAdminViews(doctorUserId: string): void {
+function invalidateHealerAdminViews(healerUserId: string): void {
   invalidateHealerDirectoryCache();
-  invalidateHealerWorkspaceCache(doctorUserId);
+  invalidateHealerWorkspaceCache(healerUserId);
   invalidateAdminWorkspaceCache();
 }
 
 export async function mutateAdminHealer(params: {
   adminUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   verificationStatus?: 'pending' | 'verified' | 'rejected';
   action?: 'terminate' | 'restore' | 'send_reminder';
   reason?: string | null;
 }): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
-  const doctorLookups = await getUserLookups([params.doctorUserId]);
-  const doctorName = formatHealerDisplayName(
-    doctorLookups.get(params.doctorUserId)?.full_name,
+  const healerLookups = await getUserLookups([params.healerUserId]);
+  const healerName = formatHealerDisplayName(
+    healerLookups.get(params.healerUserId)?.full_name,
     'Healer'
   );
 
@@ -1103,38 +1103,38 @@ export async function mutateAdminHealer(params: {
     const reviewTimestamp = new Date().toISOString();
 
     await terminateHealerProfile({
-      doctorUserId: params.doctorUserId,
+      healerUserId: params.healerUserId,
     });
 
     await logAdminAction({
       adminUserId: params.adminUserId,
-      actionType: 'doctor_terminated',
-      entityType: 'doctor',
-      entityId: params.doctorUserId,
-      targetUserId: params.doctorUserId,
+      actionType: 'healer_terminated',
+      entityType: 'healer',
+      entityId: params.healerUserId,
+      targetUserId: params.healerUserId,
       reason: normalizedReason,
     });
 
     await upsertHealerReviewCase({
       adminUserId: params.adminUserId,
-      doctorUserId: params.doctorUserId,
+      healerUserId: params.healerUserId,
       status: 'open',
       priority: 'high',
     });
 
-    invalidateHealerAdminViews(params.doctorUserId);
+    invalidateHealerAdminViews(params.healerUserId);
 
     try {
       await queueHealerReviewOutcomeNotification({
-        templateKey: 'doctor_access_terminated',
-        doctorUserId: params.doctorUserId,
-        doctorName,
+        templateKey: 'healer_access_terminated',
+        healerUserId: params.healerUserId,
+        healerName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor terminated notification.', {
-        doctorUserId: params.doctorUserId,
+      console.error('Failed to queue healer terminated notification.', {
+        healerUserId: params.healerUserId,
         error:
           notificationError instanceof Error
             ? notificationError.message
@@ -1149,31 +1149,31 @@ export async function mutateAdminHealer(params: {
     const reviewTimestamp = new Date().toISOString();
 
     await restoreHealerProfile({
-      doctorUserId: params.doctorUserId,
+      healerUserId: params.healerUserId,
     });
 
     await logAdminAction({
       adminUserId: params.adminUserId,
-      actionType: 'doctor_restored',
-      entityType: 'doctor',
-      entityId: params.doctorUserId,
-      targetUserId: params.doctorUserId,
+      actionType: 'healer_restored',
+      entityType: 'healer',
+      entityId: params.healerUserId,
+      targetUserId: params.healerUserId,
       reason: normalizedReason,
     });
 
-    invalidateHealerAdminViews(params.doctorUserId);
+    invalidateHealerAdminViews(params.healerUserId);
 
     try {
       await queueHealerReviewOutcomeNotification({
-        templateKey: 'doctor_access_restored',
-        doctorUserId: params.doctorUserId,
-        doctorName,
+        templateKey: 'healer_access_restored',
+        healerUserId: params.healerUserId,
+        healerName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor restored notification.', {
-        doctorUserId: params.doctorUserId,
+      console.error('Failed to queue healer restored notification.', {
+        healerUserId: params.healerUserId,
         error:
           notificationError instanceof Error
             ? notificationError.message
@@ -1186,51 +1186,51 @@ export async function mutateAdminHealer(params: {
 
   if (params.action === 'send_reminder') {
     const reviewTimestamp = new Date().toISOString();
-    const [doctorProfiles, specializationsByHealer] = await Promise.all([
-      getHealerProfiles({ doctorUserIds: [params.doctorUserId] }),
-      getHealerSpecializationNames([params.doctorUserId]),
+    const [healerProfiles, specializationsByHealer] = await Promise.all([
+      getHealerProfiles({ healerUserIds: [params.healerUserId] }),
+      getHealerSpecializationNames([params.healerUserId]),
     ]);
-    const doctorProfile = doctorProfiles[0];
+    const healerProfile = healerProfiles[0];
 
-    if (!doctorProfile) {
-      throw new Error('doctor_user_id was not found.');
+    if (!healerProfile) {
+      throw new Error('healer_user_id was not found.');
     }
 
     const readiness = deriveHealerReadiness(
-      doctorProfile,
-      specializationsByHealer.get(params.doctorUserId) ?? []
+      healerProfile,
+      specializationsByHealer.get(params.healerUserId) ?? []
     );
     const reminderReason = buildHealerProfileReminderReason(readiness);
 
     await logAdminAction({
       adminUserId: params.adminUserId,
-      actionType: 'doctor_profile_reminder_sent',
-      entityType: 'doctor',
-      entityId: params.doctorUserId,
-      targetUserId: params.doctorUserId,
+      actionType: 'healer_profile_reminder_sent',
+      entityType: 'healer',
+      entityId: params.healerUserId,
+      targetUserId: params.healerUserId,
       reason: reminderReason,
     });
 
     await upsertHealerReviewCase({
       adminUserId: params.adminUserId,
-      doctorUserId: params.doctorUserId,
+      healerUserId: params.healerUserId,
       status: 'open',
       priority: 'medium',
     });
 
-    invalidateHealerAdminViews(params.doctorUserId);
+    invalidateHealerAdminViews(params.healerUserId);
 
     try {
       await queueHealerReviewOutcomeNotification({
-        templateKey: 'doctor_profile_reminder',
-        doctorUserId: params.doctorUserId,
-        doctorName,
+        templateKey: 'healer_profile_reminder',
+        healerUserId: params.healerUserId,
+        healerName,
         reason: reminderReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor reminder notification.', {
-        doctorUserId: params.doctorUserId,
+      console.error('Failed to queue healer reminder notification.', {
+        healerUserId: params.healerUserId,
         error:
           notificationError instanceof Error
             ? notificationError.message
@@ -1246,51 +1246,51 @@ export async function mutateAdminHealer(params: {
   }
 
   if (params.verificationStatus === 'verified') {
-    await ensureHealerReadyForDirectory(params.doctorUserId);
+    await ensureHealerReadyForDirectory(params.healerUserId);
   }
 
   const reviewTimestamp = new Date().toISOString();
 
   await updateHealerVerificationStatus({
-    doctorUserId: params.doctorUserId,
+    healerUserId: params.healerUserId,
     verificationStatus: params.verificationStatus,
   });
 
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .update({
           admin_review_reason:
             params.verificationStatus === 'rejected' ? normalizedReason : null,
           admin_reviewed_by: params.adminUserId,
           admin_reviewed_at: reviewTimestamp,
         })
-        .eq('user_id', params.doctorUserId))(),
+        .eq('user_id', params.healerUserId))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to save doctor review metadata.');
+    throw new Error(error.message || 'Failed to save healer review metadata.');
   }
 
   await logAdminAction({
     adminUserId: params.adminUserId,
-    actionType: `doctor_${params.verificationStatus}`,
-    entityType: 'doctor',
-    entityId: params.doctorUserId,
-    targetUserId: params.doctorUserId,
+    actionType: `healer_${params.verificationStatus}`,
+    entityType: 'healer',
+    entityId: params.healerUserId,
+    targetUserId: params.healerUserId,
     reason: normalizedReason,
   });
 
   await upsertHealerReviewCase({
     adminUserId: params.adminUserId,
-    doctorUserId: params.doctorUserId,
+    healerUserId: params.healerUserId,
     status: params.verificationStatus === 'verified' ? 'resolved' : 'open',
     priority: params.verificationStatus === 'rejected' ? 'high' : 'medium',
   });
 
-  invalidateHealerAdminViews(params.doctorUserId);
+  invalidateHealerAdminViews(params.healerUserId);
 
   if (
     params.verificationStatus === 'verified' ||
@@ -1300,16 +1300,16 @@ export async function mutateAdminHealer(params: {
       await queueHealerReviewOutcomeNotification({
         templateKey:
           params.verificationStatus === 'verified'
-            ? 'doctor_review_approved'
-            : 'doctor_review_changes_requested',
-        doctorUserId: params.doctorUserId,
-        doctorName,
+            ? 'healer_review_approved'
+            : 'healer_review_changes_requested',
+        healerUserId: params.healerUserId,
+        healerName,
         reason: normalizedReason,
         reviewTimestamp,
       });
     } catch (notificationError) {
-      console.error('Failed to queue doctor review outcome notification.', {
-        doctorUserId: params.doctorUserId,
+      console.error('Failed to queue healer review outcome notification.', {
+        healerUserId: params.healerUserId,
         verificationStatus: params.verificationStatus,
         error:
           notificationError instanceof Error

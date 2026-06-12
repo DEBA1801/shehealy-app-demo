@@ -29,7 +29,7 @@ export function getHealiePortalRedirectTarget(input: {
     !input.authenticated ||
     input.accessSuspended ||
     !canUseHealieAccount(
-      input.userRole === 'healie' || input.userRole === 'patient' || input.userRole === 'doctor' || input.userRole === 'admin'
+      input.userRole === 'healie' || input.userRole === 'healie' || input.userRole === 'healer' || input.userRole === 'admin'
         ? input.userRole
         : null
     )

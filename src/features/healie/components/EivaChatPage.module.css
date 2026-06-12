@@ -251,7 +251,7 @@
   transform: translateY(-1px);
 }
 
-.doctorCta {
+.healerCta {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -270,33 +270,33 @@
     box-shadow 120ms ease;
 }
 
-.doctorCta:hover {
+.healerCta:hover {
   transform: translateY(-1px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 18px 34px rgba(125, 100, 216, 0.24);
 }
 
-.doctorCtaCopy {
+.healerCtaCopy {
   min-width: 0;
   display: grid;
   gap: 3px;
 }
 
-.doctorCtaTitle {
+.healerCtaTitle {
   font-size: 0.87rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
-.doctorCtaCount {
+.healerCtaCount {
   font-size: 0.70rem;
   font-weight: 500;
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.8);
 }
 
-.doctorCtaAvatar {
+.healerCtaAvatar {
   width: 42px;
   height: 42px;
   display: grid;
@@ -307,7 +307,7 @@
   overflow: hidden;
 }
 
-.doctorCtaAvatar :global(img) {
+.healerCtaAvatar :global(img) {
   object-fit: cover;
 }
 

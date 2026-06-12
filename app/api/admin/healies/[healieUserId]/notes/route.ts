@@ -46,7 +46,7 @@ export async function POST(
 
     const note = await createAdminNote({
       adminUserId: adminUser.id,
-      entityType: 'patient',
+      entityType: 'healie',
       entityId: healieUserId.trim(),
       noteText: body.note_text,
     });

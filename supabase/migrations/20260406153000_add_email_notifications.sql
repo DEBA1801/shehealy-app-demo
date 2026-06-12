@@ -2,7 +2,7 @@ create table if not exists public.email_notifications (
   id uuid primary key default gen_random_uuid(),
   template_key text not null,
   recipient_role text not null
-    check (recipient_role in ('doctor', 'patient', 'admin')),
+    check (recipient_role in ('healer', 'healie', 'admin')),
   recipient_user_id uuid references auth.users (id) on delete set null,
   to_email text not null,
   subject text,

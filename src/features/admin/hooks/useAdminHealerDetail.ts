@@ -19,16 +19,16 @@ type HealerReviewMutation = {
   reason?: string | null;
 };
 
-export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
+export function useAdminHealerDetail(healerUserId: string | null | undefined) {
   const [detail, setDetail] = useState<AdminHealerDetail | null>(null);
-  const [loading, setLoading] = useState(() => Boolean(doctorUserId));
+  const [loading, setLoading] = useState(() => Boolean(healerUserId));
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [notePending, setNotePending] = useState(false);
 
   useEffect(() => {
-    if (!doctorUserId) {
+    if (!healerUserId) {
       setDetail(null);
       setLoading(false);
       setRefreshing(false);
@@ -45,10 +45,10 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
 
       try {
         const data = await adminFetchJson<AdminHealerDetailResponse>(
-          `/api/admin/healers/${doctorUserId}`,
+          `/api/admin/healers/${healerUserId}`,
           {
             method: 'GET',
-            nextPath: `/admin/healers/${doctorUserId}`,
+            nextPath: `/admin/healers/${healerUserId}`,
           }
         );
 
@@ -57,7 +57,7 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
         }
 
         if ('error' in data) {
-          throw new Error(data.error || 'Failed to load the doctor review record.');
+          throw new Error(data.error || 'Failed to load the healer review record.');
         }
 
         setDetail(data);
@@ -69,7 +69,7 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : 'Something went wrong while loading the doctor review record.'
+            : 'Something went wrong while loading the healer review record.'
         );
       } finally {
         if (active) {
@@ -84,10 +84,10 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
     return () => {
       active = false;
     };
-  }, [doctorUserId]);
+  }, [healerUserId]);
 
   async function reloadDetail() {
-    if (!doctorUserId) {
+    if (!healerUserId) {
       return;
     }
 
@@ -96,15 +96,15 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
 
     try {
       const data = await adminFetchJson<AdminHealerDetailResponse>(
-        `/api/admin/healers/${doctorUserId}`,
+        `/api/admin/healers/${healerUserId}`,
         {
           method: 'GET',
-          nextPath: `/admin/healers/${doctorUserId}`,
+          nextPath: `/admin/healers/${healerUserId}`,
         }
       );
 
       if ('error' in data) {
-        throw new Error(data.error || 'Failed to refresh the doctor review record.');
+        throw new Error(data.error || 'Failed to refresh the healer review record.');
       }
 
       setDetail(data);
@@ -112,7 +112,7 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while refreshing the doctor review record.'
+          : 'Something went wrong while refreshing the healer review record.'
       );
       throw caughtError;
     } finally {
@@ -121,8 +121,8 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
   }
 
   async function updateReview(mutation: HealerReviewMutation) {
-    if (!doctorUserId) {
-      throw new Error('doctorUserId is required.');
+    if (!healerUserId) {
+      throw new Error('healerUserId is required.');
     }
 
     setActionPending(true);
@@ -131,12 +131,12 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
     try {
       await adminFetchJson<{ success: true } | { error: string }>('/api/admin/healers', {
         method: 'PATCH',
-        nextPath: `/admin/healers/${doctorUserId}`,
+        nextPath: `/admin/healers/${healerUserId}`,
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          doctor_user_id: doctorUserId,
+          healer_user_id: healerUserId,
           verification_status: mutation.verificationStatus,
           action: mutation.action,
           reason: mutation.reason ?? null,
@@ -148,7 +148,7 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : 'Something went wrong while updating the doctor profile.'
+          : 'Something went wrong while updating the healer profile.'
       );
       throw caughtError;
     } finally {
@@ -157,8 +157,8 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
   }
 
   async function addNote(noteText: string) {
-    if (!doctorUserId) {
-      throw new Error('doctorUserId is required.');
+    if (!healerUserId) {
+      throw new Error('healerUserId is required.');
     }
 
     setNotePending(true);
@@ -166,10 +166,10 @@ export function useAdminHealerDetail(doctorUserId: string | null | undefined) {
 
     try {
       const response = await adminFetchJson<AdminHealerNoteResponse>(
-        `/api/admin/healers/${doctorUserId}/notes`,
+        `/api/admin/healers/${healerUserId}/notes`,
         {
           method: 'POST',
-          nextPath: `/admin/healers/${doctorUserId}`,
+          nextPath: `/admin/healers/${healerUserId}`,
           headers: {
             'Content-Type': 'application/json',
           },

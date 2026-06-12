@@ -40,11 +40,11 @@ function parsePageParam(value: string | null, fallback: number): number {
 }
 
 function parseRole(value: unknown): AdminUserRole | null {
-  if (value === 'healie' || value === 'patient') {
+  if (value === 'healie' || value === 'healie') {
     return 'healie';
   }
 
-  if (value === 'healer' || value === 'doctor') {
+  if (value === 'healer' || value === 'healer') {
     return 'healer';
   }
 
@@ -52,11 +52,11 @@ function parseRole(value: unknown): AdminUserRole | null {
 }
 
 function parseCreatableRole(value: unknown): Exclude<AdminUserRole, 'admin'> | null {
-  if (value === 'healie' || value === 'patient') {
+  if (value === 'healie' || value === 'healie') {
     return 'healie';
   }
 
-  if (value === 'healer' || value === 'doctor') {
+  if (value === 'healer' || value === 'healer') {
     return 'healer';
   }
 

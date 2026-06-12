@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase-server';
 
-export const PATIENT_PROFILE_PHOTO_BUCKET = 'patient-profile-photos';
-export const MAX_PATIENT_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
+export const HEALIE_PROFILE_PHOTO_BUCKET = 'healie-profile-photos';
+export const MAX_HEALIE_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const SIGNED_URL_CACHE_TTL_MS = (SIGNED_URL_TTL_SECONDS - 60) * 1000;
@@ -37,7 +37,7 @@ export function getHealieProfilePhotoPath(params: {
   userId: string;
   extension: string;
 }): string {
-  return `patient/${params.userId}/profile.${params.extension}`;
+  return `healie/${params.userId}/profile.${params.extension}`;
 }
 
 export function getHealieProfilePhotoVariantPaths(userId: string): string[] {
@@ -60,11 +60,11 @@ export async function createHealieProfilePhotoSignedUrl(
   }
 
   const { data, error } = await supabaseServer.storage
-    .from(PATIENT_PROFILE_PHOTO_BUCKET)
+    .from(HEALIE_PROFILE_PHOTO_BUCKET)
     .createSignedUrl(photoPath, SIGNED_URL_TTL_SECONDS);
 
   if (error) {
-    console.error('Failed to create patient photo signed URL:', error);
+    console.error('Failed to create healie photo signed URL:', error);
     return null;
   }
 

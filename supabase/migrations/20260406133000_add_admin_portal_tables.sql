@@ -10,7 +10,7 @@ begin
 end;
 $$;
 
-alter table if exists public.doctor_profiles
+alter table if exists public.healer_profiles
   add column if not exists admin_review_reason text,
   add column if not exists admin_reviewed_by uuid references auth.users (id) on delete set null,
   add column if not exists admin_reviewed_at timestamptz;
@@ -20,7 +20,7 @@ create table if not exists public.admin_action_logs (
   admin_user_id uuid not null references auth.users (id) on delete cascade,
   action_type text not null,
   entity_type text not null
-    check (entity_type in ('doctor', 'patient', 'appointment')),
+    check (entity_type in ('healer', 'healie', 'appointment')),
   entity_id uuid not null,
   target_user_id uuid references auth.users (id) on delete set null,
   reason text,
@@ -45,7 +45,7 @@ create table if not exists public.admin_notes (
   id uuid primary key default gen_random_uuid(),
   admin_user_id uuid not null references auth.users (id) on delete cascade,
   entity_type text not null
-    check (entity_type in ('doctor', 'patient', 'appointment')),
+    check (entity_type in ('healer', 'healie', 'appointment')),
   entity_id uuid not null,
   note_text text not null,
   created_at timestamptz not null default timezone('utc', now()),
@@ -72,10 +72,10 @@ execute function public.set_updated_at();
 create table if not exists public.admin_cases (
   id uuid primary key default gen_random_uuid(),
   entity_type text not null
-    check (entity_type in ('doctor', 'patient', 'appointment')),
+    check (entity_type in ('healer', 'healie', 'appointment')),
   entity_id uuid not null,
   queue_type text not null
-    check (queue_type in ('doctor_review', 'healie_risk', 'appointment_exception')),
+    check (queue_type in ('healer_review', 'healie_risk', 'appointment_exception')),
   status text not null default 'open'
     check (status in ('open', 'in_progress', 'resolved')),
   priority text not null default 'medium'

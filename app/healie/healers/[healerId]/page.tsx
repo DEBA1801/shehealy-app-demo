@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 type HealerProfileRouteProps = {
   params: Promise<{
-    doctorId: string;
+    healerId: string;
   }>;
   searchParams?: Promise<{
     slot?: string;
@@ -24,16 +24,16 @@ export default async function HealerProfileRoute({
     <RequireAuthenticatedSession
       nextPath={
         resolvedSearchParams?.slot
-          ? `/healie/healers/${resolvedParams.doctorId}?slot=${encodeURIComponent(
+          ? `/healie/healers/${resolvedParams.healerId}?slot=${encodeURIComponent(
               resolvedSearchParams.slot
             )}`
-          : `/healie/healers/${resolvedParams.doctorId}`
+          : `/healie/healers/${resolvedParams.healerId}`
       }
       authType="healie"
     >
       <ScrollToTopOnMount />
       <HealerProfilePage
-        doctorId={resolvedParams.doctorId}
+        healerId={resolvedParams.healerId}
         initialSelectedSlotId={resolvedSearchParams?.slot}
       />
     </RequireAuthenticatedSession>

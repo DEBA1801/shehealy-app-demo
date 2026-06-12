@@ -16,7 +16,7 @@ type AuthRouteProps = {
 async function AuthPageContent({ searchParams }: AuthRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const canonicalType =
-    resolvedSearchParams?.type === 'doctor'
+    resolvedSearchParams?.type === 'healer'
       ? 'healer'
       : resolvedSearchParams?.type;
 

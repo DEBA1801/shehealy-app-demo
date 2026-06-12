@@ -303,7 +303,7 @@ export default function HealieConsultationsIndexPage({
         ? formatDateTime(nextAppointment.starts_at)
         : "None booked",
       note: nextAppointment
-        ? `${nextAppointment.doctor_name} • ${formatModeLabel(nextAppointment.consultation_mode)}`
+        ? `${nextAppointment.healer_name} • ${formatModeLabel(nextAppointment.consultation_mode)}`
         : "Book a healer consultation and it will appear here first.",
     },
     {
@@ -435,8 +435,8 @@ export default function HealieConsultationsIndexPage({
                       </thead>
                       <tbody>
                         {visibleConsultations.map((appointment) => {
-                          const doctorProfileHref = appointment.doctor_slug
-                            ? `/healie/healers/${appointment.doctor_slug}`
+                          const healerProfileHref = appointment.healer_slug
+                            ? `/healie/healers/${appointment.healer_slug}`
                             : "/healie/healers";
                           const statusClassName =
                             getAppointmentStatusClassName(appointment.status);
@@ -448,7 +448,7 @@ export default function HealieConsultationsIndexPage({
                               className={styles.consultationTableInteractiveRow}
                               role="link"
                               tabIndex={0}
-                              aria-label={`Open appointment details for ${appointment.doctor_name}`}
+                              aria-label={`Open appointment details for ${appointment.healer_name}`}
                               onClick={() => {
                                 router.push(appointmentHref);
                               }}
@@ -470,9 +470,9 @@ export default function HealieConsultationsIndexPage({
                               <td data-label="Healer">
                                 <div className={styles.consultationIdentityCell}>
                                   <PhotoInitialsAvatar
-                                    src={appointment.doctor_photo_url}
+                                    src={appointment.healer_photo_url}
                                     initials={getHealerDisplayInitials(
-                                      appointment.doctor_name,
+                                      appointment.healer_name,
                                     )}
                                     className={styles.consultationAvatar}
                                     imageClassName={
@@ -481,10 +481,10 @@ export default function HealieConsultationsIndexPage({
                                   />
                                   <div>
                                     <p className={styles.consultationCellTitle}>
-                                      {appointment.doctor_name}
+                                      {appointment.healer_name}
                                     </p>
                                     <p className={styles.consultationCellMeta}>
-                                      {appointment.doctor_title}
+                                      {appointment.healer_title}
                                     </p>
                                   </div>
                                 </div>
@@ -517,8 +517,8 @@ export default function HealieConsultationsIndexPage({
                                 <div className={styles.consultationRowActions}>
                                   <HealieConsultationActionMenu
                                     appointmentHref={appointmentHref}
-                                    doctorName={appointment.doctor_name}
-                                    doctorProfileHref={doctorProfileHref}
+                                    healerName={appointment.healer_name}
+                                    healerProfileHref={healerProfileHref}
                                   />
                                 </div>
                               </td>
@@ -593,10 +593,10 @@ export default function HealieConsultationsIndexPage({
                     <div className={styles.itemTop}>
                       <div>
                         <h3 className={styles.itemTitle}>
-                          {nextAppointment.doctor_name}
+                          {nextAppointment.healer_name}
                         </h3>
                         <p className={styles.itemMeta}>
-                          {nextAppointment.doctor_title} •{" "}
+                          {nextAppointment.healer_title} •{" "}
                           {formatModeLabel(nextAppointment.consultation_mode)}
                         </p>
                       </div>

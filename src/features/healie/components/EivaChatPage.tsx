@@ -29,14 +29,14 @@ type ChatSessionRecord = {
 
 type ChatMessageRecord = {
   id: string;
-  sender_role: "assistant" | "patient";
+  sender_role: "assistant" | "healie";
   content: string;
   created_at: string;
   risk_level: string | null;
   escalation_recommended: boolean | null;
   content_json: {
     severity?: string;
-    recommend_doctor?: boolean;
+    recommend_healer?: boolean;
     recommend_self_help?: boolean;
   } | null;
 };
@@ -56,7 +56,7 @@ type MoodMeterState = {
 
 type HealerSupportSummary = {
   available_count: number;
-  preview_doctor: {
+  preview_healer: {
     name: string;
     photo_url: string | null;
   } | null;
@@ -138,12 +138,12 @@ function getStatusCopy(message: ChatMessageRecord | null): {
   toneClass: string;
 } {
   if (
-    message?.content_json?.recommend_doctor ||
+    message?.content_json?.recommend_healer ||
     message?.escalation_recommended
   ) {
     return {
       title: "EIVA recommendation",
-      body: "It may help to speak with an Eiva doctor or a licensed mental health professional soon. You do not have to carry this alone.",
+      body: "It may help to speak with an Eiva healer or a licensed mental health professional soon. You do not have to carry this alone.",
       toneClass: styles.statusHealer,
     };
   }
@@ -180,7 +180,7 @@ function deriveMoodMeterState(params: {
 }): MoodMeterState {
   const latestAssistantMessage = getLastAssistantMessage(params.messages);
   const recentHealieText = params.messages
-    .filter((message) => message.sender_role === "patient")
+    .filter((message) => message.sender_role === "healie")
     .slice(-4)
     .map((message) => message.content.toLowerCase())
     .join(" ");
@@ -236,7 +236,7 @@ function deriveMoodMeterState(params: {
     score += 12;
   }
 
-  if (latestAssistantMessage?.content_json?.recommend_doctor) {
+  if (latestAssistantMessage?.content_json?.recommend_healer) {
     score -= 12;
   }
 
@@ -467,7 +467,7 @@ export default function EivaChatPage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [doctorSummary, setHealerSummary] =
+  const [healerSummary, setHealerSummary] =
     useState<HealerSupportSummary | null>(null);
   const [healieProfile, setHealieProfile] =
     useState<HealieProfileSummary | null>(null);
@@ -601,7 +601,7 @@ export default function EivaChatPage() {
         const data: {
           authenticated: true;
           available_count: number;
-          preview_doctor: {
+          preview_healer: {
             name: string;
             photo_url: string | null;
           } | null;
@@ -618,7 +618,7 @@ export default function EivaChatPage() {
 
         setHealerSummary({
           available_count: data.available_count,
-          preview_doctor: data.preview_doctor,
+          preview_healer: data.preview_healer,
         });
       } catch {
         if (active) {
@@ -860,7 +860,7 @@ export default function EivaChatPage() {
 
     const pendingMessage: ChatMessageRecord = {
       id: `local-${Date.now()}`,
-      sender_role: "patient",
+      sender_role: "healie",
       content: draft.trim(),
       created_at: new Date().toISOString(),
       risk_level: null,
@@ -930,17 +930,17 @@ export default function EivaChatPage() {
     [chatSession, messages],
   );
   const shouldShowHealerBookingCta = Boolean(
-    latestAssistantMessage?.content_json?.recommend_doctor ||
+    latestAssistantMessage?.content_json?.recommend_healer ||
     latestAssistantMessage?.escalation_recommended,
   );
-  const doctorBookingHref = chatSession?.id
+  const healerBookingHref = chatSession?.id
     ? `/healie/healers?source=eiva-chat&chat_session_id=${encodeURIComponent(chatSession.id)}`
     : "/healie/healers?source=eiva-chat";
-  const availableHealerCount = doctorSummary?.available_count ?? 0;
-  const doctorCountText =
-    doctorSummary === null
+  const availableHealerCount = healerSummary?.available_count ?? 0;
+  const healerCountText =
+    healerSummary === null
       ? "Checking availability"
-      : `${availableHealerCount} doctor${availableHealerCount === 1 ? "" : "s"} available`;
+      : `${availableHealerCount} healer${availableHealerCount === 1 ? "" : "s"} available`;
 
   if (!hasMounted) {
     return (
@@ -1031,20 +1031,20 @@ export default function EivaChatPage() {
               <p className={styles.statusText}>{statusCopy.body}</p>
               {shouldShowHealerBookingCta ? (
                 <div className={styles.statusActions}>
-                  <Link className={styles.doctorCta} href={doctorBookingHref}>
-                    <span className={styles.doctorCtaCopy}>
-                      <span className={styles.doctorCtaTitle}>
+                  <Link className={styles.healerCta} href={healerBookingHref}>
+                    <span className={styles.healerCtaCopy}>
+                      <span className={styles.healerCtaTitle}>
                         Book a healer
                       </span>
-                      <span className={styles.doctorCtaCount}>
-                        {doctorCountText}
+                      <span className={styles.healerCtaCount}>
+                        {healerCountText}
                       </span>
                     </span>
-                    <span className={styles.doctorCtaAvatar} aria-hidden="true">
+                    <span className={styles.healerCtaAvatar} aria-hidden="true">
                       <ProfilePhoto
-                        src={doctorSummary?.preview_doctor?.photo_url ?? null}
+                        src={healerSummary?.preview_healer?.photo_url ?? null}
                         alt={
-                          doctorSummary?.preview_doctor?.name ??
+                          healerSummary?.preview_healer?.name ??
                           "Healer profile photo"
                         }
                         size="sm"

@@ -42,7 +42,7 @@ export default function ConsultationRoute(props: ConsultationRouteProps) {
         <DetailScreenLoadingState
           eyebrow="Consultation"
           title="Loading consultation"
-          body="Bringing together the booking details, timing, and doctor context."
+          body="Bringing together the booking details, timing, and healer context."
         />
       }
     >

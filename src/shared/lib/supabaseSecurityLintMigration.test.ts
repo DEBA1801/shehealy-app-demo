@@ -63,7 +63,7 @@ test('supabase security lint migration removes public rpc execution from service
 test('supabase security lint migration keeps authenticated access for possible rls helpers', () => {
   const sql = readSecurityLintMigrationSql();
 
-  assert.match(sql, /can_access_patient/);
+  assert.match(sql, /can_access_healie/);
   assert.match(sql, /current_user_has_role/);
   assert.match(sql, /current_user_is_admin/);
   assert.match(

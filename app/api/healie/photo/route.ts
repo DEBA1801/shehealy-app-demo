@@ -13,8 +13,8 @@ import {
   getHealieProfilePhotoPath,
   getHealieProfilePhotoVariantPaths,
   isAllowedHealiePhotoMimeType,
-  MAX_PATIENT_PROFILE_PHOTO_BYTES,
-  PATIENT_PROFILE_PHOTO_BUCKET,
+  MAX_HEALIE_PROFILE_PHOTO_BYTES,
+  HEALIE_PROFILE_PHOTO_BUCKET,
 } from '@/src/features/healie/lib/healiePhotos';
 
 type HealiePhotoUploadResponse =
@@ -43,7 +43,7 @@ export async function POST(
       return NextResponse.json({ error: 'The selected file is empty.' }, { status: 400 });
     }
 
-    if (file.size > MAX_PATIENT_PROFILE_PHOTO_BYTES) {
+    if (file.size > MAX_HEALIE_PROFILE_PHOTO_BYTES) {
       return NextResponse.json(
         { error: 'Profile photos must be 2 MB or smaller.' },
         { status: 400 }
@@ -66,12 +66,12 @@ export async function POST(
     });
 
     await supabaseServer.storage
-      .from(PATIENT_PROFILE_PHOTO_BUCKET)
+      .from(HEALIE_PROFILE_PHOTO_BUCKET)
       .remove(getHealieProfilePhotoVariantPaths(user.id));
 
     const fileBuffer = Buffer.from(await file.arrayBuffer());
     const { error: uploadError } = await supabaseServer.storage
-      .from(PATIENT_PROFILE_PHOTO_BUCKET)
+      .from(HEALIE_PROFILE_PHOTO_BUCKET)
       .upload(photoPath, fileBuffer, {
         cacheControl: '3600',
         contentType: mimeType,
@@ -97,7 +97,7 @@ export async function POST(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Unexpected error while uploading patient photo:', error);
+    console.error('Unexpected error while uploading healie photo:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(

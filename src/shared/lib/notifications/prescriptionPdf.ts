@@ -167,7 +167,7 @@ function buildPrescriptionLines(payload: PrescriptionPayload): PdfLine[] {
     'Appointment Summary',
     [
       `Healie: ${payload.healie_name}`,
-      `Healer: ${payload.doctor_name}`,
+      `Healer: ${payload.healer_name}`,
       `Date and time: ${formatPdfDateTime(payload.starts_at)}${
         payload.ends_at ? ` to ${formatPdfDateTime(payload.ends_at)}` : ''
       }`,
@@ -209,7 +209,7 @@ function buildPrescriptionLines(payload: PrescriptionPayload): PdfLine[] {
   lines.push({ text: '', font: 'F1', fontSize: DEFAULT_FONT_SIZE });
   pushWrappedLineSet(
     lines,
-    `Generated from the SheHealy doctor portal on ${formatPdfDateTime(new Date().toISOString())}.`,
+    `Generated from the SheHealy healer portal on ${formatPdfDateTime(new Date().toISOString())}.`,
     { fontSize: 10, maxChars: 92 }
   );
 
@@ -313,7 +313,7 @@ export function buildPrescriptionPdfBuffer(payload: PrescriptionPayload): Buffer
 }
 
 export function buildPrescriptionPdfFilename(payload: PrescriptionPayload): string {
-  const healieSlug = sanitizeFilenamePart(payload.healie_name) || 'patient';
+  const healieSlug = sanitizeFilenamePart(payload.healie_name) || 'healie';
   const appointmentSlug = payload.appointment_id.slice(0, 8).toLowerCase();
   return `SheHealy-prescription-${healieSlug}-${appointmentSlug}.pdf`;
 }

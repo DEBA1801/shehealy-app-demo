@@ -8,8 +8,8 @@ export function formatHealerDisplayName(
     return fallback;
   }
 
-  if (/^(dr\.?|doctor)\s+/i.test(trimmed)) {
-    return trimmed.replace(/^doctor\s+/i, 'Dr. ');
+  if (/^(dr\.?|healer)\s+/i.test(trimmed)) {
+    return trimmed.replace(/^healer\s+/i, 'Dr. ');
   }
 
   return `Dr. ${trimmed}`;
@@ -27,7 +27,7 @@ export function getHealerDisplayInitials(
 
   const parts = trimmed
     .split(/\s+/)
-    .filter((part) => !/^(dr|doctor)\.?$/i.test(part));
+    .filter((part) => !/^(dr|healer)\.?$/i.test(part));
 
   if (parts.length === 0) {
     return fallback;

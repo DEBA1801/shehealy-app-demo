@@ -12,7 +12,7 @@ function readSource(): string {
   return readFileSync(sourcePath, 'utf8');
 }
 
-test('doctor reminder action auto-builds the reminder from missing fields', () => {
+test('healer reminder action auto-builds the reminder from missing fields', () => {
   const source = readSource();
 
   assert.match(source, /function buildHealerProfileReminderReason/);

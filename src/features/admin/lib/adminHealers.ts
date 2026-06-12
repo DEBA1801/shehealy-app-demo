@@ -1,6 +1,6 @@
 import type { HealerConsultationMode } from '@/src/shared/lib/healers';
 
-export type AdminEntityType = 'doctor' | 'patient' | 'admin' | 'appointment' | 'payout';
+export type AdminEntityType = 'healer' | 'healie' | 'admin' | 'appointment' | 'payout';
 export type AdminHealerVerificationStatus = 'pending' | 'verified' | 'rejected';
 export type AdminHealerMutationAction = 'terminate' | 'restore' | 'send_reminder';
 export type AdminHealerView =
@@ -41,7 +41,7 @@ export type AdminActionLogRecord = {
 };
 
 export type AdminHealerPerformanceSummary = {
-  assigned_patients_count: number;
+  assigned_healies_count: number;
   available_slots_count: number;
   requested_appointments_count: number;
   confirmed_appointments_count: number;
@@ -70,7 +70,7 @@ export type AdminHealerRecord = {
   consultation_modes: HealerConsultationMode[];
   verification_status: AdminHealerVerificationStatus;
   verified_at: string | null;
-  is_accepting_patients: boolean;
+  is_accepting_healies: boolean;
   terminated: boolean;
   fee_amount: number | null;
   fee_currency: string | null;
@@ -89,7 +89,7 @@ export type AdminHealerListItem = {
   photo_path: string | null;
   license_number: string;
   verification_status: AdminHealerVerificationStatus;
-  is_accepting_patients: boolean;
+  is_accepting_healies: boolean;
   terminated: boolean;
   admin_review_reason: string | null;
   specialization_names: string[];
@@ -101,7 +101,7 @@ export type AdminHealerListItem = {
 };
 
 export type AdminHealerDetail = {
-  doctor: AdminHealerRecord;
+  healer: AdminHealerRecord;
   available_slots: Array<{
     id: string;
     starts_at: string;
@@ -165,13 +165,13 @@ export function normalizeAdminHealerView(
 }
 
 export function formatAdminHealerStatus(
-  doctor: Pick<AdminHealerListItem, 'terminated' | 'verification_status'>
+  healer: Pick<AdminHealerListItem, 'terminated' | 'verification_status'>
 ): string {
-  if (doctor.terminated) {
+  if (healer.terminated) {
     return 'Access terminated';
   }
 
-  switch (doctor.verification_status) {
+  switch (healer.verification_status) {
     case 'pending':
       return 'Pending review';
     case 'verified':
@@ -179,33 +179,33 @@ export function formatAdminHealerStatus(
     case 'rejected':
       return 'Needs changes';
     default:
-      return doctor.verification_status;
+      return healer.verification_status;
   }
 }
 
 export function getAdminHealerDirectoryLabel(
-  doctor: Pick<
+  healer: Pick<
     AdminHealerListItem,
-    'terminated' | 'is_accepting_patients' | 'readiness' | 'verification_status'
+    'terminated' | 'is_accepting_healies' | 'readiness' | 'verification_status'
   >
 ): string {
-  if (doctor.terminated) {
+  if (healer.terminated) {
     return 'Access disabled';
   }
 
-  if (!doctor.is_accepting_patients) {
+  if (!healer.is_accepting_healies) {
     return 'Hidden from directory';
   }
 
-  if (!doctor.readiness.ready_for_directory) {
+  if (!healer.readiness.ready_for_directory) {
     return 'Profile incomplete';
   }
 
-  if (doctor.verification_status === 'verified') {
+  if (healer.verification_status === 'verified') {
     return 'Visible in directory';
   }
 
-  if (doctor.verification_status === 'pending') {
+  if (healer.verification_status === 'pending') {
     return 'Awaiting verification';
   }
 
@@ -221,13 +221,13 @@ export function formatAdminHealerMissingFieldLabel(field: string): string {
 }
 
 export function formatAdminHealerFee(
-  doctor: Pick<AdminHealerRecord, 'fee_amount' | 'fee_currency'>
+  healer: Pick<AdminHealerRecord, 'fee_amount' | 'fee_currency'>
 ): string {
-  if (!doctor.fee_amount || !doctor.fee_currency) {
+  if (!healer.fee_amount || !healer.fee_currency) {
     return 'Not listed';
   }
 
-  return `${doctor.fee_currency} ${feeFormatter.format(doctor.fee_amount)}`;
+  return `${healer.fee_currency} ${feeFormatter.format(healer.fee_amount)}`;
 }
 
 export function formatAdminDateTime(value: string | null | undefined): string {

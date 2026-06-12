@@ -43,7 +43,7 @@ export async function GET(
 
     return NextResponse.json(roster, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading admin doctor operations:', error);
+    console.error('Unexpected error while loading admin healer operations:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -66,7 +66,7 @@ export async function PATCH(
   request: NextRequest
 ): Promise<NextResponse<{ success: true } | { error: string }>> {
   let body: {
-    doctor_user_id?: unknown;
+    healer_user_id?: unknown;
     verification_status?: unknown;
     action?: unknown;
     reason?: unknown;
@@ -78,9 +78,9 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  if (typeof body.doctor_user_id !== 'string' || !body.doctor_user_id.trim()) {
+  if (typeof body.healer_user_id !== 'string' || !body.healer_user_id.trim()) {
     return NextResponse.json(
-      { error: 'doctor_user_id is required.' },
+      { error: 'healer_user_id is required.' },
       { status: 400 }
     );
   }
@@ -120,7 +120,7 @@ export async function PATCH(
 
     await mutateAdminHealer({
       adminUserId: adminUser.id,
-      doctorUserId: body.doctor_user_id.trim(),
+      healerUserId: body.healer_user_id.trim(),
       verificationStatus: body.verification_status as
         | 'pending'
         | 'verified'
@@ -132,7 +132,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while updating admin doctor review:', error);
+    console.error('Unexpected error while updating admin healer review:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(

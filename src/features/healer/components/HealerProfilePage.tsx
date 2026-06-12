@@ -43,7 +43,7 @@ type HealerMeResponse =
         languages: string[];
         consultation_modes: string[];
         verification_status: string;
-        is_accepting_patients: boolean;
+        is_accepting_healies: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
         specializations: Array<{
@@ -158,7 +158,7 @@ function mapProfileToFormValue(
       profile.consultation_modes,
     ),
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : "",
-    isAcceptingHealies: profile.is_accepting_patients,
+    isAcceptingHealies: profile.is_accepting_healies,
   };
 }
 
@@ -583,9 +583,9 @@ export default function HealerProfilePage() {
       healer.profile.fee_amount
         ? `Fee ₹${healer.profile.fee_amount}`
         : "Fee not set",
-      healer.profile.is_accepting_patients
-        ? "Visible to patients"
-        : "Hidden from patients",
+      healer.profile.is_accepting_healies
+        ? "Visible to healies"
+        : "Hidden from healies",
     ];
   }, [healer]);
 
@@ -639,9 +639,9 @@ export default function HealerProfilePage() {
       },
       {
         label: "Directory visibility",
-        value: healer.profile.is_accepting_patients
-          ? "Accepting new patients"
-          : "Not accepting new patients",
+        value: healer.profile.is_accepting_healies
+          ? "Accepting new healies"
+          : "Not accepting new healies",
       },
       {
         label: "Verification",
@@ -727,7 +727,7 @@ export default function HealerProfilePage() {
           ),
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
           fee_currency: "INR",
-          is_accepting_patients: value.isAcceptingHealies,
+          is_accepting_healies: value.isAcceptingHealies,
         }),
       });
 
@@ -775,7 +775,7 @@ export default function HealerProfilePage() {
                       ? Number(value.feeAmount)
                       : null,
                     fee_currency: "INR",
-                    is_accepting_patients: value.isAcceptingHealies,
+                    is_accepting_healies: value.isAcceptingHealies,
                   }
                 : null,
             }

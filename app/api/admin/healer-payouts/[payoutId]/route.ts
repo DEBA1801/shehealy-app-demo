@@ -66,7 +66,7 @@ export async function GET(
 
     return NextResponse.json(payout, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading admin doctor payout detail:', error);
+    console.error('Unexpected error while loading admin healer payout detail:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -81,7 +81,7 @@ export async function GET(
       {
         error:
           message === 'Supabase request timed out.'
-            ? 'Timed out while loading the doctor payout.'
+            ? 'Timed out while loading the healer payout.'
             : message,
       },
       { status: error instanceof Error ? getErrorStatus(error) : 500 }
@@ -128,7 +128,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, payout }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while updating admin doctor payout:', error);
+    console.error('Unexpected error while updating admin healer payout:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -143,7 +143,7 @@ export async function PATCH(
       {
         error:
           message === 'Supabase request timed out.'
-            ? 'Timed out while updating the doctor payout.'
+            ? 'Timed out while updating the healer payout.'
             : message,
       },
       { status: error instanceof Error ? getErrorStatus(error) : 500 }

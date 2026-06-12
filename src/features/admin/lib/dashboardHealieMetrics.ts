@@ -11,32 +11,32 @@ export type DashboardHealieDirectoryEntry = {
 };
 
 export function filterDashboardHealieProfiles(params: {
-  patients: DashboardHealieProfileLookup[];
+  healies: DashboardHealieProfileLookup[];
   userDirectory: ReadonlyMap<string, DashboardHealieDirectoryEntry>;
-  doctorUserIds: ReadonlySet<string>;
+  healerUserIds: ReadonlySet<string>;
   adminEmails: ReadonlySet<string>;
 }): DashboardHealieProfileLookup[] {
-  return params.patients.filter((profile) =>
-    params.userDirectory.get(profile.user_id)?.account_type === 'patient' &&
+  return params.healies.filter((profile) =>
+    params.userDirectory.get(profile.user_id)?.account_type === 'healie' &&
     shouldIncludeAdminHealieRosterAccount({
       userId: profile.user_id,
       email: params.userDirectory.get(profile.user_id)?.email ?? null,
-      doctorUserIds: params.doctorUserIds,
+      healerUserIds: params.healerUserIds,
       adminEmails: params.adminEmails,
     })
   );
 }
 
 export function countDashboardHealiesCreatedInRange(
-  patients: DashboardHealieProfileLookup[],
+  healies: DashboardHealieProfileLookup[],
   range: { start: Date; end: Date }
 ): number {
-  return patients.reduce((total, patient) => {
-    if (!patient.created_at) {
+  return healies.reduce((total, healie) => {
+    if (!healie.created_at) {
       return total;
     }
 
-    const createdAt = new Date(patient.created_at);
+    const createdAt = new Date(healie.created_at);
 
     if (!Number.isFinite(createdAt.getTime())) {
       return total;

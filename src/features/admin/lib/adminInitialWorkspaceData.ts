@@ -19,13 +19,13 @@ export type AdminInitialWorkspaceData =
       error: string | null;
     }
   | {
-      workspace: 'doctors';
-      doctors: Extract<AdminHealersResponse, { items: unknown[] }> | null;
+      workspace: 'healers';
+      healers: Extract<AdminHealersResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
-      workspace: 'patients';
-      patients: Extract<AdminHealiesResponse, { items: unknown[] }> | null;
+      workspace: 'healies';
+      healies: Extract<AdminHealiesResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
@@ -78,11 +78,11 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'doctors') {
+    if (route.workspace === 'healers') {
       const { listAdminHealerList } = await import('./adminPortal.ts');
       return {
-        workspace: 'doctors',
-        doctors: await listAdminHealerList({
+        workspace: 'healers',
+        healers: await listAdminHealerList({
           status: 'all',
           search: '',
           page: 1,
@@ -92,11 +92,11 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'patients') {
+    if (route.workspace === 'healies') {
       const { listAdminHealieList } = await import('./adminHealiesData.ts');
       return {
-        workspace: 'patients',
-        patients: await listAdminHealieList({
+        workspace: 'healies',
+        healies: await listAdminHealieList({
           status: 'all',
           search: '',
           page: 1,
@@ -139,7 +139,7 @@ export async function loadAdminInitialWorkspaceData(
         workspace: 'payments',
         payments: await listAdminHealerPayouts({
           status: 'all' as AdminHealerPayoutListStatus,
-          doctorUserId: null,
+          healerUserId: null,
           from: null,
           to: null,
           page: 1,
@@ -167,19 +167,19 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'doctors') {
+    if (route.workspace === 'healers') {
       return {
-        workspace: 'doctors',
-        doctors: null,
-        error: getErrorMessage(error, 'Failed to load the admin doctor directory.'),
+        workspace: 'healers',
+        healers: null,
+        error: getErrorMessage(error, 'Failed to load the admin healer directory.'),
       };
     }
 
-    if (route.workspace === 'patients') {
+    if (route.workspace === 'healies') {
       return {
-        workspace: 'patients',
-        patients: null,
-        error: getErrorMessage(error, 'Failed to load the admin patient workspace.'),
+        workspace: 'healies',
+        healies: null,
+        error: getErrorMessage(error, 'Failed to load the admin healie workspace.'),
       };
     }
 

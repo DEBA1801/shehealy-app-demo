@@ -112,7 +112,7 @@ export async function PATCH(
 
     if (!existingProfile) {
       return NextResponse.json(
-        { error: 'Please complete your patient profile first.' },
+        { error: 'Please complete your healie profile first.' },
         { status: 403 }
       );
     }
@@ -133,7 +133,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while saving patient consultation profile:', error);
+    console.error('Unexpected error while saving healie consultation profile:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

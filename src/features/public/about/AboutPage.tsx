@@ -714,7 +714,7 @@ export function AboutPage() {
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-8 text-shehealy-muted">
                   If you are ready, we are here to help you take the next step
-                  toward support. You can explore doctors, begin with Eiva, and
+                  toward support. You can explore healers, begin with Eiva, and
                   choose the kind of care that feels right for you today.
                 </p>
               </div>

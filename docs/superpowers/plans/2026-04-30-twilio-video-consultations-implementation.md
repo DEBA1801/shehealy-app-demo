@@ -4,7 +4,7 @@
 
 **Goal:** Build appointment-owned Twilio Video consultations for SheHealy, with paid access after payment verification, free access immediately, role-scoped tokens, portal join actions, and authenticated video pages.
 
-**Architecture:** Add a focused shared video consultation domain module backed by `appointment_video_rooms`. Appointment/payment flows call room creation only after eligibility. Patient and doctor APIs issue short-lived Twilio tokens, and client pages dynamically load `twilio-video` for the call UI.
+**Architecture:** Add a focused shared video consultation domain module backed by `appointment_video_rooms`. Appointment/payment flows call room creation only after eligibility. Healie and healer APIs issue short-lived Twilio tokens, and client pages dynamically load `twilio-video` for the call UI.
 
 **Tech Stack:** Next.js 16 App Router, React 19 client components, Supabase service-role server client, Supabase SQL migrations, Twilio Node SDK, Twilio Video JS SDK, Node test runner.
 
@@ -15,16 +15,16 @@
 - Create `supabase/migrations/20260430153000_add_appointment_video_rooms.sql`: database table, indexes, grants, RLS policies.
 - Create `src/shared/lib/videoConsultations.ts`: eligibility, access-state, Twilio config, room creation, token generation.
 - Create `src/shared/lib/videoConsultations.test.ts`: unit tests for eligibility, access state, room naming, TTL shaping, config failures.
-- Modify `src/shared/lib/appointments.ts`: create rooms for free video appointments and expose video access data on patient appointment details.
+- Modify `src/shared/lib/appointments.ts`: create rooms for free video appointments and expose video access data on healie appointment details.
 - Modify `src/shared/lib/payments/appointmentPayments.ts`: create rooms and queue appointment-requested emails after paid verification.
 - Modify `src/shared/lib/notifications/types.ts`, `src/shared/lib/notifications/index.ts`, and `src/shared/lib/notifications/templates.tsx`: allow role-specific video URLs when appropriate.
-- Modify `src/features/doctor/lib/doctorPortal.ts`: expose video access data in doctor consultation details.
-- Create `app/api/patient/appointments/[appointmentId]/video/route.ts` and `app/api/patient/appointments/[appointmentId]/video/token/route.ts`: patient access-state and token endpoints.
-- Create `app/api/doctor/appointments/[appointmentId]/video/route.ts` and `app/api/doctor/appointments/[appointmentId]/video/token/route.ts`: doctor access-state and token endpoints.
-- Create `app/patient/consultations/[appointmentId]/video/page.tsx` and `app/doctor/consultations/[appointmentId]/video/page.tsx`: authenticated video pages.
+- Modify `src/features/healer/lib/healerPortal.ts`: expose video access data in healer consultation details.
+- Create `app/api/healie/appointments/[appointmentId]/video/route.ts` and `app/api/healie/appointments/[appointmentId]/video/token/route.ts`: healie access-state and token endpoints.
+- Create `app/api/healer/appointments/[appointmentId]/video/route.ts` and `app/api/healer/appointments/[appointmentId]/video/token/route.ts`: healer access-state and token endpoints.
+- Create `app/healie/consultations/[appointmentId]/video/page.tsx` and `app/healer/consultations/[appointmentId]/video/page.tsx`: authenticated video pages.
 - Create `src/shared/components/video/ConsultationVideoPage.tsx`, `src/shared/components/video/TwilioVideoRoom.tsx`, and `src/shared/components/video/ConsultationVideoPage.module.css`: reusable call UI and media controls.
-- Modify `src/features/patient/components/PatientConsultationPage.tsx` and CSS: patient join action and blocked-state copy.
-- Modify `src/features/doctor/components/DoctorConsultationDetailPage.tsx` and CSS: doctor join action.
+- Modify `src/features/healie/components/HealieConsultationPage.tsx` and CSS: healie join action and blocked-state copy.
+- Modify `src/features/healer/components/HealerConsultationDetailPage.tsx` and CSS: healer join action.
 - Modify `package.json` and `package-lock.json`: add `twilio` and `twilio-video`.
 
 ## Task 1: Domain Tests And Video Consultation Core
@@ -40,8 +40,8 @@ Add tests that import `buildAppointmentVideoRoomName`, `getAppointmentVideoJoinP
 Cover:
 
 - Room name is `shehealy-appt-${appointmentId}`.
-- Patient join path is `/patient/consultations/${appointmentId}/video`.
-- Doctor join path is `/doctor/consultations/${appointmentId}/video`.
+- Healie join path is `/healie/consultations/${appointmentId}/video`.
+- Healer join path is `/healer/consultations/${appointmentId}/video`.
 - `video + requested` and `video + confirmed` are joinable.
 - `completed` is joinable only until 15 minutes after `ends_at`.
 - `payment_pending`, `payment_failed`, `payment_expired`, `cancelled`, `no_show`, and non-video modes are blocked with specific reason codes.
@@ -58,7 +58,7 @@ Expected: FAIL because `src/shared/lib/videoConsultations.ts` does not exist or 
 
 Create exported types:
 
-- `AppointmentVideoRole = 'patient' | 'doctor'`
+- `AppointmentVideoRole = 'healie' | 'healer'`
 - `AppointmentVideoBlockedReason`
 - `AppointmentVideoAccessState`
 - `AppointmentVideoRoomRecord`
@@ -136,7 +136,7 @@ In `createAppointment`, after `createdAppointment` exists and before appointment
 
 - [ ] **Step 4: Wire paid verification room creation and emails**
 
-In `verifyAppointmentCheckoutPayment`, after the appointment status updates to `requested`, load the appointment and call `ensureAppointmentVideoRoom` if eligible. Queue patient and doctor appointment-requested notifications after verification with idempotency keys that remain appointment-scoped.
+In `verifyAppointmentCheckoutPayment`, after the appointment status updates to `requested`, load the appointment and call `ensureAppointmentVideoRoom` if eligible. Queue healie and healer appointment-requested notifications after verification with idempotency keys that remain appointment-scoped.
 
 - [ ] **Step 5: Make email URLs video-aware**
 
@@ -151,18 +151,18 @@ Expected: PASS.
 ## Task 4: API Routes
 
 **Files:**
-- Create: `app/api/patient/appointments/[appointmentId]/video/route.ts`
-- Create: `app/api/patient/appointments/[appointmentId]/video/token/route.ts`
-- Create: `app/api/doctor/appointments/[appointmentId]/video/route.ts`
-- Create: `app/api/doctor/appointments/[appointmentId]/video/token/route.ts`
+- Create: `app/api/healie/appointments/[appointmentId]/video/route.ts`
+- Create: `app/api/healie/appointments/[appointmentId]/video/token/route.ts`
+- Create: `app/api/healer/appointments/[appointmentId]/video/route.ts`
+- Create: `app/api/healer/appointments/[appointmentId]/video/token/route.ts`
 
-- [ ] **Step 1: Add patient access and token routes**
+- [ ] **Step 1: Add healie access and token routes**
 
-Use `requireAuthenticatedUserFromRequest`, call `getAppointmentVideoAccessForUser`, and return JSON access state. Token route calls `createAppointmentVideoToken({ role: 'patient' })`.
+Use `requireAuthenticatedUserFromRequest`, call `getAppointmentVideoAccessForUser`, and return JSON access state. Token route calls `createAppointmentVideoToken({ role: 'healie' })`.
 
-- [ ] **Step 2: Add doctor access and token routes**
+- [ ] **Step 2: Add healer access and token routes**
 
-Use `requireAuthenticatedDoctorFromRequest`, call `getAppointmentVideoAccessForUser`, and return JSON access state. Token route calls `createAppointmentVideoToken({ role: 'doctor' })`.
+Use `requireAuthenticatedHealerFromRequest`, call `getAppointmentVideoAccessForUser`, and return JSON access state. Token route calls `createAppointmentVideoToken({ role: 'healer' })`.
 
 - [ ] **Step 3: Run typecheck checkpoint**
 
@@ -174,23 +174,23 @@ Expected: API route types compile or reveal route-specific type issues to fix im
 
 **Files:**
 - Modify: `src/shared/lib/appointments.ts`
-- Modify: `src/features/doctor/lib/doctorPortal.ts`
-- Modify: `src/features/patient/components/PatientConsultationPage.tsx`
-- Modify: `src/features/patient/components/PatientConsultationPage.module.css`
-- Modify: `src/features/doctor/components/DoctorConsultationDetailPage.tsx`
-- Modify: `src/features/doctor/components/DoctorConsultationDetailPage.module.css`
+- Modify: `src/features/healer/lib/healerPortal.ts`
+- Modify: `src/features/healie/components/HealieConsultationPage.tsx`
+- Modify: `src/features/healie/components/HealieConsultationPage.module.css`
+- Modify: `src/features/healer/components/HealerConsultationDetailPage.tsx`
+- Modify: `src/features/healer/components/HealerConsultationDetailPage.module.css`
 
 - [ ] **Step 1: Add video access to detail payloads**
 
-Add `video_access` to patient `AppointmentDetail` and doctor `DoctorConsultationDetail`.
+Add `video_access` to healie `AppointmentDetail` and healer `HealerConsultationDetail`.
 
-- [ ] **Step 2: Render patient join action**
+- [ ] **Step 2: Render healie join action**
 
 Show a `Join video consultation` link when `video_access.join_path` is present and joinable. Show blocked copy when unavailable due to payment or appointment status.
 
-- [ ] **Step 3: Render doctor join action**
+- [ ] **Step 3: Render healer join action**
 
-Show a `Join video consultation` link in doctor appointment detail when joinable. Show subdued blocked copy for non-joinable video appointments.
+Show a `Join video consultation` link in healer appointment detail when joinable. Show subdued blocked copy for non-joinable video appointments.
 
 - [ ] **Step 4: Run typecheck checkpoint**
 
@@ -201,15 +201,15 @@ Expected: detail payload and React component types compile.
 ## Task 6: Video Pages And Client Room UI
 
 **Files:**
-- Create: `app/patient/consultations/[appointmentId]/video/page.tsx`
-- Create: `app/doctor/consultations/[appointmentId]/video/page.tsx`
+- Create: `app/healie/consultations/[appointmentId]/video/page.tsx`
+- Create: `app/healer/consultations/[appointmentId]/video/page.tsx`
 - Create: `src/shared/components/video/ConsultationVideoPage.tsx`
 - Create: `src/shared/components/video/TwilioVideoRoom.tsx`
 - Create: `src/shared/components/video/ConsultationVideoPage.module.css`
 
 - [ ] **Step 1: Add authenticated route pages**
 
-Patient page uses `requirePatientPageSession` and `getAppointmentById`. Doctor page uses `requireDoctorPageSession` and `getDoctorConsultationDetail`.
+Healie page uses `requireHealiePageSession` and `getAppointmentById`. Healer page uses `requireHealerPageSession` and `getHealerConsultationDetail`.
 
 - [ ] **Step 2: Add shared page shell**
 

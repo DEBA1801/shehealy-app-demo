@@ -218,7 +218,7 @@ async function loadAuthFallbackEntries(
             : null,
         account_type:
           typeof data.user?.user_metadata?.role === 'string' &&
-          ['patient', 'doctor', 'admin'].includes(data.user.user_metadata.role)
+          ['healie', 'healer', 'admin'].includes(data.user.user_metadata.role)
             ? data.user.user_metadata.role
             : null,
       } satisfies UserDirectoryEntry;

@@ -332,9 +332,9 @@ export default function HealiePortalHeader() {
           return;
         }
 
-        const seenStorageKey = `patient-portal-notifications-seen-at:${session.user.id}`;
-        const clearedStorageKey = `patient-portal-notifications-cleared-at:${session.user.id}`;
-        const dismissedStorageKey = `patient-portal-notifications-dismissed:${session.user.id}`;
+        const seenStorageKey = `healie-portal-notifications-seen-at:${session.user.id}`;
+        const clearedStorageKey = `healie-portal-notifications-cleared-at:${session.user.id}`;
+        const dismissedStorageKey = `healie-portal-notifications-dismissed:${session.user.id}`;
         const storedSeenAt = window.localStorage.getItem(seenStorageKey);
         const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
         const storedDismissedIds =
@@ -648,7 +648,7 @@ export default function HealiePortalHeader() {
                 checkInActive ? styles.navLinkActive : ""
               }`.trim()}
               aria-expanded={checkInMenuOpen}
-              aria-controls="patient-check-in-menu"
+              aria-controls="healie-check-in-menu"
               onClick={() => setCheckInMenuOpen((open) => !open)}
             >
               <span>Check-in</span>
@@ -673,7 +673,7 @@ export default function HealiePortalHeader() {
 
             {checkInMenuOpen ? (
               <div
-                id="patient-check-in-menu"
+                id="healie-check-in-menu"
                 className={styles.navDropdownPanel}
               >
                 {CHECK_IN_ITEMS.map((item) => (

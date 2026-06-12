@@ -220,13 +220,13 @@ function AboutIcon({ kind }: { kind: AboutItem["icon"] }) {
 }
 
 function getHealerStatusToneClass(
-  doctor: Pick<AdminHealerListItem, "terminated" | "verification_status">,
+  healer: Pick<AdminHealerListItem, "terminated" | "verification_status">,
 ): string {
-  if (doctor.terminated) {
+  if (healer.terminated) {
     return styles.statusTerminated;
   }
 
-  switch (doctor.verification_status) {
+  switch (healer.verification_status) {
     case "verified":
       return styles.statusVerified;
     case "rejected":
@@ -301,12 +301,12 @@ function formatPlainTimeValue(value: string): string {
   }).format(date);
 }
 
-function getReadinessToneClass(doctor: AdminHealerRecord): string {
-  if (doctor.readiness.ready_for_directory) {
+function getReadinessToneClass(healer: AdminHealerRecord): string {
+  if (healer.readiness.ready_for_directory) {
     return styles.statusVerified;
   }
 
-  if (doctor.verification_status === "rejected") {
+  if (healer.verification_status === "rejected") {
     return styles.statusRejected;
   }
 
@@ -315,14 +315,14 @@ function getReadinessToneClass(doctor: AdminHealerRecord): string {
 
 function formatScheduleLocation(
   recurringAvailability: AdminHealerDetail["recurring_availability"],
-  doctor: AdminHealerRecord,
+  healer: AdminHealerRecord,
 ): string {
   if (recurringAvailability?.location_label) {
     return recurringAvailability.location_label;
   }
 
-  if (doctor.consultation_modes.length > 0) {
-    return `${doctor.consultation_modes.map(formatModeLabel).join(", ")} consultations`;
+  if (healer.consultation_modes.length > 0) {
+    return `${healer.consultation_modes.map(formatModeLabel).join(", ")} consultations`;
   }
 
   return "Consult setup pending";
@@ -504,11 +504,11 @@ export default function AdminHealerReviewPage({
     ],
   );
   const showBlockingSkeleton = loading && roster.items.length === 0;
-  const doctorDetail = detail?.doctor ?? null;
-  const detailPhotoUrl = doctorDetail
+  const healerDetail = detail?.healer ?? null;
+  const detailPhotoUrl = healerDetail
     ? createHealerProfilePhotoProxyUrl(
-        doctorDetail.slug,
-        doctorDetail.photo_path,
+        healerDetail.slug,
+        healerDetail.photo_path,
       )
     : null;
   const updateActionMenuPosition = useCallback(() => {
@@ -637,8 +637,8 @@ export default function AdminHealerReviewPage({
     return () => window.clearTimeout(timeoutId);
   }, [heroCtaNotice]);
 
-  function openHealerProfile(doctorUserId: string) {
-    router.push(`/admin/healers/${doctorUserId}`);
+  function openHealerProfile(healerUserId: string) {
+    router.push(`/admin/healers/${healerUserId}`);
   }
 
   function handleFilterSelect(view: AdminHealerView) {
@@ -726,7 +726,7 @@ export default function AdminHealerReviewPage({
   }
 
   if (selectedHealerUserId) {
-    if (detailLoading && !doctorDetail) {
+    if (detailLoading && !healerDetail) {
       return (
         <main className={styles.shell}>
           <div className={styles.layout}>
@@ -736,7 +736,7 @@ export default function AdminHealerReviewPage({
       );
     }
 
-    if (!doctorDetail) {
+    if (!healerDetail) {
       return (
         <main className={styles.shell}>
           <div className={styles.layout}>
@@ -784,53 +784,53 @@ export default function AdminHealerReviewPage({
     const availabilityBoard = buildHealerAvailabilityBoard(
       recurringAvailability,
     );
-    const readinessAudit = buildHealerReadinessAudit(doctorDetail);
+    const readinessAudit = buildHealerReadinessAudit(healerDetail);
     const primarySpecialization =
-      doctorDetail.specialization_names[0] ?? "General practice";
-    const heroCredentials = `License ${doctorDetail.license_number} • ${doctorDetail.years_experience} years experience`;
+      healerDetail.specialization_names[0] ?? "General practice";
+    const heroCredentials = `License ${healerDetail.license_number} • ${healerDetail.years_experience} years experience`;
     const practiceContext = formatScheduleLocation(
       recurringAvailability,
-      doctorDetail,
+      healerDetail,
     );
     const aboutItems: AboutItem[] = [
       {
         icon: "email",
         label: "Email address",
-        value: doctorDetail.email ?? "Not added yet",
+        value: healerDetail.email ?? "Not added yet",
       },
       {
         icon: "fee",
         label: "Consultation charge",
-        value: formatAdminHealerFee(doctorDetail),
+        value: formatAdminHealerFee(healerDetail),
       },
       {
         icon: "specialty",
         label: "Specializations",
         value:
-          doctorDetail.specialization_names.length > 0
-            ? doctorDetail.specialization_names.join(", ")
+          healerDetail.specialization_names.length > 0
+            ? healerDetail.specialization_names.join(", ")
             : "Not added yet",
       },
       {
         icon: "language",
         label: "Languages",
         value:
-          doctorDetail.languages.length > 0
-            ? doctorDetail.languages.join(", ")
+          healerDetail.languages.length > 0
+            ? healerDetail.languages.join(", ")
             : "Not added yet",
       },
       {
         icon: "mode",
         label: "Consult modes",
         value:
-          doctorDetail.consultation_modes.length > 0
-            ? doctorDetail.consultation_modes.map(formatModeLabel).join(", ")
+          healerDetail.consultation_modes.length > 0
+            ? healerDetail.consultation_modes.map(formatModeLabel).join(", ")
             : "Not added yet",
       },
       {
         icon: "directory",
         label: "Directory status",
-        value: getAdminHealerDirectoryLabel(doctorDetail),
+        value: getAdminHealerDirectoryLabel(healerDetail),
       },
       {
         icon: "schedule",
@@ -855,35 +855,35 @@ export default function AdminHealerReviewPage({
       }deg 360deg)`,
     };
     const showHeroReminderCta =
-      !doctorDetail.terminated && !doctorDetail.readiness.ready_for_directory;
+      !healerDetail.terminated && !healerDetail.readiness.ready_for_directory;
     const showHeroApproveCta =
-      !doctorDetail.terminated &&
-      doctorDetail.readiness.ready_for_directory &&
-      doctorDetail.verification_status !== "verified";
+      !healerDetail.terminated &&
+      healerDetail.readiness.ready_for_directory &&
+      healerDetail.verification_status !== "verified";
     const showHeroApprovedState =
-      !doctorDetail.terminated &&
-      doctorDetail.readiness.ready_for_directory &&
-      doctorDetail.verification_status === "verified";
+      !healerDetail.terminated &&
+      healerDetail.readiness.ready_for_directory &&
+      healerDetail.verification_status === "verified";
     const reminderTooltip =
-      doctorDetail.readiness.missing_fields.length > 0
-        ? `Remind the healer to complete: ${doctorDetail.readiness.missing_fields
+      healerDetail.readiness.missing_fields.length > 0
+        ? `Remind the healer to complete: ${healerDetail.readiness.missing_fields
             .map(formatAdminHealerMissingFieldLabel)
             .join(", ")}.`
         : "Remind the healer that the profile is still incomplete.";
     const approveTooltip =
       "Approve this healer now that the required profile details are complete.";
-    const reviewSummaryTitle = doctorDetail.terminated
+    const reviewSummaryTitle = healerDetail.terminated
       ? "Healer access is disabled"
-      : doctorDetail.verification_status === "verified"
+      : healerDetail.verification_status === "verified"
         ? "Healer already approved"
-        : doctorDetail.readiness.ready_for_directory
+        : healerDetail.readiness.ready_for_directory
           ? "Ready for approval"
           : "Approval blocked";
-    const reviewSummaryBody = doctorDetail.terminated
+    const reviewSummaryBody = healerDetail.terminated
       ? "Restore access before this healer can return to the directory."
-      : doctorDetail.verification_status === "verified"
+      : healerDetail.verification_status === "verified"
         ? "This healer is already approved and visible for admin-reviewed booking flow."
-        : doctorDetail.readiness.ready_for_directory
+        : healerDetail.readiness.ready_for_directory
           ? "This healer is ready to be approved for directory visibility and booking."
           : readinessAudit.summary;
 
@@ -907,16 +907,16 @@ export default function AdminHealerReviewPage({
           </div>
 
           <section
-            className={`${styles.detailHero} ${styles.doctorProfileHero}`}
+            className={`${styles.detailHero} ${styles.healerProfileHero}`}
           >
             <div
-              className={`${styles.detailHeroMain} ${styles.doctorProfileHeroMain}`}
+              className={`${styles.detailHeroMain} ${styles.healerProfileHeroMain}`}
             >
               <div className={styles.detailAvatarWrap}>
                 {detailPhotoUrl ? (
                   <img
                     src={detailPhotoUrl}
-                    alt={formatHealerDisplayName(doctorDetail.full_name)}
+                    alt={formatHealerDisplayName(healerDetail.full_name)}
                     className={styles.detailAvatar}
                   />
                 ) : (
@@ -924,52 +924,52 @@ export default function AdminHealerReviewPage({
                     className={styles.detailAvatarFallback}
                     aria-hidden="true"
                   >
-                    {getHealerDisplayInitials(doctorDetail.full_name)}
+                    {getHealerDisplayInitials(healerDetail.full_name)}
                   </div>
                 )}
               </div>
 
               <div
-                className={`${styles.detailHeroCopy} ${styles.doctorProfileHeroCopy}`}
+                className={`${styles.detailHeroCopy} ${styles.healerProfileHeroCopy}`}
               >
                 <p className={styles.sectionEyebrow}>Healer profile summary</p>
-                <div className={styles.doctorHeroIdentity}>
-                  <div className={styles.doctorHeroTitleRow}>
+                <div className={styles.healerHeroIdentity}>
+                  <div className={styles.healerHeroTitleRow}>
                     <h1 className={styles.detailTitle}>
-                      {formatHealerDisplayName(doctorDetail.full_name)}
+                      {formatHealerDisplayName(healerDetail.full_name)}
                     </h1>
-                    <span className={styles.doctorSpecialtyBadge}>
+                    <span className={styles.healerSpecialtyBadge}>
                       {primarySpecialization}
                     </span>
                   </div>
-                  <p className={styles.doctorHeroCredentials}>
+                  <p className={styles.healerHeroCredentials}>
                     {heroCredentials}
                   </p>
-                  <p className={styles.doctorHeroPractice}>{practiceContext}</p>
+                  <p className={styles.healerHeroPractice}>{practiceContext}</p>
                 </div>
                 <div className={styles.detailBadgeRow}>
                   <span
                     className={`${styles.statusBadge} ${getHealerStatusToneClass(
-                      doctorDetail,
+                      healerDetail,
                     )}`.trim()}
                   >
-                    {formatAdminHealerStatus(doctorDetail)}
+                    {formatAdminHealerStatus(healerDetail)}
                   </span>
                   <span className={styles.neutralBadge}>
-                    {getAdminHealerDirectoryLabel(doctorDetail)}
+                    {getAdminHealerDirectoryLabel(healerDetail)}
                   </span>
                   <span className={styles.neutralBadge}>
-                    {doctorDetail.is_accepting_patients
+                    {healerDetail.is_accepting_healies
                       ? "Accepting healies"
                       : "Directory hidden"}
                   </span>
                 </div>
 
-                {doctorDetail.admin_review_reason ? (
+                {healerDetail.admin_review_reason ? (
                   <div className={styles.inlineNotice}>
                     <p className={styles.noticeTitle}>Latest review feedback</p>
                     <p className={styles.helperText}>
-                      {doctorDetail.admin_review_reason}
+                      {healerDetail.admin_review_reason}
                     </p>
                   </div>
                 ) : null}
@@ -977,16 +977,16 @@ export default function AdminHealerReviewPage({
             </div>
 
             <aside
-              className={`${styles.detailHeroAside} ${styles.doctorHeroFeeCard}`}
+              className={`${styles.detailHeroAside} ${styles.healerHeroFeeCard}`}
             >
               <p className={styles.detailInfoLabel}>Consultation charge</p>
-              <p className={styles.doctorHeroFeeValue}>
-                {formatAdminHealerFee(doctorDetail)}
+              <p className={styles.healerHeroFeeValue}>
+                {formatAdminHealerFee(healerDetail)}
               </p>
-              <div className={styles.doctorHeroActionStack}>
+              <div className={styles.healerHeroActionStack}>
                 <span
                   className={`${styles.statusBadge} ${getReadinessToneClass(
-                    doctorDetail,
+                    healerDetail,
                   )}`.trim()}
                 >
                   {readinessAudit.statusLabel}
@@ -1182,7 +1182,7 @@ export default function AdminHealerReviewPage({
                 </div>
 
                 <p className={styles.detailBody}>
-                  {doctorDetail.bio.trim() ||
+                  {healerDetail.bio.trim() ||
                     "No healer bio has been added yet."}
                 </p>
               </section>
@@ -1206,7 +1206,7 @@ export default function AdminHealerReviewPage({
                       </p>
                       <span
                         className={`${styles.statusBadge} ${getReadinessToneClass(
-                          doctorDetail,
+                          healerDetail,
                         )}`.trim()}
                       >
                         {readinessAudit.statusLabel}
@@ -1249,12 +1249,12 @@ export default function AdminHealerReviewPage({
 
                   <div className={styles.reviewDecisionCta}>
                     <div>
-                      {doctorDetail.terminated ? (
+                      {healerDetail.terminated ? (
                         <p className={styles.reviewFooterBody}>
                           Restore this healer from the actions menu if they
                           should be considered again.
                         </p>
-                      ) : doctorDetail.verification_status === "verified" ? (
+                      ) : healerDetail.verification_status === "verified" ? (
                         <button
                           type="button"
                           className={`${styles.primaryButton} ${styles.successButton}`.trim()}
@@ -1262,7 +1262,7 @@ export default function AdminHealerReviewPage({
                         >
                           Healer approved
                         </button>
-                      ) : doctorDetail.readiness.ready_for_directory ? (
+                      ) : healerDetail.readiness.ready_for_directory ? (
                         <button
                           type="button"
                           className={styles.primaryButton}
@@ -1280,34 +1280,34 @@ export default function AdminHealerReviewPage({
                     </div>
 
                     <div className={styles.reviewDecisionSecondaryActions}>
-                      {!doctorDetail.terminated ? (
+                      {!healerDetail.terminated ? (
                         <button
                           type="button"
                           className={styles.secondaryButton}
                           disabled={actionPending}
                           onClick={() =>
                             setTerminateTarget({
-                              user_id: doctorDetail.user_id,
-                              full_name: doctorDetail.full_name,
-                              slug: doctorDetail.slug,
-                              photo_path: doctorDetail.photo_path,
-                              license_number: doctorDetail.license_number,
+                              user_id: healerDetail.user_id,
+                              full_name: healerDetail.full_name,
+                              slug: healerDetail.slug,
+                              photo_path: healerDetail.photo_path,
+                              license_number: healerDetail.license_number,
                               verification_status:
-                                doctorDetail.verification_status,
-                              is_accepting_patients:
-                                doctorDetail.is_accepting_patients,
-                              terminated: doctorDetail.terminated,
+                                healerDetail.verification_status,
+                              is_accepting_healies:
+                                healerDetail.is_accepting_healies,
+                              terminated: healerDetail.terminated,
                               admin_review_reason:
-                                doctorDetail.admin_review_reason,
+                                healerDetail.admin_review_reason,
                               specialization_names:
-                                doctorDetail.specialization_names,
-                              readiness: doctorDetail.readiness,
+                                healerDetail.specialization_names,
+                              readiness: healerDetail.readiness,
                               notes_missing_count:
-                                doctorDetail.performance.notes_missing_count,
+                                healerDetail.performance.notes_missing_count,
                               overdue_follow_ups_count:
-                                doctorDetail.performance.overdue_follow_ups_count,
-                              fee_amount: doctorDetail.fee_amount,
-                              fee_currency: doctorDetail.fee_currency,
+                                healerDetail.performance.overdue_follow_ups_count,
+                              fee_amount: healerDetail.fee_amount,
+                              fee_currency: healerDetail.fee_currency,
                             })
                           }
                         >
@@ -1315,8 +1315,8 @@ export default function AdminHealerReviewPage({
                         </button>
                       ) : null}
 
-                      {!doctorDetail.terminated &&
-                      !doctorDetail.readiness.ready_for_directory ? (
+                      {!healerDetail.terminated &&
+                      !healerDetail.readiness.ready_for_directory ? (
                         <button
                           type="button"
                           className={styles.secondaryButton}
@@ -1419,7 +1419,7 @@ export default function AdminHealerReviewPage({
                       </div>
                       <span
                         className={`${styles.statusBadge} ${getReadinessToneClass(
-                          doctorDetail,
+                          healerDetail,
                         )}`.trim()}
                       >
                         {readinessAudit.statusLabel}
@@ -1757,22 +1757,22 @@ export default function AdminHealerReviewPage({
                 ) : null}
 
                 {!showBlockingSkeleton
-                  ? roster.items.map((doctor) => {
+                  ? roster.items.map((healer) => {
                       const photoUrl = createHealerProfilePhotoProxyUrl(
-                        doctor.slug,
-                        doctor.photo_path,
+                        healer.slug,
+                        healer.photo_path,
                       );
 
                       return (
                         <tr
-                          key={doctor.user_id}
+                          key={healer.user_id}
                           className={styles.tableRow}
                           tabIndex={0}
-                          onClick={() => openHealerProfile(doctor.user_id)}
+                          onClick={() => openHealerProfile(healer.user_id)}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {
                               event.preventDefault();
-                              openHealerProfile(doctor.user_id);
+                              openHealerProfile(healer.user_id);
                             }
                           }}
                         >
@@ -1782,7 +1782,7 @@ export default function AdminHealerReviewPage({
                                 <img
                                   src={photoUrl}
                                   alt={formatHealerDisplayName(
-                                    doctor.full_name,
+                                    healer.full_name,
                                   )}
                                   className={styles.avatar}
                                 />
@@ -1791,7 +1791,7 @@ export default function AdminHealerReviewPage({
                                   className={styles.avatarFallback}
                                   aria-hidden="true"
                                 >
-                                  {getHealerDisplayInitials(doctor.full_name)}
+                                  {getHealerDisplayInitials(healer.full_name)}
                                 </div>
                               )}
                             </div>
@@ -1799,28 +1799,28 @@ export default function AdminHealerReviewPage({
                           <td>
                             <div className={styles.nameCell}>
                               <span className={styles.nameValue}>
-                                {formatHealerDisplayName(doctor.full_name)}
+                                {formatHealerDisplayName(healer.full_name)}
                               </span>
                             </div>
                           </td>
                           <td className={styles.licenseCell}>
-                            {doctor.license_number}
+                            {healer.license_number}
                           </td>
                           <td>
                             <div className={styles.statusCell}>
                               <span
                                 className={`${styles.statusBadge} ${getHealerStatusToneClass(
-                                  doctor,
+                                  healer,
                                 )}`.trim()}
                               >
-                                {formatAdminHealerStatus(doctor)}
+                                {formatAdminHealerStatus(healer)}
                               </span>
                             </div>
                           </td>
-                          <td>{formatAdminHealerFee(doctor)}</td>
+                          <td>{formatAdminHealerFee(healer)}</td>
                           <td>
-                            {doctor.specialization_names.length > 0
-                              ? doctor.specialization_names.join(", ")
+                            {healer.specialization_names.length > 0
+                              ? healer.specialization_names.join(", ")
                               : "Not added yet"}
                           </td>
                           <td
@@ -1831,7 +1831,7 @@ export default function AdminHealerReviewPage({
                             <div
                               className={styles.menuWrap}
                               ref={
-                                actionMenuHealerId === doctor.user_id
+                                actionMenuHealerId === healer.user_id
                                   ? actionMenuRef
                                   : null
                               }
@@ -1841,30 +1841,30 @@ export default function AdminHealerReviewPage({
                                 className={styles.iconButton}
                                 aria-haspopup="menu"
                                 aria-expanded={
-                                  actionMenuHealerId === doctor.user_id
+                                  actionMenuHealerId === healer.user_id
                                 }
                                 aria-label={`Open actions for ${formatHealerDisplayName(
-                                  doctor.full_name,
+                                  healer.full_name,
                                 )}`}
                                 onClick={() =>
                                   setActionMenuHealerId((current) =>
-                                    current === doctor.user_id
+                                    current === healer.user_id
                                       ? null
-                                      : doctor.user_id,
+                                      : healer.user_id,
                                   )
                                 }
                               >
                                 <MoreIcon />
                               </button>
 
-                              {actionMenuHealerId === doctor.user_id
+                              {actionMenuHealerId === healer.user_id
                                 ? createPortal(
                                     <div
                                       ref={actionMenuPopupRef}
                                       className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
                                       role="menu"
                                       aria-label={`Healer actions for ${formatHealerDisplayName(
-                                        doctor.full_name,
+                                        healer.full_name,
                                       )}`}
                                       style={{
                                         top: actionMenuPosition?.top ?? 0,
@@ -1880,18 +1880,18 @@ export default function AdminHealerReviewPage({
                                         className={styles.popupMenuItem}
                                         onClick={() => {
                                           setActionMenuHealerId(null);
-                                          openHealerProfile(doctor.user_id);
+                                          openHealerProfile(healer.user_id);
                                         }}
                                       >
                                         Open review workspace
                                       </button>
-                                      {!doctor.terminated ? (
+                                      {!healer.terminated ? (
                                         <button
                                           type="button"
                                           role="menuitem"
                                           className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
                                           onClick={() => {
-                                            setTerminateTarget(doctor);
+                                            setTerminateTarget(healer);
                                             setTerminateReason("");
                                             setTerminateError(null);
                                             setActionMenuHealerId(null);

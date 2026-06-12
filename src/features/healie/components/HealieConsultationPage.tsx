@@ -344,7 +344,7 @@ function getStatusMessage(appointment: AppointmentRecord): string {
     case "completed":
       return "This consultation is complete and now part of your care history.";
     case "cancelled":
-      return "This consultation was cancelled. You can browse doctors again whenever you want to book another slot.";
+      return "This consultation was cancelled. You can browse healers again whenever you want to book another slot.";
     case "no_show":
       return "This consultation was marked as missed. If you still want support, choose another available slot.";
     case "payment_failed":
@@ -568,12 +568,12 @@ export default function HealieConsultationPage({
     };
   }, [appointmentId, initialConsultation, router]);
 
-  const doctorProfileHref = useMemo(() => {
-    if (!consultation?.doctor.slug) {
+  const healerProfileHref = useMemo(() => {
+    if (!consultation?.healer.slug) {
       return "/healie/healers";
     }
 
-    return `/healie/healers/${consultation.doctor.slug}`;
+    return `/healie/healers/${consultation.healer.slug}`;
   }, [consultation]);
 
   const canCancel = consultation
@@ -715,7 +715,7 @@ export default function HealieConsultationPage({
                     videoJoinHref ? styles.secondaryAction : styles.primaryAction
                   }
                   scroll
-                  href={doctorProfileHref}
+                  href={healerProfileHref}
                 >
                   View healer
                 </Link>
@@ -845,12 +845,12 @@ export default function HealieConsultationPage({
               <div className={styles.summaryBody}>
                 <p className={styles.kicker}>Overview</p>
                 <h2 className={styles.sectionTitle}>
-                  {consultation.doctor.name}
+                  {consultation.healer.name}
                 </h2>
                 <p className={styles.longBody}>
-                  {consultation.doctor.title}
-                  {consultation.doctor.specialization
-                    ? ` • ${consultation.doctor.specialization}`
+                  {consultation.healer.title}
+                  {consultation.healer.specialization
+                    ? ` • ${consultation.healer.specialization}`
                     : ""}
                 </p>
               </div>
@@ -907,23 +907,23 @@ export default function HealieConsultationPage({
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Experience</span>
                     <span className={styles.detailValue}>
-                      {consultation.doctor.experience_years
-                        ? `${consultation.doctor.experience_years} years`
+                      {consultation.healer.experience_years
+                        ? `${consultation.healer.experience_years} years`
                         : "Verified healer"}
                     </span>
                   </div>
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Languages</span>
                     <span className={styles.detailValue}>
-                      {consultation.doctor.languages.length > 0
-                        ? consultation.doctor.languages.join(", ")
+                      {consultation.healer.languages.length > 0
+                        ? consultation.healer.languages.join(", ")
                         : "Not listed"}
                     </span>
                   </div>
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Modes offered</span>
                     <span className={styles.detailValue}>
-                      {consultation.doctor.consultation_modes
+                      {consultation.healer.consultation_modes
                         .map((mode) => formatModeLabel(mode))
                         .join(", ")}
                     </span>
@@ -931,7 +931,7 @@ export default function HealieConsultationPage({
                   <div className={styles.detailRow}>
                     <span className={styles.detailLabel}>Location</span>
                     <span className={styles.detailValue}>
-                      {consultation.doctor.city ?? "Online"}
+                      {consultation.healer.city ?? "Online"}
                     </span>
                   </div>
                   <div className={styles.detailRow}>
@@ -977,7 +977,7 @@ export default function HealieConsultationPage({
                 <p className={styles.kicker}>Context</p>
                 <h2 className={styles.sectionTitle}>About this consultation</h2>
                 <p className={styles.longBody}>
-                  {consultation.doctor.bio?.trim() ||
+                  {consultation.healer.bio?.trim() ||
                     "This verified healer is available for follow-up support through the Eiva Healie portal."}
                 </p>
 
@@ -985,7 +985,7 @@ export default function HealieConsultationPage({
                   <Link
                     className={styles.inlineLink}
                     scroll
-                    href={doctorProfileHref}
+                    href={healerProfileHref}
                   >
                     Open healer profile
                   </Link>
@@ -1062,7 +1062,7 @@ export default function HealieConsultationPage({
               <div className={styles.detailRow}>
                 <span className={styles.detailLabel}>Healer</span>
                 <span className={styles.detailValue}>
-                  {consultation.doctor.name}
+                  {consultation.healer.name}
                 </span>
               </div>
               <div className={styles.detailRow}>
@@ -1110,7 +1110,7 @@ export default function HealieConsultationPage({
           className={styles.modalOverlay}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="patient-prescription-modal-title"
+          aria-labelledby="healie-prescription-modal-title"
           onClick={() => setIsPrescriptionModalOpen(false)}
         >
           <div
@@ -1121,7 +1121,7 @@ export default function HealieConsultationPage({
               <div>
                 <p className={styles.kicker}>Prescription</p>
                 <h2
-                  id="patient-prescription-modal-title"
+                  id="healie-prescription-modal-title"
                   className={styles.sectionTitle}
                 >
                   Prescription record

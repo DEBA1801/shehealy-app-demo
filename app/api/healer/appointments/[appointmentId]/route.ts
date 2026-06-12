@@ -109,7 +109,7 @@ export async function PATCH(
     'urgent_review_needed',
   ];
   const validCareStatuses: HealerCareStatus[] = [
-    'new_patient',
+    'new_healie',
     'ongoing_care',
     'high_attention',
     'awaiting_response',

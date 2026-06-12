@@ -48,7 +48,7 @@ test('public auth page introduces a role-first step and back navigation', () => 
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
   assert.match(source, /type AuthStep = "role" \| "form"/);
-  assert.match(source, /const hasExplicitTypeHint =\s*typeHint === "healie" \|\| typeHint === "doctor" \|\| typeHint === "healer";/);
+  assert.match(source, /const hasExplicitTypeHint =\s*typeHint === "healie" \|\| typeHint === "healer" \|\| typeHint === "healer";/);
   assert.match(source, /const \[authStep, setAuthStep\] = useState<AuthStep>\("role"\);/);
   assert.match(source, /Choose whether you're continuing as a healie or a healer\./);
   assert.match(source, /Continue as Healie/);
@@ -75,7 +75,7 @@ test('public auth page reuses the shared public site header', () => {
   assert.doesNotMatch(source, /const \[mobileMenuOpen, setMobileMenuOpen\]/);
 });
 
-test('public auth page updates visible patient copy to healie language', () => {
+test('public auth page updates visible healie copy to healie language', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
   assert.match(source, /Healie or Healer/);
@@ -102,7 +102,7 @@ test('public auth page includes animated auth stage hooks', () => {
   assert.match(styles, /\.stageBackward/);
 });
 
-test('public auth page role cards render the patient and healer images', () => {
+test('public auth page role cards render the healie and healer images', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
   const styles = readSource('src/features/public/auth/AuthPage.module.css');
 

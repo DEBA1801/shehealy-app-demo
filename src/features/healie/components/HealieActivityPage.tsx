@@ -246,7 +246,7 @@ export default function HealieActivityPage({
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Activity</p>
-            <h1 className={styles.title}>Your patient journey activity</h1>
+            <h1 className={styles.title}>Your healie journey activity</h1>
             <p className={styles.body}>
               Review how your journey has unfolded across assessments, reports,
               Eiva chats, and healer consultations in one place.

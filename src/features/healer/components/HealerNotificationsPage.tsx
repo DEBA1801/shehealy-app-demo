@@ -233,7 +233,7 @@ export default function HealerNotificationsPage({
             </h1>
             <p className={styles.body}>
               Revisit consultation requests, follow-up reminders, documentation
-              gaps, and patient attention signals.
+              gaps, and healie attention signals.
             </p>
           </div>
 
@@ -361,7 +361,7 @@ export default function HealerNotificationsPage({
             <div className={styles.emptyCard}>
               <p className={styles.emptyTitle}>No workspace alerts yet</p>
               <p className={styles.emptyBody}>
-                Consultation requests, follow-up reminders, and patient
+                Consultation requests, follow-up reminders, and healie
                 attention signals will start collecting here as activity comes
                 in.
               </p>

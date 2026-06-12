@@ -31,7 +31,7 @@ begin
 end;
 $$;
 
-alter table public.doctor_profiles
+alter table public.healer_profiles
   add column if not exists phone_number text;
 
 alter table public.user_directory
@@ -41,7 +41,7 @@ update public.healie_profiles
 set phone_number = public.normalize_auth_phone(phone_number)
 where phone_number is not null;
 
-update public.doctor_profiles
+update public.healer_profiles
 set phone_number = public.normalize_auth_phone(phone_number)
 where phone_number is not null;
 
@@ -53,10 +53,10 @@ where healie_profiles.user_id = users.id
   and coalesce(nullif(trim(users.phone), ''), '') = '';
 
 update auth.users as users
-set phone = public.normalize_auth_phone(doctor_profiles.phone_number)
-from public.doctor_profiles as doctor_profiles
-where doctor_profiles.user_id = users.id
-  and public.normalize_auth_phone(doctor_profiles.phone_number) is not null
+set phone = public.normalize_auth_phone(healer_profiles.phone_number)
+from public.healer_profiles as healer_profiles
+where healer_profiles.user_id = users.id
+  and public.normalize_auth_phone(healer_profiles.phone_number) is not null
   and coalesce(nullif(trim(users.phone), ''), '') = '';
 
 create or replace function public.sync_user_directory_from_auth_user()
@@ -72,7 +72,7 @@ declare
 begin
   metadata_role := nullif(trim(coalesce(new.raw_user_meta_data ->> 'role', '')), '');
   normalized_account_type := case
-    when metadata_role in ('patient', 'doctor', 'admin') then metadata_role
+    when metadata_role in ('healie', 'healer', 'admin') then metadata_role
     else null
   end;
   normalized_phone := public.normalize_auth_phone(new.phone);
@@ -126,7 +126,7 @@ select
   nullif(trim(coalesce(users.raw_user_meta_data ->> 'full_name', '')), ''),
   nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), ''),
   case
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('patient', 'doctor', 'admin')
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'healer', 'admin')
       then nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '')
     else null
   end,

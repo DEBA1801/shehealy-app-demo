@@ -51,12 +51,12 @@ export async function POST(
     const token = await createAppointmentVideoToken({
       appointmentId: appointmentId.trim(),
       userId: user.id,
-      role: 'patient',
+      role: 'healie',
     });
 
     return NextResponse.json(token, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while creating patient video token:', error);
+    console.error('Unexpected error while creating healie video token:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

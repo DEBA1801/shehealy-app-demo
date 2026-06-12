@@ -17,7 +17,7 @@ test("shouldShowVideoPrescriptionDrawer only allows healers with available notes
   );
   assert.equal(
     shouldShowVideoPrescriptionDrawer({
-      role: "patient",
+      role: "healie",
       notesAvailable: true,
       appointmentStatus: "confirmed",
     }),
@@ -44,7 +44,7 @@ test("shouldShowVideoPrescriptionDrawer hides prescriptions for unattended appoi
   );
 });
 
-test("buildVideoPrescriptionSavePayload keeps patient visibility behind an explicit save", () => {
+test("buildVideoPrescriptionSavePayload keeps healie visibility behind an explicit save", () => {
   assert.deepEqual(
     buildVideoPrescriptionSavePayload({
       appointmentStatus: "confirmed",

@@ -25,7 +25,7 @@ import {
 } from "@/src/shared/lib/clientSession";
 import { formatHealerDisplayName as formatHealerDisplayName } from "@/src/shared/lib/healerName";
 
-type OverviewTabId = "schedule" | "patients";
+type OverviewTabId = "schedule" | "healies";
 
 export type HealerMeResponse =
   | {
@@ -46,7 +46,7 @@ export type HealerMeResponse =
         languages: string[];
         consultation_modes: string[];
         verification_status: string;
-        is_accepting_patients: boolean;
+        is_accepting_healies: boolean;
         fee_amount: number | null;
         fee_currency: string | null;
         specializations: Array<{
@@ -160,7 +160,7 @@ function renderVerificationStatusIcon(status: string): ReactNode {
 }
 
 function renderDashboardMetricIcon(
-  kind: "consultations" | "notes" | "patients" | "followUps",
+  kind: "consultations" | "notes" | "healies" | "followUps",
 ): ReactNode {
   switch (kind) {
     case "consultations":
@@ -212,7 +212,7 @@ function renderDashboardMetricIcon(
           />
         </svg>
       );
-    case "patients":
+    case "healies":
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle
@@ -360,7 +360,7 @@ function getAppointmentTypeClassName(type: string): string {
       return styles.scheduleTypeUrgent;
     case "follow-up":
       return styles.scheduleTypeFollowUp;
-    case "new patient":
+    case "new healie":
       return styles.scheduleTypeNewHealie;
     default:
       return styles.scheduleTypeConsultation;
@@ -588,7 +588,7 @@ export default function HealerPortalPage({
     return [
       `${dashboard.today_consultations_count} Appointment${dashboard.today_consultations_count === 1 ? "" : "s"}`,
       `${dashboard.follow_ups_due_count} follow-up${dashboard.follow_ups_due_count === 1 ? "" : "s"} due`,
-      `${dashboard.high_attention_patients_count} needing review today`,
+      `${dashboard.high_attention_healies_count} needing review today`,
     ].join(" • ");
   }, [dashboard]);
 
@@ -602,7 +602,7 @@ export default function HealerPortalPage({
             ? `${dashboard?.pending_consultations_count ?? 0} pending`
             : "on track",
         value: dashboard?.confirmed_appointments_count ?? 0,
-        description: "Total confirmed patient appointments",
+        description: "Total confirmed healie appointments",
         actionLabel: "Open schedule",
         href: "/healer/appointments",
         toneClassName: styles.dashboardMetricConsultations,
@@ -632,22 +632,22 @@ export default function HealerPortalPage({
         icon: renderDashboardMetricIcon("notes"),
       },
       {
-        id: "patients",
-        title: "Active patients",
+        id: "healies",
+        title: "Active healies",
         signal:
-          (dashboard?.high_attention_patients_count ?? 0) > 0
-            ? `${dashboard?.high_attention_patients_count ?? 0} need review`
+          (dashboard?.high_attention_healies_count ?? 0) > 0
+            ? `${dashboard?.high_attention_healies_count ?? 0} need review`
             : "stable",
-        value: dashboard?.assigned_patients_count ?? 0,
+        value: dashboard?.assigned_healies_count ?? 0,
         description: "Healies currently active in your care workspace",
         actionLabel: "Healie roster",
         href: "/healer/healies",
         toneClassName: styles.dashboardMetricHealies,
         signalClassName:
-          (dashboard?.high_attention_patients_count ?? 0) > 0
+          (dashboard?.high_attention_healies_count ?? 0) > 0
             ? styles.dashboardMetricSignalWarm
             : styles.dashboardMetricSignalSoft,
-        icon: renderDashboardMetricIcon("patients"),
+        icon: renderDashboardMetricIcon("healies"),
       },
       {
         id: "follow-ups",
@@ -656,7 +656,7 @@ export default function HealerPortalPage({
           (dashboard?.follow_ups_due_count ?? 0) > 0
             ? `${dashboard?.follow_ups_due_count ?? 0} task${(dashboard?.follow_ups_due_count ?? 0) === 1 ? "" : "s"} due`
             : `${dashboard?.availability_count ?? 0} slots open`,
-        value: dashboard?.follow_up_patients_due_count ?? 0,
+        value: dashboard?.follow_up_healies_due_count ?? 0,
         description: "Healies who currently have overdue follow-up tasks",
         actionLabel: "Review follow-ups",
         href: "/healer/healies?filter=due_follow_up&sort=follow_up_due",
@@ -833,7 +833,7 @@ export default function HealerPortalPage({
                       </p>
                     ) : null}
                     <p className={`${styles.body} ${styles.dashboardBody}`}>
-                      Here&apos;s what&apos;s happening with your patients
+                      Here&apos;s what&apos;s happening with your healies
                       today.
                     </p>
                     <p className={styles.dashboardPulse}>{todaySummary}</p>
@@ -949,7 +949,7 @@ export default function HealerPortalPage({
                 {(
                   [
                     { id: "schedule", label: "Schedule" },
-                    { id: "patients", label: "Healies" },
+                    { id: "healies", label: "Healies" },
                   ] as const
                 ).map((tab) => {
                   const isActive = activeOverviewTab === tab.id;
@@ -1213,9 +1213,9 @@ export default function HealerPortalPage({
                 </div>
               ) : (
                 <article
-                  id="healer-overview-panel-patients"
+                  id="healer-overview-panel-healies"
                   role="tabpanel"
-                  aria-labelledby="healer-overview-tab-patients"
+                  aria-labelledby="healer-overview-tab-healies"
                   className={`${styles.panel} ${styles.overviewHealiePanel}`}
                 >
                   <div className={styles.panelHeader}>
@@ -1226,7 +1226,7 @@ export default function HealerPortalPage({
                       </h2>
                       <p className={styles.sectionBody}>
                         {nextSevenDayHealieAppointments.length > 0
-                          ? `Showing ${overviewHealieRows.length} of ${nextSevenDayHealieAppointments.length} patient${nextSevenDayHealieAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
+                          ? `Showing ${overviewHealieRows.length} of ${nextSevenDayHealieAppointments.length} healie${nextSevenDayHealieAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
                           : "Healies with upcoming appointments will appear here."}
                       </p>
                     </div>
@@ -1234,7 +1234,7 @@ export default function HealerPortalPage({
                       className={styles.secondaryButton}
                       href="/healer/healies"
                     >
-                      View all patients
+                      View all healies
                     </Link>
                   </div>
 
@@ -1376,11 +1376,11 @@ export default function HealerPortalPage({
                   {overviewHealieRows.length === 0 ? (
                     <article className={styles.emptyWorkflowItem}>
                       <p className={styles.itemTitle}>
-                        No upcoming patient appointments
+                        No upcoming healie appointments
                       </p>
                       <p className={styles.itemMeta}>
                         The full roster is still available whenever you need to
-                        review every patient under your care.
+                        review every healie under your care.
                       </p>
                     </article>
                   ) : null}

@@ -252,8 +252,8 @@ export function formatCareStatusLabel(
   status: HealerCareStatus | null,
 ): string {
   switch (status) {
-    case "new_patient":
-      return "New patient";
+    case "new_healie":
+      return "New healie";
     case "ongoing_care":
       return "Ongoing care";
     case "high_attention":

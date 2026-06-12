@@ -512,7 +512,7 @@ export async function getHealerEarningsData(params: {
   const consultations = payments.map<HealerEarningsConsultation>((payment) => {
     const appointment = appointmentsById.get(payment.appointment_id);
     const healieName =
-      profilesById.get(payment.healie_user_id)?.full_name?.trim() || 'SheHealy patient';
+      profilesById.get(payment.healie_user_id)?.full_name?.trim() || 'SheHealy healie';
     const split = getHealerEarningsSplitForPayment(payment);
 
     return {
@@ -923,7 +923,7 @@ async function getEarningsProfilesById(userIds: string[]): Promise<Map<string, P
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load earnings patient profiles.');
+    throw new Error(error.message || 'Failed to load earnings healie profiles.');
   }
 
   return new Map(((data ?? []) as ProfileRow[]).map((profile) => [profile.id, profile]));

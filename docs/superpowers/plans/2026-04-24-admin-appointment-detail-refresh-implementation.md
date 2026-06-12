@@ -95,7 +95,7 @@ Edit `AdminAppointmentDetailPage.tsx` to:
 - Change hero eyebrow to `Appointment overview`.
 - Use `formatAdminPaymentStatus(detail.payment?.status)` for payment badges and summary.
 - Add a fourth summary card labelled `Payment state`.
-- Rename sections to `Patient contact`, `Doctor assigned`, `Schedule`, `Payment and pricing`, and `Clinical notes`.
+- Rename sections to `Healie contact`, `Healer assigned`, `Schedule`, `Payment and pricing`, and `Clinical notes`.
 - In payment details, add:
 
 ```tsx

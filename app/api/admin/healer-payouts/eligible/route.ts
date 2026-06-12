@@ -30,10 +30,10 @@ function normalizeOptionalIsoDate(value: string | null): string | null {
 export async function GET(
   request: NextRequest
 ): Promise<NextResponse<EligiblePayoutResponse>> {
-  const doctorUserId = request.nextUrl.searchParams.get('doctor_user_id')?.trim();
+  const healerUserId = request.nextUrl.searchParams.get('healer_user_id')?.trim();
 
-  if (!doctorUserId) {
-    return NextResponse.json({ error: 'doctor_user_id is required.' }, { status: 400 });
+  if (!healerUserId) {
+    return NextResponse.json({ error: 'healer_user_id is required.' }, { status: 400 });
   }
 
   let from: string | null;
@@ -52,14 +52,14 @@ export async function GET(
   try {
     await requireAdminUserFromRequest(request);
     const eligible = await getEligibleAdminHealerPayoutPayments({
-      doctorUserId,
+      healerUserId,
       from,
       to,
     });
 
     return NextResponse.json(eligible, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading eligible doctor payout payments:', error);
+    console.error('Unexpected error while loading eligible healer payout payments:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(

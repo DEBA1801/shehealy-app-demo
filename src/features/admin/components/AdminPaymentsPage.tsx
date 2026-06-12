@@ -80,7 +80,7 @@ type MonthlyEarningsFetchResponse =
 
 type PaymentsView = "overview" | "earnings";
 type SortKey =
-  | "doctor"
+  | "healer"
   | "consultations"
   | "gross"
   | "platformFee"
@@ -150,7 +150,7 @@ const EMPTY_PAYOUTS: AdminHealerPayoutListResponse = {
   summary: {
     gross_collected_subunits: 0,
     service_charge_subunits: 0,
-    doctor_payout_subunits: 0,
+    healer_payout_subunits: 0,
     payment_count: 0,
   },
   page: 1,
@@ -170,9 +170,9 @@ const EMPTY_MONTHLY_EARNINGS: AdminHealerMonthlyEarningsResponse = {
   summary: {
     gross_collected_subunits: 0,
     service_charge_subunits: 0,
-    doctor_payout_subunits: 0,
+    healer_payout_subunits: 0,
     payment_count: 0,
-    doctor_count: 0,
+    healer_count: 0,
     net_receivable_subunits: 0,
   },
 };
@@ -341,8 +341,8 @@ function compareRows(
   const multiplier = direction === "asc" ? 1 : -1;
 
   switch (key) {
-    case "doctor":
-      return left.doctor_name.localeCompare(right.doctor_name) * multiplier;
+    case "healer":
+      return left.healer_name.localeCompare(right.healer_name) * multiplier;
     case "consultations":
       return (left.consultation_count - right.consultation_count) * multiplier;
     case "gross":
@@ -440,7 +440,7 @@ export default function AdminPaymentsPage({
   const [page, setPage] = useState(1);
   const [tablePage, setTablePage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
-  const [doctorStatusFilter, setHealerStatusFilter] = useState("all");
+  const [healerStatusFilter, setHealerStatusFilter] = useState("all");
   const [specialtyFilter, setSpecialtyFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("gross");
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -474,7 +474,7 @@ export default function AdminPaymentsPage({
   const [detailLoading, setDetailLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [doctorUserId, setHealerUserId] = useState("");
+  const [healerUserId, setHealerUserId] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [adminNotes, setAdminNotes] = useState("");
@@ -532,10 +532,10 @@ export default function AdminPaymentsPage({
       .filter((row) => {
         const matchesSearch =
           !normalizedSearch ||
-          row.doctor_name.toLowerCase().includes(normalizedSearch) ||
-          row.doctor_user_id.toLowerCase().includes(normalizedSearch);
+          row.healer_name.toLowerCase().includes(normalizedSearch) ||
+          row.healer_user_id.toLowerCase().includes(normalizedSearch);
         const matchesStatus =
-          doctorStatusFilter === "all" || row.status === doctorStatusFilter;
+          healerStatusFilter === "all" || row.status === healerStatusFilter;
         const matchesSpecialty =
           specialtyFilter === "all" ||
           getRowSpecialization(row) === specialtyFilter;
@@ -544,7 +544,7 @@ export default function AdminPaymentsPage({
       })
       .sort((left, right) => compareRows(left, right, sortKey, sortDirection));
   }, [
-    doctorStatusFilter,
+    healerStatusFilter,
     monthlyEarnings.rows,
     searchTerm,
     sortDirection,
@@ -558,7 +558,7 @@ export default function AdminPaymentsPage({
     tablePage * PAGE_SIZE,
   );
   const selectedRows = monthlyEarnings.rows.filter((row) =>
-    selectedHealerIds.has(row.doctor_user_id),
+    selectedHealerIds.has(row.healer_user_id),
   );
   const selectedTotal = selectedRows.reduce(
     (total, row) => total + row.net_receivable_subunits,
@@ -573,7 +573,7 @@ export default function AdminPaymentsPage({
         {
           label: monthlyEarnings.range.label,
           revenue: monthlyEarnings.summary.gross_collected_subunits / 100,
-          payouts: monthlyEarnings.summary.doctor_payout_subunits / 100,
+          payouts: monthlyEarnings.summary.healer_payout_subunits / 100,
         },
       ],
       monthlyRevenue: [
@@ -585,7 +585,7 @@ export default function AdminPaymentsPage({
       paymentSplit: [
         {
           name: "Healer payouts",
-          value: monthlyEarnings.summary.doctor_payout_subunits,
+          value: monthlyEarnings.summary.healer_payout_subunits,
         },
         {
           name: "Platform earnings",
@@ -597,7 +597,7 @@ export default function AdminPaymentsPage({
         },
       ].filter((entry) => entry.value > 0),
       topHealers: topHealers.map((row) => ({
-        name: row.doctor_name,
+        name: row.healer_name,
         value: row.gross_collected_subunits / 100,
       })),
     };
@@ -821,8 +821,8 @@ export default function AdminPaymentsPage({
     }
   }
 
-  async function previewEligiblePayments(doctorId = doctorUserId.trim()) {
-    const trimmedHealerUserId = doctorId.trim();
+  async function previewEligiblePayments(healerId = healerUserId.trim()) {
+    const trimmedHealerUserId = healerId.trim();
 
     if (!trimmedHealerUserId) {
       setActionError(
@@ -831,7 +831,7 @@ export default function AdminPaymentsPage({
       return null;
     }
 
-    const query = new URLSearchParams({ doctor_user_id: trimmedHealerUserId });
+    const query = new URLSearchParams({ healer_user_id: trimmedHealerUserId });
     const fromIso = toOptionalIsoDate(fromDate);
     const toIso = toOptionalIsoDate(toDate);
 
@@ -873,7 +873,7 @@ export default function AdminPaymentsPage({
   }
 
   async function createPayoutBatch() {
-    const trimmedHealerUserId = doctorUserId.trim();
+    const trimmedHealerUserId = healerUserId.trim();
 
     if (!trimmedHealerUserId) {
       setActionError("Enter a healer user ID before creating a payout batch.");
@@ -891,7 +891,7 @@ export default function AdminPaymentsPage({
           nextPath,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            doctor_user_id: trimmedHealerUserId,
+            healer_user_id: trimmedHealerUserId,
             from: toOptionalIsoDate(fromDate),
             to: toOptionalIsoDate(toDate),
             admin_notes: adminNotes.trim() || null,
@@ -935,7 +935,7 @@ export default function AdminPaymentsPage({
         nextPath,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          doctor_user_id: row.doctor_user_id,
+          healer_user_id: row.healer_user_id,
           from: monthlyEarnings.range.from,
           to: monthlyEarnings.range.to,
           admin_notes: `Monthly payout order for ${monthlyEarnings.range.label}`,
@@ -1007,8 +1007,8 @@ export default function AdminPaymentsPage({
         "Month",
       ],
       ...selectedRows.map((row) => [
-        row.doctor_name,
-        row.doctor_user_id,
+        row.healer_name,
+        row.healer_user_id,
         getRowSpecialization(row),
         row.consultation_count,
         (row.gross_collected_subunits / 100).toFixed(2),
@@ -1066,7 +1066,7 @@ export default function AdminPaymentsPage({
           createdPayouts.push(payout);
         } catch (nextError) {
           failedRows.push(
-            `${row.doctor_name}: ${
+            `${row.healer_name}: ${
               nextError instanceof Error
                 ? nextError.message
                 : "Failed to create payment order."
@@ -1101,10 +1101,10 @@ export default function AdminPaymentsPage({
     setActionMenuPayoutId(null);
     setReviewHealer(row);
     setPayoutReviewOpen(false);
-    setHealerUserId(row.doctor_user_id);
+    setHealerUserId(row.healer_user_id);
     setFromDate(toDatetimeLocalValueFromIso(monthlyEarnings.range.from));
     setToDate(toDatetimeLocalValueFromIso(monthlyEarnings.range.to));
-    await previewEligiblePayments(row.doctor_user_id);
+    await previewEligiblePayments(row.healer_user_id);
 
     if (row.last_payout) {
       await loadPayoutDetail(row.last_payout.id);
@@ -1261,13 +1261,13 @@ export default function AdminPaymentsPage({
     }
   }
 
-  function toggleRowSelection(doctorUserId: string) {
+  function toggleRowSelection(healerUserId: string) {
     setSelectedHealerIds((current) => {
       const next = new Set(current);
-      if (next.has(doctorUserId)) {
-        next.delete(doctorUserId);
+      if (next.has(healerUserId)) {
+        next.delete(healerUserId);
       } else {
-        next.add(doctorUserId);
+        next.add(healerUserId);
       }
       return next;
     });
@@ -1277,14 +1277,14 @@ export default function AdminPaymentsPage({
     setSelectedHealerIds((current) => {
       const next = new Set(current);
       const allSelected = visibleRows.every((row) =>
-        next.has(row.doctor_user_id),
+        next.has(row.healer_user_id),
       );
 
       for (const row of visibleRows) {
         if (allSelected) {
-          next.delete(row.doctor_user_id);
+          next.delete(row.healer_user_id);
         } else {
-          next.add(row.doctor_user_id);
+          next.add(row.healer_user_id);
         }
       }
 
@@ -1377,7 +1377,7 @@ export default function AdminPaymentsPage({
       trend: `${completedPayouts.length} paid`,
       subtext: formatMoneySubunits(
         completedPayouts.reduce(
-          (total, payout) => total + payout.doctor_payout_subunits,
+          (total, payout) => total + payout.healer_payout_subunits,
           0,
         ),
       ),
@@ -1825,7 +1825,7 @@ export default function AdminPaymentsPage({
               <label className={styles.paymentFilterControl}>
                 <SlidersHorizontal size={15} />
                 <select
-                  value={doctorStatusFilter}
+                  value={healerStatusFilter}
                   onChange={(event) => {
                     setHealerStatusFilter(event.target.value);
                     setTablePage(1);
@@ -1880,14 +1880,14 @@ export default function AdminPaymentsPage({
                         checked={
                           visibleRows.length > 0 &&
                           visibleRows.every((row) =>
-                            selectedHealerIds.has(row.doctor_user_id),
+                            selectedHealerIds.has(row.healer_user_id),
                           )
                         }
                         onChange={toggleAllVisibleRows}
                         aria-label="Select all visible payout rows"
                       />
                     </th>
-                    <th>{renderSortLabel("Healer", "doctor")}</th>
+                    <th>{renderSortLabel("Healer", "healer")}</th>
                     <th>Specialization</th>
                     <th>
                       {renderSortLabel(
@@ -1906,25 +1906,25 @@ export default function AdminPaymentsPage({
                 </thead>
                 <tbody>
                   {visibleRows.map((row) => (
-                    <tr key={row.doctor_user_id}>
+                    <tr key={row.healer_user_id}>
                       <td>
                         <input
                           type="checkbox"
-                          checked={selectedHealerIds.has(row.doctor_user_id)}
+                          checked={selectedHealerIds.has(row.healer_user_id)}
                           onChange={() =>
-                            toggleRowSelection(row.doctor_user_id)
+                            toggleRowSelection(row.healer_user_id)
                           }
-                          aria-label={`Select ${row.doctor_name}`}
+                          aria-label={`Select ${row.healer_name}`}
                         />
                       </td>
                       <td>
                         <div className={styles.paymentHealerCell}>
                           <span className={styles.paymentAvatar}>
-                            {getHealerInitials(row.doctor_name)}
+                            {getHealerInitials(row.healer_name)}
                           </span>
                           <span>
-                            <strong>{row.doctor_name}</strong>
-                            <small>{row.doctor_user_id}</small>
+                            <strong>{row.healer_name}</strong>
+                            <small>{row.healer_user_id}</small>
                           </span>
                         </div>
                       </td>
@@ -1978,7 +1978,7 @@ export default function AdminPaymentsPage({
                         <div
                           className={styles.menuWrap}
                           ref={
-                            monthlyActionMenuHealerId === row.doctor_user_id
+                            monthlyActionMenuHealerId === row.healer_user_id
                               ? actionMenuRef
                               : null
                           }
@@ -1988,28 +1988,28 @@ export default function AdminPaymentsPage({
                             className={styles.iconButton}
                             aria-haspopup="menu"
                             aria-expanded={
-                              monthlyActionMenuHealerId === row.doctor_user_id
+                              monthlyActionMenuHealerId === row.healer_user_id
                             }
-                            aria-label={`Open payout actions for ${row.doctor_name}`}
+                            aria-label={`Open payout actions for ${row.healer_name}`}
                             onClick={() => {
                               setActionMenuPayoutId(null);
                               setMonthlyActionMenuHealerId((current) =>
-                                current === row.doctor_user_id
+                                current === row.healer_user_id
                                   ? null
-                                  : row.doctor_user_id,
+                                  : row.healer_user_id,
                               );
                             }}
                           >
                             <MoreHorizontal size={18} />
                           </button>
 
-                          {monthlyActionMenuHealerId === row.doctor_user_id
+                          {monthlyActionMenuHealerId === row.healer_user_id
                             ? createPortal(
                                 <div
                                   ref={actionMenuPopupRef}
                                   className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
                                   role="menu"
-                                  aria-label={`Payout actions for ${row.doctor_name}`}
+                                  aria-label={`Payout actions for ${row.healer_name}`}
                                   style={{
                                     top: actionMenuPosition?.top ?? 0,
                                     left: actionMenuPosition?.left ?? 0,
@@ -2140,10 +2140,10 @@ export default function AdminPaymentsPage({
                     <td>
                       <div className={styles.paymentHealerCell}>
                         <span className={styles.paymentAvatar}>
-                          {getHealerInitials(payout.doctor_name)}
+                          {getHealerInitials(payout.healer_name)}
                         </span>
                         <span>
-                          <strong>{payout.doctor_name}</strong>
+                          <strong>{payout.healer_name}</strong>
                           <small>
                             {payout.payment_count} payment
                             {payout.payment_count === 1 ? "" : "s"}
@@ -2162,7 +2162,7 @@ export default function AdminPaymentsPage({
                       />
                     </td>
                     <td>
-                      {formatMoneySubunits(payout.doctor_payout_subunits)}
+                      {formatMoneySubunits(payout.healer_payout_subunits)}
                     </td>
                     <td>
                       {formatMoneySubunits(payout.gross_collected_subunits)}
@@ -2199,7 +2199,7 @@ export default function AdminPaymentsPage({
                                 ref={actionMenuPopupRef}
                                 className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
                                 role="menu"
-                                aria-label={`Payout actions for ${payout.doctor_name}`}
+                                aria-label={`Payout actions for ${payout.healer_name}`}
                                 style={{
                                   top: actionMenuPosition?.top ?? 0,
                                   left: actionMenuPosition?.left ?? 0,
@@ -2311,15 +2311,15 @@ export default function AdminPaymentsPage({
               <div className={styles.paymentHealerCell}>
                 <span className={styles.paymentAvatarLarge}>
                   {getHealerInitials(
-                    reviewHealer?.doctor_name ??
-                      selectedPayout?.doctor_user_id ??
+                    reviewHealer?.healer_name ??
+                      selectedPayout?.healer_user_id ??
                       "Payout",
                   )}
                 </span>
                 <span>
                   <strong>
-                    {reviewHealer?.doctor_name ??
-                      selectedPayout?.doctor_user_id ??
+                    {reviewHealer?.healer_name ??
+                      selectedPayout?.healer_user_id ??
                       "Payout review"}
                   </strong>
                   <small>
@@ -2434,7 +2434,7 @@ export default function AdminPaymentsPage({
                       <strong>
                         {formatMoneySubunits(
                           reviewHealer?.net_payable_subunits ??
-                            selectedPayout?.doctor_payout_subunits ??
+                            selectedPayout?.healer_payout_subunits ??
                             0,
                         )}
                       </strong>

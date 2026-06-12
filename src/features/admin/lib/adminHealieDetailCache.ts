@@ -3,8 +3,8 @@ type CachedEntry<T> = {
   expiresAt: number;
 };
 
-const ADMIN_PATIENT_DETAIL_CACHE_KEY = 'shehealy:admin-patient-detail:';
-const ADMIN_PATIENT_DETAIL_CACHE_TTL_MS = 60_000;
+const ADMIN_HEALIE_DETAIL_CACHE_KEY = 'shehealy:admin-healie-detail:';
+const ADMIN_HEALIE_DETAIL_CACHE_TTL_MS = 60_000;
 
 const memoryDetailCache = new Map<string, CachedEntry<unknown>>();
 const inFlightDetailRequests = new Map<string, Promise<unknown>>();
@@ -14,7 +14,7 @@ function isFresh(entry: CachedEntry<unknown>): boolean {
 }
 
 function getStorageKey(healieUserId: string): string {
-  return `${ADMIN_PATIENT_DETAIL_CACHE_KEY}${healieUserId}`;
+  return `${ADMIN_HEALIE_DETAIL_CACHE_KEY}${healieUserId}`;
 }
 
 export function readCachedAdminHealieDetail<T>(
@@ -61,7 +61,7 @@ export function cacheAdminHealieDetail<T>(
 ): void {
   const entry: CachedEntry<T> = {
     data,
-    expiresAt: Date.now() + ADMIN_PATIENT_DETAIL_CACHE_TTL_MS,
+    expiresAt: Date.now() + ADMIN_HEALIE_DETAIL_CACHE_TTL_MS,
   };
 
   memoryDetailCache.set(healieUserId, entry as CachedEntry<unknown>);
@@ -104,7 +104,7 @@ export function clearCachedAdminHealieDetail(healieUserId?: string): void {
     for (let index = 0; index < window.sessionStorage.length; index += 1) {
       const key = window.sessionStorage.key(index);
 
-      if (key?.startsWith(ADMIN_PATIENT_DETAIL_CACHE_KEY)) {
+      if (key?.startsWith(ADMIN_HEALIE_DETAIL_CACHE_KEY)) {
         keysToRemove.push(key);
       }
     }

@@ -32,7 +32,7 @@ export async function GET(
     const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
+      return NextResponse.json({ error: 'Please complete your healie profile.' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -51,7 +51,7 @@ export async function GET(
 
     return NextResponse.json(activity, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading patient activity:', error);
+    console.error('Unexpected error while loading healie activity:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

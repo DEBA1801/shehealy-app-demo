@@ -83,7 +83,7 @@ type RawChatSession = {
 type RawChatMessage = {
   id: string;
   chat_session_id: string;
-  sender_role: "assistant" | "patient";
+  sender_role: "assistant" | "healie";
   content: string;
   created_at: string;
   risk_level: string | null;
@@ -133,7 +133,7 @@ type LatestChatSignal = Pick<
   "risk_level" | "escalation_recommended"
 >;
 
-const PATIENT_ROSTER_LIMIT_MAX = 50;
+const HEALIE_ROSTER_LIMIT_MAX = 50;
 
 function formatMissingField(field: string): string {
   return field
@@ -178,7 +178,7 @@ async function getHealieProfiles(): Promise<RawHealieProfile[]> {
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient profiles.");
+    throw new Error(error.message || "Failed to load healie profiles.");
   }
 
   return (data ?? []) as RawHealieProfile[];
@@ -196,14 +196,14 @@ async function getHealerUserIds(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_profiles")
+        .from("healer_profiles")
         .select("user_id")
         .in("user_id", uniqueHealieUserIds))(),
     8000,
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load doctor accounts.");
+    throw new Error(error.message || "Failed to load healer accounts.");
   }
 
   return new Set(
@@ -250,7 +250,7 @@ async function getHealieAdminControlsMap(
       );
     }
 
-    throw new Error(error.message || "Failed to load patient admin controls.");
+    throw new Error(error.message || "Failed to load healie admin controls.");
   }
 
   const result = new Map<string, HealieAdminControlsRecord>();
@@ -293,7 +293,7 @@ async function getAssessmentSessionsMap(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient assessments.");
+    throw new Error(error.message || "Failed to load healie assessments.");
   }
 
   const result = new Map<string, RawAssessmentSession[]>();
@@ -329,7 +329,7 @@ async function getChatSessionsMap(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient chat sessions.");
+    throw new Error(error.message || "Failed to load healie chat sessions.");
   }
 
   const result = new Map<string, RawChatSession[]>();
@@ -366,7 +366,7 @@ async function getLatestChatMessagesMap(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient chat messages.");
+    throw new Error(error.message || "Failed to load healie chat messages.");
   }
 
   const result = new Map<string, RawChatMessage | null>();
@@ -408,7 +408,7 @@ async function getLatestChatSignalMap(
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient chat sessions.");
+    throw new Error(error.message || "Failed to load healie chat sessions.");
   }
 
   const latestSessionIdByHealie = new Map<string, string>();
@@ -499,7 +499,7 @@ async function getAppointmentRosterSummaryMap(
 
   if (error) {
     throw new Error(
-      error.message || "Failed to load patient appointment summaries.",
+      error.message || "Failed to load healie appointment summaries.",
     );
   }
 
@@ -552,14 +552,14 @@ async function getHealieRiskCasesMap(
       supabaseServer
         .from("admin_cases")
         .select("id, entity_id, queue_type, status, priority, updated_at")
-        .eq("entity_type", "patient")
+        .eq("entity_type", "healie")
         .eq("queue_type", "healie_risk")
         .in("entity_id", uniqueHealieUserIds))(),
     8000,
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load patient risk cases.");
+    throw new Error(error.message || "Failed to load healie risk cases.");
   }
 
   return new Map(
@@ -583,7 +583,7 @@ async function getHealieNotificationsMap(
         .select(
           "id, recipient_user_id, template_key, subject, queue_status, delivery_status, last_error, created_at, sent_at, to_email",
         )
-        .eq("recipient_role", "patient")
+        .eq("recipient_role", "healie")
         .in("recipient_user_id", uniqueHealieUserIds)
         .order("created_at", { ascending: false }))(),
     8000,
@@ -598,7 +598,7 @@ async function getHealieNotificationsMap(
       return new Map();
     }
 
-    throw new Error(error.message || "Failed to load patient notifications.");
+    throw new Error(error.message || "Failed to load healie notifications.");
   }
 
   const result = new Map<string, RawEmailNotification[]>();
@@ -880,13 +880,13 @@ export async function listAdminHealieList(params: {
   search: string;
 }> {
   const page = Math.max(1, params.page);
-  const limit = Math.max(1, Math.min(params.limit, PATIENT_ROSTER_LIMIT_MAX));
+  const limit = Math.max(1, Math.min(params.limit, HEALIE_ROSTER_LIMIT_MAX));
   const healieProfiles = await getHealieProfiles();
   const candidateUserIds = healieProfiles.map((profile) => profile.user_id);
   const adminEmails = parseAdminRosterEmailBlocklist(
     process.env.SHEHEALY_ADMIN_EMAILS,
   );
-  const [userDirectory, doctorUserIds] = await Promise.all([
+  const [userDirectory, healerUserIds] = await Promise.all([
     getUserDirectoryEntries(candidateUserIds),
     getHealerUserIds(candidateUserIds),
   ]);
@@ -894,7 +894,7 @@ export async function listAdminHealieList(params: {
     shouldIncludeAdminHealieRosterAccount({
       userId: profile.user_id,
       email: userDirectory.get(profile.user_id)?.email ?? null,
-      doctorUserIds,
+      healerUserIds,
       adminEmails,
     }),
   );
@@ -955,7 +955,7 @@ async function getHealieRiskSignals(params: {
 
   for (const session of completedAssessments) {
     const answers = assessmentAnswersMap.get(session.id) ?? [];
-    const summary = buildAssessmentSummary(answers, { audience: "doctor" });
+    const summary = buildAssessmentSummary(answers, { audience: "healer" });
 
     if (!summary) {
       continue;
@@ -1007,8 +1007,8 @@ async function getHealieRiskSignals(params: {
       title: "Open admin safety case",
       summary:
         params.caseSummary.status === "resolved"
-          ? "This patient previously had a safety review that is now resolved."
-          : "A patient safety review is currently open in the admin queue.",
+          ? "This healie previously had a safety review that is now resolved."
+          : "A healie safety review is currently open in the admin queue.",
       severity:
         params.caseSummary.priority === "urgent" ||
         params.caseSummary.priority === "high"
@@ -1043,8 +1043,8 @@ export async function getAdminHealieDetail(
       (entries) => entries.get(healieUserId) ?? null,
     ),
     getEffectiveHealieAdminControls(healieUserId),
-    listAdminNotes({ entityType: "patient", entityId: healieUserId }),
-    listAdminActions({ entityType: "patient", entityId: healieUserId }),
+    listAdminNotes({ entityType: "healie", entityId: healieUserId }),
+    listAdminActions({ entityType: "healie", entityId: healieUserId }),
     getAssessmentSessionsMap([healieUserId]),
     getChatSessionsMap([healieUserId]),
     getAppointmentsMap([healieUserId]),
@@ -1083,7 +1083,7 @@ export async function getAdminHealieDetail(
       (chatSessionsMap.get(healieUserId) ?? [])[0]?.id ?? "",
     ) ?? null;
 
-  const patient: AdminHealieRecord = {
+  const healie: AdminHealieRecord = {
     user_id: healieUserId,
     full_name: userEntry?.full_name?.trim() || "Healie",
     email: userEntry?.email ?? null,
@@ -1135,7 +1135,7 @@ export async function getAdminHealieDetail(
 
       return {
         id: appointment.id,
-        doctor_name: appointment.doctor_name,
+        healer_name: appointment.healer_name,
         starts_at: appointment.starts_at,
         status: appointment.status,
         healie_cancellation_requested_at:
@@ -1173,7 +1173,7 @@ export async function getAdminHealieDetail(
   });
 
   return {
-    patient,
+    healie,
     consultations,
     notifications,
     risk_signals,
@@ -1194,9 +1194,9 @@ async function upsertHealieRiskCase(params: {
       supabaseServer.from("admin_cases").upsert(
         {
           case_type: "healie_risk",
-          subject_type: "patient",
+          subject_type: "healie",
           subject_id: params.healieUserId,
-          entity_type: "patient",
+          entity_type: "healie",
           entity_id: params.healieUserId,
           queue_type: "healie_risk",
           status: params.status,
@@ -1218,7 +1218,7 @@ async function upsertHealieRiskCase(params: {
 
   if (error) {
     throw new Error(
-      error.message || "Failed to update the patient safety case.",
+      error.message || "Failed to update the healie safety case.",
     );
   }
 }
@@ -1243,7 +1243,7 @@ async function patchHealieAdminControls(params: {
 
   if (error) {
     throw new Error(
-      error.message || "Failed to update patient admin controls.",
+      error.message || "Failed to update healie admin controls.",
     );
   }
 }
@@ -1278,7 +1278,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_access_suspended",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1302,7 +1302,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_access_restored",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1330,7 +1330,7 @@ export async function mutateAdminHealie(params: {
         actionType: isPause
           ? "healie_bookings_paused"
           : "healie_bookings_resumed",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1356,7 +1356,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: isPause ? "healie_chat_paused" : "healie_chat_resumed",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1384,7 +1384,7 @@ export async function mutateAdminHealie(params: {
         actionType: requiresReview
           ? "healie_manual_review_required"
           : "healie_manual_review_cleared",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1394,7 +1394,7 @@ export async function mutateAdminHealie(params: {
     case "flag_risk": {
       if (!normalizedReason) {
         throw new Error(
-          "A reason is required to flag a patient for urgent review.",
+          "A reason is required to flag a healie for urgent review.",
         );
       }
 
@@ -1416,7 +1416,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_risk_flagged",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1429,7 +1429,7 @@ export async function mutateAdminHealie(params: {
           caseUpdatedAt: now,
         });
       } catch (error) {
-        console.error("Failed to queue urgent patient case notification.", {
+        console.error("Failed to queue urgent healie case notification.", {
           healieUserId: params.healieUserId,
           error:
             error instanceof Error
@@ -1442,7 +1442,7 @@ export async function mutateAdminHealie(params: {
     case "resolve_risk": {
       if (!normalizedReason) {
         throw new Error(
-          "A reason is required to resolve a patient risk review.",
+          "A reason is required to resolve a healie risk review.",
         );
       }
 
@@ -1464,7 +1464,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_risk_resolved",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1492,7 +1492,7 @@ export async function mutateAdminHealie(params: {
         actionType: isFlagged
           ? "healie_duplicate_flagged"
           : "healie_duplicate_cleared",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1516,7 +1516,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: `healie_outreach_${params.outreachStatus}`,
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1548,7 +1548,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_appointment_cancelled_by_admin",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1570,7 +1570,7 @@ export async function mutateAdminHealie(params: {
       await logAdminAction({
         adminUserId: params.adminUserId,
         actionType: "healie_notification_retried",
-        entityType: "patient",
+        entityType: "healie",
         entityId: params.healieUserId,
         targetUserId: params.healieUserId,
         reason: normalizedReason,
@@ -1581,7 +1581,7 @@ export async function mutateAdminHealie(params: {
       break;
     }
     default:
-      throw new Error("Unsupported patient admin action.");
+      throw new Error("Unsupported healie admin action.");
   }
 
   invalidateAdminWorkspaceCache();

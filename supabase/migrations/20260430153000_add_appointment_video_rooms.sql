@@ -13,7 +13,7 @@ create table if not exists public.appointment_video_rooms (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null unique references public.appointments (id) on delete cascade,
   healie_user_id uuid not null references auth.users (id) on delete cascade,
-  doctor_user_id uuid not null references auth.users (id) on delete cascade,
+  healer_user_id uuid not null references auth.users (id) on delete cascade,
   provider text not null default 'twilio' check (provider in ('twilio')),
   room_name text not null unique,
   room_sid text unique,
@@ -28,8 +28,8 @@ create table if not exists public.appointment_video_rooms (
 create index if not exists appointment_video_rooms_healie_created_idx
   on public.appointment_video_rooms (healie_user_id, created_at desc);
 
-create index if not exists appointment_video_rooms_doctor_created_idx
-  on public.appointment_video_rooms (doctor_user_id, created_at desc);
+create index if not exists appointment_video_rooms_healer_created_idx
+  on public.appointment_video_rooms (healer_user_id, created_at desc);
 
 grant select on table public.appointment_video_rooms to authenticated;
 grant select, insert, update, delete on table public.appointment_video_rooms to service_role;
@@ -43,9 +43,9 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'appointment_video_rooms'
-      and policyname = 'Patients can view their own appointment video rooms'
+      and policyname = 'Healies can view their own appointment video rooms'
   ) then
-    create policy "Patients can view their own appointment video rooms"
+    create policy "Healies can view their own appointment video rooms"
       on public.appointment_video_rooms
       for select
       to authenticated
@@ -60,13 +60,13 @@ begin
     from pg_policies
     where schemaname = 'public'
       and tablename = 'appointment_video_rooms'
-      and policyname = 'Doctors can view their own appointment video rooms'
+      and policyname = 'Healers can view their own appointment video rooms'
   ) then
-    create policy "Doctors can view their own appointment video rooms"
+    create policy "Healers can view their own appointment video rooms"
       on public.appointment_video_rooms
       for select
       to authenticated
-      using (auth.uid() = doctor_user_id);
+      using (auth.uid() = healer_user_id);
   end if;
 end $$;
 

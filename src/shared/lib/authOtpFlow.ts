@@ -58,17 +58,17 @@ function resolveSignedInDestination(
   nextPath: string | undefined,
   profileComplete: boolean,
 ): string {
-  const normalizedRole = role === "doctor" ? "doctor" : "healie";
+  const normalizedRole = role === "healer" ? "healer" : "healie";
 
   if (!profileComplete) {
     return buildOnboardingHref(normalizedRole, nextPath);
   }
 
   const allowedPrefixes =
-    normalizedRole === "doctor"
+    normalizedRole === "healer"
       ? ["/healer"]
       : ["/healie", "/chat", "/eiva-session"];
-  const defaultPath = normalizedRole === "doctor" ? "/healer" : "/healie";
+  const defaultPath = normalizedRole === "healer" ? "/healer" : "/healie";
 
   if (
     isSafeNextPath(nextPath) &&
@@ -143,7 +143,7 @@ export async function prepareOtpRequest(params: {
 
   if (accounts.length === 0) {
     throw new Error(
-      params.role === "doctor"
+      params.role === "healer"
         ? "We could not find a healer account for that identifier."
         : "We could not find a Healie account for that identifier.",
     );
@@ -209,7 +209,7 @@ export async function ensureOtpSignupIsAllowed(params: {
 
     if (existingAccounts.length > 0) {
       throw new Error(
-        params.role === "doctor"
+        params.role === "healer"
           ? "A healer account already exists for that email or phone number. Try signing in instead."
           : "A Healie account already exists for that email or phone number. Try signing in instead.",
       );
@@ -244,10 +244,10 @@ export async function resolveOtpAuthenticatedDestination(params: {
   role: AuthOtpRole;
   nextPath?: string;
 }): Promise<string> {
-  if (params.role === "doctor") {
+  if (params.role === "healer") {
     const profile = await getHealerProfileByUserId(params.user.id);
     return resolveSignedInDestination(
-      "doctor",
+      "healer",
       params.nextPath,
       Boolean(profile),
     );

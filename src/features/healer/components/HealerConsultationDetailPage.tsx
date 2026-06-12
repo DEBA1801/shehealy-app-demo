@@ -110,7 +110,7 @@ function getHealerVideoAccessMessage(
 
   switch (detail.video_access.blocked_reason) {
     case "payment_pending":
-      return "Video access opens after patient payment is verified.";
+      return "Video access opens after healie payment is verified.";
     case "payment_failed":
       return "Video access is unavailable because payment failed.";
     case "payment_expired":
@@ -580,7 +580,7 @@ export default function HealerConsultationDetailPage({
           <div>
             <h1 className={detailStyles.pageTitle}>Appointment Details</h1>
             <p className={detailStyles.pageBody}>
-              Review the schedule, patient context, and the clinical workflow
+              Review the schedule, healie context, and the clinical workflow
               from one place.
             </p>
           </div>
@@ -619,7 +619,7 @@ export default function HealerConsultationDetailPage({
       {loading ? (
         <HealerPortalLoadingState
           title="Loading consultation"
-          body="Pulling together patient context and workflow data."
+          body="Pulling together healie context and workflow data."
         />
       ) : null}
 
@@ -746,7 +746,7 @@ export default function HealerConsultationDetailPage({
                                       : "Mark this appointment as unattended?",
                                   body:
                                     action.id === "cancel"
-                                      ? "This will cancel the appointment and notify the patient and healer."
+                                      ? "This will cancel the appointment and notify the healie and healer."
                                       : "This will mark the appointment as unattended and update the clinical record.",
                                   confirmLabel:
                                     action.id === "cancel"
@@ -1177,7 +1177,7 @@ export default function HealerConsultationDetailPage({
                             )
                           }
                         >
-                          <option value="new_patient">New patient</option>
+                          <option value="new_healie">New healie</option>
                           <option value="ongoing_care">Ongoing care</option>
                           <option value="high_attention">High attention</option>
                           <option value="awaiting_response">
@@ -1262,7 +1262,7 @@ export default function HealerConsultationDetailPage({
                                 onChange={(event) =>
                                   setPresentingConcern(event.target.value)
                                 }
-                                placeholder="Summarize what the patient is presenting with today."
+                                placeholder="Summarize what the healie is presenting with today."
                                 disabled={prescriptionFormDisabled}
                               />
                             </label>
@@ -1302,7 +1302,7 @@ export default function HealerConsultationDetailPage({
                                 onChange={(event) =>
                                   setCarePlan(event.target.value)
                                 }
-                                placeholder="Outline the care plan for this patient."
+                                placeholder="Outline the care plan for this healie."
                                 disabled={prescriptionFormDisabled}
                               />
                             </label>

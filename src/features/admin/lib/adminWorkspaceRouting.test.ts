@@ -22,17 +22,17 @@ test('admin workspace query resolves healers workspace', () => {
       pathname: '/admin',
       searchParams: new URLSearchParams('workspace=healers'),
     }),
-    { workspace: 'doctors', nextPath: '/admin?workspace=healers' }
+    { workspace: 'healers', nextPath: '/admin?workspace=healers' }
   );
 });
 
-test('admin workspace query resolves patients workspace', () => {
+test('admin workspace query resolves healies workspace', () => {
   assert.deepEqual(
     resolveAdminWorkspaceRoute({
       pathname: '/admin',
       searchParams: new URLSearchParams('workspace=healies'),
     }),
-    { workspace: 'patients', nextPath: '/admin?workspace=healies' }
+    { workspace: 'healies', nextPath: '/admin?workspace=healies' }
   );
 });
 

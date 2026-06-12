@@ -45,7 +45,7 @@ test('dashboard guard rejects payloads without revenue trend data', () => {
   );
 });
 
-test('doctor roster guard accepts empty valid roster responses', () => {
+test('healer roster guard accepts empty valid roster responses', () => {
   assert.equal(hasInitialAdminHealerRoster(null), false);
   assert.equal(
     hasInitialAdminHealerRoster({
@@ -62,7 +62,7 @@ test('doctor roster guard accepts empty valid roster responses', () => {
   );
 });
 
-test('patient roster guard accepts empty valid roster responses', () => {
+test('healie roster guard accepts empty valid roster responses', () => {
   assert.equal(hasInitialAdminHealieRoster(null), false);
   assert.equal(
     hasInitialAdminHealieRoster({

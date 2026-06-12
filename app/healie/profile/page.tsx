@@ -58,7 +58,7 @@ export default function HealieProfileRoute(props: HealieProfileRouteProps) {
         <PortalScreenLoadingState
           eyebrow="Healie Profile"
           title="Preparing your consultation profile"
-          body="Loading the details we need before doctor consultations can continue."
+          body="Loading the details we need before healer consultations can continue."
         />
       }
     >

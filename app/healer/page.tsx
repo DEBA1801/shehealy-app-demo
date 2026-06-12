@@ -29,7 +29,7 @@ export default async function HealerRoute() {
       languages: profile.languages,
       consultation_modes: profile.consultation_modes,
       verification_status: profile.verification_status,
-      is_accepting_patients: profile.is_accepting_patients,
+      is_accepting_healies: profile.is_accepting_healies,
       fee_amount: profile.fee_amount,
       fee_currency: profile.fee_currency,
       specializations: [],

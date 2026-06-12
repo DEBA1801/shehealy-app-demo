@@ -1,30 +1,30 @@
 import type { ReactElement } from 'react';
 
 export type EmailTemplateKey =
-  | 'doctor_review_submitted'
-  | 'doctor_review_approved'
-  | 'doctor_profile_reminder'
-  | 'doctor_review_changes_requested'
-  | 'doctor_access_restored'
-  | 'doctor_access_terminated'
-  | 'doctor_review_required'
+  | 'healer_review_submitted'
+  | 'healer_review_approved'
+  | 'healer_profile_reminder'
+  | 'healer_review_changes_requested'
+  | 'healer_access_restored'
+  | 'healer_access_terminated'
+  | 'healer_review_required'
   | 'appointment_requested'
-  | 'doctor_appointment_requested'
+  | 'healer_appointment_requested'
   | 'appointment_status_changed'
-  | 'doctor_appointment_status_changed'
+  | 'healer_appointment_status_changed'
   | 'appointment_rescheduled'
   | 'appointment_refund_initiated'
   | 'appointment_reminder'
   | 'consultation_note_available'
   | 'healie_prescription_pdf'
   | 'follow_up_reminder'
-  | 'doctor_payout_processed'
+  | 'healer_payout_processed'
   | 'healie_cancellation_requested'
   | 'appointment_cancellation_request_declined'
   | 'urgent_healie_case_opened'
   | 'appointment_exception_opened';
 
-export type EmailRecipientRole = 'doctor' | 'patient' | 'admin';
+export type EmailRecipientRole = 'healer' | 'healie' | 'admin';
 
 export type EmailQueueStatus =
   | 'pending'
@@ -67,46 +67,46 @@ export type PrescriptionMedicationEmailValue = {
 export type PrescriptionEmailEvent = 'created' | 'updated';
 
 export type EmailNotificationPayloadMap = {
-  doctor_review_submitted: {
-    doctor_name: string;
-    doctor_dashboard_url: string;
+  healer_review_submitted: {
+    healer_name: string;
+    healer_dashboard_url: string;
   };
-  doctor_review_approved: {
-    doctor_name: string;
-    doctor_dashboard_url: string;
+  healer_review_approved: {
+    healer_name: string;
+    healer_dashboard_url: string;
   };
-  doctor_profile_reminder: {
-    doctor_name: string;
+  healer_profile_reminder: {
+    healer_name: string;
     reminder_message: string;
-    doctor_onboarding_url: string;
+    healer_onboarding_url: string;
   };
-  doctor_review_changes_requested: {
-    doctor_name: string;
+  healer_review_changes_requested: {
+    healer_name: string;
     reason: string;
-    doctor_onboarding_url: string;
+    healer_onboarding_url: string;
   };
-  doctor_access_restored: {
-    doctor_name: string;
-    doctor_dashboard_url: string;
+  healer_access_restored: {
+    healer_name: string;
+    healer_dashboard_url: string;
   };
-  doctor_access_terminated: {
-    doctor_name: string;
+  healer_access_terminated: {
+    healer_name: string;
     reason: string;
   };
-  doctor_review_required: {
-    doctor_name: string;
-    doctor_email: string | null;
-    admin_doctor_url: string;
+  healer_review_required: {
+    healer_name: string;
+    healer_email: string | null;
+    admin_healer_url: string;
   };
   appointment_requested: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     starts_at: string;
     consultation_mode: string;
     consultation_url: string;
   };
-  doctor_appointment_requested: {
-    doctor_name: string;
+  healer_appointment_requested: {
+    healer_name: string;
     healie_name: string;
     starts_at: string;
     consultation_mode: string;
@@ -114,14 +114,14 @@ export type EmailNotificationPayloadMap = {
   };
   appointment_status_changed: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     starts_at: string;
     consultation_mode: string;
     status: AppointmentStatusEmailValue;
     consultation_url: string;
   };
-  doctor_appointment_status_changed: {
-    doctor_name: string;
+  healer_appointment_status_changed: {
+    healer_name: string;
     healie_name: string;
     starts_at: string;
     consultation_mode: string;
@@ -129,7 +129,7 @@ export type EmailNotificationPayloadMap = {
     consultation_url: string;
   };
   appointment_rescheduled: {
-    audience: 'patient' | 'doctor';
+    audience: 'healie' | 'healer';
     recipient_name: string;
     counterpart_name: string;
     previous_starts_at: string;
@@ -148,7 +148,7 @@ export type EmailNotificationPayloadMap = {
     consultation_url: string;
   };
   appointment_reminder: {
-    audience: 'patient' | 'doctor';
+    audience: 'healie' | 'healer';
     recipient_name: string;
     counterpart_name: string;
     starts_at: string;
@@ -158,14 +158,14 @@ export type EmailNotificationPayloadMap = {
   };
   consultation_note_available: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     starts_at: string;
     consultation_url: string;
     follow_up_plan: string | null;
   };
   healie_prescription_pdf: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     prescription_event: PrescriptionEmailEvent;
     appointment_id: string;
     appointment_type: string;
@@ -184,23 +184,23 @@ export type EmailNotificationPayloadMap = {
   };
   follow_up_reminder: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     due_at: string;
     follow_up_title: string;
     follow_up_notes: string | null;
     consultation_url: string;
   };
-  doctor_payout_processed: {
-    doctor_name: string;
+  healer_payout_processed: {
+    healer_name: string;
     payout_id: string;
     paid_at: string;
     transfer_reference: string;
-    doctor_payout_subunits: number;
+    healer_payout_subunits: number;
     currency: string;
     payment_count: number;
     period_from: string | null;
     period_to: string | null;
-    doctor_earnings_url: string;
+    healer_earnings_url: string;
   };
   healie_cancellation_requested: {
     healie_name: string;
@@ -210,7 +210,7 @@ export type EmailNotificationPayloadMap = {
   };
   appointment_cancellation_request_declined: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     starts_at: string;
     consultation_mode: string;
     reason: string;
@@ -223,7 +223,7 @@ export type EmailNotificationPayloadMap = {
   };
   appointment_exception_opened: {
     healie_name: string;
-    doctor_name: string;
+    healer_name: string;
     admin_appointment_url: string;
     summary: string;
   };

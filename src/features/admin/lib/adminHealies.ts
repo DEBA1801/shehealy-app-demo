@@ -70,7 +70,7 @@ export type AdminHealieListItem = {
 
 export type AdminHealieConsultationItem = {
   id: string;
-  doctor_name: string;
+  healer_name: string;
   starts_at: string;
   status: string;
   healie_cancellation_requested_at: string | null;
@@ -136,7 +136,7 @@ export type AdminHealieRecord = {
 };
 
 export type AdminHealieDetail = {
-  patient: AdminHealieRecord;
+  healie: AdminHealieRecord;
   consultations: AdminHealieConsultationItem[];
   notifications: AdminHealieNotificationItem[];
   risk_signals: AdminHealieRiskSignal[];

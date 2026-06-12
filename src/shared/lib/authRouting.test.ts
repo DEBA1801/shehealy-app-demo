@@ -33,7 +33,7 @@ test('metadata role wins over the selected sign-in tab', async () => {
   try {
     const destination = await resolveAuthenticatedDestination({
       accessToken: 'access-token',
-      userRole: 'doctor',
+      userRole: 'healer',
       nextPath: '/healie',
       typeHint: 'healie',
     });
@@ -45,15 +45,15 @@ test('metadata role wins over the selected sign-in tab', async () => {
   }
 });
 
-test('doctor auth links serialize the healer query alias', () => {
+test('healer auth links serialize the healer query alias', () => {
   assert.equal(
-    buildAuthHref({ nextPath: '/doctor', type: 'doctor' }),
-    '/auth?type=healer&next=%2Fdoctor',
+    buildAuthHref({ nextPath: '/healer', type: 'healer' }),
+    '/auth?type=healer&next=%2Fhealer',
   );
   assert.equal(normalizeAuthTypeHint('healer'), 'healer');
 });
 
-test('untyped legacy sign-ins prefer an existing healie account over the selected doctor tab', async () => {
+test('untyped legacy sign-ins prefer an existing healie account over the selected healer tab', async () => {
   const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const url = String(input);
 
@@ -77,7 +77,7 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
       accessToken: 'legacy-access-token',
       userRole: undefined,
       nextPath: '/healer',
-      typeHint: 'doctor',
+      typeHint: 'healer',
     });
 
     assert.equal(destination, '/healie');

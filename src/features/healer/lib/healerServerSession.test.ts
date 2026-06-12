@@ -25,7 +25,7 @@ test('healer routes redirect wrong-role users to healer auth', () => {
   assert.equal(
     getHealerPortalRedirectTarget({
       nextPath: '/healer/appointments',
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: true,
     }),
     '/auth?type=healer&next=%2Fhealer%2Fappointments'
@@ -54,22 +54,22 @@ test('healer routes redirect incomplete healers to onboarding', () => {
   );
 });
 
-test('healer routes accept legacy doctor metadata during the rename', () => {
+test('healer routes accept legacy healer metadata during the rename', () => {
   assert.equal(
     getHealerPortalRedirectTarget({
       nextPath: '/healer',
-      userRole: 'doctor',
+      userRole: 'healer',
       profileComplete: true,
     }),
     null
   );
 });
 
-test('healer routes send legacy doctor metadata with incomplete profiles to onboarding', () => {
+test('healer routes send legacy healer metadata with incomplete profiles to onboarding', () => {
   assert.equal(
     getHealerPortalRedirectTarget({
       nextPath: '/healer/profile',
-      userRole: 'doctor',
+      userRole: 'healer',
       profileComplete: false,
     }),
     '/healer/onboarding'

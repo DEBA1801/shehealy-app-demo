@@ -1,7 +1,7 @@
 import { getAuthAccountType } from "./authAccountType.ts";
 import { withTimeout } from "../../../lib/withTimeout.ts";
 
-export type AuthUserType = "healie" | "healer" | "doctor" | "patient";
+export type AuthUserType = "healie" | "healer";
 
 export const ADMIN_ROOT_PATH = "/admin";
 export const ADMIN_LOGIN_PATH = "/admin/login";
@@ -49,7 +49,7 @@ const destinationConfig = {
 >;
 
 function normalizeAuthUserType(type?: AuthUserType): "healie" | "healer" {
-  return type === "doctor" || type === "healer" ? "healer" : "healie";
+  return type === "healer" ? "healer" : "healie";
 }
 
 function isSafeNextPath(value: string | undefined): value is string {
@@ -216,7 +216,7 @@ export function buildAuthHref(params?: {
   if (params?.type) {
     searchParams.set(
       "type",
-      params.type === "doctor" ? "healer" : normalizeAuthUserType(params.type),
+      params.type === "healer" ? "healer" : normalizeAuthUserType(params.type),
     );
   }
 
@@ -262,11 +262,11 @@ export function buildOnboardingHref(
 }
 
 export function normalizeAuthTypeHint(value: string | undefined): AuthUserType {
-  return value === "doctor" || value === "healer" ? "healer" : "healie";
+  return value === "healer" || value === "healer" ? "healer" : "healie";
 }
 
 export function isHealerRole(role: unknown): boolean {
-  return role === "doctor" || role === "healer";
+  return role === "healer" || role === "healer";
 }
 
 async function readProfileStatusError(response: Response): Promise<string> {
@@ -357,26 +357,26 @@ export async function resolveAuthenticatedDestination(params: {
   }
 
   if (accountType === null) {
-    const [healieProfileComplete, doctorProfileComplete] = await Promise.all([
+    const [healieProfileComplete, healerProfileComplete] = await Promise.all([
       fetchProfileCompletion("healie", params.accessToken),
       fetchProfileCompletion("healer", params.accessToken),
     ]);
 
-    if (healieProfileComplete === true && doctorProfileComplete !== true) {
+    if (healieProfileComplete === true && healerProfileComplete !== true) {
       return getDestinationForProfile("healie", params.nextPath, true);
     }
 
-    if (doctorProfileComplete === true && healieProfileComplete !== true) {
+    if (healerProfileComplete === true && healieProfileComplete !== true) {
       return getDestinationForProfile("healer", params.nextPath, true);
     }
   }
 
   const resolvedType: AuthUserType =
-    accountType === "doctor" || accountType === "healer"
+    accountType === "healer"
       ? "healer"
-      : accountType === "healie" || accountType === "patient"
+      : accountType === "healie"
         ? "healie"
-        : params.typeHint === "doctor" || params.typeHint === "healer"
+        : params.typeHint === "healer"
           ? "healer"
           : "healie";
   const profileComplete = await fetchProfileCompletion(

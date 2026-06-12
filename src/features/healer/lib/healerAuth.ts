@@ -35,7 +35,7 @@ export type HealerProfileRecord = {
   consultation_modes: HealerConsultationMode[];
   verification_status: 'pending' | 'verified' | 'rejected';
   verified_at: string | null;
-  is_accepting_patients: boolean;
+  is_accepting_healies: boolean;
   fee_amount: number | null;
   fee_currency: string | null;
   rating_average?: number | null;
@@ -211,7 +211,7 @@ export async function getHealerProfileByUserId(
     'consultation_modes',
     'verification_status',
     'verified_at',
-    'is_accepting_patients',
+    'is_accepting_healies',
     'fee_amount',
     'fee_currency',
     'rating_average',
@@ -252,7 +252,7 @@ export async function getHealerProfileByUserId(
                 'consultation_modes',
                 'verification_status',
                 'verified_at',
-                'is_accepting_patients',
+                'is_accepting_healies',
                 'fee_amount',
                 'fee_currency',
                 'rating_average',
@@ -504,7 +504,7 @@ export async function upsertHealerProfile(params: {
     consultation_modes: params.consultationModes,
     verification_status: existingProfile?.verification_status ?? 'pending',
     verified_at: existingProfile?.verified_at ?? null,
-    is_accepting_patients: params.isAcceptingHealies,
+    is_accepting_healies: params.isAcceptingHealies,
     fee_amount: params.feeAmount,
     fee_currency: params.feeCurrency?.trim() || null,
   };
@@ -520,7 +520,7 @@ export async function upsertHealerProfile(params: {
     'consultation_modes',
     'verification_status',
     'verified_at',
-    'is_accepting_patients',
+    'is_accepting_healies',
     'fee_amount',
     'fee_currency',
     'rating_average',
@@ -566,7 +566,7 @@ export async function upsertHealerProfile(params: {
                 consultation_modes: params.consultationModes,
                 verification_status: existingProfile?.verification_status ?? 'pending',
                 verified_at: existingProfile?.verified_at ?? null,
-                is_accepting_patients: params.isAcceptingHealies,
+                is_accepting_healies: params.isAcceptingHealies,
                 fee_amount: params.feeAmount,
                 fee_currency: params.feeCurrency?.trim() || null,
               },
@@ -575,7 +575,7 @@ export async function upsertHealerProfile(params: {
               }
             )
             .select(
-              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_patients, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+              'user_id, slug, license_number, years_experience, bio, languages, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
             )
             .single<Omit<HealerProfileRecord, 'photo_path'>>())(),
         8000

@@ -1,23 +1,23 @@
-# Discount Coupons For Patient Appointment Booking
+# Discount Coupons For Healie Appointment Booking
 
 ## Summary
 
-Add admin-managed discount coupons that patients can apply before booking a paid appointment. Coupons reduce the payable amount shown in the booking flow and the amount sent to Razorpay. Admins can create new coupon codes and retire existing ones. Coupons are reusable across many patients until they expire or hit a global redemption limit, but each patient may successfully redeem a given coupon only once.
+Add admin-managed discount coupons that healies can apply before booking a paid appointment. Coupons reduce the payable amount shown in the booking flow and the amount sent to Razorpay. Admins can create new coupon codes and retire existing ones. Coupons are reusable across many healies until they expire or hit a global redemption limit, but each healie may successfully redeem a given coupon only once.
 
 ## Goals
 
-- Let patients apply a coupon code before booking a paid appointment.
+- Let healies apply a coupon code before booking a paid appointment.
 - Support both percentage and flat discount coupons.
 - Keep appointment pricing, payment amount, and admin reporting aligned on the final discounted total.
 - Let admins create and retire coupon codes without changing historical bookings.
-- Enforce coupon expiry, optional global usage limits, and one successful redemption per patient.
+- Enforce coupon expiry, optional global usage limits, and one successful redemption per healie.
 
 ## Non-Goals
 
-- Doctor-specific coupon targeting in v1.
+- Healer-specific coupon targeting in v1.
 - Multiple coupons on a single booking.
 - Coupons for free appointments.
-- Automatic campaign assignment or patient-specific coupon issuance.
+- Automatic campaign assignment or healie-specific coupon issuance.
 - Refund-specific coupon handling beyond preserving historical snapshots.
 
 ## Product Decisions
@@ -26,17 +26,17 @@ Add admin-managed discount coupons that patients can apply before booking a paid
 - Coupon scope: all paid appointments by default.
 - Discount types: percentage and flat amount.
 - Coupon lifecycle: admin can create and retire codes.
-- Shared usage: reusable by many patients until expired or global limit is reached.
-- Per-patient rule: one successful redemption per patient per coupon.
+- Shared usage: reusable by many healies until expired or global limit is reached.
+- Per-healie rule: one successful redemption per healie per coupon.
 - Redemption counting rule: only count a coupon after successful payment verification for paid bookings.
 
 ## Current System Context
 
-- Patients currently book through `src/features/patient/components/DoctorBookingCard.tsx`.
-- The booking API is `app/api/patient/appointments/route.ts`.
+- Healies currently book through `src/features/healie/components/HealerBookingCard.tsx`.
+- The booking API is `app/api/healie/appointments/route.ts`.
 - Paid bookings are created through `createAppointment` in `src/shared/lib/appointments.ts`.
 - Razorpay orders are created through `createAppointmentPayment` in `src/shared/lib/payments/appointmentPayments.ts`.
-- Appointments already snapshot doctor fee data and paid bookings already enter a `payment_pending` flow.
+- Appointments already snapshot healer fee data and paid bookings already enter a `payment_pending` flow.
 
 ## Proposed Architecture
 
@@ -85,13 +85,13 @@ Rules:
 
 ### `public.discount_coupon_redemptions`
 
-Purpose: store each successful redemption and enforce per-patient and global limits.
+Purpose: store each successful redemption and enforce per-healie and global limits.
 
 Suggested fields:
 
 - `id uuid primary key`
 - `coupon_id uuid not null references public.discount_coupons (id) on delete restrict`
-- `patient_user_id uuid not null references auth.users (id) on delete cascade`
+- `healie_user_id uuid not null references auth.users (id) on delete cascade`
 - `appointment_id uuid not null references public.appointments (id) on delete cascade`
 - `coupon_code text not null`
 - `discount_type text not null`
@@ -104,7 +104,7 @@ Suggested fields:
 
 Indexes and constraints:
 
-- unique index on `(coupon_id, patient_user_id)` to enforce one successful redemption per patient
+- unique index on `(coupon_id, healie_user_id)` to enforce one successful redemption per healie
 - unique index on `(appointment_id)` so one appointment cannot create multiple redemption rows
 - index on `(coupon_id, redeemed_at desc)` for usage reporting
 
@@ -124,7 +124,7 @@ Suggested additions to `public.appointments`:
 
 Notes:
 
-- `base_price_amount` stores the doctor fee snapshot before discount.
+- `base_price_amount` stores the healer fee snapshot before discount.
 - `discount_amount` stores the coupon reduction applied to this appointment.
 - `final_price_amount` stores the post-discount payable total.
 - Existing `price_amount` should also be written as the final payable amount for backward compatibility with current reads until the rest of the codebase is migrated to `final_price_amount`.
@@ -140,11 +140,11 @@ Suggested additions to `public.appointment_payments`:
 
 These fields make payment audits and webhook debugging easier even if appointment data later changes shape.
 
-## Patient Booking Flow
+## Healie Booking Flow
 
 ### Booking UI
 
-Update `DoctorBookingCard.tsx` so that after the patient selects a slot they can:
+Update `HealerBookingCard.tsx` so that after the healie selects a slot they can:
 
 - enter a coupon code
 - apply the coupon
@@ -162,7 +162,7 @@ The apply flow should show:
 
 - valid coupon with discount summary
 - invalid coupon with a precise reason
-- reset state after the patient removes the code or changes to a state where the coupon no longer applies
+- reset state after the healie removes the code or changes to a state where the coupon no longer applies
 
 For free appointments:
 
@@ -171,15 +171,15 @@ For free appointments:
 
 ### Coupon preview API
 
-Add a patient API endpoint dedicated to coupon validation for the booking surface.
+Add a healie API endpoint dedicated to coupon validation for the booking surface.
 
 Suggested shape:
 
-- `POST /api/patient/appointments/coupon-preview`
+- `POST /api/healie/appointments/coupon-preview`
 
 Request:
 
-- `doctor_user_id`
+- `healer_user_id`
 - `slot_id`
 - `coupon_code`
 
@@ -195,13 +195,13 @@ This endpoint improves UX, but it is only advisory. The final booking request mu
 
 ### Appointment creation API
 
-Extend `POST /api/patient/appointments` request handling to optionally accept:
+Extend `POST /api/healie/appointments` request handling to optionally accept:
 
 - `coupon_code`
 
 Server flow:
 
-1. Load slot and doctor pricing as today.
+1. Load slot and healer pricing as today.
 2. If there is no coupon code, proceed with existing pricing rules.
 3. If a coupon code is present, normalize and validate it.
 4. Compute base amount, discount amount, and final amount.
@@ -237,7 +237,7 @@ A coupon is invalid if:
 - it is retired
 - it is expired
 - its global usage count has reached `max_redemptions`
-- the current patient already has a successful redemption for that coupon
+- the current healie already has a successful redemption for that coupon
 - it is used for a free appointment
 - it is a flat coupon with a currency mismatch
 
@@ -310,7 +310,7 @@ V1 supports create and retire only. Reactivation is out of scope for this versio
 
 ## Error Handling
 
-Patient-facing errors should be specific and safe to act on. Suggested messages:
+Healie-facing errors should be specific and safe to act on. Suggested messages:
 
 - `Coupon code not found.`
 - `This coupon has expired.`
@@ -329,7 +329,7 @@ System behavior:
 
 ## Reporting And Display
 
-Patient display:
+Healie display:
 
 - booking card shows fee, discount, and final total before submission
 - consultation detail can later show that a coupon was applied
@@ -341,10 +341,10 @@ Admin display:
 
 ## Security And Access
 
-- Patient coupon preview and booking endpoints require the same authenticated patient access used by the booking flow today.
+- Healie coupon preview and booking endpoints require the same authenticated healie access used by the booking flow today.
 - Admin coupon create and retire endpoints should use the existing admin auth pattern.
 - Coupon validation must never trust client-computed totals.
-- Use database constraints to backstop per-patient uniqueness and prevent double redemption on retries or concurrent verification events.
+- Use database constraints to backstop per-healie uniqueness and prevent double redemption on retries or concurrent verification events.
 
 ## Testing Strategy
 
@@ -356,7 +356,7 @@ Add tests for:
 - expired coupon rejection
 - retired coupon rejection
 - global usage cap rejection
-- per-patient successful redemption rejection
+- per-healie successful redemption rejection
 - booking-time revalidation after a previously valid preview
 - Razorpay order creation using the discounted total
 - redemption row creation only after successful payment verification
@@ -378,14 +378,14 @@ Recommended order:
 3. Add coupon preview API.
 4. Extend booking API and appointment creation to accept coupon codes and write pricing snapshots.
 5. Extend payment creation and verification to use final totals and record redemptions.
-6. Update patient booking UI.
+6. Update healie booking UI.
 7. Add admin coupon management UI and endpoints.
 
 ## Open Decisions Resolved In This Spec
 
 - Coupons are global to all paid appointments in v1.
 - Coupons support both percentage and flat discounts.
-- Coupons are reusable by many patients until expiry or global usage limits stop them.
-- Each patient can successfully redeem a given coupon only once.
+- Coupons are reusable by many healies until expiry or global usage limits stop them.
+- Each healie can successfully redeem a given coupon only once.
 - Admins can create and retire coupon codes.
 - The architecture uses coupon-first booking integration rather than payment-only discounting.

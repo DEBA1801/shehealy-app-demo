@@ -66,11 +66,11 @@ function getUserRole(user: AuthUserRecord): AdminUserRole | null {
 
 function getAuditEntityType(role: AdminUserRole): AdminEntityType {
   if (role === 'healie') {
-    return 'patient';
+    return 'healie';
   }
 
   if (role === 'healer') {
-    return 'doctor';
+    return 'healer';
   }
 
   return 'admin';
@@ -133,7 +133,7 @@ async function getHealieProfilesMap(): Promise<Map<string, RawHealieProfile>> {
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load patient profiles.');
+    throw new Error(error.message || 'Failed to load healie profiles.');
   }
 
   return new Map(
@@ -145,13 +145,13 @@ async function getHealerProfilesMap(): Promise<Map<string, RawHealerProfile>> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .select('user_id, phone_number, updated_at'))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor profiles.');
+    throw new Error(error.message || 'Failed to load healer profiles.');
   }
 
   return new Map(
@@ -169,7 +169,7 @@ export async function listAdminUsers(params: {
   const limit = Math.min(parsePageParam(params.limit, 20), 50);
   const normalizedSearch = params.search.trim().toLowerCase();
 
-  const [authUsers, healieProfiles, doctorProfiles] = await Promise.all([
+  const [authUsers, healieProfiles, healerProfiles] = await Promise.all([
     listAuthUsers(),
     getHealieProfilesMap(),
     getHealerProfilesMap(),
@@ -191,7 +191,7 @@ export async function listAdminUsers(params: {
         role === 'healie'
           ? healieProfiles.get(user.id)?.phone_number ?? null
           : role === 'healer'
-            ? doctorProfiles.get(user.id)?.phone_number ?? null
+            ? healerProfiles.get(user.id)?.phone_number ?? null
             : null;
       const fullName =
         directoryEntry?.full_name?.trim() ||
@@ -362,7 +362,7 @@ async function updateUserProfileRecord(params: {
   );
 
   if (profileError) {
-    throw new Error(profileError.message || 'Failed to update the doctor profile.');
+    throw new Error(profileError.message || 'Failed to update the healer profile.');
   }
 
   const slug = `${params.fullName
@@ -373,7 +373,7 @@ async function updateUserProfileRecord(params: {
 
   const { error } = await withTimeout(
     (async () =>
-      supabaseServer.from('doctor_profiles').upsert(
+      supabaseServer.from('healer_profiles').upsert(
         {
           user_id: params.userId,
           slug,
@@ -385,7 +385,7 @@ async function updateUserProfileRecord(params: {
           consultation_modes: ['video'],
           verification_status: 'pending',
           verified_at: null,
-          is_accepting_patients: false,
+          is_accepting_healies: false,
           fee_amount: null,
           fee_currency: null,
           updated_at: new Date().toISOString(),
@@ -659,7 +659,7 @@ export async function mutateAdminUser(params: {
   await withTimeout(
     Promise.all([
       supabaseServer.from('healie_profiles').delete().eq('user_id', params.userId),
-      supabaseServer.from('doctor_profiles').delete().eq('user_id', params.userId),
+      supabaseServer.from('healer_profiles').delete().eq('user_id', params.userId),
       supabaseServer.from('profiles').delete().eq('id', params.userId),
       supabaseServer.from('user_directory').delete().eq('user_id', params.userId),
     ]),

@@ -28,7 +28,7 @@ function getErrorStatus(error: Error): number {
   }
 
   if (
-    error.message === 'doctor_user_id is required.' ||
+    error.message === 'healer_user_id is required.' ||
     error.message === 'Healer bank account details are required before creating a payout.' ||
     error.message === 'Date filters must be valid ISO date strings.'
   ) {
@@ -48,7 +48,7 @@ export async function GET(
 
     return NextResponse.json(payouts, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading admin doctor payouts:', error);
+    console.error('Unexpected error while loading admin healer payouts:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -92,7 +92,7 @@ export async function POST(
     const adminUser = await requireAdminUserFromRequest(request);
     const payout = await createAdminHealerPayoutBatch({
       adminUserId: adminUser.id,
-      doctorUserId: input.doctorUserId,
+      healerUserId: input.healerUserId,
       from: input.from,
       to: input.to,
       paymentIds: input.paymentIds,
@@ -101,7 +101,7 @@ export async function POST(
 
     return NextResponse.json({ success: true, payout }, { status: 201 });
   } catch (error) {
-    console.error('Unexpected error while creating admin doctor payout:', error);
+    console.error('Unexpected error while creating admin healer payout:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -116,7 +116,7 @@ export async function POST(
       {
         error:
           message === 'Supabase request timed out.'
-            ? 'Timed out while creating the doctor payout.'
+            ? 'Timed out while creating the healer payout.'
             : message,
       },
       { status: error instanceof Error ? getErrorStatus(error) : 500 }

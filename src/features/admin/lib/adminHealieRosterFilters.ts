@@ -12,10 +12,10 @@ export function parseAdminRosterEmailBlocklist(
 export function shouldIncludeAdminHealieRosterAccount(params: {
   userId: string;
   email: string | null;
-  doctorUserIds: ReadonlySet<string>;
+  healerUserIds: ReadonlySet<string>;
   adminEmails: ReadonlySet<string>;
 }): boolean {
-  if (params.doctorUserIds.has(params.userId)) {
+  if (params.healerUserIds.has(params.userId)) {
     return false;
   }
 

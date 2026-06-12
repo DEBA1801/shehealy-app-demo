@@ -187,7 +187,7 @@ export default function HealerAppointmentReschedulePage({
             starts_at: combinedStart.toISOString(),
             ends_at: combinedEnd.toISOString(),
             reason,
-            notify_patient: notifyHealie,
+            notify_healie: notifyHealie,
             notify_healer: notifyHealer,
           }),
           onMissingSession: () => {
@@ -325,7 +325,7 @@ export default function HealerAppointmentReschedulePage({
                       checked={notifyHealie}
                       onChange={(event) => setNotifyHealie(event.target.checked)}
                     />
-                    <span>Notify patient about the rescheduled appointment</span>
+                    <span>Notify healie about the rescheduled appointment</span>
                   </label>
                   <label className={styles.checkboxRow}>
                     <input

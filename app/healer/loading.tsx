@@ -5,7 +5,7 @@ export default function HealerLoading() {
     <PortalScreenLoadingState
       eyebrow="Healer Portal"
       title="Loading your professional dashboard"
-      body="Preparing your profile, availability, patient updates, and consultation flow."
+      body="Preparing your profile, availability, healie updates, and consultation flow."
     />
   );
 }

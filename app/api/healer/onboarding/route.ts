@@ -22,7 +22,7 @@ type HealerOnboardingRequestBody = {
   consultation_modes?: unknown;
   fee_amount?: unknown;
   fee_currency?: unknown;
-  is_accepting_patients?: unknown;
+  is_accepting_healies?: unknown;
 };
 
 type HealerOnboardingResponse =
@@ -159,9 +159,9 @@ export async function POST(
     );
   }
 
-  if (typeof body.is_accepting_patients !== 'boolean') {
+  if (typeof body.is_accepting_healies !== 'boolean') {
     return NextResponse.json(
-      { error: 'is_accepting_patients must be provided.' },
+      { error: 'is_accepting_healies must be provided.' },
       { status: 400 }
     );
   }
@@ -192,7 +192,7 @@ export async function POST(
       consultationModes,
       feeAmount: feeAmount !== null ? Number(feeAmount) : null,
       feeCurrency,
-      isAcceptingHealies: body.is_accepting_patients,
+      isAcceptingHealies: body.is_accepting_healies,
     });
 
     return NextResponse.json({ success: true }, { status: 200 });

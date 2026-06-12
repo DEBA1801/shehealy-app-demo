@@ -111,7 +111,7 @@ export function getHealerAppointmentStatusPresentation(
     case "payment_pending":
       return {
         label: "Payment pending",
-        description: "The patient has started payment. This request is not ready for healer confirmation yet.",
+        description: "The healie has started payment. This request is not ready for healer confirmation yet.",
         variant: "pending",
       };
     case "requested":
@@ -147,7 +147,7 @@ export function getHealerAppointmentStatusPresentation(
     case "no_show":
       return {
         label: "Unattended",
-        description: "The patient did not attend this visit.",
+        description: "The healie did not attend this visit.",
         variant: "cancelled",
       };
     case "payment_failed":
@@ -159,7 +159,7 @@ export function getHealerAppointmentStatusPresentation(
     case "payment_expired":
       return {
         label: "Payment expired",
-        description: "The patient did not complete payment before the hold expired.",
+        description: "The healie did not complete payment before the hold expired.",
         variant: "cancelled",
       };
   }

@@ -54,8 +54,8 @@ const EMPTY_SUMMARY: Record<AdminHealieView, number> = {
   suspended: 0,
 };
 
-const ADMIN_PATIENT_ROSTER_CACHE_KEY = 'shehealy:admin-patients:';
-const ADMIN_PATIENT_ROSTER_CACHE_TTL_MS = 60_000;
+const ADMIN_HEALIE_ROSTER_CACHE_KEY = 'shehealy:admin-healies:';
+const ADMIN_HEALIE_ROSTER_CACHE_TTL_MS = 60_000;
 
 const memoryRosterCache = new Map<string, CachedRosterState>();
 
@@ -97,7 +97,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
 
   try {
     const rawEntry = window.sessionStorage.getItem(
-      `${ADMIN_PATIENT_ROSTER_CACHE_KEY}${cacheKey}`
+      `${ADMIN_HEALIE_ROSTER_CACHE_KEY}${cacheKey}`
     );
 
     if (!rawEntry) {
@@ -108,7 +108,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
 
     if (!entry?.data || !isFresh(entry)) {
       window.sessionStorage.removeItem(
-        `${ADMIN_PATIENT_ROSTER_CACHE_KEY}${cacheKey}`
+        `${ADMIN_HEALIE_ROSTER_CACHE_KEY}${cacheKey}`
       );
       return null;
     }
@@ -123,7 +123,7 @@ function readCachedRoster(cacheKey: string): RosterState | null {
 function cacheRoster(cacheKey: string, data: RosterState): void {
   const entry: CachedRosterState = {
     data,
-    expiresAt: Date.now() + ADMIN_PATIENT_ROSTER_CACHE_TTL_MS,
+    expiresAt: Date.now() + ADMIN_HEALIE_ROSTER_CACHE_TTL_MS,
   };
 
   memoryRosterCache.set(cacheKey, entry);
@@ -134,7 +134,7 @@ function cacheRoster(cacheKey: string, data: RosterState): void {
 
   try {
     window.sessionStorage.setItem(
-      `${ADMIN_PATIENT_ROSTER_CACHE_KEY}${cacheKey}`,
+      `${ADMIN_HEALIE_ROSTER_CACHE_KEY}${cacheKey}`,
       JSON.stringify(entry)
     );
   } catch {
@@ -155,7 +155,7 @@ function clearCachedRosters(): void {
     for (let index = 0; index < window.sessionStorage.length; index += 1) {
       const key = window.sessionStorage.key(index);
 
-      if (key?.startsWith(ADMIN_PATIENT_ROSTER_CACHE_KEY)) {
+      if (key?.startsWith(ADMIN_HEALIE_ROSTER_CACHE_KEY)) {
         keysToRemove.push(key);
       }
     }
@@ -203,7 +203,7 @@ export function useAdminHealies(
     );
 
     if (!('items' in data)) {
-      throw new Error('Failed to load the admin patient workspace.');
+      throw new Error('Failed to load the admin healie workspace.');
     }
 
     return data;
@@ -314,7 +314,7 @@ export function useAdminHealies(
       });
 
       if ('error' in response) {
-        throw new Error(response.error || 'Failed to update the patient record.');
+        throw new Error(response.error || 'Failed to update the healie record.');
       }
 
       clearCachedRosters();

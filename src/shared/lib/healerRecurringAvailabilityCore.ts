@@ -9,7 +9,7 @@ export const DEFAULT_RECURRING_SLOT_DURATION_MINUTES = 60;
 
 export type HealerRecurringAvailabilityRule = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   weekdays: number[];
   start_time: string;
   end_time: string;
@@ -26,14 +26,14 @@ export type HealerRecurringAvailabilityRule = {
 
 type AvailabilitySlotLookup = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   ends_at: string;
   status: string | null;
 };
 
 type RecurringSlotCandidate = {
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   ends_at: string;
   mode: HealerConsultationMode;
@@ -47,7 +47,7 @@ type RecurringSlotCandidate = {
 };
 
 const RULE_SELECT =
-  'id, doctor_user_id:healer_user_id, weekdays, start_time, end_time, slot_duration_minutes, mode, location_label, meeting_provider, timezone, is_active, generated_until, created_at, updated_at';
+  'id, healer_user_id:healer_user_id, weekdays, start_time, end_time, slot_duration_minutes, mode, location_label, meeting_provider, timezone, is_active, generated_until, created_at, updated_at';
 
 const ZONED_DATE_TIME_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 
@@ -240,7 +240,7 @@ function buildCandidatesForRule(
       }
 
       candidates.push({
-        doctor_user_id: rule.doctor_user_id,
+        healer_user_id: rule.healer_user_id,
         starts_at: startsAt,
         ends_at: zonedLocalDateTimeToIso(
           dateKey,
@@ -263,14 +263,14 @@ function buildCandidatesForRule(
 }
 
 export async function getHealerRecurringAvailabilityRule(
-  doctorUserId: string
+  healerUserId: string
 ): Promise<HealerRecurringAvailabilityRule | null> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('healer_recurring_availability_rules')
         .select(RULE_SELECT)
-        .eq('healer_user_id', doctorUserId)
+        .eq('healer_user_id', healerUserId)
         .maybeSingle<HealerRecurringAvailabilityRule>())(),
     8000
   );
@@ -283,7 +283,7 @@ export async function getHealerRecurringAvailabilityRule(
 }
 
 export async function upsertHealerRecurringAvailabilityRule(params: {
-  doctorUserId: string;
+  healerUserId: string;
   weekdays: number[];
   startTime: string;
   endTime: string;
@@ -299,7 +299,7 @@ export async function upsertHealerRecurringAvailabilityRule(params: {
         .from('healer_recurring_availability_rules')
         .upsert(
           {
-            healer_user_id: params.doctorUserId,
+            healer_user_id: params.healerUserId,
             weekdays: params.weekdays,
             start_time: params.startTime,
             end_time: params.endTime,
@@ -324,19 +324,19 @@ export async function upsertHealerRecurringAvailabilityRule(params: {
     throw new Error(error.message || 'Failed to save recurring availability.');
   }
 
-  await deleteFutureGeneratedAvailableSlots(params.doctorUserId);
-  await ensureRecurringAvailabilitySlots([params.doctorUserId]);
+  await deleteFutureGeneratedAvailableSlots(params.healerUserId);
+  await ensureRecurringAvailabilitySlots([params.healerUserId]);
 
   return data;
 }
 
-async function deleteFutureGeneratedAvailableSlots(doctorUserId: string): Promise<void> {
+async function deleteFutureGeneratedAvailableSlots(healerUserId: string): Promise<void> {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
         .from('healer_availability_slots')
         .delete()
-        .eq('healer_user_id', doctorUserId)
+        .eq('healer_user_id', healerUserId)
         .eq('status', 'available')
         .not('recurring_rule_id', 'is', null)
         .gte('starts_at', new Date().toISOString()))(),
@@ -351,12 +351,12 @@ async function deleteFutureGeneratedAvailableSlots(doctorUserId: string): Promis
 }
 
 export async function ensureRecurringAvailabilitySlots(
-  doctorUserIds: string[],
+  healerUserIds: string[],
   options?: {
     horizonDays?: number;
   }
 ): Promise<void> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds)].filter(Boolean);
+  const uniqueHealerUserIds = [...new Set(healerUserIds)].filter(Boolean);
 
   if (uniqueHealerUserIds.length === 0) {
     return;
@@ -423,7 +423,7 @@ export async function ensureRecurringAvailabilitySlots(
     (async () =>
       supabaseServer
         .from('healer_availability_slots')
-        .select('id, doctor_user_id:healer_user_id, starts_at, ends_at, status')
+        .select('id, healer_user_id:healer_user_id, starts_at, ends_at, status')
         .in('healer_user_id', uniqueHealerUserIds)
         .neq('status', 'cancelled')
         .lt('starts_at', latestEnd)
@@ -441,17 +441,17 @@ export async function ensureRecurringAvailabilitySlots(
   const existingByHealerId = new Map<string, AvailabilitySlotLookup[]>();
 
   for (const slot of (existingData ?? []) as AvailabilitySlotLookup[]) {
-    const current = existingByHealerId.get(slot.doctor_user_id) ?? [];
+    const current = existingByHealerId.get(slot.healer_user_id) ?? [];
     current.push(slot);
-    existingByHealerId.set(slot.doctor_user_id, current);
+    existingByHealerId.set(slot.healer_user_id, current);
   }
 
   const insertPayload = candidates.filter((candidate) => {
-    const existingSlots = existingByHealerId.get(candidate.doctor_user_id) ?? [];
+    const existingSlots = existingByHealerId.get(candidate.healer_user_id) ?? [];
     return !existingSlots.some((slot) => isOverlapping(slot, candidate));
-  }).map(({ doctor_user_id: doctorUserId, ...candidate }) => ({
+  }).map(({ healer_user_id: healerUserId, ...candidate }) => ({
     ...candidate,
-    healer_user_id: doctorUserId,
+    healer_user_id: healerUserId,
   }));
 
   if (insertPayload.length === 0) {

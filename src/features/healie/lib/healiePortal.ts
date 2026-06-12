@@ -49,7 +49,7 @@ type ChatSessionListRecord = {
 
 type ChatMessageListRecord = {
   chat_session_id: string;
-  sender_role: "assistant" | "patient";
+  sender_role: "assistant" | "healie";
   content: string;
   created_at: string;
   risk_level: string | null;
@@ -110,11 +110,11 @@ type HealieNotificationDraft = UserNotificationDraft & {
 export type HealieDashboardAppointment = {
   id: string;
   slot_id: string | null;
-  doctor_user_id: string;
-  doctor_slug: string | null;
-  doctor_name: string;
-  doctor_photo_url: string | null;
-  doctor_title: string;
+  healer_user_id: string;
+  healer_slug: string | null;
+  healer_name: string;
+  healer_photo_url: string | null;
+  healer_title: string;
   consultation_mode: string;
   starts_at: string;
   booked_at: string | null;
@@ -221,7 +221,7 @@ function isMissingConsultationNotesTableError(
     `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return combinedMessage.includes(
-    "could not find the table 'public.doctor_consultation_notes'",
+    "could not find the table 'public.healer_consultation_notes'",
   );
 }
 
@@ -535,11 +535,11 @@ function formatAppointmentListItem(
   return {
     id: entry.id,
     slot_id: entry.slot_id,
-    doctor_user_id: entry.doctor_user_id,
-    doctor_slug: entry.doctor_slug,
-    doctor_name: entry.doctor_name,
-    doctor_photo_url: entry.doctor_photo_url,
-    doctor_title: entry.doctor_title,
+    healer_user_id: entry.healer_user_id,
+    healer_slug: entry.healer_slug,
+    healer_name: entry.healer_name,
+    healer_photo_url: entry.healer_photo_url,
+    healer_title: entry.healer_title,
     consultation_mode: entry.consultation_mode,
     starts_at: entry.starts_at,
     booked_at: entry.booked_at,
@@ -626,7 +626,7 @@ function buildAppointmentTimelineEvent(
     return {
       id: `appointment-cancelled-${appointment.id}`,
       kind: "appointment_cancelled",
-      title: `Cancelled ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+      title: `Cancelled ${appointment.consultation_mode.toLowerCase()} support with ${appointment.healer_name}`,
       timestamp: getAppointmentActivityTimestamp(appointment),
       href: `/healie/consultations/${appointment.id}`,
     };
@@ -635,7 +635,7 @@ function buildAppointmentTimelineEvent(
   return {
     id: `appointment-booked-${appointment.id}`,
     kind: "appointment_booked",
-    title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+    title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.healer_name}`,
     timestamp: getAppointmentActivityTimestamp(appointment),
     href: `/healie/consultations/${appointment.id}`,
   };
@@ -654,8 +654,8 @@ function buildConsultationStatusNotification(
 
   const consultationTime = new Date(appointment.starts_at);
   const consultationLabel = Number.isNaN(consultationTime.getTime())
-    ? appointment.doctor_name
-    : `${appointment.doctor_name} on ${new Intl.DateTimeFormat("en-IN", {
+    ? appointment.healer_name
+    : `${appointment.healer_name} on ${new Intl.DateTimeFormat("en-IN", {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(consultationTime)}`;
@@ -666,7 +666,7 @@ function buildConsultationStatusNotification(
         id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
         kind: "consultation_status",
         title: "Consultation confirmed",
-        message: `${consultationLabel} has been confirmed by your doctor.`,
+        message: `${consultationLabel} has been confirmed by your healer.`,
         timestamp: appointment.updated_at,
         href: `/healie/consultations/${appointment.id}`,
       };
@@ -712,7 +712,7 @@ async function listHealieConsultationNotificationNotes(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_consultation_notes")
+        .from("healer_consultation_notes")
         .select("appointment_id, prescription_text, follow_up_plan, updated_at")
         .eq("healie_user_id", userId)
         .order("updated_at", { ascending: false })
@@ -726,7 +726,7 @@ async function listHealieConsultationNotificationNotes(
     }
 
     throw new Error(
-      error.message || "Failed to load doctor note notifications.",
+      error.message || "Failed to load healer note notifications.",
     );
   }
 
@@ -745,22 +745,22 @@ function buildHealerNoteNotification(params: {
   }
 
   let title = "Healer updated your consultation";
-  let message = `${params.appointment.doctor_name} added an update to your consultation notes.`;
+  let message = `${params.appointment.healer_name} added an update to your consultation notes.`;
 
   if (hasPrescription && hasFollowUpPlan) {
     title = "Prescription and follow-up added";
-    message = `${params.appointment.doctor_name} added your prescription and follow-up guidance.`;
+    message = `${params.appointment.healer_name} added your prescription and follow-up guidance.`;
   } else if (hasPrescription) {
     title = "Prescription added";
-    message = `${params.appointment.doctor_name} added a prescription to your consultation.`;
+    message = `${params.appointment.healer_name} added a prescription to your consultation.`;
   } else if (hasFollowUpPlan) {
     title = "Follow-up plan added";
-    message = `${params.appointment.doctor_name} added follow-up guidance for your consultation.`;
+    message = `${params.appointment.healer_name} added follow-up guidance for your consultation.`;
   }
 
   return {
-    id: `doctor-note-${params.appointment.id}-${params.note.updated_at}`,
-    kind: "doctor_note",
+    id: `healer-note-${params.appointment.id}-${params.note.updated_at}`,
+    kind: "healer_note",
     title,
     message,
     timestamp: params.note.updated_at,
@@ -1281,7 +1281,7 @@ export async function getHealieNotifications(params: {
 }): Promise<HealieNotification[]> {
   const persistedNotifications = await listPersistedUserNotifications({
     recipientUserId: params.userId,
-    recipientRole: "patient",
+    recipientRole: "healie",
     notificationsToSync: [],
     limit: Math.max(params.limit ?? 5, 1),
     offset: Math.max(params.offset ?? 0, 0),

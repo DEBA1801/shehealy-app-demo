@@ -57,7 +57,7 @@ test('buildSystemHealthSummary marks repeated timeouts as degraded', () => {
   const summary = buildSystemHealthSummary(
     [
       buildRow({
-        routeKey: 'doctor_dashboard',
+        routeKey: 'healer_dashboard',
         bucketStart: '2026-04-22T09:00:00.000Z',
         requestCount: 12,
         successCount: 8,
@@ -81,7 +81,7 @@ test('buildSystemHealthSummary marks repeated timeouts as degraded', () => {
 
   assert.equal(summary.overallStatus, 'degraded');
   assert.equal(
-    summary.checks.find((check) => check.key === 'doctor_portal')?.status,
+    summary.checks.find((check) => check.key === 'healer_portal')?.status,
     'degraded'
   );
   assert.match(summary.incidents[0]?.title ?? '', /timing out|timeout|fail|slow/i);

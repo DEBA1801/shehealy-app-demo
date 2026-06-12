@@ -204,7 +204,7 @@ export default function AdminNotificationsPage({
             <p className={styles.eyebrow}>Notifications</p>
             <h1 className={styles.title}>Admin alerts in one operational feed</h1>
             <p className={styles.body}>
-              Review doctor approvals, urgent patient cases, and appointment exceptions
+              Review healer approvals, urgent healie cases, and appointment exceptions
               without leaving the admin workspace.
             </p>
           </div>

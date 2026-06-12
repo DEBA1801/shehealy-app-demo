@@ -83,7 +83,7 @@ function HealerNavIcon({ icon }: Pick<HealerNavItem, 'icon'>) {
           <path d="M5.5 2v3M12.5 2v3M2.5 7h13M6 10h2M10 10h2M6 13h2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
-    case 'patients':
+    case 'healies':
       return (
         <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <circle cx="6" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.5" />

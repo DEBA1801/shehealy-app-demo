@@ -3,7 +3,7 @@ import test from 'node:test';
 
 process.env.NEXT_PUBLIC_SUPABASE_URL ??= 'https://example.supabase.co';
 process.env.SUPABASE_SECRET_KEY ??= 'test-secret-key';
-process.env.DOCTOR_BANK_ACCOUNT_ENCRYPTION_KEY ??= 'bank-test-key';
+process.env.HEALER_BANK_ACCOUNT_ENCRYPTION_KEY ??= 'bank-test-key';
 process.env.HEALER_BANK_ACCOUNT_ENCRYPTION_KEY ??= 'bank-test-key';
 
 const {
@@ -24,7 +24,7 @@ test('admin payout list params normalize filters and pagination', () => {
   const params = normalizeAdminHealerPayoutListParams(
     new URLSearchParams({
       status: 'paid',
-      doctor_user_id: ' doctor-1 ',
+      healer_user_id: ' healer-1 ',
       from: '2026-05-01T00:00:00.000Z',
       to: '2026-05-31T23:59:59.999Z',
       page: '3',
@@ -34,7 +34,7 @@ test('admin payout list params normalize filters and pagination', () => {
 
   assert.deepEqual(params, {
     status: 'paid',
-    doctorUserId: 'doctor-1',
+    healerUserId: 'healer-1',
     from: '2026-05-01T00:00:00.000Z',
     to: '2026-05-31T23:59:59.999Z',
     page: 3,
@@ -50,7 +50,7 @@ test('eligible payout filtering keeps only captured unpaid INR payments', () => 
       currency: 'INR',
       amount_subunits: 120000,
       service_charge_subunits: 36000,
-      doctor_share_subunits: 84000,
+      healer_share_subunits: 84000,
     },
     {
       id: 'pay-active-batch',
@@ -58,7 +58,7 @@ test('eligible payout filtering keeps only captured unpaid INR payments', () => 
       currency: 'INR',
       amount_subunits: 80000,
       service_charge_subunits: 24000,
-      doctor_share_subunits: 56000,
+      healer_share_subunits: 56000,
     },
     {
       id: 'pay-failed',
@@ -66,7 +66,7 @@ test('eligible payout filtering keeps only captured unpaid INR payments', () => 
       currency: 'INR',
       amount_subunits: 100000,
       service_charge_subunits: 30000,
-      doctor_share_subunits: 70000,
+      healer_share_subunits: 70000,
     },
     {
       id: 'pay-usd',
@@ -74,7 +74,7 @@ test('eligible payout filtering keeps only captured unpaid INR payments', () => 
       currency: 'USD',
       amount_subunits: 100000,
       service_charge_subunits: 30000,
-      doctor_share_subunits: 70000,
+      healer_share_subunits: 70000,
     },
   ];
 
@@ -92,18 +92,18 @@ test('admin payout totals use stored split snapshots and keep sums exact', () =>
       {
         amount_subunits: 120000,
         service_charge_subunits: 36000,
-        doctor_share_subunits: 84000,
+        healer_share_subunits: 84000,
       },
       {
         amount_subunits: 101,
         service_charge_subunits: null,
-        doctor_share_subunits: null,
+        healer_share_subunits: null,
       },
     ]),
     {
       gross_collected_subunits: 120101,
       service_charge_subunits: 36030,
-      doctor_payout_subunits: 84071,
+      healer_payout_subunits: 84071,
       payment_count: 2,
     }
   );
@@ -130,49 +130,49 @@ test('admin monthly payout range can be selected from a month input value', () =
   );
 });
 
-test('monthly earnings rows group captured payments by doctor and expose payout state', () => {
+test('monthly earnings rows group captured payments by healer and expose payout state', () => {
   const rows = buildAdminHealerMonthlyEarningsRows({
     payments: [
       {
         id: 'pay-1',
-        doctor_user_id: 'doctor-1',
+        healer_user_id: 'healer-1',
         status: 'captured',
         currency: 'INR',
         amount_subunits: 100000,
         service_charge_subunits: 30000,
-        doctor_share_subunits: 70000,
+        healer_share_subunits: 70000,
       },
       {
         id: 'pay-2',
-        doctor_user_id: 'doctor-1',
+        healer_user_id: 'healer-1',
         status: 'captured',
         currency: 'INR',
         amount_subunits: 50000,
         service_charge_subunits: 15000,
-        doctor_share_subunits: 35000,
+        healer_share_subunits: 35000,
       },
       {
         id: 'pay-3',
-        doctor_user_id: 'doctor-2',
+        healer_user_id: 'healer-2',
         status: 'captured',
         currency: 'INR',
         amount_subunits: 90000,
         service_charge_subunits: 27000,
-        doctor_share_subunits: 63000,
+        healer_share_subunits: 63000,
       },
     ],
     activePaymentIds: new Set(['pay-2', 'pay-3']),
-    doctorNamesById: new Map([
-      ['doctor-1', 'Dr Asha Rao'],
-      ['doctor-2', 'Dr Meera Sen'],
+    healerNamesById: new Map([
+      ['healer-1', 'Dr Asha Rao'],
+      ['healer-2', 'Dr Meera Sen'],
     ]),
     lastPayoutsByHealerId: new Map([
       [
-        'doctor-2',
+        'healer-2',
         {
           id: 'batch-2',
           status: 'pending_transfer',
-          doctor_payout_subunits: 63000,
+          healer_payout_subunits: 63000,
           created_at: '2026-05-05T10:00:00.000Z',
           paid_at: null,
         },
@@ -182,7 +182,7 @@ test('monthly earnings rows group captured payments by doctor and expose payout 
 
   assert.deepEqual(
     rows.map((row) => ({
-      doctor: row.doctor_name,
+      healer: row.healer_name,
       gross: row.gross_collected_subunits,
       consultations: row.consultation_count,
       net: row.net_payable_subunits,
@@ -192,7 +192,7 @@ test('monthly earnings rows group captured payments by doctor and expose payout 
     })),
     [
       {
-        doctor: 'Dr Asha Rao',
+        healer: 'Dr Asha Rao',
         gross: 150000,
         consultations: 2,
         net: 105000,
@@ -201,7 +201,7 @@ test('monthly earnings rows group captured payments by doctor and expose payout 
         lastPayoutId: null,
       },
       {
-        doctor: 'Dr Meera Sen',
+        healer: 'Dr Meera Sen',
         gross: 90000,
         consultations: 1,
         net: 63000,
@@ -245,7 +245,7 @@ test('admin payout source supports voiding paid payouts for retry', async () => 
   assert.match(source, /released_at: nowIso/);
 });
 
-test('admin payout source queues a doctor payout processed notification after mark paid', async () => {
+test('admin payout source queues a healer payout processed notification after mark paid', async () => {
   const source = await import('node:fs').then(({ readFileSync }) =>
     readFileSync(new URL('./adminHealerPayouts.ts', import.meta.url), 'utf8')
   );
@@ -259,7 +259,7 @@ test('admin payout bank details expose full decrypted account number', () => {
   assert.deepEqual(
     buildAdminHealerBankAccountDetails({
       id: 'bank-1',
-      doctor_user_id: 'doctor-1',
+      healer_user_id: 'healer-1',
       account_holder_name: 'Dr Asha Rao',
       account_number_encrypted: encrypted,
       account_number_last4: '8901',

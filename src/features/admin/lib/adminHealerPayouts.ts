@@ -19,7 +19,7 @@ export type AdminHealerPayoutListStatus = AdminHealerPayoutStatus | 'all';
 
 export type AdminHealerPayoutListParams = {
   status: AdminHealerPayoutListStatus;
-  doctorUserId: string | null;
+  healerUserId: string | null;
   from: string | null;
   to: string | null;
   page: number;
@@ -29,7 +29,7 @@ export type AdminHealerPayoutListParams = {
 export type AdminHealerPayoutTotals = {
   gross_collected_subunits: number;
   service_charge_subunits: number;
-  doctor_payout_subunits: number;
+  healer_payout_subunits: number;
   payment_count: number;
 };
 
@@ -48,14 +48,14 @@ export type AdminHealerMonthlyEarningsStatus =
 export type AdminHealerMonthlyLastPayout = {
   id: string;
   status: AdminHealerPayoutStatus;
-  doctor_payout_subunits: number;
+  healer_payout_subunits: number;
   created_at: string;
   paid_at: string | null;
 };
 
 export type AdminHealerMonthlyEarningsRow = {
-  doctor_user_id: string;
-  doctor_name: string;
+  healer_user_id: string;
+  healer_name: string;
   gross_collected_subunits: number;
   service_charge_subunits: number;
   net_payable_subunits: number;
@@ -70,7 +70,7 @@ export type AdminHealerMonthlyEarningsResponse = {
   range: AdminMonthlyPayoutRange;
   rows: AdminHealerMonthlyEarningsRow[];
   summary: AdminHealerPayoutTotals & {
-    doctor_count: number;
+    healer_count: number;
     net_receivable_subunits: number;
   };
 };
@@ -97,14 +97,14 @@ export type AdminHealerPayoutPayment = {
   starts_at: string | null;
   amount_subunits: number;
   service_charge_subunits: number;
-  doctor_share_subunits: number;
+  healer_share_subunits: number;
   currency: string;
 };
 
 export type AdminHealerPayoutBatch = AdminHealerPayoutTotals & {
   id: string;
-  doctor_user_id: string;
-  doctor_name: string;
+  healer_user_id: string;
+  healer_name: string;
   period_from: string | null;
   period_to: string | null;
   status: AdminHealerPayoutStatus;
@@ -142,7 +142,7 @@ export type AdminHealerPayoutListResponse = {
 };
 
 export type AdminHealerPayoutEligibleResponse = {
-  doctor_user_id: string;
+  healer_user_id: string;
   bank_account: AdminHealerBankAccountDetails;
   payments: AdminHealerPayoutPayment[];
   summary: AdminHealerPayoutTotals;
@@ -167,18 +167,18 @@ type PayoutPaymentLike = {
   currency?: string | null;
   amount_subunits: number;
   service_charge_subunits: number | null;
-  doctor_share_subunits: number | null;
+  healer_share_subunits: number | null;
 };
 
 type RawPayoutPaymentRow = {
   id: string;
   appointment_id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: string | null;
   amount_subunits: number;
   service_charge_subunits: number | null;
-  doctor_share_subunits: number | null;
+  healer_share_subunits: number | null;
   currency: string | null;
   captured_at: string | null;
 };
@@ -189,9 +189,9 @@ type RawPayoutBatchRow = AdminHealerPayoutBatch & {
 
 type MonthlyPayoutBatchSummary = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: AdminHealerPayoutStatus;
-  doctor_payout_subunits: number;
+  healer_payout_subunits: number;
   created_at: string;
   paid_at: string | null;
 };
@@ -201,14 +201,14 @@ type RawPayoutItemRow = {
   appointment_id: string;
   amount_subunits: number;
   service_charge_subunits: number;
-  doctor_share_subunits: number;
+  healer_share_subunits: number;
   currency: string;
   captured_at: string;
 };
 
 type RawHealerBankAccountRow = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   account_holder_name: string;
   account_number_encrypted: string;
   account_number_last4: string;
@@ -250,7 +250,7 @@ export function normalizeAdminHealerPayoutListParams(
 ): AdminHealerPayoutListParams {
   return {
     status: normalizeAdminHealerPayoutStatus(searchParams.get('status')),
-    doctorUserId: getTrimmedString(searchParams.get('doctor_user_id')) || null,
+    healerUserId: getTrimmedString(searchParams.get('healer_user_id')) || null,
     from: normalizeOptionalIsoDate(searchParams.get('from')),
     to: normalizeOptionalIsoDate(searchParams.get('to')),
     page: parsePositiveInteger(searchParams.get('page'), 1),
@@ -262,22 +262,22 @@ export function normalizeAdminHealerPayoutListParams(
 }
 
 export function normalizeAdminHealerPayoutCreateInput(input: {
-  doctor_user_id?: unknown;
+  healer_user_id?: unknown;
   from?: unknown;
   to?: unknown;
   payment_ids?: unknown;
   admin_notes?: unknown;
 }): {
-  doctorUserId: string;
+  healerUserId: string;
   from: string | null;
   to: string | null;
   paymentIds: string[] | null;
   adminNotes: string | null;
 } {
-  const doctorUserId = getTrimmedString(input.doctor_user_id);
+  const healerUserId = getTrimmedString(input.healer_user_id);
 
-  if (!doctorUserId) {
-    throw new Error('doctor_user_id is required.');
+  if (!healerUserId) {
+    throw new Error('healer_user_id is required.');
   }
 
   const paymentIds = Array.isArray(input.payment_ids)
@@ -291,7 +291,7 @@ export function normalizeAdminHealerPayoutCreateInput(input: {
     : null;
 
   return {
-    doctorUserId,
+    healerUserId,
     from: normalizeOptionalIsoDate(input.from),
     to: normalizeOptionalIsoDate(input.to),
     paymentIds: paymentIds && paymentIds.length > 0 ? paymentIds : null,
@@ -381,7 +381,7 @@ export function buildHealerPayoutTotals(
   payments: Array<
     Pick<
       PayoutPaymentLike,
-      'amount_subunits' | 'service_charge_subunits' | 'doctor_share_subunits'
+      'amount_subunits' | 'service_charge_subunits' | 'healer_share_subunits'
     >
   >
 ): AdminHealerPayoutTotals {
@@ -393,15 +393,15 @@ export function buildHealerPayoutTotals(
         gross_collected_subunits: totals.gross_collected_subunits + payment.amount_subunits,
         service_charge_subunits:
           totals.service_charge_subunits + split.service_charge_subunits,
-        doctor_payout_subunits:
-          totals.doctor_payout_subunits + split.doctor_share_subunits,
+        healer_payout_subunits:
+          totals.healer_payout_subunits + split.healer_share_subunits,
         payment_count: totals.payment_count + 1,
       };
     },
     {
       gross_collected_subunits: 0,
       service_charge_subunits: 0,
-      doctor_payout_subunits: 0,
+      healer_payout_subunits: 0,
       payment_count: 0,
     }
   );
@@ -411,21 +411,21 @@ export function buildAdminHealerMonthlyEarningsRows(params: {
   payments: Array<
     PayoutPaymentLike & {
       id: string;
-      doctor_user_id: string;
+      healer_user_id: string;
     }
   >;
   activePaymentIds: Set<string>;
-  doctorNamesById: Map<string, string>;
+  healerNamesById: Map<string, string>;
   lastPayoutsByHealerId: Map<string, AdminHealerMonthlyLastPayout>;
 }): AdminHealerMonthlyEarningsRow[] {
   const rowsByHealerId = new Map<string, AdminHealerMonthlyEarningsRow>();
 
   for (const payment of params.payments) {
     const split = getPayoutSplitForPayment(payment);
-    const current = rowsByHealerId.get(payment.doctor_user_id) ?? {
-      doctor_user_id: payment.doctor_user_id,
-      doctor_name:
-        params.doctorNamesById.get(payment.doctor_user_id) ?? payment.doctor_user_id,
+    const current = rowsByHealerId.get(payment.healer_user_id) ?? {
+      healer_user_id: payment.healer_user_id,
+      healer_name:
+        params.healerNamesById.get(payment.healer_user_id) ?? payment.healer_user_id,
       gross_collected_subunits: 0,
       service_charge_subunits: 0,
       net_payable_subunits: 0,
@@ -433,19 +433,19 @@ export function buildAdminHealerMonthlyEarningsRows(params: {
       consultation_count: 0,
       currency: normalizeCurrency(payment.currency),
       status: 'ready_for_payout' as AdminHealerMonthlyEarningsStatus,
-      last_payout: params.lastPayoutsByHealerId.get(payment.doctor_user_id) ?? null,
+      last_payout: params.lastPayoutsByHealerId.get(payment.healer_user_id) ?? null,
     };
 
     current.gross_collected_subunits += payment.amount_subunits;
     current.service_charge_subunits += split.service_charge_subunits;
-    current.net_payable_subunits += split.doctor_share_subunits;
+    current.net_payable_subunits += split.healer_share_subunits;
     current.consultation_count += 1;
 
     if (!params.activePaymentIds.has(payment.id)) {
-      current.net_receivable_subunits += split.doctor_share_subunits;
+      current.net_receivable_subunits += split.healer_share_subunits;
     }
 
-    rowsByHealerId.set(payment.doctor_user_id, current);
+    rowsByHealerId.set(payment.healer_user_id, current);
   }
 
   return [...rowsByHealerId.values()]
@@ -456,7 +456,7 @@ export function buildAdminHealerMonthlyEarningsRows(params: {
     .sort((left, right) => {
       const amountDiff = right.gross_collected_subunits - left.gross_collected_subunits;
       return amountDiff === 0
-        ? left.doctor_name.localeCompare(right.doctor_name)
+        ? left.healer_name.localeCompare(right.healer_name)
         : amountDiff;
     });
 }
@@ -501,7 +501,7 @@ export async function listAdminHealerPayouts(
   const from = (params.page - 1) * params.limit;
   const to = from + params.limit - 1;
   let query = supabaseServer
-    .from('doctor_payout_batches')
+    .from('healer_payout_batches')
     .select(PAYOUT_BATCH_SELECT, { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to);
@@ -510,8 +510,8 @@ export async function listAdminHealerPayouts(
     query = query.eq('status', params.status);
   }
 
-  if (params.doctorUserId) {
-    query = query.eq('doctor_user_id', params.doctorUserId);
+  if (params.healerUserId) {
+    query = query.eq('healer_user_id', params.healerUserId);
   }
 
   if (params.from) {
@@ -525,14 +525,14 @@ export async function listAdminHealerPayouts(
   const { data, error, count } = await withTimeout((async () => query)(), 8000);
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor payouts.');
+    throw new Error(error.message || 'Failed to load healer payouts.');
   }
 
   const rawItems = (data ?? []) as unknown as RawPayoutBatchRow[];
-  const doctorNamesById = await getHealerNamesById(
-    rawItems.map((batch) => batch.doctor_user_id)
+  const healerNamesById = await getHealerNamesById(
+    rawItems.map((batch) => batch.healer_user_id)
   );
-  const items = rawItems.map((batch) => mapPayoutBatch(batch, doctorNamesById));
+  const items = rawItems.map((batch) => mapPayoutBatch(batch, healerNamesById));
 
   return {
     items,
@@ -546,7 +546,7 @@ export async function listAdminHealerPayouts(
 }
 
 export async function getEligibleAdminHealerPayoutPayments(params: {
-  doctorUserId: string;
+  healerUserId: string;
   from?: string | null;
   to?: string | null;
 }): Promise<AdminHealerPayoutEligibleResponse> {
@@ -558,8 +558,8 @@ export async function getEligibleAdminHealerPayoutPayments(params: {
   const payments = await hydratePayoutPayments(eligibleRows);
 
   return {
-    doctor_user_id: params.doctorUserId,
-    bank_account: await getAdminHealerBankAccount(params.doctorUserId),
+    healer_user_id: params.healerUserId,
+    bank_account: await getAdminHealerBankAccount(params.healerUserId),
     payments,
     summary: buildHealerPayoutTotals(payments),
   };
@@ -579,16 +579,16 @@ export async function listAdminHealerMonthlyEarnings(params?: {
     label: fallbackRange.label,
   };
   const rawPayments = await getCapturedPayoutPaymentRowsForRange(range);
-  const doctorIds = rawPayments.map((payment) => payment.doctor_user_id);
-  const [activePaymentIds, doctorNamesById, lastPayoutsByHealerId] = await Promise.all([
+  const healerIds = rawPayments.map((payment) => payment.healer_user_id);
+  const [activePaymentIds, healerNamesById, lastPayoutsByHealerId] = await Promise.all([
     getActivePayoutPaymentIds(rawPayments.map((payment) => payment.id)),
-    getHealerNamesById(doctorIds),
-    getLastPayoutsByHealerId(doctorIds),
+    getHealerNamesById(healerIds),
+    getLastPayoutsByHealerId(healerIds),
   ]);
   const rows = buildAdminHealerMonthlyEarningsRows({
     payments: rawPayments,
     activePaymentIds,
-    doctorNamesById,
+    healerNamesById,
     lastPayoutsByHealerId,
   });
 
@@ -604,12 +604,12 @@ export async function listAdminHealerMonthlyEarnings(params?: {
         (total, row) => total + row.service_charge_subunits,
         0
       ),
-      doctor_payout_subunits: rows.reduce(
+      healer_payout_subunits: rows.reduce(
         (total, row) => total + row.net_payable_subunits,
         0
       ),
       payment_count: rows.reduce((total, row) => total + row.consultation_count, 0),
-      doctor_count: rows.length,
+      healer_count: rows.length,
       net_receivable_subunits: rows.reduce(
         (total, row) => total + row.net_receivable_subunits,
         0
@@ -620,14 +620,14 @@ export async function listAdminHealerMonthlyEarnings(params?: {
 
 export async function createAdminHealerPayoutBatch(params: {
   adminUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   from?: string | null;
   to?: string | null;
   paymentIds?: string[] | null;
   adminNotes?: string | null;
 }): Promise<AdminHealerPayoutBatchDetail> {
   const eligibility = await getEligibleAdminHealerPayoutPayments({
-    doctorUserId: params.doctorUserId,
+    healerUserId: params.healerUserId,
     from: params.from,
     to: params.to,
   });
@@ -650,20 +650,20 @@ export async function createAdminHealerPayoutBatch(params: {
   const { data: batch, error: batchError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batches')
+        .from('healer_payout_batches')
         .insert({
-          doctor_user_id: params.doctorUserId,
+          healer_user_id: params.healerUserId,
           period_from: params.from ?? null,
           period_to: params.to ?? null,
           status: 'pending_transfer',
           currency: DEFAULT_PAYOUT_CURRENCY,
           gross_collected_subunits: totals.gross_collected_subunits,
           service_charge_subunits: totals.service_charge_subunits,
-          doctor_payout_subunits: totals.doctor_payout_subunits,
+          healer_payout_subunits: totals.healer_payout_subunits,
           payment_count: totals.payment_count,
           bank_account_holder_name: bank.account_holder_name,
           bank_account_number_encrypted: await getHealerBankAccountEncryptedValue(
-            params.doctorUserId
+            params.healerUserId
           ),
           bank_account_number_last4: bank.account_number_last4,
           bank_ifsc_code: bank.ifsc_code,
@@ -680,19 +680,19 @@ export async function createAdminHealerPayoutBatch(params: {
   );
 
   if (batchError) {
-    throw new Error(batchError.message || 'Failed to create doctor payout batch.');
+    throw new Error(batchError.message || 'Failed to create healer payout batch.');
   }
 
   const { error: itemsError } = await withTimeout(
     (async () =>
-      supabaseServer.from('doctor_payout_batch_items').insert(
+      supabaseServer.from('healer_payout_batch_items').insert(
         payments.map((payment) => ({
           payout_batch_id: batch.id,
           payment_id: payment.payment_id,
           appointment_id: payment.appointment_id,
           amount_subunits: payment.amount_subunits,
           service_charge_subunits: payment.service_charge_subunits,
-          doctor_share_subunits: payment.doctor_share_subunits,
+          healer_share_subunits: payment.healer_share_subunits,
           currency: payment.currency,
           captured_at: payment.captured_at,
         }))
@@ -710,19 +710,19 @@ export async function createAdminHealerPayoutBatch(params: {
     actionType: 'payout_batch_created',
     entityType: 'payout' as AdminEntityType,
     entityId: batch.id,
-    targetUserId: params.doctorUserId,
+    targetUserId: params.healerUserId,
     metadata: {
       payment_count: payments.length,
       gross_collected_subunits: totals.gross_collected_subunits,
       service_charge_subunits: totals.service_charge_subunits,
-      doctor_payout_subunits: totals.doctor_payout_subunits,
+      healer_payout_subunits: totals.healer_payout_subunits,
     },
   });
 
-  const doctorNamesById = await getHealerNamesById([params.doctorUserId]);
+  const healerNamesById = await getHealerNamesById([params.healerUserId]);
 
   return {
-    ...mapPayoutBatch(batch, doctorNamesById),
+    ...mapPayoutBatch(batch, healerNamesById),
     bank_account: mapPayoutBatchBankAccount(batch),
     payments,
   };
@@ -740,13 +740,13 @@ export async function getAdminHealerPayoutBatchDetail(params: {
     actionType: 'payout_bank_details_viewed',
     entityType: 'payout' as AdminEntityType,
     entityId: params.payoutId,
-    targetUserId: batch.doctor_user_id,
+    targetUserId: batch.healer_user_id,
   });
 
-  const doctorNamesById = await getHealerNamesById([batch.doctor_user_id]);
+  const healerNamesById = await getHealerNamesById([batch.healer_user_id]);
 
   return {
-    ...mapPayoutBatch(batch, doctorNamesById),
+    ...mapPayoutBatch(batch, healerNamesById),
     bank_account: mapPayoutBatchBankAccount(batch),
     payments,
   };
@@ -777,7 +777,7 @@ export async function updateAdminHealerPayoutBatch(params: {
       actionType: 'payout_marked_paid',
       entityType: 'payout' as AdminEntityType,
       entityId: params.payoutId,
-      targetUserId: batch.doctor_user_id,
+      targetUserId: batch.healer_user_id,
       metadata: {
         transfer_reference: params.input.transferReference,
         paid_at: params.input.paidAt,
@@ -788,26 +788,26 @@ export async function updateAdminHealerPayoutBatch(params: {
       const { queueHealerPayoutProcessedNotification } = await import(
         '../../../shared/lib/notifications/index.ts'
       );
-      const doctorName =
-        (await getProfilesById([batch.doctor_user_id])).get(batch.doctor_user_id)?.full_name?.trim() ||
-        'SheHealy doctor';
+      const healerName =
+        (await getProfilesById([batch.healer_user_id])).get(batch.healer_user_id)?.full_name?.trim() ||
+        'SheHealy healer';
 
       await queueHealerPayoutProcessedNotification({
-        doctorUserId: batch.doctor_user_id,
-        doctorName,
+        healerUserId: batch.healer_user_id,
+        healerName,
         payoutId: params.payoutId,
         paidAt: params.input.paidAt,
         transferReference: params.input.transferReference,
-        doctorPayoutSubunits: batch.doctor_payout_subunits,
+        healerPayoutSubunits: batch.healer_payout_subunits,
         currency: normalizeCurrency(batch.currency),
         paymentCount: batch.payment_count,
         periodFrom: batch.period_from,
         periodTo: batch.period_to,
       });
     } catch (error) {
-      console.error('Failed to queue doctor payout processed notification.', {
+      console.error('Failed to queue healer payout processed notification.', {
         payoutId: params.payoutId,
-        doctorUserId: batch.doctor_user_id,
+        healerUserId: batch.healer_user_id,
         error,
       });
     }
@@ -828,7 +828,7 @@ export async function updateAdminHealerPayoutBatch(params: {
       actionType: 'payout_cancelled',
       entityType: 'payout' as AdminEntityType,
       entityId: params.payoutId,
-      targetUserId: batch.doctor_user_id,
+      targetUserId: batch.healer_user_id,
       reason: params.input.reason,
     });
   }
@@ -841,14 +841,14 @@ export async function updateAdminHealerPayoutBatch(params: {
 
 const PAYOUT_BATCH_SELECT = [
   'id',
-  'doctor_user_id',
+  'healer_user_id',
   'period_from',
   'period_to',
   'status',
   'currency',
   'gross_collected_subunits',
   'service_charge_subunits',
-  'doctor_payout_subunits',
+  'healer_payout_subunits',
   'payment_count',
   'bank_account_holder_name',
   'bank_account_number_encrypted',
@@ -871,19 +871,19 @@ const PAYOUT_BATCH_SELECT = [
 function getPayoutSplitForPayment(
   payment: Pick<
     PayoutPaymentLike,
-    'amount_subunits' | 'service_charge_subunits' | 'doctor_share_subunits'
+    'amount_subunits' | 'service_charge_subunits' | 'healer_share_subunits'
   >
 ): {
   service_charge_subunits: number;
-  doctor_share_subunits: number;
+  healer_share_subunits: number;
 } {
   if (
     Number.isInteger(payment.service_charge_subunits) &&
-    Number.isInteger(payment.doctor_share_subunits)
+    Number.isInteger(payment.healer_share_subunits)
   ) {
     return {
       service_charge_subunits: Math.max(0, payment.service_charge_subunits ?? 0),
-      doctor_share_subunits: Math.max(0, payment.doctor_share_subunits ?? 0),
+      healer_share_subunits: Math.max(0, payment.healer_share_subunits ?? 0),
     };
   }
 
@@ -899,14 +899,14 @@ function buildHealerPayoutBatchTotals(
         totals.gross_collected_subunits + batch.gross_collected_subunits,
       service_charge_subunits:
         totals.service_charge_subunits + batch.service_charge_subunits,
-      doctor_payout_subunits:
-        totals.doctor_payout_subunits + batch.doctor_payout_subunits,
+      healer_payout_subunits:
+        totals.healer_payout_subunits + batch.healer_payout_subunits,
       payment_count: totals.payment_count + batch.payment_count,
     }),
     {
       gross_collected_subunits: 0,
       service_charge_subunits: 0,
-      doctor_payout_subunits: 0,
+      healer_payout_subunits: 0,
       payment_count: 0,
     }
   );
@@ -942,7 +942,7 @@ async function getCapturedPayoutPaymentRowsForRange(params: {
       supabaseServer
         .from('appointment_payments')
         .select(
-          'id, appointment_id, healie_user_id, doctor_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+          'id, appointment_id, healie_user_id, healer_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, healer_share_subunits, currency, captured_at'
         )
         .eq('status', 'captured')
         .eq('currency', DEFAULT_PAYOUT_CURRENCY)
@@ -960,21 +960,21 @@ async function getCapturedPayoutPaymentRowsForRange(params: {
   return (data ?? []) as RawPayoutPaymentRow[];
 }
 
-async function getHealerNamesById(doctorUserIds: string[]): Promise<Map<string, string>> {
-  const profilesById = await getProfilesById(doctorUserIds);
+async function getHealerNamesById(healerUserIds: string[]): Promise<Map<string, string>> {
+  const profilesById = await getProfilesById(healerUserIds);
 
   return new Map(
-    [...profilesById.entries()].map(([doctorUserId, profile]) => [
-      doctorUserId,
-      profile.full_name?.trim() || doctorUserId,
+    [...profilesById.entries()].map(([healerUserId, profile]) => [
+      healerUserId,
+      profile.full_name?.trim() || healerUserId,
     ])
   );
 }
 
 async function getLastPayoutsByHealerId(
-  doctorUserIds: string[]
+  healerUserIds: string[]
 ): Promise<Map<string, AdminHealerMonthlyLastPayout>> {
-  const uniqueHealerUserIds = [...new Set(doctorUserIds)].filter(Boolean);
+  const uniqueHealerUserIds = [...new Set(healerUserIds)].filter(Boolean);
 
   if (uniqueHealerUserIds.length === 0) {
     return new Map();
@@ -983,28 +983,28 @@ async function getLastPayoutsByHealerId(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batches')
-        .select('id, doctor_user_id, status, doctor_payout_subunits, created_at, paid_at')
-        .in('doctor_user_id', uniqueHealerUserIds)
+        .from('healer_payout_batches')
+        .select('id, healer_user_id, status, healer_payout_subunits, created_at, paid_at')
+        .in('healer_user_id', uniqueHealerUserIds)
         .order('created_at', { ascending: false }))(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor payout history.');
+    throw new Error(error.message || 'Failed to load healer payout history.');
   }
 
   const payoutsByHealerId = new Map<string, AdminHealerMonthlyLastPayout>();
 
   for (const row of (data ?? []) as MonthlyPayoutBatchSummary[]) {
-    if (payoutsByHealerId.has(row.doctor_user_id)) {
+    if (payoutsByHealerId.has(row.healer_user_id)) {
       continue;
     }
 
-    payoutsByHealerId.set(row.doctor_user_id, {
+    payoutsByHealerId.set(row.healer_user_id, {
       id: row.id,
       status: row.status,
-      doctor_payout_subunits: row.doctor_payout_subunits,
+      healer_payout_subunits: row.healer_payout_subunits,
       created_at: row.created_at,
       paid_at: row.paid_at,
     });
@@ -1014,16 +1014,16 @@ async function getLastPayoutsByHealerId(
 }
 
 async function getCapturedPayoutPaymentRows(params: {
-  doctorUserId: string;
+  healerUserId: string;
   from?: string | null;
   to?: string | null;
 }): Promise<RawPayoutPaymentRow[]> {
   let query = supabaseServer
     .from('appointment_payments')
     .select(
-      'id, appointment_id, healie_user_id, doctor_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+      'id, appointment_id, healie_user_id, healer_user_id:healer_user_id, status, amount_subunits, service_charge_subunits, healer_share_subunits, currency, captured_at'
     )
-    .eq('healer_user_id', params.doctorUserId)
+    .eq('healer_user_id', params.healerUserId)
     .eq('status', 'captured')
     .eq('currency', DEFAULT_PAYOUT_CURRENCY)
     .not('captured_at', 'is', null)
@@ -1056,7 +1056,7 @@ async function getActivePayoutPaymentIds(paymentIds: string[]): Promise<Set<stri
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batch_items')
+        .from('healer_payout_batch_items')
         .select('payment_id')
         .in('payment_id', uniquePaymentIds)
         .is('released_at', null))(),
@@ -1089,7 +1089,7 @@ async function hydratePayoutPayments(
     const healieUserId =
       'healie_user_id' in row ? row.healie_user_id : appointment?.healie_user_id ?? '';
     const healieName =
-      profilesById.get(healieUserId)?.full_name?.trim() || 'SheHealy patient';
+      profilesById.get(healieUserId)?.full_name?.trim() || 'SheHealy healie';
 
     return {
       payment_id: 'payment_id' in row ? row.payment_id : row.id,
@@ -1100,7 +1100,7 @@ async function hydratePayoutPayments(
       starts_at: appointment?.starts_at ?? null,
       amount_subunits: row.amount_subunits,
       service_charge_subunits: split.service_charge_subunits,
-      doctor_share_subunits: split.doctor_share_subunits,
+      healer_share_subunits: split.healer_share_subunits,
       currency: normalizeCurrency(row.currency),
     };
   });
@@ -1145,45 +1145,45 @@ async function getProfilesById(userIds: string[]): Promise<Map<string, RawProfil
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load payout patient profiles.');
+    throw new Error(error.message || 'Failed to load payout healie profiles.');
   }
 
   return new Map(((data ?? []) as RawProfileRow[]).map((row) => [row.id, row]));
 }
 
 async function getAdminHealerBankAccount(
-  doctorUserId: string
+  healerUserId: string
 ): Promise<AdminHealerBankAccountDetails> {
-  const row = await getHealerBankAccountRow(doctorUserId);
+  const row = await getHealerBankAccountRow(healerUserId);
 
   return buildAdminHealerBankAccountDetails(row);
 }
 
 async function getHealerBankAccountRow(
-  doctorUserId: string
+  healerUserId: string
 ): Promise<RawHealerBankAccountRow | null> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_bank_accounts')
+        .from('healer_bank_accounts')
         .select(
-          'id, doctor_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
+          'id, healer_user_id, account_holder_name, account_number_encrypted, account_number_last4, ifsc_code, bank_name, account_type, is_primary, created_at, updated_at'
         )
-        .eq('doctor_user_id', doctorUserId)
+        .eq('healer_user_id', healerUserId)
         .eq('is_primary', true)
         .maybeSingle<RawHealerBankAccountRow>())(),
     8000
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor bank account.');
+    throw new Error(error.message || 'Failed to load healer bank account.');
   }
 
   return data ?? null;
 }
 
-async function getHealerBankAccountEncryptedValue(doctorUserId: string): Promise<string> {
-  const row = await getHealerBankAccountRow(doctorUserId);
+async function getHealerBankAccountEncryptedValue(healerUserId: string): Promise<string> {
+  const row = await getHealerBankAccountRow(healerUserId);
 
   if (!row) {
     throw new Error('Healer bank account details are required before creating a payout.');
@@ -1196,7 +1196,7 @@ async function getPayoutBatchRow(payoutId: string): Promise<RawPayoutBatchRow> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batches')
+        .from('healer_payout_batches')
         .select(PAYOUT_BATCH_SELECT)
         .eq('id', payoutId)
         .single<RawPayoutBatchRow>())(),
@@ -1204,7 +1204,7 @@ async function getPayoutBatchRow(payoutId: string): Promise<RawPayoutBatchRow> {
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to load doctor payout batch.');
+    throw new Error(error.message || 'Failed to load healer payout batch.');
   }
 
   return data;
@@ -1216,9 +1216,9 @@ async function getPayoutBatchPayments(
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batch_items')
+        .from('healer_payout_batch_items')
         .select(
-          'payment_id, appointment_id, amount_subunits, service_charge_subunits, doctor_share_subunits, currency, captured_at'
+          'payment_id, appointment_id, amount_subunits, service_charge_subunits, healer_share_subunits, currency, captured_at'
         )
         .eq('payout_batch_id', payoutId)
         .order('captured_at', { ascending: true }))(),
@@ -1242,7 +1242,7 @@ async function markPayoutBatchPaid(params: {
   const { error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batches')
+        .from('healer_payout_batches')
         .update({
           status: 'paid',
           transfer_reference: params.transferReference,
@@ -1269,7 +1269,7 @@ async function cancelPayoutBatch(params: {
   const { error: batchError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batches')
+        .from('healer_payout_batches')
         .update({
           status: 'cancelled',
           cancelled_at: nowIso,
@@ -1288,7 +1288,7 @@ async function cancelPayoutBatch(params: {
   const { error: itemsError } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_payout_batch_items')
+        .from('healer_payout_batch_items')
         .update({ released_at: nowIso })
         .eq('payout_batch_id', params.payoutId)
         .is('released_at', null))(),
@@ -1332,19 +1332,19 @@ async function writeAdminPayoutAuditAction(params: {
 
 function mapPayoutBatch(
   row: RawPayoutBatchRow,
-  doctorNamesById: Map<string, string>
+  healerNamesById: Map<string, string>
 ): AdminHealerPayoutBatch {
   return {
     id: row.id,
-    doctor_user_id: row.doctor_user_id,
-    doctor_name: doctorNamesById.get(row.doctor_user_id) ?? row.doctor_user_id,
+    healer_user_id: row.healer_user_id,
+    healer_name: healerNamesById.get(row.healer_user_id) ?? row.healer_user_id,
     period_from: row.period_from,
     period_to: row.period_to,
     status: row.status,
     currency: normalizeCurrency(row.currency),
     gross_collected_subunits: row.gross_collected_subunits,
     service_charge_subunits: row.service_charge_subunits,
-    doctor_payout_subunits: row.doctor_payout_subunits,
+    healer_payout_subunits: row.healer_payout_subunits,
     payment_count: row.payment_count,
     bank_account_holder_name: row.bank_account_holder_name,
     bank_account_number_last4: row.bank_account_number_last4,

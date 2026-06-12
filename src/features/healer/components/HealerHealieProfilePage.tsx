@@ -128,9 +128,9 @@ export default function HealerHealieProfilePage({
           `/api/healer/healies/${healieUserId}`,
           {
             onMissingSession: () => {
-              window.location.href = `/auth?type=healer&next=%2Fhealer%2Fpatients%2F${healieUserId}`;
+              window.location.href = `/auth?type=healer&next=%2Fhealer%2Fhealies%2F${healieUserId}`;
             },
-            defaultErrorMessage: "Failed to load the patient profile.",
+            defaultErrorMessage: "Failed to load the healie profile.",
           },
         )) as HealerHealieProfileResponse;
 
@@ -151,7 +151,7 @@ export default function HealerHealieProfilePage({
         setError(
           caughtError instanceof Error
             ? caughtError.message
-            : "Something went wrong while loading the patient profile.",
+            : "Something went wrong while loading the healie profile.",
         );
       } finally {
         if (active) {
@@ -193,7 +193,7 @@ export default function HealerHealieProfilePage({
   if (loading) {
     return (
       <HealerPortalLoadingState
-        title="Loading patient profile"
+        title="Loading healie profile"
         body="Pulling together profile details, care status, and history."
       />
     );
@@ -204,7 +204,7 @@ export default function HealerHealieProfilePage({
       <section className={`${styles.infoCard} ${styles.errorCard}`}>
         <h2 className={styles.sectionTitle}>Healie profile issue</h2>
         <p className={styles.sectionBody}>
-          {error ?? "Unable to load the patient profile."}
+          {error ?? "Unable to load the healie profile."}
         </p>
       </section>
     );
@@ -218,16 +218,16 @@ export default function HealerHealieProfilePage({
           <div className={styles.heroHeader}>
             <div className={styles.heroTitleBlock}>
               <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
-                {detail.patient.name}
+                {detail.healie.name}
               </h1>
               <p className={`${styles.body} ${styles.dashboardBody}`}>
-                Review the patient snapshot, care context, and consultation
+                Review the healie snapshot, care context, and consultation
                 history before the next clinical step.
               </p>
             </div>
             <div className={styles.dashboardActions}>
               <Link className={styles.secondaryAction} href="/healer/healies">
-                Back to patients
+                Back to healies
               </Link>
               {latestConsultation ? (
                 <Link
@@ -246,7 +246,7 @@ export default function HealerHealieProfilePage({
         <article className={styles.summaryCard}>
           <p className={styles.summaryLabel}>Care status</p>
           <p className={styles.summaryValue}>
-            {detail.care_status?.status?.replaceAll("_", " ") ?? "New patient"}
+            {detail.care_status?.status?.replaceAll("_", " ") ?? "New healie"}
           </p>
           <p className={styles.utilityMeta}>
             Review due{" "}
@@ -256,20 +256,20 @@ export default function HealerHealieProfilePage({
         <article className={styles.summaryCard}>
           <p className={styles.summaryLabel}>Last contact</p>
           <p className={styles.summaryValue}>
-            {formatDateTime(detail.patient.last_contact_at)}
+            {formatDateTime(detail.healie.last_contact_at)}
           </p>
           <p className={styles.utilityMeta}>
-            Assessment {formatDateTime(detail.patient.latest_assessment_at)}
+            Assessment {formatDateTime(detail.healie.latest_assessment_at)}
           </p>
         </article>
         <article className={styles.summaryCard}>
           <p className={styles.summaryLabel}>Follow-ups</p>
           <p className={styles.summaryValue}>
-            {detail.patient.due_follow_up_count}
+            {detail.healie.due_follow_up_count}
           </p>
           <p className={styles.utilityMeta}>
-            {detail.patient.open_follow_up_count} open task
-            {detail.patient.open_follow_up_count === 1 ? "" : "s"}
+            {detail.healie.open_follow_up_count} open task
+            {detail.healie.open_follow_up_count === 1 ? "" : "s"}
           </p>
         </article>
       </section>
@@ -288,7 +288,7 @@ export default function HealerHealieProfilePage({
               <div className={styles.detailRowCompact}>
                 <p className={styles.detailLabel}>Contact</p>
                 <p className={styles.detailValue}>
-                  {[detail.patient.email, detail.patient.phone_number]
+                  {[detail.healie.email, detail.healie.phone_number]
                     .filter(Boolean)
                     .join(" • ") || "No contact details"}
                 </p>
@@ -297,10 +297,10 @@ export default function HealerHealieProfilePage({
                 <p className={styles.detailLabel}>Demographics</p>
                 <p className={styles.detailValue}>
                   {[
-                    detail.patient.age !== null
-                      ? `${detail.patient.age} years`
+                    detail.healie.age !== null
+                      ? `${detail.healie.age} years`
                       : null,
-                    detail.patient.gender,
+                    detail.healie.gender,
                   ]
                     .filter(Boolean)
                     .join(" • ") || "Not available"}
@@ -483,7 +483,7 @@ export default function HealerHealieProfilePage({
                 <article className={styles.emptyWorkflowItem}>
                   <p className={styles.itemTitle}>No consultations yet</p>
                   <p className={styles.itemMeta}>
-                    Consultation history will show up once this patient has
+                    Consultation history will show up once this healie has
                     booked care.
                   </p>
                 </article>
@@ -498,7 +498,7 @@ export default function HealerHealieProfilePage({
           className={detailStyles.modalOverlay}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="healer-patient-prescription-modal-title"
+          aria-labelledby="healer-healie-prescription-modal-title"
           onClick={closePrescriptionModal}
         >
           <div
@@ -509,7 +509,7 @@ export default function HealerHealieProfilePage({
               <div>
                 <p className={styles.kicker}>Prescription</p>
                 <h2
-                  id="healer-patient-prescription-modal-title"
+                  id="healer-healie-prescription-modal-title"
                   className={styles.sectionTitle}
                 >
                   Prescription record

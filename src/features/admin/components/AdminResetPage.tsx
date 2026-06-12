@@ -25,11 +25,11 @@ export default function AdminResetPage({
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
   const pathHealerUserId =
-    pathSegments[1] === "healers" || pathSegments[1] === "doctors"
+    pathSegments[1] === "healers" || pathSegments[1] === "healers"
       ? (pathSegments[2] ?? null)
       : null;
   const pathHealieUserId =
-    pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
+    pathSegments[1] === "healies" ? (pathSegments[2] ?? null) : null;
   const pathAppointmentId =
     pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
   const isSystemHealthIssuesRoute =
@@ -37,12 +37,12 @@ export default function AdminResetPage({
   const workspaceParam = searchParams.get("workspace");
   const activeWorkspace =
     pathSegments[1] === "healers" ||
-    pathSegments[1] === "doctors" ||
+    pathSegments[1] === "healers" ||
     workspaceParam === "healers" ||
-    workspaceParam === "doctors"
-      ? "doctors"
-      : pathSegments[1] === "patients" || workspaceParam === "patients"
-        ? "patients"
+    workspaceParam === "healers"
+      ? "healers"
+      : pathSegments[1] === "healies" || workspaceParam === "healies"
+        ? "healies"
         : pathSegments[1] === "users" || workspaceParam === "users"
           ? "users"
         : pathSegments[1] === "appointments" || workspaceParam === "appointments"
@@ -50,7 +50,7 @@ export default function AdminResetPage({
           : pathSegments[1] === "payments" || workspaceParam === "payments"
             ? "payments"
             : "dashboard";
-  const selectedHealerUserId = pathHealerUserId ?? searchParams.get("doctor");
+  const selectedHealerUserId = pathHealerUserId ?? searchParams.get("healer");
 
   return (
     <>
@@ -85,23 +85,23 @@ export default function AdminResetPage({
           <div id="admin-workspace-header-actions" />
         </div>
 
-        {activeWorkspace === "doctors" ? (
+        {activeWorkspace === "healers" ? (
           <AdminHealerReviewPage
             selectedHealerUserId={selectedHealerUserId}
             initialHealerRoster={
-              initialWorkspaceData?.workspace === "doctors"
-                ? initialWorkspaceData.doctors
+              initialWorkspaceData?.workspace === "healers"
+                ? initialWorkspaceData.healers
                 : null
             }
           />
-        ) : activeWorkspace === "patients" ? (
+        ) : activeWorkspace === "healies" ? (
           pathHealieUserId ? (
             <AdminHealieWorkspacePage healieUserId={pathHealieUserId} />
           ) : (
             <AdminHealieDirectoryPage
               initialHealieRoster={
-                initialWorkspaceData?.workspace === "patients"
-                  ? initialWorkspaceData.patients
+                initialWorkspaceData?.workspace === "healies"
+                  ? initialWorkspaceData.healies
                   : null
               }
             />

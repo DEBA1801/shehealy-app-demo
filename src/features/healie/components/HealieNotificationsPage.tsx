@@ -341,7 +341,7 @@ export default function HealieNotificationsPage() {
             <div className={styles.emptyCard}>
               <p className={styles.emptyTitle}>No notifications yet</p>
               <p className={styles.emptyBody}>
-                Once a doctor shares a note or your consultation status changes,
+                Once a healer shares a note or your consultation status changes,
                 you&apos;ll see it collected here.
               </p>
               <div className={styles.emptyActions}>

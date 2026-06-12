@@ -226,7 +226,7 @@ export default function HealerEarningsPage({
                 {formatMoney(summary.gross_earnings_subunits, summary.currency)}
               </p>
               <p className={styles.sectionBody}>
-                Total captured payments from patients in this timeframe.
+                Total captured payments from healies in this timeframe.
               </p>
             </article>
             <article className={styles.summaryCard}>

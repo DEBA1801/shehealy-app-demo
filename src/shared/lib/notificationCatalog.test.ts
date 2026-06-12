@@ -6,10 +6,10 @@ import {
   formatNotificationCatalogDateTime,
 } from './notificationCatalog.ts';
 
-test('buildUserNotificationDraftForEvent creates patient appointment requested copy', () => {
+test('buildUserNotificationDraftForEvent creates healie appointment requested copy', () => {
   const draft = buildUserNotificationDraftForEvent({
     key: 'appointment_requested',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     notificationId: 'appointment-requested:appointment-1',
     timestamp: '2026-05-14T10:00:00.000Z',
     href: '/healie/consultations/appointment-1',
@@ -27,16 +27,16 @@ test('buildUserNotificationDraftForEvent creates patient appointment requested c
 
 test('buildUserNotificationDraftForEvent creates admin healer review copy', () => {
   const draft = buildUserNotificationDraftForEvent({
-    key: 'doctor_review_required',
+    key: 'healer_review_required',
     recipientRole: 'admin',
-    notificationId: 'doctor-review-required:doctor-1',
+    notificationId: 'healer-review-required:healer-1',
     timestamp: '2026-05-14T10:00:00.000Z',
-    href: '/admin/healers/doctor-1',
+    href: '/admin/healers/healer-1',
     actorName: 'Dr. Maya Kapoor',
     summary: 'New profile submitted for review.',
   });
 
-  assert.equal(draft.kind, 'doctor_review_required');
+  assert.equal(draft.kind, 'healer_review_required');
   assert.equal(draft.title, 'Healer review required');
   assert.match(draft.message, /Dr\. Maya Kapoor/);
   assert.match(draft.message, /submitted/i);
@@ -45,7 +45,7 @@ test('buildUserNotificationDraftForEvent creates admin healer review copy', () =
 test('buildUserNotificationDraftForEvent creates healer reminder copy', () => {
   const draft = buildUserNotificationDraftForEvent({
     key: 'appointment_reminder',
-    recipientRole: 'doctor',
+    recipientRole: 'healer',
     notificationId: 'appointment-reminder:appointment-1:24h',
     timestamp: '2026-05-14T10:00:00.000Z',
     href: '/healer/consultations/appointment-1',
@@ -63,14 +63,14 @@ test('buildUserNotificationDraftForEvent creates healer reminder copy', () => {
 
 test('buildUserNotificationDraftForEvent creates healer payout processed copy', () => {
   const draft = buildUserNotificationDraftForEvent({
-    key: 'doctor_payout_processed',
-    recipientRole: 'doctor',
-    notificationId: 'doctor-payout-processed:payout-1',
+    key: 'healer_payout_processed',
+    recipientRole: 'healer',
+    notificationId: 'healer-payout-processed:payout-1',
     timestamp: '2026-05-14T10:00:00.000Z',
     href: '/healer/earnings',
   });
 
-  assert.equal(draft.kind, 'doctor_payout_processed');
+  assert.equal(draft.kind, 'healer_payout_processed');
   assert.equal(draft.title, 'Payout processed');
   assert.match(draft.message, /healer payout/i);
   assert.equal(draft.href, '/healer/earnings');

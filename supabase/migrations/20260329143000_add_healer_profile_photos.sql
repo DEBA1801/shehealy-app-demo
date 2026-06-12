@@ -1,4 +1,4 @@
-alter table public.doctor_profiles
+alter table public.healer_profiles
   add column if not exists photo_path text;
 
 insert into storage.buckets (
@@ -9,8 +9,8 @@ insert into storage.buckets (
   allowed_mime_types
 )
 values (
-  'doctor-profile-photos',
-  'doctor-profile-photos',
+  'healer-profile-photos',
+  'healer-profile-photos',
   false,
   2097152,
   array['image/jpeg', 'image/png', 'image/webp']
@@ -28,15 +28,15 @@ begin
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and policyname = 'Doctors can upload their own profile photos'
+      and policyname = 'Healers can upload their own profile photos'
   ) then
-    create policy "Doctors can upload their own profile photos"
+    create policy "Healers can upload their own profile photos"
       on storage.objects
       for insert
       to authenticated
       with check (
-        bucket_id = 'doctor-profile-photos'
-        and (storage.foldername(name))[1] = 'doctor'
+        bucket_id = 'healer-profile-photos'
+        and (storage.foldername(name))[1] = 'healer'
         and (storage.foldername(name))[2] = auth.uid()::text
       );
   end if;
@@ -49,20 +49,20 @@ begin
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and policyname = 'Doctors can update their own profile photos'
+      and policyname = 'Healers can update their own profile photos'
   ) then
-    create policy "Doctors can update their own profile photos"
+    create policy "Healers can update their own profile photos"
       on storage.objects
       for update
       to authenticated
       using (
-        bucket_id = 'doctor-profile-photos'
-        and (storage.foldername(name))[1] = 'doctor'
+        bucket_id = 'healer-profile-photos'
+        and (storage.foldername(name))[1] = 'healer'
         and (storage.foldername(name))[2] = auth.uid()::text
       )
       with check (
-        bucket_id = 'doctor-profile-photos'
-        and (storage.foldername(name))[1] = 'doctor'
+        bucket_id = 'healer-profile-photos'
+        and (storage.foldername(name))[1] = 'healer'
         and (storage.foldername(name))[2] = auth.uid()::text
       );
   end if;
@@ -75,15 +75,15 @@ begin
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and policyname = 'Doctors can delete their own profile photos'
+      and policyname = 'Healers can delete their own profile photos'
   ) then
-    create policy "Doctors can delete their own profile photos"
+    create policy "Healers can delete their own profile photos"
       on storage.objects
       for delete
       to authenticated
       using (
-        bucket_id = 'doctor-profile-photos'
-        and (storage.foldername(name))[1] = 'doctor'
+        bucket_id = 'healer-profile-photos'
+        and (storage.foldername(name))[1] = 'healer'
         and (storage.foldername(name))[2] = auth.uid()::text
       );
   end if;
@@ -96,15 +96,15 @@ begin
     from pg_policies
     where schemaname = 'storage'
       and tablename = 'objects'
-      and policyname = 'Doctors can view their own profile photos'
+      and policyname = 'Healers can view their own profile photos'
   ) then
-    create policy "Doctors can view their own profile photos"
+    create policy "Healers can view their own profile photos"
       on storage.objects
       for select
       to authenticated
       using (
-        bucket_id = 'doctor-profile-photos'
-        and (storage.foldername(name))[1] = 'doctor'
+        bucket_id = 'healer-profile-photos'
+        and (storage.foldername(name))[1] = 'healer'
         and (storage.foldername(name))[2] = auth.uid()::text
       );
   end if;

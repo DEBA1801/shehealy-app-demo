@@ -10,12 +10,12 @@ import {
   hasInitialEivaSessionData,
 } from "./healiePortalInitialState.ts";
 
-test("dashboard guard requires a complete patient dashboard payload", () => {
+test("dashboard guard requires a complete healie dashboard payload", () => {
   assert.equal(hasInitialHealieDashboardData(null), false);
   assert.equal(
     hasInitialHealieDashboardData({
       user: {
-        id: "patient-1",
+        id: "healie-1",
         email: "p@example.com",
         full_name: "Healie One",
       },
@@ -62,7 +62,7 @@ test("consultations guard accepts an index response with both buckets", () => {
   );
 });
 
-test("patient me guard requires authenticated true", () => {
+test("healie me guard requires authenticated true", () => {
   assert.equal(hasInitialHealieMeData(null), false);
   assert.equal(
     hasInitialHealieMeData({
@@ -74,7 +74,7 @@ test("patient me guard requires authenticated true", () => {
   );
 });
 
-test("collection guard accepts paginated patient collections", () => {
+test("collection guard accepts paginated healie collections", () => {
   assert.equal(hasInitialHealieCollectionData(null), false);
   assert.equal(
     hasInitialHealieCollectionData({
@@ -87,12 +87,12 @@ test("collection guard accepts paginated patient collections", () => {
   );
 });
 
-test("consultation detail guard requires appointment and doctor context", () => {
+test("consultation detail guard requires appointment and healer context", () => {
   assert.equal(hasInitialHealieConsultationDetailData(null), false);
   assert.equal(
     hasInitialHealieConsultationDetailData({
       appointment: { id: "appointment-1" },
-      doctor: { user_id: "doctor-1" },
+      healer: { user_id: "healer-1" },
     }),
     true,
   );

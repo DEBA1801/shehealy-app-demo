@@ -444,8 +444,8 @@ export default function HealiePortalPage({
                     </thead>
                     <tbody>
                       {visibleConsultations.map((appointment) => {
-                        const doctorProfileHref = appointment.doctor_slug
-                          ? `/healie/healers/${appointment.doctor_slug}`
+                        const healerProfileHref = appointment.healer_slug
+                          ? `/healie/healers/${appointment.healer_slug}`
                           : "/healie/healers";
                         const statusClassName = getAppointmentStatusClassName(
                           appointment.status,
@@ -459,7 +459,7 @@ export default function HealiePortalPage({
                             className={styles.consultationTableInteractiveRow}
                             role="link"
                             tabIndex={0}
-                            aria-label={`Open appointment details for ${appointment.doctor_name}`}
+                            aria-label={`Open appointment details for ${appointment.healer_name}`}
                             onClick={() => {
                               router.push(appointmentHref);
                             }}
@@ -478,9 +478,9 @@ export default function HealiePortalPage({
                             <td data-label="Healer">
                               <div className={styles.consultationIdentityCell}>
                                 <PhotoInitialsAvatar
-                                  src={appointment.doctor_photo_url}
+                                  src={appointment.healer_photo_url}
                                   initials={getHealerDisplayInitials(
-                                    appointment.doctor_name,
+                                    appointment.healer_name,
                                   )}
                                   className={styles.consultationAvatar}
                                   imageClassName={
@@ -489,10 +489,10 @@ export default function HealiePortalPage({
                                 />
                                 <div>
                                   <p className={styles.consultationCellTitle}>
-                                    {appointment.doctor_name}
+                                    {appointment.healer_name}
                                   </p>
                                   <p className={styles.consultationCellMeta}>
-                                    {appointment.doctor_title}
+                                    {appointment.healer_title}
                                   </p>
                                 </div>
                               </div>
@@ -523,8 +523,8 @@ export default function HealiePortalPage({
                               <div className={styles.consultationRowActions}>
                                 <HealieConsultationActionMenu
                                   appointmentHref={appointmentHref}
-                                  doctorName={appointment.doctor_name}
-                                  doctorProfileHref={doctorProfileHref}
+                                  healerName={appointment.healer_name}
+                                  healerProfileHref={healerProfileHref}
                                 />
                               </div>
                             </td>

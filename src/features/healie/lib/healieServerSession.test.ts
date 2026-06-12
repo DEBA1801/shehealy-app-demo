@@ -11,7 +11,7 @@ test('hasCompletedHealieProfile returns false for null profiles', () => {
   assert.equal(hasCompletedHealieProfile(null), false);
 });
 
-test('patient routes redirect signed-out users to patient auth', () => {
+test('healie routes redirect signed-out users to healie auth', () => {
   assert.equal(
     getHealiePortalRedirectTarget({
       nextPath: '/healie',
@@ -23,12 +23,12 @@ test('patient routes redirect signed-out users to patient auth', () => {
   );
 });
 
-test('patient routes redirect incomplete patients to onboarding', () => {
+test('healie routes redirect incomplete healies to onboarding', () => {
   assert.equal(
     getHealiePortalRedirectTarget({
       nextPath: '/healie/consultations',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: false,
       accessSuspended: false,
     }),
@@ -36,12 +36,12 @@ test('patient routes redirect incomplete patients to onboarding', () => {
   );
 });
 
-test('patient routes redirect doctor accounts to auth instead of inferring from patient profiles', () => {
+test('healie routes redirect healer accounts to auth instead of inferring from healie profiles', () => {
   assert.equal(
     getHealiePortalRedirectTarget({
       nextPath: '/healie',
       authenticated: true,
-      userRole: 'doctor',
+      userRole: 'healer',
       profileComplete: true,
       accessSuspended: false,
     }),
@@ -49,12 +49,12 @@ test('patient routes redirect doctor accounts to auth instead of inferring from 
   );
 });
 
-test('patient routes redirect suspended patients to auth', () => {
+test('healie routes redirect suspended healies to auth', () => {
   assert.equal(
     getHealiePortalRedirectTarget({
       nextPath: '/healie',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: true,
       accessSuspended: true,
     }),
@@ -62,12 +62,12 @@ test('patient routes redirect suspended patients to auth', () => {
   );
 });
 
-test('patient routes allow complete active patients through', () => {
+test('healie routes allow complete active healies through', () => {
   assert.equal(
     getHealiePortalRedirectTarget({
       nextPath: '/healie/healers',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: true,
       accessSuspended: false,
     }),

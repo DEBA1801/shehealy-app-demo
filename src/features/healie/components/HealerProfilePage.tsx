@@ -8,7 +8,7 @@ import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import { getHealerById, listHealers } from '@/src/shared/lib/healers';
 
 type HealerProfilePageProps = {
-  doctorId: string;
+  healerId: string;
   initialSelectedSlotId?: string;
 };
 
@@ -44,8 +44,8 @@ async function RelatedHealersCard({
   currentHealerId: string;
   currentHealerUserId: string;
 }) {
-  const doctors = await listHealers();
-  const relatedHealers = doctors
+  const healers = await listHealers();
+  const relatedHealers = healers
     .filter(
       (entry) => entry.id !== currentHealerId && entry.userId !== currentHealerUserId
     )
@@ -73,12 +73,12 @@ async function RelatedHealersCard({
 }
 
 export default async function HealerProfilePage({
-  doctorId,
+  healerId,
   initialSelectedSlotId,
 }: HealerProfilePageProps) {
-  const doctor = await getHealerById(doctorId);
+  const healer = await getHealerById(healerId);
 
-  if (!doctor) {
+  if (!healer) {
     notFound();
   }
 
@@ -88,17 +88,17 @@ export default async function HealerProfilePage({
         <section className={styles.hero}>
           <div className={styles.heroIdentity}>
             <ProfilePhoto
-              src={doctor.photoUrl}
-              alt={`${doctor.name} profile photo`}
+              src={healer.photoUrl}
+              alt={`${healer.name} profile photo`}
               size="xl"
             />
             <div className={styles.heroCopy}>
               <p className={styles.eyebrow}>Healer Profile</p>
-              <h1 className={styles.title}>{doctor.name}</h1>
+              <h1 className={styles.title}>{healer.name}</h1>
               <p className={styles.role}>
-                {doctor.title} • {doctor.experienceYears} years • {doctor.city}
+                {healer.title} • {healer.experienceYears} years • {healer.city}
               </p>
-              <p className={styles.body}>{doctor.bio}</p>
+              <p className={styles.body}>{healer.bio}</p>
             </div>
           </div>
 
@@ -115,16 +115,16 @@ export default async function HealerProfilePage({
         <section className={styles.metaGrid}>
           <article className={styles.metaCard}>
             <p className={styles.metaLabel}>Specialization</p>
-            <p className={styles.metaValue}>{doctor.specialization}</p>
+            <p className={styles.metaValue}>{healer.specialization}</p>
           </article>
           <article className={styles.metaCard}>
             <p className={styles.metaLabel}>Next available</p>
-            <p className={styles.metaValue}>{doctor.nextAvailable}</p>
+            <p className={styles.metaValue}>{healer.nextAvailable}</p>
           </article>
           <article className={styles.metaCard}>
             <p className={styles.metaLabel}>Consultation modes</p>
             <p className={styles.metaValue}>
-              {doctor.consultationModes.map(formatModeLabel).join(', ')}
+              {healer.consultationModes.map(formatModeLabel).join(', ')}
             </p>
           </article>
         </section>
@@ -135,7 +135,7 @@ export default async function HealerProfilePage({
               <p className={styles.sectionKicker}>Credentials</p>
               <h2 className={styles.sectionTitle}>Training and practice background</h2>
               <div className={styles.listStack}>
-                {doctor.credentials.map((credential) => (
+                {healer.credentials.map((credential) => (
                   <div key={credential} className={styles.listItem}>
                     <span className={styles.listDot} />
                     <p className={styles.listText}>{credential}</p>
@@ -148,20 +148,20 @@ export default async function HealerProfilePage({
               <p className={styles.sectionKicker}>Care Style</p>
               <h2 className={styles.sectionTitle}>How this healer usually works</h2>
               <div className={styles.tagRow}>
-                {doctor.careStyle.map((style) => (
+                {healer.careStyle.map((style) => (
                   <span key={style} className={styles.tag}>
                     {style}
                   </span>
                 ))}
               </div>
-              <p className={styles.longBody}>{doctor.sessionOverview}</p>
+              <p className={styles.longBody}>{healer.sessionOverview}</p>
             </article>
 
             <article className={styles.sectionCard}>
               <p className={styles.sectionKicker}>Best Fit</p>
               <h2 className={styles.sectionTitle}>This profile may be right when...</h2>
               <div className={styles.listStack}>
-                {doctor.idealFor.map((item) => (
+                {healer.idealFor.map((item) => (
                   <div key={item} className={styles.listItem}>
                     <span className={styles.listDot} />
                     <p className={styles.listText}>{item}</p>
@@ -173,7 +173,7 @@ export default async function HealerProfilePage({
 
           <aside className={styles.sideColumn}>
             <HealerBookingCard
-              doctor={doctor}
+              healer={healer}
               initialSelectedSlotId={initialSelectedSlotId}
             />
 
@@ -181,7 +181,7 @@ export default async function HealerProfilePage({
               <p className={styles.sectionKicker}>Focus Areas</p>
               <h2 className={styles.sectionTitle}>What they commonly support</h2>
               <div className={styles.tagRow}>
-                {doctor.focusAreas.map((focus) => (
+                {healer.focusAreas.map((focus) => (
                   <span key={focus} className={styles.tag}>
                     {focus}
                   </span>
@@ -192,13 +192,13 @@ export default async function HealerProfilePage({
             <article className={styles.sectionCard}>
               <p className={styles.sectionKicker}>Languages</p>
               <h2 className={styles.sectionTitle}>Comfort and accessibility</h2>
-              <p className={styles.longBody}>{doctor.languages.join(', ')}</p>
+              <p className={styles.longBody}>{healer.languages.join(', ')}</p>
             </article>
 
             <Suspense fallback={<RelatedHealersFallback />}>
               <RelatedHealersCard
-                currentHealerId={doctor.id}
-                currentHealerUserId={doctor.userId}
+                currentHealerId={healer.id}
+                currentHealerUserId={healer.userId}
               />
             </Suspense>
           </aside>

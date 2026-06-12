@@ -25,10 +25,10 @@ type HealieAppointmentsResponse =
   | { error: string };
 
 type CreateAppointmentRequestBody = {
-  doctor_user_id?: unknown;
+  healer_user_id?: unknown;
   slot_id?: unknown;
   booking_notes?: unknown;
-  doctor_profile_path?: unknown;
+  healer_profile_path?: unknown;
   coupon_code?: unknown;
 };
 
@@ -63,7 +63,7 @@ export async function GET(
     const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
+      return NextResponse.json({ error: 'Please complete your healie profile.' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -93,7 +93,7 @@ export async function GET(
 
     return NextResponse.json(appointments, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading patient appointments:', error);
+    console.error('Unexpected error while loading healie appointments:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
@@ -135,8 +135,8 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  if (!isNonEmptyString(body.doctor_user_id)) {
-    return NextResponse.json({ error: 'doctor_user_id is required.' }, { status: 400 });
+  if (!isNonEmptyString(body.healer_user_id)) {
+    return NextResponse.json({ error: 'healer_user_id is required.' }, { status: 400 });
   }
 
   if (!isNonEmptyString(body.slot_id)) {
@@ -148,7 +148,7 @@ export async function POST(
     const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
+      return NextResponse.json({ error: 'Please complete your healie profile.' }, { status: 403 });
     }
 
     const consultationProfile = getHealieConsultationProfileStatus({
@@ -160,12 +160,12 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            'Please complete your consultation profile before booking a doctor consultation.',
+            'Please complete your consultation profile before booking a healer consultation.',
           error_code: 'consultation_profile_incomplete',
           missing_fields: consultationProfile.missingFields,
           redirect_to: buildConsultationProfileRedirect({
-            nextPath: isSafeHealerProfilePath(body.doctor_profile_path)
-              ? body.doctor_profile_path
+            nextPath: isSafeHealerProfilePath(body.healer_profile_path)
+              ? body.healer_profile_path
               : '/healie/healers',
           }),
         },
@@ -175,18 +175,18 @@ export async function POST(
 
     const booking = await createAppointment({
       userId: user.id,
-      doctorUserId: body.doctor_user_id.trim(),
+      healerUserId: body.healer_user_id.trim(),
       slotId: body.slot_id.trim(),
       bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
       couponCode: typeof body.coupon_code === 'string' ? body.coupon_code : null,
-      healieName: getHealieFullNameFromUser(user) ?? 'SheHealy patient',
+      healieName: getHealieFullNameFromUser(user) ?? 'SheHealy healie',
       healieEmail: user.email ?? null,
       healiePhone: user.phone ?? null,
     });
 
     return NextResponse.json(booking, { status: 201 });
   } catch (error) {
-    console.error('Unexpected error while creating patient appointment:', error);
+    console.error('Unexpected error while creating healie appointment:', error);
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });

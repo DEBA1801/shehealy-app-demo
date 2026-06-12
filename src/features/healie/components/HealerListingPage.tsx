@@ -36,8 +36,8 @@ function formatFee(amount: number | null, currency: string | null): string {
 }
 
 export default async function HealerListingPage() {
-  const doctors = await listHealers();
-  const bookableHealers = doctors.filter((doctor) => doctor.slots.length > 0);
+  const healers = await listHealers();
+  const bookableHealers = healers.filter((healer) => healer.slots.length > 0);
 
   return (
     <main className={styles.shell}>
@@ -48,7 +48,7 @@ export default async function HealerListingPage() {
             <h1 className={styles.title}>Find the right Eiva healer</h1>
             <p className={styles.body}>
               Browse healers with open booking slots by support style, focus
-              area, and availability. This page is designed to help patients
+              area, and availability. This page is designed to help healies
               understand who may be the best fit right now.
             </p>
           </div>
@@ -82,44 +82,44 @@ export default async function HealerListingPage() {
 
         {bookableHealers.length > 0 ? (
           <section className={styles.grid}>
-            {bookableHealers.map((doctor) => (
-              <article key={doctor.id} className={styles.card}>
+            {bookableHealers.map((healer) => (
+              <article key={healer.id} className={styles.card}>
                 <div className={styles.cardTop}>
                   <div className={styles.identity}>
                     <ProfilePhoto
-                      src={doctor.photoUrl}
-                      alt={`${doctor.name} profile photo`}
+                      src={healer.photoUrl}
+                      alt={`${healer.name} profile photo`}
                       size="md"
                     />
                     <div>
-                      <p className={styles.city}>{doctor.city}</p>
+                      <p className={styles.city}>{healer.city}</p>
                       <div className={styles.nameRow}>
-                        <h2 className={styles.name}>{doctor.name}</h2>
+                        <h2 className={styles.name}>{healer.name}</h2>
                         <span className={styles.experience}>
-                          {doctor.experienceYears} years
+                          {healer.experienceYears} years
                         </span>
                       </div>
-                      <p className={styles.role}>{doctor.title}</p>
+                      <p className={styles.role}>{healer.title}</p>
                     </div>
                   </div>
                   <div className={styles.statusStack}>
                     <span className={styles.availabilityPill}>
-                      {doctor.availabilityLabel}
+                      {healer.availabilityLabel}
                     </span>
                     <p className={styles.feeBadge}>
-                      {formatFee(doctor.feeAmount, doctor.feeCurrency)}
+                      {formatFee(healer.feeAmount, healer.feeCurrency)}
                     </p>
                   </div>
                 </div>
 
-                <p className={styles.specialization}>{doctor.specialization}</p>
-                <p className={styles.bio}>{doctor.bio}</p>
+                <p className={styles.specialization}>{healer.specialization}</p>
+                <p className={styles.bio}>{healer.bio}</p>
 
                 <div className={styles.detailGrid}>
                   <div className={styles.metaBlock}>
                     <p className={styles.metaLabel}>Focus areas</p>
                     <div className={styles.tagRow}>
-                      {doctor.focusAreas.map((focus) => (
+                      {healer.focusAreas.map((focus) => (
                         <span key={focus} className={styles.tag}>
                           {focus}
                         </span>
@@ -130,20 +130,20 @@ export default async function HealerListingPage() {
                   <div className={styles.metaBlock}>
                     <p className={styles.metaLabel}>Languages</p>
                     <p className={styles.metaValue}>
-                      {doctor.languages.join(", ")}
+                      {healer.languages.join(", ")}
                     </p>
                   </div>
 
                   <div className={styles.metaBlock}>
                     <p className={styles.metaLabel}>Consultation modes</p>
                     <p className={styles.metaValue}>
-                      {doctor.consultationModes.map(formatModeLabel).join(", ")}
+                      {healer.consultationModes.map(formatModeLabel).join(", ")}
                     </p>
                   </div>
 
                   <div className={styles.metaBlock}>
                     <p className={styles.metaLabel}>Next available</p>
-                    <p className={styles.metaValue}>{doctor.nextAvailable}</p>
+                    <p className={styles.metaValue}>{healer.nextAvailable}</p>
                   </div>
                 </div>
 
@@ -154,7 +154,7 @@ export default async function HealerListingPage() {
                   <Link
                     className={styles.primaryButton}
                     scroll
-                    href={`/healie/healers/${doctor.id}`}
+                    href={`/healie/healers/${healer.id}`}
                   >
                     View profile
                   </Link>

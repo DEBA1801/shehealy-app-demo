@@ -77,7 +77,7 @@ export async function PATCH(
     starts_at?: unknown;
     ends_at?: unknown;
     reason?: unknown;
-    notify_patient?: unknown;
+    notify_healie?: unknown;
     notify_healer?: unknown;
   };
 
@@ -103,7 +103,7 @@ export async function PATCH(
       startsAt: body.starts_at,
       endsAt: body.ends_at,
       reason: typeof body.reason === 'string' ? body.reason : null,
-      notifyHealie: body.notify_patient !== false,
+      notifyHealie: body.notify_healie !== false,
       notifyHealer: body.notify_healer !== false,
     });
 

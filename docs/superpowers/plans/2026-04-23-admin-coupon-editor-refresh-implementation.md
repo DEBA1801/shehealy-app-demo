@@ -4,7 +4,7 @@
 
 **Goal:** Refresh the admin coupon add/edit experience with a stronger layout and a two-step calendar-and-time expiry scheduler while preserving the existing create and update API payloads.
 
-**Architecture:** Keep the add and edit routes on the same shared `AdminCouponEditorForm` component, but move the new date/time logic into pure helpers inside `src/features/admin/lib/adminCoupons.ts` so the calendar state, quick presets, and `expires_at` serialization stay testable. Rebuild the form into clear visual sections and add matching admin-shell styles in `AdminPortalPage.module.css`, borrowing the existing calendar language from the doctor availability screen instead of adding a new UI dependency.
+**Architecture:** Keep the add and edit routes on the same shared `AdminCouponEditorForm` component, but move the new date/time logic into pure helpers inside `src/features/admin/lib/adminCoupons.ts` so the calendar state, quick presets, and `expires_at` serialization stay testable. Rebuild the form into clear visual sections and add matching admin-shell styles in `AdminPortalPage.module.css`, borrowing the existing calendar language from the healer availability screen instead of adding a new UI dependency.
 
 **Tech Stack:** Next.js App Router, TypeScript, React client components, CSS modules, node:test
 

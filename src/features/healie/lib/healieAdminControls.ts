@@ -45,7 +45,7 @@ export type HealieAdminControlsRecord = {
   updated_at: string | null;
 };
 
-export const DEFAULT_PATIENT_ADMIN_CONTROLS = {
+export const DEFAULT_HEALIE_ADMIN_CONTROLS = {
   access_status: 'active',
   access_reason: null,
   access_updated_at: null,
@@ -98,7 +98,7 @@ export function buildDefaultHealieAdminControls(
 ): HealieAdminControlsRecord {
   return {
     healie_user_id: healieUserId,
-    ...DEFAULT_PATIENT_ADMIN_CONTROLS,
+    ...DEFAULT_HEALIE_ADMIN_CONTROLS,
   };
 }
 
@@ -127,7 +127,7 @@ export async function getHealieAdminControlsByUserId(
       return null;
     }
 
-    throw new Error(error.message || 'Failed to load patient admin controls.');
+    throw new Error(error.message || 'Failed to load healie admin controls.');
   }
 
   return data ?? null;

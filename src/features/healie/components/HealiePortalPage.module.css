@@ -561,12 +561,12 @@
   gap: 8px;
 }
 
-.patientActionMenuWrap {
+.healieActionMenuWrap {
   position: relative;
   display: inline-flex;
 }
 
-.patientActionButton {
+.healieActionButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -583,21 +583,21 @@
     border-color 160ms ease;
 }
 
-.patientActionButton:hover,
-.patientActionButton:focus-visible,
-.patientActionButton[aria-expanded="true"] {
+.healieActionButton:hover,
+.healieActionButton:focus-visible,
+.healieActionButton[aria-expanded="true"] {
   border-color: rgba(174, 135, 239, 0.36);
   background: rgba(174, 135, 239, 0.1);
   color: var(--color-shehealy-ink);
   outline: none;
 }
 
-.patientActionButton svg {
+.healieActionButton svg {
   width: 20px;
   height: 20px;
 }
 
-.patientActionMenu {
+.healieActionMenu {
   position: fixed;
   z-index: 100;
   width: 236px;
@@ -613,12 +613,12 @@
   box-shadow: 0 22px 44px rgba(109, 87, 146, 0.18);
 }
 
-.patientActionMenuTitle,
-.patientActionMenuItem {
+.healieActionMenuTitle,
+.healieActionMenuItem {
   margin: 0;
 }
 
-.patientActionMenuTitle {
+.healieActionMenuTitle {
   padding: 0 16px 10px;
   color: var(--color-shehealy-ink);
   font-size: 0.82rem;
@@ -627,7 +627,7 @@
   text-transform: uppercase;
 }
 
-.patientActionMenuItem {
+.healieActionMenuItem {
   display: flex;
   align-items: center;
   width: 100%;
@@ -641,8 +641,8 @@
   transition: background-color 160ms ease;
 }
 
-.patientActionMenuItem:hover,
-.patientActionMenuItem:focus-visible {
+.healieActionMenuItem:hover,
+.healieActionMenuItem:focus-visible {
   background: rgba(174, 135, 239, 0.08);
   outline: none;
 }

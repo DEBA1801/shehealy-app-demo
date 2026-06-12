@@ -53,7 +53,7 @@ export async function GET(
 
     return NextResponse.json(monthly, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading monthly doctor earnings:', error);
+    console.error('Unexpected error while loading monthly healer earnings:', error);
 
     if (error instanceof AdminAuthError) {
       return NextResponse.json(
@@ -68,7 +68,7 @@ export async function GET(
       {
         error:
           message === 'Supabase request timed out.'
-            ? 'Timed out while loading monthly doctor earnings.'
+            ? 'Timed out while loading monthly healer earnings.'
             : message,
       },
       { status: message === 'Supabase request timed out.' ? 504 : 500 }

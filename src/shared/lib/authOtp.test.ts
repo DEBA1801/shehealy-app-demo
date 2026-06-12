@@ -39,7 +39,7 @@ test('normalizeOtpIdentifier detects email and phone identifiers', () => {
 test('getAvailableOtpChannels exposes unique channels based on stored contacts', () => {
   assert.deepEqual(
     getAvailableOtpChannels({
-      email: 'doctor@example.com',
+      email: 'healer@example.com',
       phoneNumber: '+919876543210',
     }),
     ['email', 'sms']
@@ -47,7 +47,7 @@ test('getAvailableOtpChannels exposes unique channels based on stored contacts',
 
   assert.deepEqual(
     getAvailableOtpChannels({
-      email: 'doctor@example.com',
+      email: 'healer@example.com',
       phoneNumber: null,
     }),
     ['email']
@@ -55,6 +55,6 @@ test('getAvailableOtpChannels exposes unique channels based on stored contacts',
 });
 
 test('maskOtpDestination hides sensitive parts of email and phone destinations', () => {
-  assert.equal(maskOtpDestination('email', 'doctor@example.com'), 'd•••••@example.com');
+  assert.equal(maskOtpDestination('email', 'healer@example.com'), 'h•••••@example.com');
   assert.equal(maskOtpDestination('sms', '+919876543210'), '+91••••••3210');
 });

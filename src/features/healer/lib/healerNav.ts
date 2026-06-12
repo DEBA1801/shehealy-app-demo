@@ -6,7 +6,7 @@ export type HealerNavItem = {
     | 'appointments'
     | 'queue'
     | 'availability'
-    | 'patients'
+    | 'healies'
     | 'earnings'
     | 'payouts'
     | 'profile';
@@ -21,7 +21,7 @@ export const healerPrimaryNavItems: HealerNavItem[] = [
   { href: '/healer', label: 'Overview', icon: 'overview' },
   { href: '/healer/appointments', label: 'Appointments', icon: 'appointments' },
   { href: '/healer/availability', label: 'Availability', icon: 'availability' },
-  { href: '/healer/healies', label: 'Healies', icon: 'patients' },
+  { href: '/healer/healies', label: 'Healies', icon: 'healies' },
   { href: '/healer/earnings', label: 'Earnings', icon: 'earnings' },
 ];
 

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rename the internal `patient` domain model to `healie` across application code, routes, tests, and the live Supabase schema through a strict breaking cutover.
+**Goal:** Rename the internal `healie` domain model to `healie` across application code, routes, tests, and the live Supabase schema through a strict breaking cutover.
 
 **Architecture:** The cutover will happen as one coordinated change set. We will first rename the route and feature-module filesystem so imports and URLs line up with the new domain, then update shared role-aware logic and tests, and finally add one forward Supabase migration that renames live schema objects and role constraints in place.
 
@@ -13,11 +13,11 @@
 ## File Structure Map
 
 - `app/healie/...`
-  Replaces the current healie-facing app route tree under `app/patient/...`.
+  Replaces the current healie-facing app route tree under `app/healie/...`.
 - `app/api/healie/...`
-  Replaces the current healie-facing API route tree under `app/api/patient/...`.
+  Replaces the current healie-facing API route tree under `app/api/healie/...`.
 - `src/features/healie/...`
-  Replaces the current domain feature package under `src/features/patient/...`.
+  Replaces the current domain feature package under `src/features/healie/...`.
 - `src/shared/lib/authRouting.ts`
   Owns role-aware auth destinations, onboarding destinations, and route allowlists.
 - `src/shared/lib/authOtpFlow.ts`
@@ -27,27 +27,27 @@
 - `src/shared/lib/notifications/index.ts`
   Owns notification recipient roles, href generation, and healie-facing email defaults.
 - `src/shared/lib/authAccountType.ts`
-  Owns account-type parsing and role gate helpers that currently use `patient`.
+  Owns account-type parsing and role gate helpers that currently use `healie`.
 - `src/features/admin/...`
-  Contains admin patient directory/workspace code that must become healie-oriented.
-- `src/features/doctor/...`
-  Contains doctor patient views that must become healie-oriented.
-- `supabase/migrations/<new_timestamp>_rename_patient_domain_to_healie.sql`
+  Contains admin healie directory/workspace code that must become healie-oriented.
+- `src/features/healer/...`
+  Contains healer healie views that must become healie-oriented.
+- `supabase/migrations/<new_timestamp>_rename_healie_domain_to_healie.sql`
   Performs the forward schema cutover in place.
 
 ### Task 1: Route Trees And Feature Package Rename
 
 **Files:**
-- Modify: `app/patient/**`
-- Modify: `app/api/patient/**`
-- Modify: `src/features/patient/**`
-- Modify: every import site that references `@/src/features/patient/...`
+- Modify: `app/healie/**`
+- Modify: `app/api/healie/**`
+- Modify: `src/features/healie/**`
+- Modify: every import site that references `@/src/features/healie/...`
 - Test: `src/shared/lib/authRouting.test.ts`
 
 - [ ] **Step 1: Write the failing route expectation test**
 
 ```ts
-test('untyped legacy sign-ins prefer an existing healie account over the selected doctor tab', async () => {
+test('untyped legacy sign-ins prefer an existing healie account over the selected healer tab', async () => {
   const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const url = String(input);
 
@@ -59,7 +59,7 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
       return jsonResponse({ authenticated: true, profile_complete: true });
     }
 
-    if (url === '/api/doctor/me?view=route') {
+    if (url === '/api/healer/me?view=route') {
       return jsonResponse({ authenticated: true, profile_complete: false });
     }
 
@@ -70,8 +70,8 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
     const destination = await resolveAuthenticatedDestination({
       accessToken: 'legacy-access-token',
       userRole: undefined,
-      nextPath: '/doctor',
-      typeHint: 'doctor',
+      nextPath: '/healer',
+      typeHint: 'healer',
     });
 
     assert.equal(destination, '/healie');
@@ -84,14 +84,14 @@ test('untyped legacy sign-ins prefer an existing healie account over the selecte
 - [ ] **Step 2: Run the focused auth-routing test to verify it fails**
 
 Run: `npm test -- src/shared/lib/authRouting.test.ts`
-Expected: FAIL because `/api/patient/me?view=route` and `/patient` are still encoded in routing expectations.
+Expected: FAIL because `/api/healie/me?view=route` and `/healie` are still encoded in routing expectations.
 
 - [ ] **Step 3: Rename the route trees and feature package paths**
 
 ```bash
-mv app/patient app/healie
-mv app/api/patient app/api/healie
-mv src/features/patient src/features/healie
+mv app/healie app/healie
+mv app/api/healie app/api/healie
+mv src/features/healie src/features/healie
 ```
 
 - [ ] **Step 4: Update imports and route strings to the new filesystem paths**
@@ -106,11 +106,11 @@ const destinationConfig = {
     defaultPath: '/healie',
     allowedPrefixes: ['/healie', '/chat', '/eiva-session'],
   },
-  doctor: {
-    meEndpoint: '/api/doctor/me?view=route',
-    authType: 'doctor' as const,
-    defaultPath: '/doctor',
-    allowedPrefixes: ['/doctor'],
+  healer: {
+    meEndpoint: '/api/healer/me?view=route',
+    authType: 'healer' as const,
+    defaultPath: '/healer',
+    allowedPrefixes: ['/healer'],
   },
 } as const;
 ```
@@ -124,7 +124,7 @@ Expected: PASS
 
 ```bash
 git add app/healie app/api/healie src/features/healie src/shared/lib/authRouting.ts src/shared/lib/authRouting.test.ts
-git commit -m "refactor: rename patient routes and feature package to healie"
+git commit -m "refactor: rename healie routes and feature package to healie"
 ```
 
 ### Task 2: Shared Role And Auth Domain Conversion
@@ -142,10 +142,10 @@ git commit -m "refactor: rename patient routes and feature package to healie"
 - [ ] **Step 1: Write the failing account-type test**
 
 ```ts
-test('doctor and healie account gates reject other account types', () => {
+test('healer and healie account gates reject other account types', () => {
   assert.equal(canUseHealieAccount('healie'), true);
-  assert.equal(canUseHealieAccount('doctor'), false);
-  assert.equal(canUseDoctorAccount('healie'), false);
+  assert.equal(canUseHealieAccount('healer'), false);
+  assert.equal(canUseHealerAccount('healie'), false);
 });
 ```
 
@@ -157,7 +157,7 @@ Expected: FAIL because `canUseHealieAccount` and `'healie'` do not exist yet.
 - [ ] **Step 3: Rename auth/account-role helpers and error types**
 
 ```ts
-export type AuthAccountType = 'healie' | 'doctor' | 'admin' | null;
+export type AuthAccountType = 'healie' | 'healer' | 'admin' | null;
 
 export function canUseHealieAccount(role: AuthAccountType): boolean {
   return role === 'healie';
@@ -178,9 +178,9 @@ export class HealieAuthError extends Error {
 
 ```ts
 const allowedPrefixes =
-  role === 'doctor' ? ['/doctor'] : ['/healie', '/chat', '/eiva-session'];
+  role === 'healer' ? ['/healer'] : ['/healie', '/chat', '/eiva-session'];
 
-const defaultPath = role === 'doctor' ? '/doctor' : '/healie';
+const defaultPath = role === 'healer' ? '/healer' : '/healie';
 
 return buildOnboardingHref('healie', params.nextPath);
 ```
@@ -194,7 +194,7 @@ Expected: PASS
 
 ```bash
 git add src/shared/lib/authAccountType.ts src/shared/lib/authAccountType.test.ts src/shared/lib/authRouting.ts src/shared/lib/authRouting.test.ts src/shared/lib/authOtp.ts src/shared/lib/authOtpFlow.ts src/features/healie/lib/healieAuth.ts src/features/healie/lib/healieServerSession.ts
-git commit -m "refactor: rename patient auth domain to healie"
+git commit -m "refactor: rename healie auth domain to healie"
 ```
 
 ### Task 3: Healie Feature Modules, Components, And Copy
@@ -221,7 +221,7 @@ test('getHealiePortalInitialState returns the healie dashboard route set', () =>
 - [ ] **Step 2: Run the focused healie feature tests to verify they fail**
 
 Run: `npm test -- src/features/healie/lib/healiePortalInitialState.test.ts src/features/healie/lib/healieDashboardOptions.test.ts`
-Expected: FAIL because function names, file names, and hrefs still use patient terminology.
+Expected: FAIL because function names, file names, and hrefs still use healie terminology.
 
 - [ ] **Step 3: Rename feature-module symbols and component/file names**
 
@@ -238,7 +238,7 @@ export function getHealiePortalInitialState(): HealiePortalInitialState {
 }
 ```
 
-- [ ] **Step 4: Update user-facing copy from Patient/Patients to Healie/Healies within the renamed domain**
+- [ ] **Step 4: Update user-facing copy from Healie/Healies to Healie/Healies within the renamed domain**
 
 ```ts
 throw new HealieAuthError(
@@ -256,17 +256,17 @@ Expected: PASS
 
 ```bash
 git add src/features/healie app/healie
-git commit -m "refactor: rename patient feature modules to healie"
+git commit -m "refactor: rename healie feature modules to healie"
 ```
 
-### Task 4: Admin, Doctor, Notifications, And Consultation Cross-Role Updates
+### Task 4: Admin, Healer, Notifications, And Consultation Cross-Role Updates
 
 **Files:**
 - Modify: `src/features/admin/**`
-- Modify: `src/features/doctor/**`
-- Modify: `app/doctor/patients/**`
-- Modify: `app/api/admin/patients/**`
-- Modify: `app/api/doctor/patients/**`
+- Modify: `src/features/healer/**`
+- Modify: `app/healer/healies/**`
+- Modify: `app/api/admin/healies/**`
+- Modify: `app/api/healer/healies/**`
 - Modify: `src/shared/lib/notifications/index.ts`
 - Modify: `src/shared/lib/videoConsultations.ts`
 - Test: `src/shared/lib/videoConsultations.test.ts`
@@ -291,31 +291,31 @@ test('buildUserNotificationDraftForEvent creates healie appointment requested co
 - [ ] **Step 2: Run the focused notification and consultation tests to verify they fail**
 
 Run: `npm test -- src/shared/lib/videoConsultations.test.ts src/shared/lib/notificationRealtime.test.ts src/shared/lib/notificationCatalog.test.ts`
-Expected: FAIL because recipient roles, ownership checks, and hrefs still use `patient`.
+Expected: FAIL because recipient roles, ownership checks, and hrefs still use `healie`.
 
 - [ ] **Step 3: Rename cross-role APIs, symbols, and routes to `healie`**
 
 ```ts
-export type AppointmentVideoRole = 'healie' | 'doctor';
+export type AppointmentVideoRole = 'healie' | 'healer';
 
 const consultationRoot =
-  params.role === 'doctor' ? '/doctor/consultations' : '/healie/consultations';
+  params.role === 'healer' ? '/healer/consultations' : '/healie/consultations';
 
 if (params.role === 'healie' && appointment.healie_user_id !== params.userId) {
   throw new Error('Appointment does not belong to this healie.');
 }
 ```
 
-- [ ] **Step 4: Update admin and doctor route trees to reflect the new domain language**
+- [ ] **Step 4: Update admin and healer route trees to reflect the new domain language**
 
 ```ts
 href: `/admin/healies/${params.healieUserId}`
 ```
 
 ```bash
-mv app/doctor/patients app/doctor/healies
-mv app/api/admin/patients app/api/admin/healies
-mv app/api/doctor/patients app/api/doctor/healies
+mv app/healer/healies app/healer/healies
+mv app/api/admin/healies app/api/admin/healies
+mv app/api/healer/healies app/api/healer/healies
 ```
 
 - [ ] **Step 5: Re-run the focused cross-role tests**
@@ -326,14 +326,14 @@ Expected: PASS
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/features/admin src/features/doctor app/doctor/healies app/api/admin/healies app/api/doctor/healies src/shared/lib/notifications/index.ts src/shared/lib/videoConsultations.ts src/shared/lib/videoConsultations.test.ts src/shared/lib/notificationRealtime.test.ts src/shared/lib/notificationCatalog.test.ts
-git commit -m "refactor: rename patient cross-role flows to healie"
+git add src/features/admin src/features/healer app/healer/healies app/api/admin/healies app/api/healer/healies src/shared/lib/notifications/index.ts src/shared/lib/videoConsultations.ts src/shared/lib/videoConsultations.test.ts src/shared/lib/notificationRealtime.test.ts src/shared/lib/notificationCatalog.test.ts
+git commit -m "refactor: rename healie cross-role flows to healie"
 ```
 
 ### Task 5: Supabase Schema, Policies, And Storage Cutover
 
 **Files:**
-- Create: `supabase/migrations/20260606130000_rename_patient_domain_to_healie.sql`
+- Create: `supabase/migrations/20260606130000_rename_healie_domain_to_healie.sql`
 - Modify: application files that query renamed tables/columns after the migration
 - Test: repository search and typecheck verification
 
@@ -342,35 +342,35 @@ git commit -m "refactor: rename patient cross-role flows to healie"
 ```sql
 begin;
 
-alter table public.patient_profiles rename to healie_profiles;
-alter table public.appointments rename column patient_user_id to healie_user_id;
+alter table public.healie_profiles rename to healie_profiles;
+alter table public.appointments rename column healie_user_id to healie_user_id;
 
 alter table public.user_notifications
   drop constraint if exists user_notifications_recipient_role_check;
 
 alter table public.user_notifications
   add constraint user_notifications_recipient_role_check
-  check (recipient_role in ('healie', 'doctor', 'admin'));
+  check (recipient_role in ('healie', 'healer', 'admin'));
 
 commit;
 ```
 
 - [ ] **Step 2: Run a repository search to enumerate the remaining schema references before completing the migration**
 
-Run: `rg -n "patient_profiles|patient_user_id|'patient'|/patient|patient-profile-photos" src app supabase`
+Run: `rg -n "healie_profiles|healie_user_id|'healie'|/healie|healie-profile-photos" src app supabase`
 Expected: a concrete list of remaining identifiers to cover in the migration and code updates.
 
 - [ ] **Step 3: Complete the migration for storage, policies, functions, and indexes**
 
 ```sql
-alter policy "Patients can view their own appointment video rooms"
+alter policy "Healies can view their own appointment video rooms"
   on public.appointment_video_rooms
   rename to "Healies can view their own appointment video rooms";
 
 update storage.buckets
 set id = 'healie-profile-photos',
     name = 'healie-profile-photos'
-where id = 'patient-profile-photos';
+where id = 'healie-profile-photos';
 ```
 
 - [ ] **Step 4: Update code to query the renamed schema objects**
@@ -386,7 +386,7 @@ const { data, error } = await supabaseServer
 - [ ] **Step 5: Commit**
 
 ```bash
-git add supabase/migrations/20260606130000_rename_patient_domain_to_healie.sql src
+git add supabase/migrations/20260606130000_rename_healie_domain_to_healie.sql src
 git commit -m "feat: add healie schema cutover migration"
 ```
 
@@ -398,7 +398,7 @@ git commit -m "feat: add healie schema cutover migration"
 
 - [ ] **Step 1: Run the full repo sweep for old domain terms**
 
-Run: `rg -n --glob '!docs/superpowers/specs/*' --glob '!docs/superpowers/plans/*' "\\bpatient\\b|\\bpatients\\b|\\bPatient\\b|\\bPatients\\b" app src supabase`
+Run: `rg -n --glob '!docs/superpowers/specs/*' --glob '!docs/superpowers/plans/*' "\\bhealie\\b|\\bhealies\\b|\\bHealie\\b|\\bHealies\\b" app src supabase`
 Expected: no remaining live-code matches, or only explicitly accepted historical migration references.
 
 - [ ] **Step 2: Run static validation**

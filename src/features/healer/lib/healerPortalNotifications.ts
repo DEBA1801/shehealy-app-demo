@@ -39,7 +39,7 @@ type NotificationNoteLike = {
 type NotificationCareStatusLike = {
   latest_appointment_id: string | null;
   care_status:
-    | "new_patient"
+    | "new_healie"
     | "ongoing_care"
     | "high_attention"
     | "awaiting_response"
@@ -166,7 +166,7 @@ export function buildHealerFollowUpNotification(params: {
     id: `healer-follow-up-${params.task.id}-${params.task.updated_at}`,
     kind: "follow_up_due",
     title: `Follow-up due for ${params.healieName}`,
-    message: `${params.task.title} is overdue. Review the patient plan and decide the next outreach step.`,
+    message: `${params.task.title} is overdue. Review the healie plan and decide the next outreach step.`,
     timestamp: params.task.due_at,
     href: params.task.appointment_id
       ? `/healer/consultations/${params.task.appointment_id}`
@@ -272,7 +272,7 @@ export function buildHealerHealieAttentionNotification(params: {
   }
 
   return {
-    id: `healer-patient-attention-${params.healieUserId}`,
+    id: `healer-healie-attention-${params.healieUserId}`,
     kind: "healie_attention",
     title: "Healie needs attention",
     message: `${params.healieName} requires review because ${reasons.join(", ")}.`,
