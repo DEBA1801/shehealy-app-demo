@@ -527,7 +527,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your consultation request has been submitted."
-            eyebrow="Patient consultation"
+            eyebrow="Healie consultation"
             heading="Your consultation request is in"
             intro={`Hi ${typedPayload.healie_name}, your consultation request has been submitted successfully and is now reflected in your SheHealy account.`}
             ctaLabel="View consultation"
@@ -574,7 +574,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation details',
               detailList([
-                { label: 'Patient', value: typedPayload.healie_name },
+                { label: 'Healie', value: typedPayload.healie_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
@@ -604,7 +604,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview={`Your consultation was ${statusLabel}.`}
-            eyebrow="Patient consultation"
+            eyebrow="Healie consultation"
             heading={`Your consultation was ${statusLabel}`}
             intro={`Hi ${typedPayload.healie_name}, there has been an update to your consultation with ${typedPayload.doctor_name}.`}
             ctaLabel="View consultation"
@@ -652,7 +652,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Updated consultation details',
               detailList([
-                { label: 'Patient', value: typedPayload.healie_name },
+                { label: 'Healie', value: typedPayload.healie_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
                 { label: 'Current status', value: statusLabel },
@@ -673,7 +673,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
     case 'appointment_rescheduled': {
       const typedPayload = payload as EmailNotificationPayloadMap['appointment_rescheduled'];
       const counterpartLabel =
-        typedPayload.audience === 'patient' ? 'Healer' : 'Patient';
+        typedPayload.audience === 'patient' ? 'Healer' : 'Healie';
       const ctaLabel =
         typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
 
@@ -685,7 +685,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
           <EmailLayout
             preview="Your consultation schedule has changed."
             eyebrow={
-              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Healer consultation'
+              typedPayload.audience === 'patient' ? 'Healie consultation' : 'Healer consultation'
             }
             heading="Your consultation was rescheduled"
             intro={`Hi ${typedPayload.recipient_name}, the consultation schedule has been updated in SheHealy.`}
@@ -728,7 +728,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview={`Your refund of ${refundAmount} was ${statusLabel}.`}
-            eyebrow="Patient consultation"
+            eyebrow="Healie consultation"
             heading={`Your refund was ${statusLabel}`}
             intro={`Hi ${typedPayload.healie_name}, we have updated the refund status for your SheHealy consultation.`}
             ctaLabel="View consultation"
@@ -755,7 +755,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
     case 'appointment_reminder': {
       const typedPayload = payload as EmailNotificationPayloadMap['appointment_reminder'];
       const counterpartLabel =
-        typedPayload.audience === 'patient' ? 'Healer' : 'Patient';
+        typedPayload.audience === 'patient' ? 'Healer' : 'Healie';
       const ctaLabel =
         typedPayload.audience === 'patient' ? 'View consultation' : 'Open consultation';
       const reminderWindow = formatReminderWindowLabel(typedPayload.reminder_window);
@@ -768,7 +768,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
           <EmailLayout
             preview={`Your consultation is ${reminderWindow}.`}
             eyebrow={
-              typedPayload.audience === 'patient' ? 'Patient consultation' : 'Healer consultation'
+              typedPayload.audience === 'patient' ? 'Healie consultation' : 'Healer consultation'
             }
             heading={`Your consultation is ${reminderWindow}`}
             intro={`Hi ${typedPayload.recipient_name}, this is a quick reminder about your upcoming SheHealy consultation.`}
@@ -804,7 +804,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your consultation note is available."
-            eyebrow="Patient consultation"
+            eyebrow="Healie consultation"
             heading="Your consultation note is available"
             intro={`Hi ${typedPayload.healie_name}, your consultation note from ${typedPayload.doctor_name} is now ready in SheHealy.`}
             ctaLabel="Open consultation"
@@ -907,7 +907,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="You have an upcoming follow-up reminder."
-            eyebrow="Patient follow-up"
+            eyebrow="Healie follow-up"
             heading="You have a follow-up coming up"
             intro={`Hi ${typedPayload.healie_name}, ${typedPayload.doctor_name} set a follow-up for you in SheHealy.`}
             ctaLabel="Open consultation"
@@ -938,7 +938,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
 
       return {
         templateKey,
-        subject: 'Patient requested a SheHealy consultation cancellation',
+        subject: 'Healie requested a SheHealy consultation cancellation',
         textFallback: `${typedPayload.healie_name} asked to cancel the ${typedPayload.consultation_mode} consultation scheduled for ${formatNotificationDateTime(typedPayload.starts_at)}. Review it at ${typedPayload.consultation_url}.`,
         reactNode: (
           <EmailLayout
@@ -952,7 +952,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation details',
               detailList([
-                { label: 'Patient', value: typedPayload.healie_name },
+                { label: 'Healie', value: typedPayload.healie_name },
                 { label: 'When', value: formatNotificationDateTime(typedPayload.starts_at) },
                 { label: 'Mode', value: typedPayload.consultation_mode },
               ]),
@@ -976,7 +976,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         reactNode: (
           <EmailLayout
             preview="Your cancellation request was declined."
-            eyebrow="Patient consultation"
+            eyebrow="Healie consultation"
             heading="Your cancellation request was declined"
             intro={`Hi ${typedPayload.healie_name}, the SheHealy admin team reviewed your cancellation request and kept the consultation in place.`}
             ctaLabel="View consultation"
@@ -1044,7 +1044,7 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
             {card(
               'Consultation context',
               detailList([
-                { label: 'Patient', value: typedPayload.healie_name },
+                { label: 'Healie', value: typedPayload.healie_name },
                 { label: 'Healer', value: typedPayload.doctor_name },
               ]),
               'soft'

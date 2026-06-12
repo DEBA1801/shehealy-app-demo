@@ -103,7 +103,7 @@ export async function PATCH(
       startsAt: body.starts_at,
       endsAt: body.ends_at,
       reason: typeof body.reason === 'string' ? body.reason : null,
-      notifyPatient: body.notify_patient !== false,
+      notifyHealie: body.notify_patient !== false,
       notifyHealer: body.notify_healer !== false,
     });
 

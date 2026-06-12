@@ -16,7 +16,7 @@ import {
 import {
   buildHealerDocumentationPendingNotification,
   buildHealerFollowUpNotification,
-  buildHealerPatientAttentionNotification,
+  buildHealerHealieAttentionNotification,
 } from "@/src/features/healer/lib/healerPortalNotifications";
 import {
   HEALER_WORKSPACE_REVALIDATE_SECONDS,
@@ -25,19 +25,19 @@ import {
 } from "@/src/features/healer/lib/healerWorkspaceCache";
 import {
   computeAgeFromDateOfBirth,
-  formatPatientGenderLabel,
-  type PatientConsultationGender,
+  formatHealieGenderLabel,
+  type HealieConsultationGender,
 } from "@/src/features/healie/lib/healieProfile";
 import { getHealerProfileByUserId } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoSignedUrl } from "@/src/features/healer/lib/healerPhotos";
-import { createPatientProfilePhotoSignedUrl } from "@/src/features/healie/lib/healiePhotos";
+import { createHealieProfilePhotoSignedUrl } from "@/src/features/healie/lib/healiePhotos";
 import {
   dispatchEmailNotificationsByIds,
   queueAppointmentRescheduledNotifications,
   queueAppointmentStatusChangedNotification,
   queueConsultationNoteAvailableNotification,
   queueHealerAppointmentStatusChangedNotification,
-  queuePatientPrescriptionPdfNotification,
+  queueHealiePrescriptionPdfNotification,
 } from "@/src/shared/lib/notifications";
 import {
   buildAssessmentSummary,
@@ -99,7 +99,7 @@ export type HealerAvailabilitySlot = {
 export type { HealerRecurringAvailabilityRule };
 export { invalidateHealerWorkspaceCache };
 
-export type HealerAssignedPatient = {
+export type HealerAssignedHealie = {
   healie_user_id: string;
   healie_name: string;
   healie_photo_url: string | null;
@@ -124,7 +124,7 @@ export type HealerAssignedPatient = {
   open_follow_up_count: number;
   due_follow_up_count: number;
   last_contact_at: string | null;
-  healer_brief: HealerPatientBrief;
+  healer_brief: HealerHealieBrief;
 };
 
 export type HealerCareStatus =
@@ -151,7 +151,7 @@ export type HealerAppointmentOutcome =
   | "self_help_plan_given"
   | "urgent_review_needed";
 
-export type HealerPatientBrief = {
+export type HealerHealieBrief = {
   summary: string | null;
   risk_flags: string[];
   snapshot_points: string[];
@@ -161,7 +161,7 @@ export type HealerPatientBrief = {
   last_chat_activity_at: string | null;
 };
 
-export type HealerPatientTimelineEvent = {
+export type HealerHealieTimelineEvent = {
   id: string;
   kind:
     | "assessment"
@@ -190,7 +190,7 @@ export type HealerFollowUpTask = {
   updated_at: string;
 };
 
-export type HealerPatientCareStatusDetail = {
+export type HealerHealieCareStatusDetail = {
   status: HealerCareStatus;
   notes: string | null;
   last_reviewed_at: string | null;
@@ -240,11 +240,11 @@ export type HealerConsultationDetail = {
   video_access: AppointmentVideoAccessState;
   latest_assessment_summary: string | null;
   latest_assessment_at: string | null;
-  healer_brief: HealerPatientBrief;
+  healer_brief: HealerHealieBrief;
   note: HealerConsultationNote | null;
-  care_status: HealerPatientCareStatusDetail | null;
+  care_status: HealerHealieCareStatusDetail | null;
   follow_up_tasks: HealerFollowUpTask[];
-  timeline: HealerPatientTimelineEvent[];
+  timeline: HealerHealieTimelineEvent[];
   prescription_history: Array<{
     id: string;
     appointment_id: string;
@@ -260,7 +260,7 @@ export type HealerConsultationDetail = {
   notes_available: boolean;
 };
 
-export type HealerPatientProfileDetail = {
+export type HealerHealieProfileDetail = {
   patient: {
     user_id: string;
     name: string;
@@ -274,8 +274,8 @@ export type HealerPatientProfileDetail = {
     open_follow_up_count: number;
     due_follow_up_count: number;
   };
-  healer_brief: HealerPatientBrief;
-  care_status: HealerPatientCareStatusDetail | null;
+  healer_brief: HealerHealieBrief;
+  care_status: HealerHealieCareStatusDetail | null;
   consultations: Array<{
     id: string;
     starts_at: string;
@@ -448,11 +448,11 @@ type ProfileRecord = {
 
 type AuthUserLookup = UserDirectoryEntry;
 
-type PatientConsultationProfileRecord = {
+type HealieConsultationProfileRecord = {
   user_id: string;
   photo_path: string | null;
   date_of_birth: string | null;
-  gender: PatientConsultationGender | null;
+  gender: HealieConsultationGender | null;
   gender_self_describe: string | null;
   phone_number: string | null;
 };
@@ -552,14 +552,14 @@ type ChatMessageLookup = {
   escalation_recommended: boolean | null;
 };
 
-type PatientAssessmentContext = {
+type HealieAssessmentContext = {
   latest_summary: string | null;
   latest_timestamp: string | null;
   latest_signals: AssessmentSignalSnapshot | null;
   previous_signals: AssessmentSignalSnapshot | null;
 };
 
-type PatientChatContext = {
+type HealieChatContext = {
   preview: string | null;
   latest_chat_severity: string | null;
   latest_chat_escalation: boolean;
@@ -575,7 +575,7 @@ function isMissingConsultationNotesTableError(error: unknown): boolean {
   );
 }
 
-function isMissingPatientConsultationProfileColumnError(
+function isMissingHealieConsultationProfileColumnError(
   error: {
     message?: string | null;
     details?: string | null;
@@ -596,7 +596,7 @@ function isMissingPatientConsultationProfileColumnError(
   );
 }
 
-function isMissingPatientProfilePhotoColumnError(
+function isMissingHealieProfilePhotoColumnError(
   error: {
     message?: string | null;
     details?: string | null;
@@ -644,9 +644,9 @@ async function getAuthUsers(
   return getUserDirectoryEntries(userIds);
 }
 
-async function getPatientConsultationProfiles(
+async function getHealieConsultationProfiles(
   userIds: string[],
-): Promise<Map<string, PatientConsultationProfileRecord>> {
+): Promise<Map<string, HealieConsultationProfileRecord>> {
   const uniqueUserIds = [...new Set(userIds)];
 
   if (uniqueUserIds.length === 0) {
@@ -670,8 +670,8 @@ async function getPatientConsultationProfiles(
       return new Map(
         (
           (data ?? []) as unknown as Array<
-            Omit<PatientConsultationProfileRecord, "photo_path"> &
-              Partial<Pick<PatientConsultationProfileRecord, "photo_path">>
+            Omit<HealieConsultationProfileRecord, "photo_path"> &
+              Partial<Pick<HealieConsultationProfileRecord, "photo_path">>
           >
         ).map((entry) => [
           entry.user_id,
@@ -685,13 +685,13 @@ async function getPatientConsultationProfiles(
 
     if (
       healieProfilesSupportPhotoPath &&
-      isMissingPatientProfilePhotoColumnError(error)
+      isMissingHealieProfilePhotoColumnError(error)
     ) {
       healieProfilesSupportPhotoPath = false;
-      return getPatientConsultationProfiles(uniqueUserIds);
+      return getHealieConsultationProfiles(uniqueUserIds);
     }
 
-    if (!isMissingPatientConsultationProfileColumnError(error)) {
+    if (!isMissingHealieConsultationProfileColumnError(error)) {
       throw new Error(
         error.message || "Failed to load patient consultation profiles.",
       );
@@ -703,13 +703,13 @@ async function getPatientConsultationProfiles(
   return new Map();
 }
 
-async function createPatientPhotoUrlById(
-  consultationProfiles: Map<string, PatientConsultationProfileRecord>,
+async function createHealiePhotoUrlById(
+  consultationProfiles: Map<string, HealieConsultationProfileRecord>,
 ): Promise<Map<string, string>> {
   const entries = await Promise.all(
     [...consultationProfiles.entries()].map(
       async ([healieUserId, profile]) => {
-        const photoUrl = await createPatientProfilePhotoSignedUrl(
+        const photoUrl = await createHealieProfilePhotoSignedUrl(
           profile.photo_path,
         );
 
@@ -917,7 +917,7 @@ async function getPrescriptionNotificationEvent(params: {
   healieUserId: string;
   appointmentId: string;
 }): Promise<"created" | "updated"> {
-  const priorPrescriptionEmails = await listPatientPrescriptionEmailHistory({
+  const priorPrescriptionEmails = await listHealiePrescriptionEmailHistory({
     healieUserId: params.healieUserId,
     appointmentIds: [params.appointmentId],
   });
@@ -964,7 +964,7 @@ function buildPrescriptionHistory(params: {
     .slice(0, params.limit);
 }
 
-async function queueCompletedConsultationPatientEmail(params: {
+async function queueCompletedConsultationHealieEmail(params: {
   detail: HealerConsultationDetail;
   healerName: string;
 }): Promise<void> {
@@ -985,7 +985,7 @@ async function queueCompletedConsultationPatientEmail(params: {
     (hasPrescriptionPdfContent(note) || medications.length > 0);
 
   if (shouldSendPrescriptionPdf && healieEmail) {
-    const result = await queuePatientPrescriptionPdfNotification({
+    const result = await queueHealiePrescriptionPdfNotification({
       appointmentId: params.detail.appointment.id,
       healieUserId: params.detail.appointment.healie_user_id,
       healieEmail,
@@ -1043,7 +1043,7 @@ async function queueCompletedConsultationPatientEmail(params: {
   });
 }
 
-async function listPatientPrescriptionEmailHistory(params: {
+async function listHealiePrescriptionEmailHistory(params: {
   healieUserId: string;
   appointmentIds: string[];
 }): Promise<
@@ -1369,34 +1369,34 @@ function isMissingNamedTableError(error: unknown, tableName: string): boolean {
   );
 }
 
-function buildAssignedPatientRecords(params: {
+function buildAssignedHealieRecords(params: {
   healieIds: string[];
-  latestAppointmentByPatient: Map<string, RawHealerAppointmentRecord>;
+  latestAppointmentByHealie: Map<string, RawHealerAppointmentRecord>;
   profiles: Map<string, ProfileRecord>;
   authUsers: Map<string, AuthUserLookup>;
-  consultationProfiles: Map<string, PatientConsultationProfileRecord>;
+  consultationProfiles: Map<string, HealieConsultationProfileRecord>;
   healiePhotoUrlById: Map<string, string>;
   workflow: {
-    assessmentsByPatient: Map<string, PatientAssessmentContext>;
-    chatsByPatient: Map<string, PatientChatContext>;
-    careStatusesByPatient: Map<string, CareStatusRecord>;
-    followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-    latestNoteUpdatedAtByPatient: Map<string, string>;
+    assessmentsByHealie: Map<string, HealieAssessmentContext>;
+    chatsByHealie: Map<string, HealieChatContext>;
+    careStatusesByHealie: Map<string, CareStatusRecord>;
+    followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
+    latestNoteUpdatedAtByHealie: Map<string, string>;
   };
-}): HealerAssignedPatient[] {
+}): HealerAssignedHealie[] {
   return params.healieIds.map((healieUserId) => {
     const latestAppointment =
-      params.latestAppointmentByPatient.get(healieUserId);
+      params.latestAppointmentByHealie.get(healieUserId);
     const profile = params.profiles.get(healieUserId);
     const authUser = params.authUsers.get(healieUserId);
     const consultationProfile = params.consultationProfiles.get(healieUserId);
-    const assessment = params.workflow.assessmentsByPatient.get(healieUserId);
-    const chat = params.workflow.chatsByPatient.get(healieUserId);
-    const careStatus = params.workflow.careStatusesByPatient.get(healieUserId);
+    const assessment = params.workflow.assessmentsByHealie.get(healieUserId);
+    const chat = params.workflow.chatsByHealie.get(healieUserId);
+    const careStatus = params.workflow.careStatusesByHealie.get(healieUserId);
     const followUpTasks =
-      params.workflow.followUpTasksByPatient.get(healieUserId) ?? [];
+      params.workflow.followUpTasksByHealie.get(healieUserId) ?? [];
     const latestNoteUpdatedAt =
-      params.workflow.latestNoteUpdatedAtByPatient.get(healieUserId) ?? null;
+      params.workflow.latestNoteUpdatedAtByHealie.get(healieUserId) ?? null;
 
     if (!latestAppointment) {
       throw new Error("Missing appointment while building assigned patients.");
@@ -1434,7 +1434,7 @@ function buildAssignedPatientRecords(params: {
       healie_age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
       ),
-      healie_gender: formatPatientGenderLabel(
+      healie_gender: formatHealieGenderLabel(
         consultationProfile?.gender,
         consultationProfile?.gender_self_describe,
       ),
@@ -1467,7 +1467,7 @@ function getAssessmentTimelineTimestamp(
   return session.completed_at ?? session.last_activity_at ?? null;
 }
 
-async function listAssessmentSessionsByPatientIds(
+async function listAssessmentSessionsByHealieIds(
   healieUserIds: string[],
 ): Promise<AssessmentSessionLookup[]> {
   if (healieUserIds.length === 0) {
@@ -1524,37 +1524,37 @@ async function listAssessmentAnswersBySessionIds(
   return answersBySessionId;
 }
 
-async function getAssessmentContextByPatientIds(
+async function getAssessmentContextByHealieIds(
   healieUserIds: string[],
-): Promise<Map<string, PatientAssessmentContext>> {
+): Promise<Map<string, HealieAssessmentContext>> {
   if (healieUserIds.length === 0) {
     return new Map();
   }
 
-  const sessions = await listAssessmentSessionsByPatientIds(healieUserIds);
-  const topSessionsByPatient = new Map<string, AssessmentSessionLookup[]>();
+  const sessions = await listAssessmentSessionsByHealieIds(healieUserIds);
+  const topSessionsByHealie = new Map<string, AssessmentSessionLookup[]>();
 
   for (const session of sessions) {
-    const current = topSessionsByPatient.get(session.healie_user_id) ?? [];
+    const current = topSessionsByHealie.get(session.healie_user_id) ?? [];
 
     if (current.length >= 2) {
       continue;
     }
 
     current.push(session);
-    topSessionsByPatient.set(session.healie_user_id, current);
+    topSessionsByHealie.set(session.healie_user_id, current);
   }
 
-  const selectedSessions = [...topSessionsByPatient.values()].flat();
+  const selectedSessions = [...topSessionsByHealie.values()].flat();
   const answersBySessionId = await listAssessmentAnswersBySessionIds(
     selectedSessions.map((entry) => entry.id),
   );
-  const context = new Map<string, PatientAssessmentContext>();
+  const context = new Map<string, HealieAssessmentContext>();
 
   for (const healieUserId of healieUserIds) {
-    const sessionsForPatient = topSessionsByPatient.get(healieUserId) ?? [];
-    const latestSession = sessionsForPatient[0];
-    const previousSession = sessionsForPatient[1];
+    const sessionsForHealie = topSessionsByHealie.get(healieUserId) ?? [];
+    const latestSession = sessionsForHealie[0];
+    const previousSession = sessionsForHealie[1];
     const latestAnswers = latestSession
       ? (answersBySessionId.get(latestSession.id) ?? [])
       : [];
@@ -1584,7 +1584,7 @@ async function getAssessmentContextByPatientIds(
   return context;
 }
 
-async function listChatSessionsByPatientIds(
+async function listChatSessionsByHealieIds(
   healieUserIds: string[],
 ): Promise<ChatSessionLookup[]> {
   if (healieUserIds.length === 0) {
@@ -1646,34 +1646,34 @@ async function listChatMessagesBySessionIds(
   return latestAssistantMessageByChat;
 }
 
-async function getLatestChatContextByPatientIds(
+async function getLatestChatContextByHealieIds(
   healieUserIds: string[],
-): Promise<Map<string, PatientChatContext>> {
+): Promise<Map<string, HealieChatContext>> {
   if (healieUserIds.length === 0) {
     return new Map();
   }
 
-  const chatSessions = await listChatSessionsByPatientIds(healieUserIds);
-  const latestChatByPatient = new Map<string, ChatSessionLookup>();
+  const chatSessions = await listChatSessionsByHealieIds(healieUserIds);
+  const latestChatByHealie = new Map<string, ChatSessionLookup>();
 
   for (const session of chatSessions) {
-    if (!latestChatByPatient.has(session.healie_user_id)) {
-      latestChatByPatient.set(session.healie_user_id, session);
+    if (!latestChatByHealie.has(session.healie_user_id)) {
+      latestChatByHealie.set(session.healie_user_id, session);
     }
   }
 
   const latestAssistantMessageByChat = await listChatMessagesBySessionIds(
-    [...latestChatByPatient.values()].map((entry) => entry.id),
+    [...latestChatByHealie.values()].map((entry) => entry.id),
   );
-  const chatContextByPatient = new Map<string, PatientChatContext>();
+  const chatContextByHealie = new Map<string, HealieChatContext>();
 
   for (const healieUserId of healieUserIds) {
-    const latestChat = latestChatByPatient.get(healieUserId);
+    const latestChat = latestChatByHealie.get(healieUserId);
     const latestAssistantMessage = latestChat
       ? latestAssistantMessageByChat.get(latestChat.id)
       : null;
 
-    chatContextByPatient.set(healieUserId, {
+    chatContextByHealie.set(healieUserId, {
       preview: truncateText(
         latestAssistantMessage?.content ?? latestChat?.context_summary ?? null,
         140,
@@ -1687,10 +1687,10 @@ async function getLatestChatContextByPatientIds(
     });
   }
 
-  return chatContextByPatient;
+  return chatContextByHealie;
 }
 
-async function listCareStatusesByPatientIds(
+async function listCareStatusesByHealieIds(
   healerUserId: string,
   healieUserIds: string[],
 ): Promise<Map<string, CareStatusRecord>> {
@@ -1726,7 +1726,7 @@ async function listCareStatusesByPatientIds(
   );
 }
 
-async function listFollowUpTasksByPatientIds(
+async function listFollowUpTasksByHealieIds(
   healerUserId: string,
   healieUserIds: string[],
 ): Promise<Map<string, FollowUpTaskRecord[]>> {
@@ -1755,18 +1755,18 @@ async function listFollowUpTasksByPatientIds(
     throw new Error(error.message || "Failed to load follow-up tasks.");
   }
 
-  const tasksByPatient = new Map<string, FollowUpTaskRecord[]>();
+  const tasksByHealie = new Map<string, FollowUpTaskRecord[]>();
 
   for (const task of (data ?? []) as FollowUpTaskRecord[]) {
-    const current = tasksByPatient.get(task.healie_user_id) ?? [];
+    const current = tasksByHealie.get(task.healie_user_id) ?? [];
     current.push(task);
-    tasksByPatient.set(task.healie_user_id, current);
+    tasksByHealie.set(task.healie_user_id, current);
   }
 
-  return tasksByPatient;
+  return tasksByHealie;
 }
 
-async function listHealerNotificationFollowUpTasksByPatientIds(
+async function listHealerNotificationFollowUpTasksByHealieIds(
   healerUserId: string,
   healieUserIds: string[],
 ): Promise<Map<string, FollowUpTaskRecord[]>> {
@@ -1798,18 +1798,18 @@ async function listHealerNotificationFollowUpTasksByPatientIds(
     throw new Error(error.message || "Failed to load follow-up tasks.");
   }
 
-  const tasksByPatient = new Map<string, FollowUpTaskRecord[]>();
+  const tasksByHealie = new Map<string, FollowUpTaskRecord[]>();
 
   for (const task of (data ?? []) as FollowUpTaskRecord[]) {
-    const current = tasksByPatient.get(task.healie_user_id) ?? [];
+    const current = tasksByHealie.get(task.healie_user_id) ?? [];
     current.push(task);
-    tasksByPatient.set(task.healie_user_id, current);
+    tasksByHealie.set(task.healie_user_id, current);
   }
 
-  return tasksByPatient;
+  return tasksByHealie;
 }
 
-async function listConsultationNotesByPatientIds(
+async function listConsultationNotesByHealieIds(
   healerUserId: string,
   healieUserIds: string[],
 ): Promise<Map<string, ConsultationNoteRecord[]>> {
@@ -1838,18 +1838,18 @@ async function listConsultationNotesByPatientIds(
     throw new Error(error.message || "Failed to load consultation notes.");
   }
 
-  const notesByPatient = new Map<string, ConsultationNoteRecord[]>();
+  const notesByHealie = new Map<string, ConsultationNoteRecord[]>();
 
   for (const note of (data ?? []) as ConsultationNoteRecord[]) {
-    const current = notesByPatient.get(note.healie_user_id) ?? [];
+    const current = notesByHealie.get(note.healie_user_id) ?? [];
     current.push(note);
-    notesByPatient.set(note.healie_user_id, current);
+    notesByHealie.set(note.healie_user_id, current);
   }
 
-  return notesByPatient;
+  return notesByHealie;
 }
 
-async function listLatestConsultationNoteTimestampByPatientIds(
+async function listLatestConsultationNoteTimestampByHealieIds(
   healerUserId: string,
   healieUserIds: string[],
 ): Promise<Map<string, string>> {
@@ -1876,18 +1876,18 @@ async function listLatestConsultationNoteTimestampByPatientIds(
     throw new Error(error.message || "Failed to load consultation notes.");
   }
 
-  const latestTimestampByPatient = new Map<string, string>();
+  const latestTimestampByHealie = new Map<string, string>();
 
   for (const note of (data ?? []) as Array<{
     healie_user_id: string;
     updated_at: string;
   }>) {
-    if (!latestTimestampByPatient.has(note.healie_user_id)) {
-      latestTimestampByPatient.set(note.healie_user_id, note.updated_at);
+    if (!latestTimestampByHealie.has(note.healie_user_id)) {
+      latestTimestampByHealie.set(note.healie_user_id, note.updated_at);
     }
   }
 
-  return latestTimestampByPatient;
+  return latestTimestampByHealie;
 }
 
 async function listConsultationNotesByAppointmentIds(
@@ -1938,7 +1938,7 @@ export async function listHealerAvailabilitySlots(
     ensureRecurringAvailabilitySlots([healerUserId]),
   ]);
 
-  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
+  if (expiredPaymentHolds.releasedHealerUserIds.length > 0) {
     invalidateHealerDirectoryCache();
   }
 
@@ -2183,7 +2183,7 @@ async function listHealerAppointmentsRaw(
   return (data ?? []) as RawHealerAppointmentRecord[];
 }
 
-async function listHealerAppointmentsByPatient(params: {
+async function listHealerAppointmentsByHealie(params: {
   healerUserId: string;
   healieUserId: string;
 }): Promise<RawHealerAppointmentRecord[]> {
@@ -2278,7 +2278,7 @@ function toFollowUpTask(task: FollowUpTaskRecord): HealerFollowUpTask {
 
 function toCareStatusDetail(
   record: CareStatusRecord | undefined,
-): HealerPatientCareStatusDetail | null {
+): HealerHealieCareStatusDetail | null {
   if (!record) {
     return null;
   }
@@ -2291,48 +2291,48 @@ function toCareStatusDetail(
   };
 }
 
-async function getHealerPatientWorkflowBundle(params: {
+async function getHealerHealieWorkflowBundle(params: {
   healerUserId: string;
   healieUserIds: string[];
 }): Promise<{
-  assessmentsByPatient: Map<string, PatientAssessmentContext>;
-  chatsByPatient: Map<string, PatientChatContext>;
-  careStatusesByPatient: Map<string, CareStatusRecord>;
-  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+  assessmentsByHealie: Map<string, HealieAssessmentContext>;
+  chatsByHealie: Map<string, HealieChatContext>;
+  careStatusesByHealie: Map<string, CareStatusRecord>;
+  followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
+  notesByHealie: Map<string, ConsultationNoteRecord[]>;
 }> {
-  const uniquePatientIds = [...new Set(params.healieUserIds)];
+  const uniqueHealieIds = [...new Set(params.healieUserIds)];
 
-  if (uniquePatientIds.length === 0) {
+  if (uniqueHealieIds.length === 0) {
     return {
-      assessmentsByPatient: new Map(),
-      chatsByPatient: new Map(),
-      careStatusesByPatient: new Map(),
-      followUpTasksByPatient: new Map(),
-      notesByPatient: new Map(),
+      assessmentsByHealie: new Map(),
+      chatsByHealie: new Map(),
+      careStatusesByHealie: new Map(),
+      followUpTasksByHealie: new Map(),
+      notesByHealie: new Map(),
     };
   }
 
   const [
-    assessmentsByPatient,
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    notesByPatient,
+    assessmentsByHealie,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    notesByHealie,
   ] = await Promise.all([
-    getAssessmentContextByPatientIds(uniquePatientIds),
-    getLatestChatContextByPatientIds(uniquePatientIds),
-    listCareStatusesByPatientIds(params.healerUserId, uniquePatientIds),
-    listFollowUpTasksByPatientIds(params.healerUserId, uniquePatientIds),
-    listConsultationNotesByPatientIds(params.healerUserId, uniquePatientIds),
+    getAssessmentContextByHealieIds(uniqueHealieIds),
+    getLatestChatContextByHealieIds(uniqueHealieIds),
+    listCareStatusesByHealieIds(params.healerUserId, uniqueHealieIds),
+    listFollowUpTasksByHealieIds(params.healerUserId, uniqueHealieIds),
+    listConsultationNotesByHealieIds(params.healerUserId, uniqueHealieIds),
   ]);
 
   return {
-    assessmentsByPatient,
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    notesByPatient,
+    assessmentsByHealie,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    notesByHealie,
   };
 }
 
@@ -2340,39 +2340,39 @@ async function getHealerDashboardWorkflowBundle(params: {
   healerUserId: string;
   healieUserIds: string[];
 }): Promise<{
-  chatsByPatient: Map<string, PatientChatContext>;
-  careStatusesByPatient: Map<string, CareStatusRecord>;
-  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-  notesByPatient: Map<string, ConsultationNoteRecord[]>;
+  chatsByHealie: Map<string, HealieChatContext>;
+  careStatusesByHealie: Map<string, CareStatusRecord>;
+  followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
+  notesByHealie: Map<string, ConsultationNoteRecord[]>;
 }> {
-  const uniquePatientIds = [...new Set(params.healieUserIds)];
+  const uniqueHealieIds = [...new Set(params.healieUserIds)];
 
-  if (uniquePatientIds.length === 0) {
+  if (uniqueHealieIds.length === 0) {
     return {
-      chatsByPatient: new Map(),
-      careStatusesByPatient: new Map(),
-      followUpTasksByPatient: new Map(),
-      notesByPatient: new Map(),
+      chatsByHealie: new Map(),
+      careStatusesByHealie: new Map(),
+      followUpTasksByHealie: new Map(),
+      notesByHealie: new Map(),
     };
   }
 
   const [
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    notesByPatient,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    notesByHealie,
   ] = await Promise.all([
-    getLatestChatContextByPatientIds(uniquePatientIds),
-    listCareStatusesByPatientIds(params.healerUserId, uniquePatientIds),
-    listFollowUpTasksByPatientIds(params.healerUserId, uniquePatientIds),
-    listConsultationNotesByPatientIds(params.healerUserId, uniquePatientIds),
+    getLatestChatContextByHealieIds(uniqueHealieIds),
+    listCareStatusesByHealieIds(params.healerUserId, uniqueHealieIds),
+    listFollowUpTasksByHealieIds(params.healerUserId, uniqueHealieIds),
+    listConsultationNotesByHealieIds(params.healerUserId, uniqueHealieIds),
   ]);
 
   return {
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    notesByPatient,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    notesByHealie,
   };
 }
 
@@ -2380,79 +2380,79 @@ async function getHealerAppointmentsWorkflowBundle(params: {
   healerUserId: string;
   healieUserIds: string[];
 }): Promise<{
-  chatsByPatient: Map<string, PatientChatContext>;
-  careStatusesByPatient: Map<string, CareStatusRecord>;
-  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  chatsByHealie: Map<string, HealieChatContext>;
+  careStatusesByHealie: Map<string, CareStatusRecord>;
+  followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
 }> {
-  const uniquePatientIds = [...new Set(params.healieUserIds)];
+  const uniqueHealieIds = [...new Set(params.healieUserIds)];
 
-  if (uniquePatientIds.length === 0) {
+  if (uniqueHealieIds.length === 0) {
     return {
-      chatsByPatient: new Map(),
-      careStatusesByPatient: new Map(),
-      followUpTasksByPatient: new Map(),
+      chatsByHealie: new Map(),
+      careStatusesByHealie: new Map(),
+      followUpTasksByHealie: new Map(),
     };
   }
 
-  const [chatsByPatient, careStatusesByPatient, followUpTasksByPatient] =
+  const [chatsByHealie, careStatusesByHealie, followUpTasksByHealie] =
     await Promise.all([
-      getLatestChatContextByPatientIds(uniquePatientIds),
-      listCareStatusesByPatientIds(params.healerUserId, uniquePatientIds),
-      listFollowUpTasksByPatientIds(params.healerUserId, uniquePatientIds),
+      getLatestChatContextByHealieIds(uniqueHealieIds),
+      listCareStatusesByHealieIds(params.healerUserId, uniqueHealieIds),
+      listFollowUpTasksByHealieIds(params.healerUserId, uniqueHealieIds),
     ]);
 
   return {
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
   };
 }
 
-async function getHealerAssignedPatientsWorkflowBundle(params: {
+async function getHealerAssignedHealiesWorkflowBundle(params: {
   healerUserId: string;
   healieUserIds: string[];
 }): Promise<{
-  assessmentsByPatient: Map<string, PatientAssessmentContext>;
-  chatsByPatient: Map<string, PatientChatContext>;
-  careStatusesByPatient: Map<string, CareStatusRecord>;
-  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
-  latestNoteUpdatedAtByPatient: Map<string, string>;
+  assessmentsByHealie: Map<string, HealieAssessmentContext>;
+  chatsByHealie: Map<string, HealieChatContext>;
+  careStatusesByHealie: Map<string, CareStatusRecord>;
+  followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
+  latestNoteUpdatedAtByHealie: Map<string, string>;
 }> {
-  const uniquePatientIds = [...new Set(params.healieUserIds)];
+  const uniqueHealieIds = [...new Set(params.healieUserIds)];
 
-  if (uniquePatientIds.length === 0) {
+  if (uniqueHealieIds.length === 0) {
     return {
-      assessmentsByPatient: new Map(),
-      chatsByPatient: new Map(),
-      careStatusesByPatient: new Map(),
-      followUpTasksByPatient: new Map(),
-      latestNoteUpdatedAtByPatient: new Map(),
+      assessmentsByHealie: new Map(),
+      chatsByHealie: new Map(),
+      careStatusesByHealie: new Map(),
+      followUpTasksByHealie: new Map(),
+      latestNoteUpdatedAtByHealie: new Map(),
     };
   }
 
   const [
-    assessmentsByPatient,
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    latestNoteUpdatedAtByPatient,
+    assessmentsByHealie,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    latestNoteUpdatedAtByHealie,
   ] = await Promise.all([
-    getAssessmentContextByPatientIds(uniquePatientIds),
-    getLatestChatContextByPatientIds(uniquePatientIds),
-    listCareStatusesByPatientIds(params.healerUserId, uniquePatientIds),
-    listFollowUpTasksByPatientIds(params.healerUserId, uniquePatientIds),
-    listLatestConsultationNoteTimestampByPatientIds(
+    getAssessmentContextByHealieIds(uniqueHealieIds),
+    getLatestChatContextByHealieIds(uniqueHealieIds),
+    listCareStatusesByHealieIds(params.healerUserId, uniqueHealieIds),
+    listFollowUpTasksByHealieIds(params.healerUserId, uniqueHealieIds),
+    listLatestConsultationNoteTimestampByHealieIds(
       params.healerUserId,
-      uniquePatientIds,
+      uniqueHealieIds,
     ),
   ]);
 
   return {
-    assessmentsByPatient,
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
-    latestNoteUpdatedAtByPatient,
+    assessmentsByHealie,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
+    latestNoteUpdatedAtByHealie,
   };
 }
 
@@ -2461,34 +2461,34 @@ async function getHealerNotificationWorkflowBundle(params: {
   healieUserIds: string[];
   latestAppointmentIds: string[];
 }): Promise<{
-  chatsByPatient: Map<string, PatientChatContext>;
-  careStatusesByPatient: Map<string, CareStatusRecord>;
-  followUpTasksByPatient: Map<string, FollowUpTaskRecord[]>;
+  chatsByHealie: Map<string, HealieChatContext>;
+  careStatusesByHealie: Map<string, CareStatusRecord>;
+  followUpTasksByHealie: Map<string, FollowUpTaskRecord[]>;
   notesByAppointment: Map<string, ConsultationNoteRecord>;
 }> {
-  const uniquePatientIds = [...new Set(params.healieUserIds)];
+  const uniqueHealieIds = [...new Set(params.healieUserIds)];
   const uniqueAppointmentIds = [...new Set(params.latestAppointmentIds)];
 
-  if (uniquePatientIds.length === 0) {
+  if (uniqueHealieIds.length === 0) {
     return {
-      chatsByPatient: new Map(),
-      careStatusesByPatient: new Map(),
-      followUpTasksByPatient: new Map(),
+      chatsByHealie: new Map(),
+      careStatusesByHealie: new Map(),
+      followUpTasksByHealie: new Map(),
       notesByAppointment: new Map(),
     };
   }
 
   const [
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
     notesByAppointment,
   ] = await Promise.all([
-    getLatestChatContextByPatientIds(uniquePatientIds),
-    listCareStatusesByPatientIds(params.healerUserId, uniquePatientIds),
-    listHealerNotificationFollowUpTasksByPatientIds(
+    getLatestChatContextByHealieIds(uniqueHealieIds),
+    listCareStatusesByHealieIds(params.healerUserId, uniqueHealieIds),
+    listHealerNotificationFollowUpTasksByHealieIds(
       params.healerUserId,
-      uniquePatientIds,
+      uniqueHealieIds,
     ),
     listConsultationNotesByAppointmentIds(
       params.healerUserId,
@@ -2497,22 +2497,22 @@ async function getHealerNotificationWorkflowBundle(params: {
   ]);
 
   return {
-    chatsByPatient,
-    careStatusesByPatient,
-    followUpTasksByPatient,
+    chatsByHealie,
+    careStatusesByHealie,
+    followUpTasksByHealie,
     notesByAppointment,
   };
 }
 
-function buildPatientTimeline(params: {
+function buildHealieTimeline(params: {
   healieUserId: string;
   appointments: RawHealerAppointmentRecord[];
   noteHistory: ConsultationNoteRecord[];
   followUpTasks: FollowUpTaskRecord[];
-  assessment: PatientAssessmentContext | undefined;
-  chat: PatientChatContext | undefined;
-}): HealerPatientTimelineEvent[] {
-  const timeline: HealerPatientTimelineEvent[] = [];
+  assessment: HealieAssessmentContext | undefined;
+  chat: HealieChatContext | undefined;
+}): HealerHealieTimelineEvent[] {
+  const timeline: HealerHealieTimelineEvent[] = [];
 
   if (params.assessment?.latest_timestamp) {
     timeline.push({
@@ -2627,19 +2627,19 @@ async function buildHealerDashboardData(
   const now = Date.now();
   const upcomingWindowEnd = now + 7 * 24 * 60 * 60 * 1000;
   const recentWindowStart = now - 7 * 24 * 60 * 60 * 1000;
-  const assignedPatients = new Set<string>();
-  const appointmentsByPatient = new Map<string, RawHealerAppointmentRecord[]>();
+  const assignedHealies = new Set<string>();
+  const appointmentsByHealie = new Map<string, RawHealerAppointmentRecord[]>();
   let upcomingConsultationsCount = 0;
   let pendingConsultationsCount = 0;
   let confirmedAppointmentsCount = 0;
   let todayConsultationsCount = 0;
 
   for (const appointment of appointments) {
-    assignedPatients.add(appointment.healie_user_id);
+    assignedHealies.add(appointment.healie_user_id);
     const current =
-      appointmentsByPatient.get(appointment.healie_user_id) ?? [];
+      appointmentsByHealie.get(appointment.healie_user_id) ?? [];
     current.push(appointment);
-    appointmentsByPatient.set(appointment.healie_user_id, current);
+    appointmentsByHealie.set(appointment.healie_user_id, current);
 
     const appointmentTime = getTimestampMs(appointment.starts_at);
 
@@ -2675,23 +2675,23 @@ async function buildHealerDashboardData(
     }
   }
 
-  const healieIds = [...assignedPatients];
+  const healieIds = [...assignedHealies];
   const [profiles, authUsers, consultationProfiles, workflow] =
     await Promise.all([
       getProfiles(healieIds),
       getAuthUsers(healieIds),
-      getPatientConsultationProfiles(healieIds),
+      getHealieConsultationProfiles(healieIds),
       getHealerDashboardWorkflowBundle({
         healerUserId,
         healieUserIds: healieIds,
       }),
     ]);
   const healiePhotoUrlById =
-    await createPatientPhotoUrlById(consultationProfiles);
+    await createHealiePhotoUrlById(consultationProfiles);
 
   let followUpsDueCount = 0;
-  let followUpPatientsDueCount = 0;
-  let highAttentionPatientsCount = 0;
+  let followUpHealiesDueCount = 0;
+  let highAttentionHealiesCount = 0;
   let notesPendingCount = 0;
 
   const dueFollowUpActions: HealerDashboardActionItem[] = [];
@@ -2700,11 +2700,11 @@ async function buildHealerDashboardData(
   const healieNameById = new Map<string, string>();
 
   for (const healieUserId of healieIds) {
-    const careStatus = workflow.careStatusesByPatient.get(healieUserId);
+    const careStatus = workflow.careStatusesByHealie.get(healieUserId);
     const followUpTasks =
-      workflow.followUpTasksByPatient.get(healieUserId) ?? [];
-    const chat = workflow.chatsByPatient.get(healieUserId);
-    const noteHistory = workflow.notesByPatient.get(healieUserId) ?? [];
+      workflow.followUpTasksByHealie.get(healieUserId) ?? [];
+    const chat = workflow.chatsByHealie.get(healieUserId);
+    const noteHistory = workflow.notesByHealie.get(healieUserId) ?? [];
     const healieName =
       authUsers.get(healieUserId)?.full_name?.trim() ||
       profiles.get(healieUserId)?.full_name?.trim() ||
@@ -2713,19 +2713,19 @@ async function buildHealerDashboardData(
     const dueTasks = followUpTasks.filter(
       (task) => task.status === "open" && getTimestampMs(task.due_at) <= now,
     );
-    const healieAppointments = appointmentsByPatient.get(healieUserId) ?? [];
+    const healieAppointments = appointmentsByHealie.get(healieUserId) ?? [];
 
     followUpsDueCount += dueTasks.length;
 
     if (dueTasks.length > 0) {
-      followUpPatientsDueCount += 1;
+      followUpHealiesDueCount += 1;
     }
 
     if (careStatus?.care_status === "high_attention") {
-      highAttentionPatientsCount += 1;
+      highAttentionHealiesCount += 1;
     }
 
-    const mostRecentAppointment = (appointmentsByPatient.get(healieUserId) ??
+    const mostRecentAppointment = (appointmentsByHealie.get(healieUserId) ??
       [])[0];
 
     if (
@@ -2759,7 +2759,7 @@ async function buildHealerDashboardData(
         meta: `Due ${new Date(task.due_at).toLocaleDateString("en-IN")} • ${formatTaskTypeLabel(task.task_type)}`,
         href: task.appointment_id
           ? `/healer/consultations/${task.appointment_id}`
-          : "/healer/patients",
+          : "/healer/healies",
         tone: "attention",
       });
     }
@@ -2777,7 +2777,7 @@ async function buildHealerDashboardData(
         meta: `${formatCareStatusLabel(careStatus?.care_status ?? "new_patient")} • ${dueTasks.length} due follow-up${dueTasks.length === 1 ? "" : "s"}`,
         href: mostRecentAppointment
           ? `/healer/consultations/${mostRecentAppointment.id}`
-          : "/healer/patients",
+          : "/healer/healies",
         tone:
           careStatus?.care_status === "high_attention"
             ? "attention"
@@ -2811,11 +2811,11 @@ async function buildHealerDashboardData(
     }
 
     const noteHistory =
-      workflow.notesByPatient.get(appointment.healie_user_id) ?? [];
+      workflow.notesByHealie.get(appointment.healie_user_id) ?? [];
     const note =
       noteHistory.find((entry) => entry.appointment_id === appointment.id) ??
       null;
-    const careStatus = workflow.careStatusesByPatient.get(
+    const careStatus = workflow.careStatusesByHealie.get(
       appointment.healie_user_id,
     );
     const hasCompleteWorkflow =
@@ -2930,14 +2930,14 @@ async function buildHealerDashboardData(
 
   return {
     availability_count: availableCount,
-    assigned_patients_count: assignedPatients.size,
+    assigned_patients_count: assignedHealies.size,
     upcoming_consultations_count: upcomingConsultationsCount,
     pending_consultations_count: pendingConsultationsCount,
     confirmed_appointments_count: confirmedAppointmentsCount,
     follow_ups_due_count: followUpsDueCount,
-    follow_up_patients_due_count: followUpPatientsDueCount,
+    follow_up_patients_due_count: followUpHealiesDueCount,
     notes_pending_count: notesPendingCount,
-    high_attention_patients_count: highAttentionPatientsCount,
+    high_attention_patients_count: highAttentionHealiesCount,
     today_consultations_count: todayConsultationsCount,
     pending_schedule: pendingSchedule,
     today_schedule: todaySchedule,
@@ -2949,44 +2949,44 @@ async function buildHealerDashboardData(
   };
 }
 
-async function buildAssignedPatients(
+async function buildAssignedHealies(
   healerUserId: string,
-): Promise<HealerAssignedPatient[]> {
+): Promise<HealerAssignedHealie[]> {
   const appointments = await listHealerAppointmentsRaw(healerUserId);
-  const latestAppointmentByPatient = new Map<
+  const latestAppointmentByHealie = new Map<
     string,
     RawHealerAppointmentRecord
   >();
-  const appointmentsByPatient = new Map<string, RawHealerAppointmentRecord[]>();
+  const appointmentsByHealie = new Map<string, RawHealerAppointmentRecord[]>();
 
   for (const appointment of appointments) {
-    if (!latestAppointmentByPatient.has(appointment.healie_user_id)) {
-      latestAppointmentByPatient.set(appointment.healie_user_id, appointment);
+    if (!latestAppointmentByHealie.has(appointment.healie_user_id)) {
+      latestAppointmentByHealie.set(appointment.healie_user_id, appointment);
     }
 
     const current =
-      appointmentsByPatient.get(appointment.healie_user_id) ?? [];
+      appointmentsByHealie.get(appointment.healie_user_id) ?? [];
     current.push(appointment);
-    appointmentsByPatient.set(appointment.healie_user_id, current);
+    appointmentsByHealie.set(appointment.healie_user_id, current);
   }
 
-  const healieIds = [...latestAppointmentByPatient.keys()];
+  const healieIds = [...latestAppointmentByHealie.keys()];
   const [profiles, authUsers, consultationProfiles, workflow] =
     await Promise.all([
       getProfiles(healieIds),
       getAuthUsers(healieIds),
-      getPatientConsultationProfiles(healieIds),
-      getHealerAssignedPatientsWorkflowBundle({
+      getHealieConsultationProfiles(healieIds),
+      getHealerAssignedHealiesWorkflowBundle({
         healerUserId,
         healieUserIds: healieIds,
       }),
     ]);
   const healiePhotoUrlById =
-    await createPatientPhotoUrlById(consultationProfiles);
+    await createHealiePhotoUrlById(consultationProfiles);
 
-  return buildAssignedPatientRecords({
+  return buildAssignedHealieRecords({
     healieIds,
-    latestAppointmentByPatient,
+    latestAppointmentByHealie,
     profiles,
     authUsers,
     consultationProfiles,
@@ -3010,11 +3010,11 @@ export async function getHealerDashboardData(
   return cached();
 }
 
-export async function listAssignedPatients(
+export async function listAssignedHealies(
   healerUserId: string,
-): Promise<HealerAssignedPatient[]> {
+): Promise<HealerAssignedHealie[]> {
   const cached = unstable_cache(
-    async () => buildAssignedPatients(healerUserId),
+    async () => buildAssignedHealies(healerUserId),
     ["healer-patients", healerUserId],
     {
       revalidate: HEALER_WORKSPACE_REVALIDATE_SECONDS,
@@ -3025,11 +3025,11 @@ export async function listAssignedPatients(
   return cached();
 }
 
-export async function getHealerPatientProfileDetail(params: {
+export async function getHealerHealieProfileDetail(params: {
   healerUserId: string;
   healieUserId: string;
-}): Promise<HealerPatientProfileDetail> {
-  const healieAppointments = await listHealerAppointmentsByPatient({
+}): Promise<HealerHealieProfileDetail> {
+  const healieAppointments = await listHealerAppointmentsByHealie({
     healerUserId: params.healerUserId,
     healieUserId: params.healieUserId,
   });
@@ -3042,8 +3042,8 @@ export async function getHealerPatientProfileDetail(params: {
     await Promise.all([
       getProfiles([params.healieUserId]),
       getAuthUsers([params.healieUserId]),
-      getPatientConsultationProfiles([params.healieUserId]),
-      getHealerPatientWorkflowBundle({
+      getHealieConsultationProfiles([params.healieUserId]),
+      getHealerHealieWorkflowBundle({
         healerUserId: params.healerUserId,
         healieUserIds: [params.healieUserId],
       }),
@@ -3052,12 +3052,12 @@ export async function getHealerPatientProfileDetail(params: {
   const profile = profiles.get(params.healieUserId);
   const authUser = authUsers.get(params.healieUserId);
   const consultationProfile = consultationProfiles.get(params.healieUserId);
-  const assessment = workflow.assessmentsByPatient.get(params.healieUserId);
-  const chat = workflow.chatsByPatient.get(params.healieUserId);
-  const careStatus = workflow.careStatusesByPatient.get(params.healieUserId);
+  const assessment = workflow.assessmentsByHealie.get(params.healieUserId);
+  const chat = workflow.chatsByHealie.get(params.healieUserId);
+  const careStatus = workflow.careStatusesByHealie.get(params.healieUserId);
   const followUpTasks =
-    workflow.followUpTasksByPatient.get(params.healieUserId) ?? [];
-  const noteHistory = workflow.notesByPatient.get(params.healieUserId) ?? [];
+    workflow.followUpTasksByHealie.get(params.healieUserId) ?? [];
+  const noteHistory = workflow.notesByHealie.get(params.healieUserId) ?? [];
   const openFollowUpCount = followUpTasks.filter(
     (task) => task.status === "open",
   ).length;
@@ -3074,7 +3074,7 @@ export async function getHealerPatientProfileDetail(params: {
   const appointmentById = new Map(
     healieAppointments.map((entry) => [entry.id, entry]),
   );
-  const prescriptionEmailHistory = await listPatientPrescriptionEmailHistory({
+  const prescriptionEmailHistory = await listHealiePrescriptionEmailHistory({
     healieUserId: params.healieUserId,
     appointmentIds: healieAppointments.map((entry) => entry.id),
   });
@@ -3096,7 +3096,7 @@ export async function getHealerPatientProfileDetail(params: {
       age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
       ),
-      gender: formatPatientGenderLabel(
+      gender: formatHealieGenderLabel(
         consultationProfile?.gender,
         consultationProfile?.gender_self_describe,
       ),
@@ -3132,21 +3132,21 @@ async function buildHealerAppointmentsIndex(
   healerUserId: string,
 ): Promise<HealerAppointmentsIndexResponse> {
   const appointments = await listHealerAppointmentsRaw(healerUserId);
-  const appointmentsByPatient = new Map<string, RawHealerAppointmentRecord[]>();
+  const appointmentsByHealie = new Map<string, RawHealerAppointmentRecord[]>();
 
   for (const appointment of appointments) {
     const current =
-      appointmentsByPatient.get(appointment.healie_user_id) ?? [];
+      appointmentsByHealie.get(appointment.healie_user_id) ?? [];
     current.push(appointment);
-    appointmentsByPatient.set(appointment.healie_user_id, current);
+    appointmentsByHealie.set(appointment.healie_user_id, current);
   }
 
-  const healieIds = [...appointmentsByPatient.keys()];
+  const healieIds = [...appointmentsByHealie.keys()];
   const [profiles, authUsers, consultationProfiles, workflow, healerDirectory] =
     await Promise.all([
       getProfiles(healieIds),
       getAuthUsers(healieIds),
-      getPatientConsultationProfiles(healieIds),
+      getHealieConsultationProfiles(healieIds),
       getHealerAppointmentsWorkflowBundle({
         healerUserId,
         healieUserIds: healieIds,
@@ -3154,7 +3154,7 @@ async function buildHealerAppointmentsIndex(
       getAuthUsers([healerUserId]),
     ]);
   const healiePhotoUrlById =
-    await createPatientPhotoUrlById(consultationProfiles);
+    await createHealiePhotoUrlById(consultationProfiles);
 
   const healerName = formatHealerDisplayName(
     healerDirectory.get(healerUserId)?.full_name ?? null,
@@ -3164,11 +3164,11 @@ async function buildHealerAppointmentsIndex(
   const appointmentTypeById = new Map<string, string>();
 
   for (const healieUserId of healieIds) {
-    const careStatus = workflow.careStatusesByPatient.get(healieUserId);
+    const careStatus = workflow.careStatusesByHealie.get(healieUserId);
     const followUpTasks =
-      workflow.followUpTasksByPatient.get(healieUserId) ?? [];
-    const chat = workflow.chatsByPatient.get(healieUserId);
-    const healieAppointments = appointmentsByPatient.get(healieUserId) ?? [];
+      workflow.followUpTasksByHealie.get(healieUserId) ?? [];
+    const chat = workflow.chatsByHealie.get(healieUserId);
+    const healieAppointments = appointmentsByHealie.get(healieUserId) ?? [];
     const healieName =
       authUsers.get(healieUserId)?.full_name?.trim() ||
       profiles.get(healieUserId)?.full_name?.trim() ||
@@ -3290,19 +3290,19 @@ export async function getHealerNotifications(params: {
     return persistedNotifications as HealerNotification[];
   }
 
-  const latestAppointmentByPatient = new Map<
+  const latestAppointmentByHealie = new Map<
     string,
     RawHealerNotificationAppointmentRecord
   >();
 
   for (const appointment of appointments) {
-    if (!latestAppointmentByPatient.has(appointment.healie_user_id)) {
-      latestAppointmentByPatient.set(appointment.healie_user_id, appointment);
+    if (!latestAppointmentByHealie.has(appointment.healie_user_id)) {
+      latestAppointmentByHealie.set(appointment.healie_user_id, appointment);
     }
   }
 
-  const healieIds = [...latestAppointmentByPatient.keys()];
-  const latestAppointmentIds = [...latestAppointmentByPatient.values()].map(
+  const healieIds = [...latestAppointmentByHealie.keys()];
+  const latestAppointmentIds = [...latestAppointmentByHealie.values()].map(
     (appointment) => appointment.id,
   );
   const [profiles, workflow] = await Promise.all([
@@ -3313,12 +3313,12 @@ export async function getHealerNotifications(params: {
       latestAppointmentIds,
     }),
   ]);
-  const missingNamePatientIds = healieIds.filter((healieUserId) => {
+  const missingNameHealieIds = healieIds.filter((healieUserId) => {
     return !profiles.get(healieUserId)?.full_name?.trim();
   });
   const authUsers =
-    missingNamePatientIds.length > 0
-      ? await getAuthUsers(missingNamePatientIds)
+    missingNameHealieIds.length > 0
+      ? await getAuthUsers(missingNameHealieIds)
       : new Map<string, AuthUserLookup>();
 
   const notifications: Array<
@@ -3334,11 +3334,11 @@ export async function getHealerNotifications(params: {
       profiles.get(healieUserId)?.full_name?.trim() ||
       "SheHealy patient";
     const latestAppointment =
-      latestAppointmentByPatient.get(healieUserId) ?? null;
-    const careStatus = workflow.careStatusesByPatient.get(healieUserId);
-    const chat = workflow.chatsByPatient.get(healieUserId);
+      latestAppointmentByHealie.get(healieUserId) ?? null;
+    const careStatus = workflow.careStatusesByHealie.get(healieUserId);
+    const chat = workflow.chatsByHealie.get(healieUserId);
     const followUpTasks =
-      workflow.followUpTasksByPatient.get(healieUserId) ?? [];
+      workflow.followUpTasksByHealie.get(healieUserId) ?? [];
 
     for (const task of followUpTasks) {
       const notification = buildHealerFollowUpNotification({
@@ -3371,7 +3371,7 @@ export async function getHealerNotifications(params: {
       (task) =>
         task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
     ).length;
-    const attentionNotification = buildHealerPatientAttentionNotification({
+    const attentionNotification = buildHealerHealieAttentionNotification({
       healieUserId,
       healieName,
       latestAppointment,
@@ -3467,12 +3467,12 @@ export async function getHealerConsultationDetail(params: {
   ] = await Promise.all([
     getProfiles([data.healie_user_id, params.healerUserId]),
     getAuthUsers([data.healie_user_id, params.healerUserId]),
-    getPatientConsultationProfiles([data.healie_user_id]),
-    listHealerAppointmentsByPatient({
+    getHealieConsultationProfiles([data.healie_user_id]),
+    listHealerAppointmentsByHealie({
       healerUserId: params.healerUserId,
       healieUserId: data.healie_user_id,
     }),
-    getHealerPatientWorkflowBundle({
+    getHealerHealieWorkflowBundle({
       healerUserId: params.healerUserId,
       healieUserIds: [data.healie_user_id],
     }),
@@ -3525,11 +3525,11 @@ export async function getHealerConsultationDetail(params: {
   const profile = profiles.get(data.healie_user_id);
   const authUser = authUsers.get(data.healie_user_id);
   const consultationProfile = consultationProfiles.get(data.healie_user_id);
-  const assessment = workflow.assessmentsByPatient.get(data.healie_user_id);
-  const chat = workflow.chatsByPatient.get(data.healie_user_id);
-  const careStatus = workflow.careStatusesByPatient.get(data.healie_user_id);
+  const assessment = workflow.assessmentsByHealie.get(data.healie_user_id);
+  const chat = workflow.chatsByHealie.get(data.healie_user_id);
+  const careStatus = workflow.careStatusesByHealie.get(data.healie_user_id);
   const followUpTasks =
-    workflow.followUpTasksByPatient.get(data.healie_user_id) ?? [];
+    workflow.followUpTasksByHealie.get(data.healie_user_id) ?? [];
   const dueTasks = followUpTasks.filter(
     (task) =>
       task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
@@ -3545,17 +3545,17 @@ export async function getHealerConsultationDetail(params: {
   const healerPhotoUrl = await createHealerProfilePhotoSignedUrl(
     healerListingProfile?.photo_path ?? null,
   );
-  const healiePhotoUrl = await createPatientProfilePhotoSignedUrl(
+  const healiePhotoUrl = await createHealieProfilePhotoSignedUrl(
     consultationProfile?.photo_path ?? null,
   );
-  const noteHistory = workflow.notesByPatient.get(data.healie_user_id) ?? [];
+  const noteHistory = workflow.notesByHealie.get(data.healie_user_id) ?? [];
   const healerBrief = buildHealerBrief({
     assessment,
     chat,
     careStatus,
     followUpTasks,
   });
-  const timeline = buildPatientTimeline({
+  const timeline = buildHealieTimeline({
     healieUserId: data.healie_user_id,
     appointments: healieAppointments,
     noteHistory,
@@ -3566,7 +3566,7 @@ export async function getHealerConsultationDetail(params: {
   const appointmentById = new Map(
     healieAppointments.map((entry) => [entry.id, entry]),
   );
-  const prescriptionEmailHistory = await listPatientPrescriptionEmailHistory({
+  const prescriptionEmailHistory = await listHealiePrescriptionEmailHistory({
     healieUserId: data.healie_user_id,
     appointmentIds: healieAppointments.map((entry) => entry.id),
   });
@@ -3590,7 +3590,7 @@ export async function getHealerConsultationDetail(params: {
       healie_age: computeAgeFromDateOfBirth(
         consultationProfile?.date_of_birth ?? null,
       ),
-      healie_gender: formatPatientGenderLabel(
+      healie_gender: formatHealieGenderLabel(
         consultationProfile?.gender,
         consultationProfile?.gender_self_describe,
       ),
@@ -3704,12 +3704,12 @@ export async function getHealerAppointmentRescheduleData(params: {
   ] = await Promise.all([
     getProfiles([data.healie_user_id, params.healerUserId]),
     getAuthUsers([data.healie_user_id, params.healerUserId]),
-    getPatientConsultationProfiles([data.healie_user_id]),
-    listHealerAppointmentsByPatient({
+    getHealieConsultationProfiles([data.healie_user_id]),
+    listHealerAppointmentsByHealie({
       healerUserId: params.healerUserId,
       healieUserId: data.healie_user_id,
     }),
-    getHealerPatientWorkflowBundle({
+    getHealerHealieWorkflowBundle({
       healerUserId: params.healerUserId,
       healieUserIds: [data.healie_user_id],
     }),
@@ -3741,7 +3741,7 @@ export async function getHealerAppointmentRescheduleData(params: {
     authUsers.get(data.healie_user_id)?.full_name?.trim() ||
     profiles.get(data.healie_user_id)?.full_name?.trim() ||
     "SheHealy patient";
-  const healiePhotoUrl = await createPatientProfilePhotoSignedUrl(
+  const healiePhotoUrl = await createHealieProfilePhotoSignedUrl(
     consultationProfiles.get(data.healie_user_id)?.photo_path ?? null,
   );
   const healerName = formatHealerDisplayName(
@@ -3749,10 +3749,10 @@ export async function getHealerAppointmentRescheduleData(params: {
       profiles.get(params.healerUserId)?.full_name?.trim() ||
       "SheHealy healer",
   );
-  const careStatus = workflow.careStatusesByPatient.get(data.healie_user_id);
+  const careStatus = workflow.careStatusesByHealie.get(data.healie_user_id);
   const followUpTasks =
-    workflow.followUpTasksByPatient.get(data.healie_user_id) ?? [];
-  const chat = workflow.chatsByPatient.get(data.healie_user_id);
+    workflow.followUpTasksByHealie.get(data.healie_user_id) ?? [];
+  const chat = workflow.chatsByHealie.get(data.healie_user_id);
   const dueTasks = followUpTasks.filter(
     (task) =>
       task.status === "open" && getTimestampMs(task.due_at) <= Date.now(),
@@ -4155,7 +4155,7 @@ export async function saveHealerConsultationDetail(params: {
     updatedDetail.note?.updated_at
   ) {
     try {
-      await queueCompletedConsultationPatientEmail({
+      await queueCompletedConsultationHealieEmail({
         detail: updatedDetail,
         healerName,
       });
@@ -4181,7 +4181,7 @@ export async function saveHealerConsultationDetail(params: {
       };
 }
 
-export async function sendHealerPrescriptionToPatient(params: {
+export async function sendHealerPrescriptionToHealie(params: {
   healerUserId: string;
   appointmentId: string;
   noteText?: string | null;
@@ -4258,7 +4258,7 @@ export async function sendHealerPrescriptionToPatient(params: {
   );
 
   const prescriptionNotificationResult =
-    await queuePatientPrescriptionPdfNotification({
+    await queueHealiePrescriptionPdfNotification({
       appointmentId: params.appointmentId,
       doctorUserId: params.healerUserId,
       healieUserId: detail.appointment.healie_user_id,
@@ -4316,7 +4316,7 @@ export async function rescheduleHealerAppointment(params: {
   startsAt: string;
   endsAt: string;
   reason?: string | null;
-  notifyPatient?: boolean;
+  notifyHealie?: boolean;
   notifyHealer?: boolean;
 }): Promise<HealerAppointmentRescheduleData> {
   const { data: appointment, error: appointmentError } = await withTimeout(
@@ -4544,8 +4544,8 @@ export async function rescheduleHealerAppointment(params: {
       previousStartsAt: appointment.starts_at,
       nextStartsAt: targetSlot.starts_at,
       consultationMode: targetSlot.mode,
-      notifyPatient: params.notifyPatient,
-      notifyDoctor: params.notifyHealer,
+      notifyHealie: params.notifyHealie,
+      notifyHealer: params.notifyHealer,
     });
     const notificationIds = notificationResults.flatMap((result) =>
       result.recordId ? [result.recordId] : [],
@@ -4603,7 +4603,7 @@ export async function rescheduleHealerAppointment(params: {
   });
 }
 
-export async function updateHealerPatientCareStatus(params: {
+export async function updateHealerHealieCareStatus(params: {
   healerUserId: string;
   healieUserId: string;
   latestAppointmentId?: string | null;
@@ -4611,9 +4611,9 @@ export async function updateHealerPatientCareStatus(params: {
   notes?: string | null;
   nextReviewDueAt?: string | null;
   markReviewed?: boolean;
-}): Promise<HealerPatientCareStatusDetail> {
+}): Promise<HealerHealieCareStatusDetail> {
   const existingStatus = (
-    await listCareStatusesByPatientIds(params.healerUserId, [
+    await listCareStatusesByHealieIds(params.healerUserId, [
       params.healieUserId,
     ])
   ).get(params.healieUserId);

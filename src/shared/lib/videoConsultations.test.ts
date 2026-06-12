@@ -52,7 +52,7 @@ test('getAppointmentVideoJoinPath returns role-specific portal video paths', () 
       appointmentId: 'appointment-1',
       role: 'doctor',
     }),
-    '/doctor/consultations/appointment-1/video'
+    '/healer/consultations/appointment-1/video'
   );
 });
 
@@ -241,7 +241,7 @@ test('getConsultationUrlPathForAppointment chooses video paths only for eligible
       appointment: appointment({ mode: 'voice', status: 'confirmed' }),
       role: 'doctor',
     }),
-    `/doctor/consultations/${baseAppointment.id}`
+    `/healer/consultations/${baseAppointment.id}`
   );
 });
 

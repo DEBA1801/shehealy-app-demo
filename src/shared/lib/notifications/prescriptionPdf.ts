@@ -166,7 +166,7 @@ function buildPrescriptionLines(payload: PrescriptionPayload): PdfLine[] {
     lines,
     'Appointment Summary',
     [
-      `Patient: ${payload.healie_name}`,
+      `Healie: ${payload.healie_name}`,
       `Healer: ${payload.doctor_name}`,
       `Date and time: ${formatPdfDateTime(payload.starts_at)}${
         payload.ends_at ? ` to ${formatPdfDateTime(payload.ends_at)}` : ''

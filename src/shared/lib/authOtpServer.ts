@@ -29,7 +29,7 @@ function normalizeOtpRole(role: AuthOtpRole): 'healie' | 'doctor' {
   return role === 'doctor' ? 'doctor' : 'healie';
 }
 
-function isMissingDoctorPhoneColumnError(error: {
+function isMissingHealerPhoneColumnError(error: {
   message?: string | null;
   details?: string | null;
 } | null): boolean {
@@ -58,7 +58,7 @@ async function lookupHealieUserIdsByPhone(phoneNumber: string): Promise<string[]
   return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
 }
 
-async function lookupDoctorUserIdsByPhone(phoneNumber: string): Promise<string[]> {
+async function lookupHealerUserIdsByPhone(phoneNumber: string): Promise<string[]> {
   if (!doctorProfilesSupportPhoneNumber) {
     return [];
   }
@@ -73,7 +73,7 @@ async function lookupDoctorUserIdsByPhone(phoneNumber: string): Promise<string[]
   );
 
   if (error) {
-    if (isMissingDoctorPhoneColumnError(error)) {
+    if (isMissingHealerPhoneColumnError(error)) {
       doctorProfilesSupportPhoneNumber = false;
       return [];
     }
@@ -147,7 +147,7 @@ async function getPhoneNumbersByRole(
   );
 
   if (error) {
-    if (role === 'doctor' && isMissingDoctorPhoneColumnError(error)) {
+    if (role === 'doctor' && isMissingHealerPhoneColumnError(error)) {
       doctorProfilesSupportPhoneNumber = false;
       return new Map(uniqueUserIds.map((userId) => [userId, null]));
     }
@@ -184,7 +184,7 @@ export async function lookupOtpAccountsByIdentifier(params: {
 
   const userIds =
     normalizeOtpRole(params.role) === 'doctor'
-      ? await lookupDoctorUserIdsByPhone(normalizedPhone)
+      ? await lookupHealerUserIdsByPhone(normalizedPhone)
       : await lookupHealieUserIdsByPhone(normalizedPhone);
   const directoryEntries = await getUserDirectoryEntries(userIds);
   const accounts: AuthOtpAccountLookup[] = [];

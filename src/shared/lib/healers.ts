@@ -1,5 +1,16 @@
-export type { DoctorConsultationMode as HealerConsultationMode } from './doctors.ts';
+export type {
+  HealerAppointmentDetailRecord,
+  HealerConsultationMode,
+  HealerLanguage,
+  HealerRecord,
+  HealerSlotRecord,
+} from './healerDirectory.ts';
 export {
-  invalidateDoctorDirectoryCache as invalidateHealerDirectoryCache,
+  createHealerProfilePhotoProxyUrl,
+  getHealerAppointmentDetailByUserId,
+  getHealerById,
+  getVerifiedHealerProfilePhotoPath,
+  invalidateHealerDirectoryCache,
+  listHealers,
   normalizeLegacyAvailableSlots,
-} from './doctors.ts';
+} from './healerDirectory.ts';

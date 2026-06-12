@@ -22,7 +22,7 @@ const CANCELLABLE_PATIENT_APPOINTMENT_STATUSES = new Set([
   "confirmed",
 ]);
 
-export function hasPendingPatientCancellationRequest(
+export function hasPendingHealieCancellationRequest(
   appointment: AppointmentCancellationStatusInput,
 ): boolean {
   return (
@@ -31,10 +31,10 @@ export function hasPendingPatientCancellationRequest(
   );
 }
 
-export function canPatientRequestAppointmentCancellation(
+export function canHealieRequestAppointmentCancellation(
   appointment: AppointmentCancellationEligibilityInput,
 ): boolean {
-  if (hasPendingPatientCancellationRequest(appointment)) {
+  if (hasPendingHealieCancellationRequest(appointment)) {
     return false;
   }
 
@@ -51,7 +51,7 @@ export function canPatientRequestAppointmentCancellation(
   return startsAt > Date.now();
 }
 
-export function getPatientCancellationNotificationMessage(
+export function getHealieCancellationNotificationMessage(
   params: AppointmentCancellationNotificationInput,
 ): string {
   if (params.cancelledByRole === "doctor") {
@@ -61,10 +61,10 @@ export function getPatientCancellationNotificationMessage(
   return `${params.consultationLabel} has been cancelled.`;
 }
 
-export function getPatientAppointmentStatusMessage(
+export function getHealieAppointmentStatusMessage(
   appointment: AppointmentCancellationStatusInput,
 ): string | null {
-  if (!hasPendingPatientCancellationRequest(appointment)) {
+  if (!hasPendingHealieCancellationRequest(appointment)) {
     return null;
   }
 

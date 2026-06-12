@@ -7,11 +7,11 @@ import {
 import {
   HEALER_UNATTENDED_PRESCRIPTION_ERROR,
   type HealerPrescriptionMedicationInput,
-  sendHealerPrescriptionToPatient,
+  sendHealerPrescriptionToHealie,
 } from '@/src/features/healer/lib/healerPortal';
 
 type SendPrescriptionResponse =
-  | Awaited<ReturnType<typeof sendHealerPrescriptionToPatient>>
+  | Awaited<ReturnType<typeof sendHealerPrescriptionToHealie>>
   | { error: string };
 
 type RouteContext = {
@@ -102,7 +102,7 @@ export async function POST(
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);
     const { appointmentId } = await context.params;
-    const result = await sendHealerPrescriptionToPatient({
+    const result = await sendHealerPrescriptionToHealie({
       healerUserId: user.id,
       appointmentId,
       noteText: typeof body.note_text === 'string' ? body.note_text : null,

@@ -75,7 +75,7 @@ test('cancellation case renders as expandable action rows', () => {
   assert.match(component, /styles\.cancellationCaseCard/);
   assert.match(component, /cancellationActionRows/);
   assert.match(component, /expandedCancellationRowId/);
-  assert.match(component, /Patient requested cancellation/);
+  assert.match(component, /Healie requested cancellation/);
   assert.match(component, /Admin approved cancellation/);
   assert.match(component, /aria-expanded/);
   assert.match(component, /row\.reason \?/);

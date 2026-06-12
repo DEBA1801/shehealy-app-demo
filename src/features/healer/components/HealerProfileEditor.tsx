@@ -19,7 +19,7 @@ export type HealerProfileFormValue = {
   primarySpecializationId: number | null;
   consultationModes: HealerConsultationMode[];
   feeAmount: string;
-  isAcceptingPatients: boolean;
+  isAcceptingHealies: boolean;
 };
 
 export type HealerSpecializationOption = {
@@ -67,7 +67,7 @@ export function createEmptyHealerProfileFormValue(
     primarySpecializationId: null,
     consultationModes: ['video'],
     feeAmount: '',
-    isAcceptingPatients: true,
+    isAcceptingHealies: true,
   };
 }
 
@@ -546,11 +546,11 @@ export default function HealerProfileEditor({
               <input
                 className={styles.checkbox}
                 type="checkbox"
-                checked={value.isAcceptingPatients}
+                checked={value.isAcceptingHealies}
                 onChange={(event) =>
                   setValue((current) => ({
                     ...current,
-                    isAcceptingPatients: event.target.checked,
+                    isAcceptingHealies: event.target.checked,
                   }))
                 }
               />

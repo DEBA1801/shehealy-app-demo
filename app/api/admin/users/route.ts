@@ -7,6 +7,7 @@ import {
 import {
   normalizeAdminUserRoleFilter,
   type AdminUserMutationAction,
+  type AdminUserRole,
   type AdminUsersResponse,
 } from '@/src/features/admin/lib/adminUsers';
 import {
@@ -38,14 +39,28 @@ function parsePageParam(value: string | null, fallback: number): number {
   return parsed;
 }
 
-function parseRole(value: unknown): 'patient' | 'doctor' | 'admin' | null {
-  return value === 'patient' || value === 'doctor' || value === 'admin'
-    ? value
-    : null;
+function parseRole(value: unknown): AdminUserRole | null {
+  if (value === 'healie' || value === 'patient') {
+    return 'healie';
+  }
+
+  if (value === 'healer' || value === 'doctor') {
+    return 'healer';
+  }
+
+  return value === 'admin' ? value : null;
 }
 
-function parseCreatableRole(value: unknown): 'patient' | 'doctor' | null {
-  return value === 'patient' || value === 'doctor' ? value : null;
+function parseCreatableRole(value: unknown): Exclude<AdminUserRole, 'admin'> | null {
+  if (value === 'healie' || value === 'patient') {
+    return 'healie';
+  }
+
+  if (value === 'healer' || value === 'doctor') {
+    return 'healer';
+  }
+
+  return null;
 }
 
 function parseString(value: unknown): string | null {

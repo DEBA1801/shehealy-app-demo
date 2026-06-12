@@ -65,7 +65,7 @@ function formatDuration(durationMinutes: number | null): string {
   return `${durationMinutes} min`;
 }
 
-function getPatientInitials(name: string): string {
+function getHealieInitials(name: string): string {
   const parts = name
     .trim()
     .split(/\s+/)
@@ -94,7 +94,7 @@ export default function HealerAppointmentReschedulePage({
   const [startTimeValue, setStartTimeValue] = useState('');
   const [endTimeValue, setEndTimeValue] = useState('');
   const [reason, setReason] = useState('');
-  const [notifyPatient, setNotifyPatient] = useState(true);
+  const [notifyHealie, setNotifyHealie] = useState(true);
   const [notifyHealer, setNotifyHealer] = useState(true);
 
   useEffect(() => {
@@ -187,7 +187,7 @@ export default function HealerAppointmentReschedulePage({
             starts_at: combinedStart.toISOString(),
             ends_at: combinedEnd.toISOString(),
             reason,
-            notify_patient: notifyPatient,
+            notify_patient: notifyHealie,
             notify_healer: notifyHealer,
           }),
           onMissingSession: () => {
@@ -322,8 +322,8 @@ export default function HealerAppointmentReschedulePage({
                   <label className={styles.checkboxRow}>
                     <input
                       type="checkbox"
-                      checked={notifyPatient}
-                      onChange={(event) => setNotifyPatient(event.target.checked)}
+                      checked={notifyHealie}
+                      onChange={(event) => setNotifyHealie(event.target.checked)}
                     />
                     <span>Notify patient about the rescheduled appointment</span>
                   </label>
@@ -368,12 +368,12 @@ export default function HealerAppointmentReschedulePage({
               <div className={styles.identityRow}>
                 <PhotoInitialsAvatar
                   src={data.appointment.healie_photo_url}
-                  initials={getPatientInitials(data.appointment.healie_name)}
+                  initials={getHealieInitials(data.appointment.healie_name)}
                   className={styles.avatar}
                   imageClassName={styles.avatarImage}
                 />
                 <div>
-                  <p className={styles.detailLabel}>Patient</p>
+                  <p className={styles.detailLabel}>Healie</p>
                   <p className={styles.detailValue}>{data.appointment.healie_name}</p>
                 </div>
               </div>

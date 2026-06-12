@@ -446,7 +446,7 @@
   border-color: rgba(131, 180, 148, 0.24);
 }
 
-.dashboardMetricPatients {
+.dashboardMetricHealies {
   border-color: rgba(199, 152, 82, 0.24);
 }
 
@@ -480,7 +480,7 @@
   color: var(--color-shehealy-success-text);
 }
 
-.dashboardMetricPatients .dashboardMetricIcon {
+.dashboardMetricHealies .dashboardMetricIcon {
   background: rgba(199, 152, 82, 0.14);
   color: #b7782a;
 }
@@ -831,32 +831,32 @@
 }
 
 .scheduleOverviewPanel,
-.overviewPatientPanel {
+.overviewHealiePanel {
   padding: 24px;
   border-radius: 22px;
 }
 
-.overviewPatientPanel .panelHeader {
+.overviewHealiePanel .panelHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
 }
 
-.overviewPatientTableWrap {
+.overviewHealieTableWrap {
   margin-top: 10px;
 }
 
-.overviewPatientTable {
+.overviewHealieTable {
   min-width: 820px;
 }
 
-.overviewPatientTable th:last-child,
-.overviewPatientTable td:last-child {
+.overviewHealieTable th:last-child,
+.overviewHealieTable td:last-child {
   text-align: right;
 }
 
-.overviewPatientTable .inlineLinkMuted {
+.overviewHealieTable .inlineLinkMuted {
   white-space: nowrap;
 }
 
@@ -886,7 +886,7 @@
 
 .scheduleCountValue,
 .scheduleCountLabel,
-.schedulePatientName {
+.scheduleHealieName {
   margin: 0;
 }
 
@@ -998,14 +998,14 @@
   min-width: 0;
 }
 
-.schedulePatientName {
+.scheduleHealieName {
   color: var(--color-shehealy-ink);
   font-size: 0.87rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.schedulePatientMeta {
+.scheduleHealieMeta {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1106,7 +1106,7 @@
   color: var(--color-shehealy-lilac-500);
 }
 
-.scheduleTypeNewPatient {
+.scheduleTypeNewHealie {
   border-color: rgba(199, 152, 82, 0.24);
   background: rgba(199, 152, 82, 0.12);
   color: #9a6423;
@@ -1492,7 +1492,7 @@
   background: var(--color-shehealy-accent-soft);
 }
 
-.timelineSourcePatient {
+.timelineSourceHealie {
   border-color: var(--color-shehealy-line-strong);
   background: var(--color-shehealy-surface-tint-strong);
 }
@@ -3792,7 +3792,7 @@
 
   .schedulePanelHeader,
   .upcomingScheduleRow,
-  .overviewPatientPanel .panelHeader,
+  .overviewHealiePanel .panelHeader,
   .profileViewHeader,
   .profileViewIdentity {
     flex-direction: column;

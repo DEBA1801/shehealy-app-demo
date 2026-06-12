@@ -119,7 +119,7 @@ function mapProfileToFormValue(
       profile.consultation_modes
     ),
     feeAmount: profile.fee_amount ? String(profile.fee_amount) : '',
-    isAcceptingPatients: profile.is_accepting_patients,
+    isAcceptingHealies: profile.is_accepting_patients,
   };
 }
 
@@ -242,7 +242,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
           ),
           fee_amount: value.feeAmount.trim() ? Number(value.feeAmount) : null,
           fee_currency: 'INR',
-          is_accepting_patients: value.isAcceptingPatients,
+          is_accepting_patients: value.isAcceptingHealies,
         }),
       })) as HealerOnboardingResponse;
 

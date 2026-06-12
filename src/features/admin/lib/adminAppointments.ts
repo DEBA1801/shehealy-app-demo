@@ -2,7 +2,7 @@ import type {
   AppointmentPaymentStatus,
   AppointmentPaymentSummary,
 } from "@/src/shared/lib/payments/appointmentPayments";
-import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
+import type { HealerConsultationMode } from "@/src/shared/lib/healers";
 
 export type AdminAppointmentStatus =
   | "payment_pending"
@@ -36,7 +36,7 @@ export type AdminAppointmentListItem = {
   };
   starts_at: string;
   ends_at: string | null;
-  consultation_mode: DoctorConsultationMode;
+  consultation_mode: HealerConsultationMode;
   status: AdminAppointmentStatus;
   healie_cancellation_requested_at: string | null;
   booking_notes: string | null;

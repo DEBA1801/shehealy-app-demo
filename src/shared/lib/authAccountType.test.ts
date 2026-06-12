@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   getAuthAccountType,
   getAuthMetadataRole,
-  canUseDoctorAccount,
+  canUseHealerAccount,
   canUseHealieAccount,
 } from './authAccountType.ts';
 
@@ -88,10 +88,10 @@ test('doctor and healie account gates reject other account types', () => {
   assert.equal(canUseHealieAccount('healer'), false);
   assert.equal(canUseHealieAccount('admin'), false);
 
-  assert.equal(canUseDoctorAccount('doctor'), true);
-  assert.equal(canUseDoctorAccount('healer'), true);
-  assert.equal(canUseDoctorAccount(null), false);
-  assert.equal(canUseDoctorAccount('healie'), false);
-  assert.equal(canUseDoctorAccount('patient'), false);
-  assert.equal(canUseDoctorAccount('admin'), false);
+  assert.equal(canUseHealerAccount('doctor'), true);
+  assert.equal(canUseHealerAccount('healer'), true);
+  assert.equal(canUseHealerAccount(null), false);
+  assert.equal(canUseHealerAccount('healie'), false);
+  assert.equal(canUseHealerAccount('patient'), false);
+  assert.equal(canUseHealerAccount('admin'), false);
 });

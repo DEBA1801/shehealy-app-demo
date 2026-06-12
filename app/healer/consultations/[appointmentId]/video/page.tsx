@@ -28,7 +28,7 @@ export default async function HealerConsultationVideoRoute({
         role="healer"
         appointmentId={appointmentId}
         access={detail.video_access}
-        counterpartLabel="Patient"
+        counterpartLabel="Healie"
         counterpartName={detail.appointment.healie_name}
         startsAt={detail.appointment.starts_at}
         status={detail.appointment.status}

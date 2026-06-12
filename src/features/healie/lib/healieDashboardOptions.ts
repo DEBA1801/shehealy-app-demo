@@ -1,9 +1,9 @@
-export type PatientDashboardLoadOptions = {
+export type HealieDashboardLoadOptions = {
   normalizeStatuses?: boolean;
 };
 
-export function shouldNormalizePatientDashboardStatuses(
-  options: PatientDashboardLoadOptions = {}
+export function shouldNormalizeHealieDashboardStatuses(
+  options: HealieDashboardLoadOptions = {}
 ): boolean {
   return options.normalizeStatuses !== false;
 }

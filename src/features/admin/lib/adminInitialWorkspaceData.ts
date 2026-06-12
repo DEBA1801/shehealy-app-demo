@@ -1,11 +1,11 @@
 import type { AdminAppointmentsResponse } from './adminAppointments.ts';
-import type { AdminDoctorsResponse } from './adminDoctors.ts';
-import type { AdminPatientsResponse } from './adminPatients.ts';
+import type { AdminHealersResponse } from './adminHealers.ts';
+import type { AdminHealiesResponse } from './adminHealies.ts';
 import type { AdminUsersListResponse } from './adminUsers.ts';
 import type {
-  AdminDoctorPayoutListResponse,
-  AdminDoctorPayoutListStatus,
-} from './adminDoctorPayouts.ts';
+  AdminHealerPayoutListResponse,
+  AdminHealerPayoutListStatus,
+} from './adminHealerPayouts.ts';
 import type {
   AdminDashboardData,
   PaginatedSystemHealthIssueResponse,
@@ -20,12 +20,12 @@ export type AdminInitialWorkspaceData =
     }
   | {
       workspace: 'doctors';
-      doctors: Extract<AdminDoctorsResponse, { items: unknown[] }> | null;
+      doctors: Extract<AdminHealersResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
       workspace: 'patients';
-      patients: Extract<AdminPatientsResponse, { items: unknown[] }> | null;
+      patients: Extract<AdminHealiesResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
@@ -40,7 +40,7 @@ export type AdminInitialWorkspaceData =
     }
   | {
       workspace: 'payments';
-      payments: AdminDoctorPayoutListResponse | null;
+      payments: AdminHealerPayoutListResponse | null;
       error: string | null;
     }
   | {
@@ -79,10 +79,10 @@ export async function loadAdminInitialWorkspaceData(
     }
 
     if (route.workspace === 'doctors') {
-      const { listAdminDoctorList } = await import('./adminPortal.ts');
+      const { listAdminHealerList } = await import('./adminPortal.ts');
       return {
         workspace: 'doctors',
-        doctors: await listAdminDoctorList({
+        doctors: await listAdminHealerList({
           status: 'all',
           search: '',
           page: 1,
@@ -93,10 +93,10 @@ export async function loadAdminInitialWorkspaceData(
     }
 
     if (route.workspace === 'patients') {
-      const { listAdminPatientList } = await import('./adminPatientsData.ts');
+      const { listAdminHealieList } = await import('./adminHealiesData.ts');
       return {
         workspace: 'patients',
-        patients: await listAdminPatientList({
+        patients: await listAdminHealieList({
           status: 'all',
           search: '',
           page: 1,
@@ -134,11 +134,11 @@ export async function loadAdminInitialWorkspaceData(
     }
 
     if (route.workspace === 'payments') {
-      const { listAdminDoctorPayouts } = await import('./adminDoctorPayouts.ts');
+      const { listAdminHealerPayouts } = await import('./adminHealerPayouts.ts');
       return {
         workspace: 'payments',
-        payments: await listAdminDoctorPayouts({
-          status: 'all' as AdminDoctorPayoutListStatus,
+        payments: await listAdminHealerPayouts({
+          status: 'all' as AdminHealerPayoutListStatus,
           doctorUserId: null,
           from: null,
           to: null,

@@ -3,12 +3,12 @@ import {
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
 import {
-  getPatientConsultationProfileStatus,
-  getPatientFullNameFromUser,
-  getPatientOnboardingStatus,
+  getHealieConsultationProfileStatus,
+  getHealieFullNameFromUser,
+  getHealieOnboardingStatus,
 } from "@/src/features/healie/lib/healieAuth";
-import { getPatientProfileByUserId } from "@/src/features/healie/lib/healieAuth";
-import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
+import { getHealieProfileByUserId } from "@/src/features/healie/lib/healieAuth";
+import { getHealerProfileByUserId } from "@/src/features/healer/lib/healerAuth";
 import type { User } from "@supabase/supabase-js";
 
 import {
@@ -245,7 +245,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
   nextPath?: string;
 }): Promise<string> {
   if (params.role === "doctor") {
-    const profile = await getDoctorProfileByUserId(params.user.id);
+    const profile = await getHealerProfileByUserId(params.user.id);
     return resolveSignedInDestination(
       "doctor",
       params.nextPath,
@@ -253,9 +253,9 @@ export async function resolveOtpAuthenticatedDestination(params: {
     );
   }
 
-  const profile = await getPatientProfileByUserId(params.user.id);
-  const fullName = getPatientFullNameFromUser(params.user);
-  const onboardingStatus = getPatientOnboardingStatus({
+  const profile = await getHealieProfileByUserId(params.user.id);
+  const fullName = getHealieFullNameFromUser(params.user);
+  const onboardingStatus = getHealieOnboardingStatus({
     fullName,
     profile,
   });
@@ -264,7 +264,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
     return buildOnboardingHref("healie", params.nextPath);
   }
 
-  const consultationStatus = getPatientConsultationProfileStatus({
+  const consultationStatus = getHealieConsultationProfileStatus({
     fullName,
     profile,
   });

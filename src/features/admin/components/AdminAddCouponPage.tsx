@@ -77,7 +77,7 @@ export default function AdminAddCouponPage() {
     <>
       <AdminCouponEditorForm
         title="Add new coupon"
-        body="You can create a coupon from here to provide discounts to your patients. For evergreen campaigns leave the expiry off."
+        body="You can create a coupon from here to provide discounts to your healies. For evergreen campaigns leave the expiry off."
         submitLabel="Create coupon"
         submittingLabel="Creating..."
         initialValues={INITIAL_FORM}

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
-import { getPatientNotifications } from '@/src/features/healie/lib/healiePortal';
+import { getHealieNotifications } from '@/src/features/healie/lib/healiePortal';
 
 const DEFAULT_NOTIFICATIONS_LIMIT = 5;
 const MAX_NOTIFICATIONS_LIMIT = 25;
@@ -34,16 +34,16 @@ function getUnreadOnly(request: NextRequest): boolean {
   return request.nextUrl.searchParams.get('unread') === '1';
 }
 
-type PatientNotificationsResponse =
-  | Awaited<ReturnType<typeof getPatientNotifications>>
+type HealieNotificationsResponse =
+  | Awaited<ReturnType<typeof getHealieNotifications>>
   | { error: string };
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<PatientNotificationsResponse>> {
+): Promise<NextResponse<HealieNotificationsResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const notifications = await getPatientNotifications({
+    const notifications = await getHealieNotifications({
       userId: user.id,
       limit: getNotificationsLimit(request),
       offset: getNotificationsOffset(request),
@@ -54,7 +54,7 @@ export async function GET(
   } catch (error) {
     console.error('Unexpected error while loading patient notifications:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

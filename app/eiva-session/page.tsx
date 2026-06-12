@@ -3,17 +3,17 @@ import { notFound } from "next/navigation";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
-import HealiePortalHeader from "@/src/features/healie/components/PatientPortalHeader";
+import HealiePortalHeader from "@/src/features/healie/components/HealiePortalHeader";
 import {
   getAssessmentSession,
   getFlowQuestionById,
 } from "@/src/features/healie/lib/assessmentFlow";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 import {
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  HealieAuthError,
+  requireHealieFeatureAccess,
 } from "@/src/features/healie/lib/healieAuth";
-import { requirePatientPageSession } from "@/src/features/healie/lib/healieServerSession";
+import { requireHealiePageSession } from "@/src/features/healie/lib/healieServerSession";
 import type { InitialEivaSessionData } from "@/src/features/healie/lib/healiePortalInitialState";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +29,12 @@ async function getInitialEivaSessionData(
   sessionId: string,
 ): Promise<InitialEivaSessionData | null> {
   try {
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId,
       feature: "chat",
     });
   } catch (error) {
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return null;
     }
 
@@ -101,7 +101,7 @@ async function EivaSessionRouteContent({
   const nextPath = sessionId
     ? `/eiva-session?session_id=${encodeURIComponent(sessionId)}`
     : "/eiva-session";
-  const { user } = await requirePatientPageSession(nextPath);
+  const { user } = await requireHealiePageSession(nextPath);
   const initialSessionDetail = sessionId
     ? await getInitialEivaSessionData(user.id, sessionId)
     : null;

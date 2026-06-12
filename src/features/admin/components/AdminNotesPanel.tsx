@@ -6,7 +6,7 @@ import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import {
   formatAdminDateTime,
   type AdminNoteRecord,
-} from '@/src/features/admin/lib/adminDoctors';
+} from '@/src/features/admin/lib/adminHealers';
 
 type AdminNotesPanelProps = {
   title?: string;

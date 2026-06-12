@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { shouldNormalizePatientDashboardStatuses } from './healieDashboardOptions.ts';
+import { shouldNormalizeHealieDashboardStatuses } from './healieDashboardOptions.ts';
 
 test('patient dashboard status normalization defaults on', () => {
-  assert.equal(shouldNormalizePatientDashboardStatuses(), true);
-  assert.equal(shouldNormalizePatientDashboardStatuses({}), true);
+  assert.equal(shouldNormalizeHealieDashboardStatuses(), true);
+  assert.equal(shouldNormalizeHealieDashboardStatuses({}), true);
 });
 
 test('patient dashboard status normalization can be disabled for render-only loads', () => {
   assert.equal(
-    shouldNormalizePatientDashboardStatuses({ normalizeStatuses: false }),
+    shouldNormalizeHealieDashboardStatuses({ normalizeStatuses: false }),
     false
   );
 });

@@ -58,7 +58,7 @@ type SlotLookup = {
   status: string | null;
 };
 
-type DoctorFeeLookup = {
+type HealerFeeLookup = {
   fee_amount: number | null;
   fee_currency: string | null;
 };
@@ -245,7 +245,7 @@ async function countCouponRedemptions(couponId: string): Promise<number> {
   return count ?? 0;
 }
 
-async function hasPatientRedeemedCoupon(params: {
+async function hasHealieRedeemedCoupon(params: {
   couponId: string;
   healieUserId: string;
 }): Promise<boolean> {
@@ -301,7 +301,7 @@ async function loadSlotPricing(params: {
         .from('doctor_profiles')
         .select('fee_amount, fee_currency')
         .eq('user_id', params.doctorUserId)
-        .maybeSingle<DoctorFeeLookup>())(),
+        .maybeSingle<HealerFeeLookup>())(),
     8000
   );
 
@@ -329,7 +329,7 @@ export async function previewAppointmentCoupon(params: {
   const coupon = normalizedCode ? await loadCouponByCode(normalizedCode) : null;
   const redemptionCount = coupon ? await countCouponRedemptions(coupon.id) : 0;
   const alreadyRedeemed = coupon
-    ? await hasPatientRedeemedCoupon({
+    ? await hasHealieRedeemedCoupon({
         couponId: coupon.id,
         healieUserId: params.healieUserId,
       })

@@ -6,12 +6,12 @@ import {
   buildPaymentRevenueTrend,
 } from './dashboardAnalytics.ts';
 import {
-  countDashboardPatientsCreatedInRange,
-  filterDashboardPatientProfiles,
-} from './dashboardPatientMetrics.ts';
+  countDashboardHealiesCreatedInRange,
+  filterDashboardHealieProfiles,
+} from './dashboardHealieMetrics.ts';
 
 test('dashboard patient profile filtering excludes doctor and admin accounts', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
+  const filteredProfiles = filterDashboardHealieProfiles({
     patients: [
       {
         user_id: 'patient-user-id',
@@ -42,7 +42,7 @@ test('dashboard patient profile filtering excludes doctor and admin accounts', (
 });
 
 test('dashboard patient range counting uses filtered patient profiles only', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
+  const filteredProfiles = filterDashboardHealieProfiles({
     patients: [
       {
         user_id: 'patient-in-range',
@@ -67,7 +67,7 @@ test('dashboard patient range counting uses filtered patient profiles only', () 
   });
 
   assert.equal(
-    countDashboardPatientsCreatedInRange(filteredProfiles, {
+    countDashboardHealiesCreatedInRange(filteredProfiles, {
       start: new Date('2026-04-24T00:00:00.000Z'),
       end: new Date('2026-04-24T23:59:59.999Z'),
     }),
@@ -76,7 +76,7 @@ test('dashboard patient range counting uses filtered patient profiles only', () 
 });
 
 test('dashboard patient profile filtering requires true patient account type', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
+  const filteredProfiles = filterDashboardHealieProfiles({
     patients: [
       {
         user_id: 'typed-patient',

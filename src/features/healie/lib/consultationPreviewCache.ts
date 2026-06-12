@@ -5,7 +5,7 @@ import type {
   AppointmentRecord,
   AppointmentStatus,
 } from '@/src/shared/lib/appointments';
-import type { DoctorRecord } from '@/src/shared/lib/doctors';
+import type { HealerRecord } from '@/src/shared/lib/healers';
 
 const CONSULTATION_PREVIEW_CACHE_PREFIX = 'shehealy:patient-consultation-preview:';
 const CONSULTATION_PREVIEW_CACHE_TTL_MS = 3 * 60_000;
@@ -51,9 +51,9 @@ function readSessionCache(appointmentId: string): AppointmentDetail | null {
   }
 }
 
-export function buildPatientConsultationPreview(params: {
+export function buildHealieConsultationPreview(params: {
   appointment: AppointmentRecord;
-  doctor: DoctorRecord;
+  doctor: HealerRecord;
   status?: AppointmentStatus;
 }): AppointmentDetail {
   return {
@@ -90,7 +90,7 @@ export function buildPatientConsultationPreview(params: {
   };
 }
 
-export function cachePatientConsultationPreview(detail: AppointmentDetail): void {
+export function cacheHealieConsultationPreview(detail: AppointmentDetail): void {
   const entry: CachedConsultationPreview = {
     detail,
     expiresAt: Date.now() + CONSULTATION_PREVIEW_CACHE_TTL_MS,
@@ -112,7 +112,7 @@ export function cachePatientConsultationPreview(detail: AppointmentDetail): void
   }
 }
 
-export function readCachedPatientConsultation(
+export function readCachedHealieConsultation(
   appointmentId: string,
   options?: { includeSessionStorage?: boolean }
 ): AppointmentDetail | null {

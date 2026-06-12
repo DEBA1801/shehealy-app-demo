@@ -1,12 +1,12 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
-import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorWorkspaceCache';
-import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
+import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import {
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
-  queueDoctorAppointmentRequestedNotification,
-  queueDoctorAppointmentStatusChangedNotification,
+  queueHealerAppointmentRequestedNotification,
+  queueHealerAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
 import {
@@ -24,7 +24,7 @@ import {
   type RazorpayOrder,
   type RazorpayPayment,
 } from '@/src/shared/lib/payments/razorpay';
-import { calculateDoctorEarningsSplit } from '@/src/shared/lib/payments/earningsSplit';
+import { calculateHealerEarningsSplit } from '@/src/shared/lib/payments/earningsSplit';
 
 export const PAYMENT_HOLD_MINUTES = 15;
 
@@ -91,7 +91,7 @@ type PaymentRecord = {
 
 function buildEarningsSplitSnapshot(amountSubunits: number, calculatedAt: string) {
   return {
-    ...calculateDoctorEarningsSplit(amountSubunits),
+    ...calculateHealerEarningsSplit(amountSubunits),
     earnings_split_calculated_at: calculatedAt,
   };
 }
@@ -117,7 +117,7 @@ type PaymentAppointmentRecord = {
 
 export type ExpirePendingPaymentHoldsResult = {
   expiredCount: number;
-  releasedDoctorUserIds: string[];
+  releasedHealerUserIds: string[];
 };
 
 export type ManualAppointmentPaymentCaptureResult = {
@@ -583,7 +583,7 @@ export async function captureAppointmentPaymentManually(params: {
     nextAppointmentStatus = 'confirmed';
   }
 
-  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
 
   if (nextAppointmentStatus === 'confirmed' && appointment.status !== 'confirmed') {
     await queueConfirmedNotifications({
@@ -897,7 +897,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
         }),
         idempotencyKey: `appointment_requested:${appointment.id}:payment_verified`,
       });
-      await queueDoctorAppointmentRequestedNotification({
+      await queueHealerAppointmentRequestedNotification({
         appointmentId: appointment.id,
         doctorUserId: appointment.doctor_user_id,
         healieUserId: appointment.healie_user_id,
@@ -923,7 +923,7 @@ export async function verifyAppointmentCheckoutPayment(params: {
     }
   }
 
-  invalidateDoctorWorkspaceCache(payment.healer_user_id);
+  invalidateHealerWorkspaceCache(payment.healer_user_id);
 }
 
 async function loadPaymentAppointment(
@@ -981,7 +981,7 @@ async function queueConfirmedNotifications(params: {
     throw new Error(healieProfileResult.error.message || 'Failed to load patient name.');
   }
 
-  const doctorName = formatDoctorDisplayName(doctorProfileResult.data?.full_name);
+  const doctorName = formatHealerDisplayName(doctorProfileResult.data?.full_name);
   const healieName = healieProfileResult.data?.full_name?.trim() || null;
 
   await queueAppointmentStatusChangedNotification({
@@ -993,7 +993,7 @@ async function queueConfirmedNotifications(params: {
     previousStatus: params.previousStatus,
     nextStatus: 'confirmed',
   });
-  await queueDoctorAppointmentStatusChangedNotification({
+  await queueHealerAppointmentStatusChangedNotification({
     appointmentId: params.appointment.id,
     doctorUserId: params.appointment.doctor_user_id,
     healieUserId: params.appointment.healie_user_id,
@@ -1041,7 +1041,7 @@ async function markPaymentCaptured(params: {
   }
 
   if (['confirmed', 'completed', 'cancelled', 'no_show'].includes(appointment.status)) {
-    invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+    invalidateHealerWorkspaceCache(appointment.doctor_user_id);
     return;
   }
 
@@ -1062,7 +1062,7 @@ async function markPaymentCaptured(params: {
     throw new Error(appointmentError.message || 'Failed to confirm paid appointment.');
   }
 
-  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
 
   await queueConfirmedNotifications({
     appointment,
@@ -1153,14 +1153,14 @@ async function markPaymentFailed(params: {
     }
   }
 
-  invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(appointment.doctor_user_id);
 }
 
 export async function expirePendingPaymentHolds(params?: {
   appointmentId?: string;
 }): Promise<ExpirePendingPaymentHoldsResult> {
   const nowIso = new Date().toISOString();
-  const releasedDoctorUserIds = new Set<string>();
+  const releasedHealerUserIds = new Set<string>();
   let expiredCount = 0;
   let query = supabaseServer
     .from('appointment_payments')
@@ -1243,13 +1243,13 @@ export async function expirePendingPaymentHolds(params?: {
         throw new Error(slotUpdateError.message || 'Failed to release expired payment slot.');
       }
 
-      releasedDoctorUserIds.add(appointment.doctor_user_id);
+      releasedHealerUserIds.add(appointment.doctor_user_id);
     }
   }
 
   return {
     expiredCount,
-    releasedDoctorUserIds: [...releasedDoctorUserIds],
+    releasedHealerUserIds: [...releasedHealerUserIds],
   };
 }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import {
@@ -15,7 +15,7 @@ type RouteContext = {
   }>;
 };
 
-type PatientVideoTokenResponse = AppointmentVideoTokenResult | { error: string };
+type HealieVideoTokenResponse = AppointmentVideoTokenResult | { error: string };
 
 function getVideoTokenStatusCode(message: string): number {
   if (message === 'appointment_id was not found.') {
@@ -39,7 +39,7 @@ function getVideoTokenStatusCode(message: string): number {
 export async function POST(
   request: NextRequest,
   context: RouteContext
-): Promise<NextResponse<PatientVideoTokenResponse>> {
+): Promise<NextResponse<HealieVideoTokenResponse>> {
   const { appointmentId } = await context.params;
 
   if (!appointmentId?.trim()) {
@@ -58,7 +58,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while creating patient video token:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

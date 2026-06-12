@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import styles from "@/src/features/healie/components/HealerListingPage.module.css";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
-import { listHealers } from "@/src/shared/lib/doctors";
+import { listHealers } from "@/src/shared/lib/healers";
 
 function formatModeLabel(mode: string): string {
   switch (mode) {

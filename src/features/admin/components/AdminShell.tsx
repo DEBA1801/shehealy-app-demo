@@ -155,7 +155,7 @@ function isActive(
     );
   }
 
-  if (href === "/admin?workspace=patients") {
+  if (href === "/admin?workspace=healies") {
     return (
       pathname === "/admin" && searchParams.get("workspace") === "patients"
     );
@@ -478,7 +478,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     [key: string]: boolean;
   }>({
     patients:
-      pathname.startsWith("/admin/patients") ||
+      pathname.startsWith("/admin/healies") ||
       searchParams.get("workspace") === "patients",
     coupons: pathname.startsWith("/admin/coupons"),
     appointments:
@@ -490,7 +490,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   });
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
-  const pathPatientUserId =
+  const pathHealieUserId =
     pathSegments[1] === "patients" ? (pathSegments[2] ?? null) : null;
   const pathAppointmentId =
     pathSegments[1] === "appointments" ? (pathSegments[2] ?? null) : null;
@@ -559,14 +559,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   };
 
   const getBreadcrumb = () => {
-    if (pathPatientUserId) {
+    if (pathHealieUserId) {
       return {
-        label: "Patients",
-        current: `Patient #${pathPatientUserId.slice(0, 8)}...`,
+        label: "Healies",
+        current: `Healie #${pathHealieUserId.slice(0, 8)}...`,
       };
     }
     if (searchParams.get("workspace") === "patients") {
-      return { label: "Patients", current: "Patient Roster" };
+      return { label: "Healies", current: "Healie Roster" };
     }
     if (
       searchParams.get("workspace") === "healers" ||
@@ -835,23 +835,23 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <nav aria-label="Admin navigation" className={styles.navSection}>
               <div className={styles.navList}>
                 {adminPrimaryNavItems.map((item) => {
-                  const isPatients = item.label === "Patients";
+                  const isHealies = item.label === "Healies";
                   const isCoupons = item.label === "Coupons";
                   const isAppointments = item.label === "Appointments";
-                  const isPatientActive =
+                  const isHealieActive =
                     isActive(pathname, item.href, searchParams) ||
-                    pathname.startsWith("/admin/patients");
+                    pathname.startsWith("/admin/healies");
                   const isCouponActive = pathname.startsWith("/admin/coupons");
                   const isAppointmentActive =
                     isActive(pathname, item.href, searchParams) ||
                     pathname.startsWith("/admin/appointments");
 
-                  if (isPatients) {
+                  if (isHealies) {
                     return (
                       <div key={item.href}>
                         <button
                           type="button"
-                          className={`${styles.navLink} ${isPatientActive ? styles.navLinkActive : ""}`.trim()}
+                          className={`${styles.navLink} ${isHealieActive ? styles.navLinkActive : ""}`.trim()}
                           onClick={() => {
                             toggleSection("patients");
                             setMobileMenuOpen(false);
@@ -879,32 +879,32 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                           <div className={styles.subnavSection}>
                             <div className={styles.subnavList}>
                               <Link
-                                href="/admin?workspace=patients"
-                                className={`${styles.subnavLink} ${!pathPatientUserId && searchParams.get("workspace") === "patients" ? styles.subnavLinkActive : ""}`.trim()}
+                                href="/admin?workspace=healies"
+                                className={`${styles.subnavLink} ${!pathHealieUserId && searchParams.get("workspace") === "patients" ? styles.subnavLinkActive : ""}`.trim()}
                                 onClick={() => setMobileMenuOpen(false)}
                               >
                                 <span className={styles.subnavDot} />
-                                Patient roster
+                                Healie roster
                               </Link>
                               <button
                                 type="button"
-                                disabled={!pathPatientUserId}
-                                className={`${styles.subnavLink} ${pathPatientUserId ? styles.subnavLinkActive : styles.subnavLinkDisabled}`.trim()}
+                                disabled={!pathHealieUserId}
+                                className={`${styles.subnavLink} ${pathHealieUserId ? styles.subnavLinkActive : styles.subnavLinkDisabled}`.trim()}
                                 onClick={() => {
-                                  if (pathPatientUserId) {
-                                    window.location.href = `/admin/patients/${pathPatientUserId}`;
+                                  if (pathHealieUserId) {
+                                    window.location.href = `/admin/healies/${pathHealieUserId}`;
                                     setMobileMenuOpen(false);
                                   }
                                 }}
                                 title={
-                                  !pathPatientUserId
-                                    ? "Select a patient from the roster first"
+                                  !pathHealieUserId
+                                    ? "Select a Healie from the roster first"
                                     : ""
                                 }
                               >
                                 <span className={styles.subnavDot} />
-                                Patient workspace
-                                {!pathPatientUserId && (
+                                Healie workspace
+                                {!pathHealieUserId && (
                                   <svg
                                     className={styles.lockIcon}
                                     viewBox="0 0 16 16"

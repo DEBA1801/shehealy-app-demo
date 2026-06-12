@@ -1,23 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
-  getPatientProfileByUserId,
+  HealieAuthError,
+  getHealieProfileByUserId,
   requireAuthenticatedUserFromRequest,
-  updatePatientUserMetadata,
-  upsertPatientConsultationProfile,
+  updateHealieUserMetadata,
+  upsertHealieConsultationProfile,
 } from '@/src/features/healie/lib/healieAuth';
 import {
   isValidPastDateOfBirth,
-  isValidPatientPhoneNumber,
-  normalizePatientDateOfBirth,
-  normalizePatientFullName,
-  normalizePatientGenderSelfDescribe,
-  normalizePatientPhoneNumber,
-  type PatientConsultationGender,
+  isValidHealiePhoneNumber,
+  normalizeHealieDateOfBirth,
+  normalizeHealieFullName,
+  normalizeHealieGenderSelfDescribe,
+  normalizeHealiePhoneNumber,
+  type HealieConsultationGender,
 } from '@/src/features/healie/lib/healieProfile';
 
-type PatientProfileRequestBody = {
+type HealieProfileRequestBody = {
   full_name?: unknown;
   date_of_birth?: unknown;
   gender?: unknown;
@@ -26,7 +26,7 @@ type PatientProfileRequestBody = {
   photo_path?: unknown;
 };
 
-type PatientProfileResponse =
+type HealieProfileResponse =
   | {
       success: true;
     }
@@ -34,7 +34,7 @@ type PatientProfileResponse =
       error: string;
     };
 
-const VALID_GENDERS: PatientConsultationGender[] = [
+const VALID_GENDERS: HealieConsultationGender[] = [
   'female',
   'male',
   'non_binary',
@@ -42,32 +42,32 @@ const VALID_GENDERS: PatientConsultationGender[] = [
   'self_describe',
 ];
 
-function isConsultationGender(value: unknown): value is PatientConsultationGender {
-  return typeof value === 'string' && VALID_GENDERS.includes(value as PatientConsultationGender);
+function isConsultationGender(value: unknown): value is HealieConsultationGender {
+  return typeof value === 'string' && VALID_GENDERS.includes(value as HealieConsultationGender);
 }
 
 export async function PATCH(
   request: NextRequest
-): Promise<NextResponse<PatientProfileResponse>> {
-  let body: PatientProfileRequestBody;
+): Promise<NextResponse<HealieProfileResponse>> {
+  let body: HealieProfileRequestBody;
 
   try {
-    body = (await request.json()) as PatientProfileRequestBody;
+    body = (await request.json()) as HealieProfileRequestBody;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const fullName = normalizePatientFullName(
+  const fullName = normalizeHealieFullName(
     typeof body.full_name === 'string' ? body.full_name : null
   );
-  const dateOfBirth = normalizePatientDateOfBirth(
+  const dateOfBirth = normalizeHealieDateOfBirth(
     typeof body.date_of_birth === 'string' ? body.date_of_birth : null
   );
   const gender = isConsultationGender(body.gender) ? body.gender : null;
-  const genderSelfDescribe = normalizePatientGenderSelfDescribe(
+  const genderSelfDescribe = normalizeHealieGenderSelfDescribe(
     typeof body.gender_self_describe === 'string' ? body.gender_self_describe : null
   );
-  const phoneNumber = normalizePatientPhoneNumber(
+  const phoneNumber = normalizeHealiePhoneNumber(
     typeof body.phone_number === 'string' ? body.phone_number : null
   );
   const photoPath =
@@ -99,7 +99,7 @@ export async function PATCH(
     );
   }
 
-  if (!phoneNumber || !isValidPatientPhoneNumber(phoneNumber)) {
+  if (!phoneNumber || !isValidHealiePhoneNumber(phoneNumber)) {
     return NextResponse.json(
       { error: 'phone_number must be a valid phone number.' },
       { status: 400 }
@@ -108,7 +108,7 @@ export async function PATCH(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const existingProfile = await getPatientProfileByUserId(user.id);
+    const existingProfile = await getHealieProfileByUserId(user.id);
 
     if (!existingProfile) {
       return NextResponse.json(
@@ -117,12 +117,12 @@ export async function PATCH(
       );
     }
 
-    await updatePatientUserMetadata({
+    await updateHealieUserMetadata({
       userId: user.id,
       fullName,
     });
 
-    await upsertPatientConsultationProfile({
+    await upsertHealieConsultationProfile({
       userId: user.id,
       dateOfBirth,
       gender,
@@ -135,7 +135,7 @@ export async function PATCH(
   } catch (error) {
     console.error('Unexpected error while saving patient consultation profile:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

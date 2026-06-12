@@ -2,11 +2,11 @@ import {
   DEFAULT_RECURRING_AVAILABILITY_TIME_ZONE,
   DEFAULT_RECURRING_SLOT_DURATION_MINUTES,
   RECURRING_AVAILABILITY_HORIZON_DAYS,
-  ensureRecurringAvailabilitySlots as ensureDoctorRecurringAvailabilitySlots,
-  getDoctorRecurringAvailabilityRule,
-  upsertDoctorRecurringAvailabilityRule,
-  type DoctorRecurringAvailabilityRule,
-} from './doctorRecurringAvailability.ts';
+  ensureRecurringAvailabilitySlots as ensureCoreRecurringAvailabilitySlots,
+  getHealerRecurringAvailabilityRule as getCoreHealerRecurringAvailabilityRule,
+  upsertHealerRecurringAvailabilityRule as upsertCoreHealerRecurringAvailabilityRule,
+  type HealerRecurringAvailabilityRule as CoreHealerRecurringAvailabilityRule,
+} from './healerRecurringAvailabilityCore.ts';
 import type { HealerConsultationMode } from './healers.ts';
 
 export {
@@ -15,16 +15,16 @@ export {
   RECURRING_AVAILABILITY_HORIZON_DAYS,
 };
 
-export type HealerRecurringAvailabilityRule = DoctorRecurringAvailabilityRule;
+export type HealerRecurringAvailabilityRule = CoreHealerRecurringAvailabilityRule;
 
 export function ensureRecurringAvailabilitySlots(
   healerUserIds: string[]
 ): Promise<void> {
-  return ensureDoctorRecurringAvailabilitySlots(healerUserIds);
+  return ensureCoreRecurringAvailabilitySlots(healerUserIds);
 }
 
 export const ensureHealerRecurringAvailabilitySlots = ensureRecurringAvailabilitySlots;
-export const getHealerRecurringAvailabilityRule = getDoctorRecurringAvailabilityRule;
+export const getHealerRecurringAvailabilityRule = getCoreHealerRecurringAvailabilityRule;
 
 export function upsertHealerRecurringAvailabilityRule(params: {
   healerUserId: string;
@@ -37,7 +37,7 @@ export function upsertHealerRecurringAvailabilityRule(params: {
   timeZone?: string | null;
   isActive?: boolean;
 }): Promise<HealerRecurringAvailabilityRule> {
-  return upsertDoctorRecurringAvailabilityRule({
+  return upsertCoreHealerRecurringAvailabilityRule({
     doctorUserId: params.healerUserId,
     weekdays: params.weekdays,
     startTime: params.startTime,

@@ -46,7 +46,7 @@ test('healer routes redirect untyped users without healer profiles to healer aut
 test('healer routes redirect incomplete healers to onboarding', () => {
   assert.equal(
     getHealerPortalRedirectTarget({
-      nextPath: '/healer/patients',
+      nextPath: '/healer/healies',
       userRole: 'healer',
       profileComplete: false,
     }),

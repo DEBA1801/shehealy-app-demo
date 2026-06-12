@@ -6,7 +6,7 @@ export type AuthUserType = "healie" | "healer" | "doctor" | "patient";
 export const ADMIN_ROOT_PATH = "/admin";
 export const ADMIN_LOGIN_PATH = "/admin/login";
 
-type PatientMeResponse = {
+type HealieMeResponse = {
   authenticated: boolean;
   profile_complete?: boolean;
 };
@@ -16,7 +16,7 @@ type HealerMeResponse = {
   profile_complete?: boolean;
 };
 
-type ProfileResponse = PatientMeResponse | HealerMeResponse;
+type ProfileResponse = HealieMeResponse | HealerMeResponse;
 
 const ROUTING_CACHE_TTL_MS = 30_000;
 
@@ -265,7 +265,7 @@ export function normalizeAuthTypeHint(value: string | undefined): AuthUserType {
   return value === "doctor" || value === "healer" ? "healer" : "healie";
 }
 
-export function isDoctorRole(role: unknown): boolean {
+export function isHealerRole(role: unknown): boolean {
   return role === "doctor" || role === "healer";
 }
 

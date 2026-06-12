@@ -1,24 +1,24 @@
 import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 
-export type PatientConsultationGender =
+export type HealieConsultationGender =
   | 'female'
   | 'male'
   | 'non_binary'
   | 'prefer_not_to_say'
   | 'self_describe';
 
-export type PatientConsultationProfileFields = {
+export type HealieConsultationProfileFields = {
   date_of_birth: string | null;
-  gender: PatientConsultationGender | null;
+  gender: HealieConsultationGender | null;
   gender_self_describe: string | null;
   phone_number: string | null;
 };
 
-export type PatientConsultationProfileSnapshot = {
+export type HealieConsultationProfileSnapshot = {
   full_name: string | null;
-} & PatientConsultationProfileFields;
+} & HealieConsultationProfileFields;
 
-export type PatientConsultationMissingField =
+export type HealieConsultationMissingField =
   | 'full_name'
   | 'date_of_birth'
   | 'gender'
@@ -26,7 +26,7 @@ export type PatientConsultationMissingField =
   | 'phone_number';
 
 export const PATIENT_CONSULTATION_GENDER_OPTIONS: Array<{
-  value: PatientConsultationGender;
+  value: HealieConsultationGender;
   label: string;
 }> = [
   { value: 'female', label: 'Female' },
@@ -46,20 +46,20 @@ function isValidDateParts(year: number, month: number, day: number): boolean {
   );
 }
 
-export function normalizePatientFullName(value: string | null | undefined): string | null {
+export function normalizeHealieFullName(value: string | null | undefined): string | null {
   const normalized = value?.trim();
   return normalized ? normalized : null;
 }
 
-export function normalizePatientPhoneNumber(value: string | null | undefined): string | null {
+export function normalizeHealiePhoneNumber(value: string | null | undefined): string | null {
   return normalizeOtpPhoneNumber(value);
 }
 
-export function isValidPatientPhoneNumber(value: string | null | undefined): boolean {
-  return Boolean(normalizePatientPhoneNumber(value));
+export function isValidHealiePhoneNumber(value: string | null | undefined): boolean {
+  return Boolean(normalizeHealiePhoneNumber(value));
 }
 
-export function normalizePatientDateOfBirth(value: string | null | undefined): string | null {
+export function normalizeHealieDateOfBirth(value: string | null | undefined): string | null {
   const normalized = value?.trim();
 
   if (!normalized) {
@@ -84,7 +84,7 @@ export function normalizePatientDateOfBirth(value: string | null | undefined): s
 }
 
 export function isValidPastDateOfBirth(value: string | null | undefined): boolean {
-  const normalized = normalizePatientDateOfBirth(value);
+  const normalized = normalizeHealieDateOfBirth(value);
 
   if (!normalized) {
     return false;
@@ -101,15 +101,15 @@ export function isValidPastDateOfBirth(value: string | null | undefined): boolea
   return date.getTime() < todayUtc;
 }
 
-export function normalizePatientGenderSelfDescribe(
+export function normalizeHealieGenderSelfDescribe(
   value: string | null | undefined
 ): string | null {
   const normalized = value?.trim();
   return normalized ? normalized : null;
 }
 
-export function formatPatientGenderLabel(
-  gender: PatientConsultationGender | null | undefined,
+export function formatHealieGenderLabel(
+  gender: HealieConsultationGender | null | undefined,
   selfDescribe?: string | null
 ): string | null {
   switch (gender) {
@@ -122,7 +122,7 @@ export function formatPatientGenderLabel(
     case 'prefer_not_to_say':
       return 'Prefer not to say';
     case 'self_describe':
-      return normalizePatientGenderSelfDescribe(selfDescribe) ?? 'Self-described';
+      return normalizeHealieGenderSelfDescribe(selfDescribe) ?? 'Self-described';
     default:
       return null;
   }
@@ -132,7 +132,7 @@ export function computeAgeFromDateOfBirth(
   dateOfBirth: string | null | undefined,
   referenceDate = new Date()
 ): number | null {
-  const normalized = normalizePatientDateOfBirth(dateOfBirth);
+  const normalized = normalizeHealieDateOfBirth(dateOfBirth);
 
   if (!normalized || !isValidPastDateOfBirth(normalized)) {
     return null;
@@ -156,12 +156,12 @@ export function computeAgeFromDateOfBirth(
   return age >= 0 ? age : null;
 }
 
-export function getPatientConsultationProfileMissingFields(
-  profile: PatientConsultationProfileSnapshot
-): PatientConsultationMissingField[] {
-  const missingFields: PatientConsultationMissingField[] = [];
+export function getHealieConsultationProfileMissingFields(
+  profile: HealieConsultationProfileSnapshot
+): HealieConsultationMissingField[] {
+  const missingFields: HealieConsultationMissingField[] = [];
 
-  if (!normalizePatientFullName(profile.full_name)) {
+  if (!normalizeHealieFullName(profile.full_name)) {
     missingFields.push('full_name');
   }
 
@@ -173,13 +173,13 @@ export function getPatientConsultationProfileMissingFields(
     missingFields.push('gender');
   }
 
-  if (!isValidPatientPhoneNumber(profile.phone_number)) {
+  if (!isValidHealiePhoneNumber(profile.phone_number)) {
     missingFields.push('phone_number');
   }
 
   if (
     profile.gender === 'self_describe' &&
-    !normalizePatientGenderSelfDescribe(profile.gender_self_describe)
+    !normalizeHealieGenderSelfDescribe(profile.gender_self_describe)
   ) {
     missingFields.push('gender_self_describe');
   }
@@ -187,8 +187,8 @@ export function getPatientConsultationProfileMissingFields(
   return missingFields;
 }
 
-export function isPatientConsultationProfileComplete(
-  profile: PatientConsultationProfileSnapshot
+export function isHealieConsultationProfileComplete(
+  profile: HealieConsultationProfileSnapshot
 ): boolean {
-  return getPatientConsultationProfileMissingFields(profile).length === 0;
+  return getHealieConsultationProfileMissingFields(profile).length === 0;
 }

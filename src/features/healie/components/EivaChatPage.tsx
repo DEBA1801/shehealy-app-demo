@@ -62,7 +62,7 @@ type HealerSupportSummary = {
   } | null;
 };
 
-type PatientProfileSummary = {
+type HealieProfileSummary = {
   full_name: string | null;
   photo_url: string | null;
 };
@@ -179,13 +179,13 @@ function deriveMoodMeterState(params: {
   messages: ChatMessageRecord[];
 }): MoodMeterState {
   const latestAssistantMessage = getLastAssistantMessage(params.messages);
-  const recentPatientText = params.messages
+  const recentHealieText = params.messages
     .filter((message) => message.sender_role === "patient")
     .slice(-4)
     .map((message) => message.content.toLowerCase())
     .join(" ");
   const summaryText = params.chatSession?.context_summary?.toLowerCase() ?? "";
-  const combinedText = `${summaryText} ${recentPatientText}`.trim();
+  const combinedText = `${summaryText} ${recentHealieText}`.trim();
 
   const difficultPatterns = [
     "anxious",
@@ -469,8 +469,8 @@ export default function EivaChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [doctorSummary, setHealerSummary] =
     useState<HealerSupportSummary | null>(null);
-  const [healieProfile, setPatientProfile] =
-    useState<PatientProfileSummary | null>(null);
+  const [healieProfile, setHealieProfile] =
+    useState<HealieProfileSummary | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(
@@ -637,7 +637,7 @@ export default function EivaChatPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadPatientProfile() {
+    async function loadHealieProfile() {
       try {
         const data: {
           authenticated: true;
@@ -658,18 +658,18 @@ export default function EivaChatPage() {
           return;
         }
 
-        setPatientProfile({
+        setHealieProfile({
           full_name: data.user?.full_name ?? null,
           photo_url: data.profile?.photo_url ?? null,
         });
       } catch {
         if (active) {
-          setPatientProfile(null);
+          setHealieProfile(null);
         }
       }
     }
 
-    void loadPatientProfile();
+    void loadHealieProfile();
 
     return () => {
       active = false;
@@ -1114,7 +1114,7 @@ export default function EivaChatPage() {
                     className={
                       message.sender_role === "assistant"
                         ? styles.messageRowAssistant
-                        : styles.messageRowPatient
+                        : styles.messageRowHealie
                     }
                   >
                     <div className={styles.messageAvatarWrap}>
@@ -1141,21 +1141,21 @@ export default function EivaChatPage() {
                       className={
                         message.sender_role === "assistant"
                           ? styles.messageStackAssistant
-                          : styles.messageStackPatient
+                          : styles.messageStackHealie
                       }
                     >
                       <div
                         className={
                           message.sender_role === "assistant"
                             ? styles.messageBubbleAssistant
-                            : styles.messageBubblePatient
+                            : styles.messageBubbleHealie
                         }
                       >
                         <span
                           className={
                             message.sender_role === "assistant"
                               ? styles.messageMeta
-                              : `${styles.messageMeta} ${styles.messageMetaPatient}`
+                              : `${styles.messageMeta} ${styles.messageMetaHealie}`
                           }
                         >
                           {message.sender_role === "assistant" ? "EIVA" : "You"}
@@ -1168,14 +1168,14 @@ export default function EivaChatPage() {
                         className={
                           message.sender_role === "assistant"
                             ? styles.messageMetaRow
-                            : `${styles.messageMetaRow} ${styles.messageMetaRowPatient}`
+                            : `${styles.messageMetaRow} ${styles.messageMetaRowHealie}`
                         }
                       >
                         <span
                           className={
                             message.sender_role === "assistant"
                               ? styles.messageTime
-                              : `${styles.messageTime} ${styles.messageTimePatient}`
+                              : `${styles.messageTime} ${styles.messageTimeHealie}`
                           }
                         >
                           {formatMessageTimestamp(message.created_at)}

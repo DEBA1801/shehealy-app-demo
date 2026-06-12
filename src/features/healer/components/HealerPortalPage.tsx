@@ -361,7 +361,7 @@ function getAppointmentTypeClassName(type: string): string {
     case "follow-up":
       return styles.scheduleTypeFollowUp;
     case "new patient":
-      return styles.scheduleTypeNewPatient;
+      return styles.scheduleTypeNewHealie;
     default:
       return styles.scheduleTypeConsultation;
   }
@@ -385,7 +385,7 @@ function getPaymentBadgeClassName(
   }
 }
 
-function getPatientInitials(name: string): string {
+function getHealieInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
 
   if (parts.length === 0) {
@@ -402,21 +402,21 @@ function getAppointmentTimestamp(
   return Number.isNaN(timestamp) ? 0 : timestamp;
 }
 
-function getNextSevenDayPatientAppointments(
+function getNextSevenDayHealieAppointments(
   appointments: HealerDashboardScheduleAppointment[],
 ): HealerDashboardScheduleAppointment[] {
-  const rowsByPatient = new Map<string, HealerDashboardScheduleAppointment>();
+  const rowsByHealie = new Map<string, HealerDashboardScheduleAppointment>();
 
   for (const appointment of [...appointments].sort(
     (left, right) =>
       getAppointmentTimestamp(left) - getAppointmentTimestamp(right),
   )) {
-    if (!rowsByPatient.has(appointment.healie_user_id)) {
-      rowsByPatient.set(appointment.healie_user_id, appointment);
+    if (!rowsByHealie.has(appointment.healie_user_id)) {
+      rowsByHealie.set(appointment.healie_user_id, appointment);
     }
   }
 
-  return [...rowsByPatient.values()];
+  return [...rowsByHealie.values()];
 }
 
 export default function HealerPortalPage({
@@ -639,10 +639,10 @@ export default function HealerPortalPage({
             ? `${dashboard?.high_attention_patients_count ?? 0} need review`
             : "stable",
         value: dashboard?.assigned_patients_count ?? 0,
-        description: "Patients currently active in your care workspace",
-        actionLabel: "Patient roster",
-        href: "/healer/patients",
-        toneClassName: styles.dashboardMetricPatients,
+        description: "Healies currently active in your care workspace",
+        actionLabel: "Healie roster",
+        href: "/healer/healies",
+        toneClassName: styles.dashboardMetricHealies,
         signalClassName:
           (dashboard?.high_attention_patients_count ?? 0) > 0
             ? styles.dashboardMetricSignalWarm
@@ -657,9 +657,9 @@ export default function HealerPortalPage({
             ? `${dashboard?.follow_ups_due_count ?? 0} task${(dashboard?.follow_ups_due_count ?? 0) === 1 ? "" : "s"} due`
             : `${dashboard?.availability_count ?? 0} slots open`,
         value: dashboard?.follow_up_patients_due_count ?? 0,
-        description: "Patients who currently have overdue follow-up tasks",
+        description: "Healies who currently have overdue follow-up tasks",
         actionLabel: "Review follow-ups",
-        href: "/healer/patients?filter=due_follow_up&sort=follow_up_due",
+        href: "/healer/healies?filter=due_follow_up&sort=follow_up_due",
         toneClassName: styles.dashboardMetricFollowUps,
         signalClassName:
           (dashboard?.follow_ups_due_count ?? 0) > 0
@@ -673,17 +673,17 @@ export default function HealerPortalPage({
 
   const todayScheduleAppointments = dashboard?.today_schedule ?? [];
   const upcomingScheduleAppointments = dashboard?.upcoming_schedule ?? [];
-  const nextSevenDayPatientAppointments = useMemo(
+  const nextSevenDayHealieAppointments = useMemo(
     () =>
-      getNextSevenDayPatientAppointments([
+      getNextSevenDayHealieAppointments([
         ...todayScheduleAppointments,
         ...upcomingScheduleAppointments,
       ]),
     [todayScheduleAppointments, upcomingScheduleAppointments],
   );
-  const overviewPatientRows = useMemo(
-    () => nextSevenDayPatientAppointments.slice(0, 5),
-    [nextSevenDayPatientAppointments],
+  const overviewHealieRows = useMemo(
+    () => nextSevenDayHealieAppointments.slice(0, 5),
+    [nextSevenDayHealieAppointments],
   );
 
   const selectedTodayAppointment =
@@ -949,7 +949,7 @@ export default function HealerPortalPage({
                 {(
                   [
                     { id: "schedule", label: "Schedule" },
-                    { id: "patients", label: "Patients" },
+                    { id: "patients", label: "Healies" },
                   ] as const
                 ).map((tab) => {
                   const isActive = activeOverviewTab === tab.id;
@@ -1047,17 +1047,17 @@ export default function HealerPortalPage({
                               >
                                 <PhotoInitialsAvatar
                                   src={appointment.healie_photo_url}
-                                  initials={getPatientInitials(
+                                  initials={getHealieInitials(
                                     appointment.healie_name,
                                   )}
                                   className={styles.scheduleAvatar}
                                   imageClassName={styles.scheduleAvatarImage}
                                 />
                                 <span className={styles.scheduleIdentity}>
-                                  <span className={styles.schedulePatientName}>
+                                  <span className={styles.scheduleHealieName}>
                                     {appointment.healie_name}
                                   </span>
-                                  <span className={styles.schedulePatientMeta}>
+                                  <span className={styles.scheduleHealieMeta}>
                                     <span>
                                       {formatScheduleTime(
                                         appointment.starts_at,
@@ -1216,38 +1216,38 @@ export default function HealerPortalPage({
                   id="healer-overview-panel-patients"
                   role="tabpanel"
                   aria-labelledby="healer-overview-tab-patients"
-                  className={`${styles.panel} ${styles.overviewPatientPanel}`}
+                  className={`${styles.panel} ${styles.overviewHealiePanel}`}
                 >
                   <div className={styles.panelHeader}>
                     <div>
-                      <p className={styles.kicker}>Patients</p>
+                      <p className={styles.kicker}>Healies</p>
                       <h2 className={styles.sectionTitle}>
-                        Patients with upcoming appointments
+                        Healies with upcoming appointments
                       </h2>
                       <p className={styles.sectionBody}>
-                        {nextSevenDayPatientAppointments.length > 0
-                          ? `Showing ${overviewPatientRows.length} of ${nextSevenDayPatientAppointments.length} patient${nextSevenDayPatientAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
-                          : "Patients with upcoming appointments will appear here."}
+                        {nextSevenDayHealieAppointments.length > 0
+                          ? `Showing ${overviewHealieRows.length} of ${nextSevenDayHealieAppointments.length} patient${nextSevenDayHealieAppointments.length === 1 ? "" : "s"} with upcoming appointments.`
+                          : "Healies with upcoming appointments will appear here."}
                       </p>
                     </div>
                     <Link
                       className={styles.secondaryButton}
-                      href="/healer/patients"
+                      href="/healer/healies"
                     >
                       View all patients
                     </Link>
                   </div>
 
-                  {overviewPatientRows.length > 0 ? (
+                  {overviewHealieRows.length > 0 ? (
                     <div
-                      className={`${styles.healieTableWrap} ${styles.overviewPatientTableWrap}`}
+                      className={`${styles.healieTableWrap} ${styles.overviewHealieTableWrap}`}
                     >
                       <table
-                        className={`${styles.healieTable} ${styles.overviewPatientTable}`}
+                        className={`${styles.healieTable} ${styles.overviewHealieTable}`}
                       >
                         <thead>
                           <tr>
-                            <th>Patient</th>
+                            <th>Healie</th>
                             <th>Appointment</th>
                             <th>Status</th>
                             <th>Type</th>
@@ -1255,7 +1255,7 @@ export default function HealerPortalPage({
                           </tr>
                         </thead>
                         <tbody>
-                          {overviewPatientRows.map((appointment) => {
+                          {overviewHealieRows.map((appointment) => {
                             const appointmentStatus =
                               getAppointmentStatusPresentation(appointment);
                             const appointmentQuickActions =
@@ -1278,7 +1278,7 @@ export default function HealerPortalPage({
                                   <div className={styles.healieIdentityCell}>
                                     <PhotoInitialsAvatar
                                       src={appointment.healie_photo_url}
-                                      initials={getPatientInitials(
+                                      initials={getHealieInitials(
                                         appointment.healie_name,
                                       )}
                                       className={styles.healieAvatar}
@@ -1373,7 +1373,7 @@ export default function HealerPortalPage({
                     </div>
                   ) : null}
 
-                  {overviewPatientRows.length === 0 ? (
+                  {overviewHealieRows.length === 0 ? (
                     <article className={styles.emptyWorkflowItem}>
                       <p className={styles.itemTitle}>
                         No upcoming patient appointments

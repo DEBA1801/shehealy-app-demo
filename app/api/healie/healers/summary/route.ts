@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
-import { listHealers } from '@/src/shared/lib/doctors';
+import { listHealers } from '@/src/shared/lib/healers';
 
-type PatientHealerSummaryResponse =
+type HealieHealerSummaryResponse =
   | {
       authenticated: true;
       available_count: number;
@@ -22,7 +22,7 @@ type PatientHealerSummaryResponse =
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<PatientHealerSummaryResponse>> {
+): Promise<NextResponse<HealieHealerSummaryResponse>> {
   try {
     await requireAuthenticatedUserFromRequest(request);
 
@@ -46,7 +46,7 @@ export async function GET(
   } catch (error) {
     console.error('Unexpected error while loading patient doctor summary:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { authenticated: false, error: error.message },
         { status: error.statusCode }

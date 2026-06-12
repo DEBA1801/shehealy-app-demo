@@ -16,7 +16,7 @@ test('user role filters include an admins pill', () => {
   const component = readComponent();
 
   assert.match(component, /admin: 'Admins'/);
-  assert.match(component, /\['all', 'admin', 'doctor', 'patient'\] as const/);
+  assert.match(component, /\['all', 'admin', 'healer', 'healie'\] as const/);
 });
 
 test('admin users render admin-safe labels and actions', () => {
@@ -24,7 +24,7 @@ test('admin users render admin-safe labels and actions', () => {
 
   assert.match(
     component,
-    /return role === 'doctor' \? 'Healer' : role === 'admin' \? 'Admin' : 'Patient';/
+    /return role === 'healer' \? 'Healer' : role === 'admin' \? 'Admin' : 'Healie';/
   );
   assert.match(component, /function getProfilePath\(user: AdminUserListItem\): string \| null/);
   assert.match(component, /user\.role === 'admin'/);

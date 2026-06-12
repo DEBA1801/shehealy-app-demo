@@ -192,7 +192,7 @@ export async function POST(
       consultationModes,
       feeAmount: feeAmount !== null ? Number(feeAmount) : null,
       feeCurrency,
-      isAcceptingPatients: body.is_accepting_patients,
+      isAcceptingHealies: body.is_accepting_patients,
     });
 
     return NextResponse.json({ success: true }, { status: 200 });

@@ -34,8 +34,8 @@ function isActive(pathname: string, href: string): boolean {
     return pathname === '/healer';
   }
 
-  if (href === '/healer/patients') {
-    return pathname === href || pathname.startsWith('/healer/patients/') || pathname.startsWith('/healer/consultations');
+  if (href === '/healer/healies') {
+    return pathname === href || pathname.startsWith('/healer/healies/') || pathname.startsWith('/healer/consultations');
   }
 
   if (href === '/healer/earnings') {

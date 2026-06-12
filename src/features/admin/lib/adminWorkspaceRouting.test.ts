@@ -30,9 +30,9 @@ test('admin workspace query resolves patients workspace', () => {
   assert.deepEqual(
     resolveAdminWorkspaceRoute({
       pathname: '/admin',
-      searchParams: new URLSearchParams('workspace=patients'),
+      searchParams: new URLSearchParams('workspace=healies'),
     }),
-    { workspace: 'patients', nextPath: '/admin?workspace=patients' }
+    { workspace: 'patients', nextPath: '/admin?workspace=healies' }
   );
 });
 
@@ -61,7 +61,7 @@ test('admin system health issues route resolves system health workspace', () => 
 
 test('buildAdminWorkspaceNextPath preserves safe query params', () => {
   assert.equal(
-    buildAdminWorkspaceNextPath('/admin', new URLSearchParams('workspace=patients')),
-    '/admin?workspace=patients'
+    buildAdminWorkspaceNextPath('/admin', new URLSearchParams('workspace=healies')),
+    '/admin?workspace=healies'
   );
 });

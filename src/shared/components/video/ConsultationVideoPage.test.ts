@@ -21,7 +21,7 @@ test("healer video consultation places prescription creation in the room sidebar
   assert.match(drawerSource, /styles\.prescriptionDockSidebar/);
   assert.match(
     drawerSource,
-    /triggerInSidebar \? null : \([\s\S]*Draft privately during the call\. Patients see it after save\./
+    /triggerInSidebar \? null : \([\s\S]*Draft privately during the call\. Healies see it after save\./
   );
   assert.match(stylesSource, /\.prescriptionDockSidebar/);
 });

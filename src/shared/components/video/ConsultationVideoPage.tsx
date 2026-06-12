@@ -115,7 +115,7 @@ export default function ConsultationVideoPage({
   healerPrescriptionDetail = null,
 }: ConsultationVideoPageProps) {
   const canJoin = access.can_join;
-  const pageAudience = role === 'healer' ? 'Healer consultation room' : 'Patient consultation room';
+  const pageAudience = role === 'healer' ? 'Healer consultation room' : 'Healie consultation room';
 
   return (
     <main className={styles.page}>

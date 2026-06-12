@@ -82,7 +82,7 @@ const founderStories = [
     imageSrc: "/about-founders/Dr-Devesh.png",
     imageAlt: "Portrait of Dr. Devesh Rawat",
     heading: "A vision shaped by medicine, community care, and digital health",
-    body: "Devesh Rawat, began his medical journey in 2014 with an MBBS degree in the Philippines. After graduating in 2020, he returned to India, serving as a Junior Resident Doctor at Nayati Hospital during the COVID-19 pandemic and later at a trust hospital, focusing on community care. In 2023, he moved to Germany for further training and discovered a passion for digital healthcare innovation. In 2024, he pursued a Master’s in Entrepreneurship in Digital Health at the Medical University of Graz, Austria, and launched a women-centric healthcare venture in India to improve access and outcomes for women’s health.",
+    body: "Devesh Rawat, began his medical journey in 2014 with an MBBS degree in the Philippines. After graduating in 2020, he returned to India, serving as a Junior Resident Healer at Nayati Hospital during the COVID-19 pandemic and later at a trust hospital, focusing on community care. In 2023, he moved to Germany for further training and discovered a passion for digital healthcare innovation. In 2024, he pursued a Master’s in Entrepreneurship in Digital Health at the Medical University of Graz, Austria, and launched a women-centric healthcare venture in India to improve access and outcomes for women’s health.",
     highlights: [
       "Understood how often quality care feels hard to access in real life.",
       "Brought a digital-health perspective to women-centered care in India.",

@@ -1,24 +1,24 @@
 import type { User } from '@supabase/supabase-js';
 
-import type { PatientProfileRecord } from './healieAuth.ts';
+import type { HealieProfileRecord } from './healieAuth.ts';
 import { buildAuthHref, buildOnboardingHref } from '../../../shared/lib/authRouting.ts';
 import { canUseHealieAccount, getAuthAccountType, type AuthAccountType } from '../../../shared/lib/authAccountType.ts';
 import { getAccessTokenFromRequestCookies } from '../../../shared/lib/serverSupabaseSession.ts';
 
-type PatientServerSession = {
+type HealieServerSession = {
   user: User;
-  profile: PatientProfileRecord;
+  profile: HealieProfileRecord;
   fullName: string | null;
   consultationProfileComplete: boolean;
 };
 
-export function hasCompletedPatientProfile(
-  profile: PatientProfileRecord | null
+export function hasCompletedHealieProfile(
+  profile: HealieProfileRecord | null
 ): boolean {
   return Boolean(profile);
 }
 
-export function getPatientPortalRedirectTarget(input: {
+export function getHealiePortalRedirectTarget(input: {
   nextPath: string;
   authenticated: boolean;
   userRole?: AuthAccountType | string | null;
@@ -44,7 +44,7 @@ export function getPatientPortalRedirectTarget(input: {
   return null;
 }
 
-export function getPatientConsultationProfileRedirectTarget(input: {
+export function getHealieConsultationProfileRedirectTarget(input: {
   nextPath: string;
   consultationProfileComplete: boolean;
 }): string | null {
@@ -55,9 +55,9 @@ export function getPatientConsultationProfileRedirectTarget(input: {
   return `/healie/profile?next=${encodeURIComponent(input.nextPath)}`;
 }
 
-export async function requirePatientPageSession(
+export async function requireHealiePageSession(
   nextPath: string
-): Promise<PatientServerSession> {
+): Promise<HealieServerSession> {
   const accessToken = await getAccessTokenFromRequestCookies();
   const { redirect } = await import('next/navigation');
   const authHref = buildAuthHref({ nextPath });
@@ -70,11 +70,11 @@ export async function requirePatientPageSession(
   const [
     { supabaseServer },
     {
-      getPatientConsultationProfileStatus,
-      getPatientFullNameFromUser,
-      getPatientProfileByUserId,
+      getHealieConsultationProfileStatus,
+      getHealieFullNameFromUser,
+      getHealieProfileByUserId,
     },
-    { getEffectivePatientAdminControls },
+    { getEffectiveHealieAdminControls },
   ] = await Promise.all([
     import('../../../../lib/supabase-server.ts'),
     import('./healieAuth.ts'),
@@ -90,14 +90,14 @@ export async function requirePatientPageSession(
   const user = data.user;
   const accountType = getAuthAccountType(user);
   const [profile, adminControls] = await Promise.all([
-    getPatientProfileByUserId(user.id),
-    getEffectivePatientAdminControls(user.id),
+    getHealieProfileByUserId(user.id),
+    getEffectiveHealieAdminControls(user.id),
   ]);
-  const redirectTarget = getPatientPortalRedirectTarget({
+  const redirectTarget = getHealiePortalRedirectTarget({
     nextPath,
     authenticated: true,
     userRole: accountType,
-    profileComplete: hasCompletedPatientProfile(profile),
+    profileComplete: hasCompletedHealieProfile(profile),
     accessSuspended: adminControls.access_status === 'suspended',
   });
 
@@ -105,25 +105,25 @@ export async function requirePatientPageSession(
     redirect(redirectTarget);
   }
 
-  const fullName = getPatientFullNameFromUser(user);
-  const consultationStatus = getPatientConsultationProfileStatus({
+  const fullName = getHealieFullNameFromUser(user);
+  const consultationStatus = getHealieConsultationProfileStatus({
     fullName,
     profile,
   });
 
   return {
     user,
-    profile: profile as PatientProfileRecord,
+    profile: profile as HealieProfileRecord,
     fullName,
     consultationProfileComplete: consultationStatus.complete,
   };
 }
 
-export async function requirePatientConsultationProfile(
+export async function requireHealieConsultationProfile(
   nextPath: string
-): Promise<PatientServerSession> {
-  const session = await requirePatientPageSession(nextPath);
-  const redirectTarget = getPatientConsultationProfileRedirectTarget({
+): Promise<HealieServerSession> {
+  const session = await requireHealiePageSession(nextPath);
+  const redirectTarget = getHealieConsultationProfileRedirectTarget({
     nextPath,
     consultationProfileComplete: session.consultationProfileComplete,
   });

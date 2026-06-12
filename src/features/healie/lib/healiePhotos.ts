@@ -11,7 +11,7 @@ const ALLOWED_MIME_TYPE_TO_EXTENSION = {
   'image/webp': 'webp',
 } as const;
 
-type AllowedPatientPhotoMimeType = keyof typeof ALLOWED_MIME_TYPE_TO_EXTENSION;
+type AllowedHealiePhotoMimeType = keyof typeof ALLOWED_MIME_TYPE_TO_EXTENSION;
 
 const signedUrlCache = new Map<
   string,
@@ -21,32 +21,32 @@ const signedUrlCache = new Map<
   }
 >();
 
-export function isAllowedPatientPhotoMimeType(
+export function isAllowedHealiePhotoMimeType(
   mimeType: string
-): mimeType is AllowedPatientPhotoMimeType {
+): mimeType is AllowedHealiePhotoMimeType {
   return mimeType in ALLOWED_MIME_TYPE_TO_EXTENSION;
 }
 
-export function getPatientPhotoExtension(
-  mimeType: AllowedPatientPhotoMimeType
+export function getHealiePhotoExtension(
+  mimeType: AllowedHealiePhotoMimeType
 ): string {
   return ALLOWED_MIME_TYPE_TO_EXTENSION[mimeType];
 }
 
-export function getPatientProfilePhotoPath(params: {
+export function getHealieProfilePhotoPath(params: {
   userId: string;
   extension: string;
 }): string {
   return `patient/${params.userId}/profile.${params.extension}`;
 }
 
-export function getPatientProfilePhotoVariantPaths(userId: string): string[] {
+export function getHealieProfilePhotoVariantPaths(userId: string): string[] {
   return Object.values(ALLOWED_MIME_TYPE_TO_EXTENSION).map((extension) =>
-    getPatientProfilePhotoPath({ userId, extension })
+    getHealieProfilePhotoPath({ userId, extension })
   );
 }
 
-export async function createPatientProfilePhotoSignedUrl(
+export async function createHealieProfilePhotoSignedUrl(
   photoPath: string | null | undefined
 ): Promise<string | null> {
   if (!photoPath) {

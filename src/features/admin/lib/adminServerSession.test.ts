@@ -30,7 +30,7 @@ test('admin routes redirect missing sessions to admin login', () => {
 test('admin routes redirect non-admin sessions to admin login', () => {
   assert.equal(
     getAdminPortalRedirectTarget({
-      nextPath: '/admin?workspace=patients',
+      nextPath: '/admin?workspace=healies',
       authenticated: true,
       hasAdminAccess: false,
     }),

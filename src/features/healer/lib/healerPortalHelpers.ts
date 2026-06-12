@@ -16,13 +16,13 @@ type HealerFollowUpTaskTypeLike =
   | "care_plan_review"
   | "custom";
 
-type PatientAssessmentContextLike = {
+type HealieAssessmentContextLike = {
   latest_summary: string | null;
   latest_signals: AssessmentSignalSnapshot | null;
   previous_signals: AssessmentSignalSnapshot | null;
 };
 
-type PatientChatContextLike = {
+type HealieChatContextLike = {
   latest_chat_severity: string | null;
   latest_chat_escalation: boolean;
   last_chat_activity_at: string | null;
@@ -93,7 +93,7 @@ export function formatCareStatusLabel(status: HealerCareStatusLike): string {
     case "completed_care":
       return "Completed care";
     default:
-      return "Patient status";
+      return "Healie status";
   }
 }
 
@@ -215,7 +215,7 @@ function buildAssessmentRiskFlags(params: {
     params.signals.safety_level <= 2
   ) {
     flags.push(
-      "Patient reported low emotional safety in the latest assessment.",
+      "Healie reported low emotional safety in the latest assessment.",
     );
   }
 
@@ -224,7 +224,7 @@ function buildAssessmentRiskFlags(params: {
     params.signals?.support_state === "I do not really feel supported" ||
     params.signals?.support_state === "I do not feel emotionally safe right now"
   ) {
-    flags.push("Patient reported limited available support.");
+    flags.push("Healie reported limited available support.");
   }
 
   if (
@@ -296,8 +296,8 @@ function buildSinceLastVisitSummary(params: {
 }
 
 export function buildHealerBrief(params: {
-  assessment: PatientAssessmentContextLike | undefined;
-  chat: PatientChatContextLike | undefined;
+  assessment: HealieAssessmentContextLike | undefined;
+  chat: HealieChatContextLike | undefined;
   careStatus: { care_status: HealerCareStatusLike } | undefined;
   followUpTasks: FollowUpTaskLike[];
 }): {

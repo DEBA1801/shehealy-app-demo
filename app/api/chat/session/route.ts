@@ -8,8 +8,8 @@ import {
   type ChatSessionRecord,
 } from "@/src/features/healie/lib/chatStore";
 import {
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  HealieAuthError,
+  requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
 
@@ -44,7 +44,7 @@ export async function GET(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
     });
@@ -83,14 +83,14 @@ export async function GET(
     return NextResponse.json(
       {
         error:
-          error instanceof PatientAuthError
+          error instanceof HealieAuthError
             ? error.message
             : error instanceof Error
               ? error.message
               : "Internal server error.",
       },
       {
-        status: error instanceof PatientAuthError ? error.statusCode : 500,
+        status: error instanceof HealieAuthError ? error.statusCode : 500,
       },
     );
   }
@@ -118,7 +118,7 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
     });
@@ -160,14 +160,14 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          error instanceof PatientAuthError
+          error instanceof HealieAuthError
             ? error.message
             : error instanceof Error
               ? error.message
               : "Internal server error.",
       },
       {
-        status: error instanceof PatientAuthError ? error.statusCode : 500,
+        status: error instanceof HealieAuthError ? error.statusCode : 500,
       },
     );
   }

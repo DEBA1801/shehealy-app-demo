@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
-  getPatientProfileByUserId,
+  HealieAuthError,
+  getHealieProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
-import { getPatientChatHistory } from '@/src/features/healie/lib/healiePortal';
+import { getHealieChatHistory } from '@/src/features/healie/lib/healiePortal';
 
-type PatientChatsResponse =
-  | Awaited<ReturnType<typeof getPatientChatHistory>>
+type HealieChatsResponse =
+  | Awaited<ReturnType<typeof getHealieChatHistory>>
   | { error: string };
 
 function parseNumberParam(value: string | null, fallback: number): number {
@@ -23,17 +23,17 @@ function parseNumberParam(value: string | null, fallback: number): number {
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<PatientChatsResponse>> {
+): Promise<NextResponse<HealieChatsResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const profile = await getPatientProfileByUserId(user.id);
+    const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
       return NextResponse.json({ error: 'Please complete your patient profile.' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const chats = await getPatientChatHistory({
+    const chats = await getHealieChatHistory({
       userId: user.id,
       limit: Math.min(parseNumberParam(searchParams.get('limit'), 6), 20),
       offset: parseNumberParam(searchParams.get('offset'), 0),
@@ -43,7 +43,7 @@ export async function GET(
   } catch (error) {
     console.error('Unexpected error while loading patient chats:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

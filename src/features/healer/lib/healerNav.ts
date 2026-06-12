@@ -21,7 +21,7 @@ export const healerPrimaryNavItems: HealerNavItem[] = [
   { href: '/healer', label: 'Overview', icon: 'overview' },
   { href: '/healer/appointments', label: 'Appointments', icon: 'appointments' },
   { href: '/healer/availability', label: 'Availability', icon: 'availability' },
-  { href: '/healer/patients', label: 'Patients', icon: 'patients' },
+  { href: '/healer/healies', label: 'Healies', icon: 'patients' },
   { href: '/healer/earnings', label: 'Earnings', icon: 'earnings' },
 ];
 

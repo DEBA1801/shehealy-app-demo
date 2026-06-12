@@ -6,8 +6,8 @@ import {
 } from '@/src/features/healie/lib/assessmentFlow';
 import { mentalFlow, type MentalFlowQuestion } from '@/src/features/healie/lib/mentalFlow';
 import {
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  HealieAuthError,
+  requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 
@@ -39,7 +39,7 @@ export async function GET(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: 'chat',
     });
@@ -111,7 +111,7 @@ export async function GET(
   } catch (error) {
     console.error('Unexpected error while loading session detail:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

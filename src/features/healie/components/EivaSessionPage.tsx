@@ -351,7 +351,7 @@ export default function EivaSessionPage({
   useEffect(() => {
     let active = true;
 
-    async function ensurePatientAccess() {
+    async function ensureHealieAccess() {
       const nextPath = requestedSessionId
         ? `/eiva-session?session_id=${requestedSessionId}`
         : "/eiva-session";
@@ -478,7 +478,7 @@ export default function EivaSessionPage({
       }
     }
 
-    void ensurePatientAccess();
+    void ensureHealieAccess();
 
     return () => {
       active = false;

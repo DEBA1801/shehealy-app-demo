@@ -19,7 +19,7 @@ export type AdminSubnavItem = {
 export const adminPrimaryNavItems: AdminNavItem[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard" },
   { href: "/admin?workspace=healers", label: "Healers", icon: "doctors" },
-  { href: "/admin?workspace=patients", label: "Patients", icon: "patients" },
+  { href: "/admin?workspace=healies", label: "Healies", icon: "patients" },
   { href: "/admin?workspace=users", label: "Users", icon: "users" },
   { href: "/admin?workspace=appointments", label: "Appointments", icon: "appointments" },
   { href: "/admin?workspace=payments", label: "Payments", icon: "payments" },

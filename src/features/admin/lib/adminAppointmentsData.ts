@@ -6,11 +6,11 @@ import {
   getLatestAppointmentPaymentSummaryMap,
   captureAppointmentPaymentManually,
 } from '@/src/shared/lib/payments/appointmentPayments';
-import { getDoctorAppointmentDetailByUserId } from '@/src/shared/lib/doctors';
+import { getHealerAppointmentDetailByUserId } from '@/src/shared/lib/healers';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
-import { getPatientProfileByUserId } from '@/src/features/healie/lib/healieAuth';
+import { getHealieProfileByUserId } from '@/src/features/healie/lib/healieAuth';
 import { cancelAppointment } from '@/src/shared/lib/appointments';
-import type { DoctorConsultationMode } from '@/src/shared/lib/doctors';
+import type { HealerConsultationMode } from '@/src/shared/lib/healers';
 import type { AppointmentPaymentSummary } from '@/src/shared/lib/payments/appointmentPayments';
 import {
   getAdminAppointmentStatusFilterStatuses,
@@ -46,7 +46,7 @@ type RawAdminAppointment = {
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
-  mode: DoctorConsultationMode;
+  mode: HealerConsultationMode;
   status: AdminAppointmentStatus;
   healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
@@ -290,7 +290,7 @@ async function hydrateAppointmentRows(
   ] = await Promise.all([
     getUserDirectoryEntries(userIds),
     getLatestAppointmentPaymentSummaryMap({ appointmentIds }),
-    getDoctorSlugs(rows.map((row) => row.doctor_user_id)),
+    getHealerSlugs(rows.map((row) => row.doctor_user_id)),
     getPendingAppointmentCancellationRequestMap({ appointmentIds }),
   ]);
 
@@ -298,9 +298,9 @@ async function hydrateAppointmentRows(
     buildAppointmentListItem({
       row,
       payment: paymentsMap.get(row.id) ?? null,
-      healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Patient',
+      healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Healie',
       healieEmail: directory.get(row.healie_user_id)?.email ?? null,
-      doctorName: directory.get(row.doctor_user_id)?.full_name?.trim() || 'Doctor',
+      doctorName: directory.get(row.doctor_user_id)?.full_name?.trim() || 'Healer',
       doctorEmail: directory.get(row.doctor_user_id)?.email ?? null,
       doctorSlug: doctorProfiles.get(row.doctor_user_id)?.slug ?? null,
       pendingCancellationRequest:
@@ -309,12 +309,12 @@ async function hydrateAppointmentRows(
   );
 }
 
-async function getDoctorSlugs(
+async function getHealerSlugs(
   doctorUserIds: string[]
 ): Promise<Map<string, { slug: string | null }>> {
-  const uniqueDoctorUserIds = [...new Set(doctorUserIds.filter(Boolean))];
+  const uniqueHealerUserIds = [...new Set(doctorUserIds.filter(Boolean))];
 
-  if (uniqueDoctorUserIds.length === 0) {
+  if (uniqueHealerUserIds.length === 0) {
     return new Map();
   }
 
@@ -323,7 +323,7 @@ async function getDoctorSlugs(
       supabaseServer
         .from('doctor_profiles')
         .select('user_id, slug')
-        .in('user_id', uniqueDoctorUserIds))(),
+        .in('user_id', uniqueHealerUserIds))(),
     8000
   );
 
@@ -505,14 +505,14 @@ export async function getAdminAppointmentDetail(
     cancellationRequests,
   ] = await Promise.all([
     getUserDirectoryEntries([row.healie_user_id, row.doctor_user_id]),
-    getDoctorAppointmentDetailByUserId(row.doctor_user_id),
-    getPatientProfileByUserId(row.healie_user_id),
+    getHealerAppointmentDetailByUserId(row.doctor_user_id),
+    getHealieProfileByUserId(row.healie_user_id),
     getLatestAppointmentPaymentSummary({
       appointmentId: row.id,
       healieUserId: row.healie_user_id,
     }),
     getConsultationNote(row.id),
-    getDoctorSlugs([row.doctor_user_id]),
+    getHealerSlugs([row.doctor_user_id]),
     getAppointmentCancellationRequestDetails(row.id),
   ]);
   const pendingCancellationRequest =
@@ -521,12 +521,12 @@ export async function getAdminAppointmentDetail(
   const listItem = buildAppointmentListItem({
     row,
     payment,
-    healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Patient',
+    healieName: directory.get(row.healie_user_id)?.full_name?.trim() || 'Healie',
     healieEmail: directory.get(row.healie_user_id)?.email ?? null,
     doctorName:
       doctorDetail?.name ??
       directory.get(row.doctor_user_id)?.full_name?.trim() ??
-      'Doctor',
+      'Healer',
     doctorEmail: directory.get(row.doctor_user_id)?.email ?? null,
     doctorSlug: doctorDetail?.slug ?? doctorSlugs.get(row.doctor_user_id)?.slug ?? null,
     pendingCancellationRequest,

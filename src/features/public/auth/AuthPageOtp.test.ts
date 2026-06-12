@@ -107,7 +107,7 @@ test('public auth page role cards render the patient and healer images', () => {
   const styles = readSource('src/features/public/auth/AuthPage.module.css');
 
   assert.match(source, /from "next\/image"/);
-  assert.match(source, /src="\/images\/auth\/patient-login\.png"/);
+  assert.match(source, /src="\/images\/auth\/healie-login\.png"/);
   assert.match(source, /src="\/images\/auth\/healer-login\.png"/);
   assert.match(styles, /\.roleImageWrap/);
   assert.match(styles, /\.roleImage/);

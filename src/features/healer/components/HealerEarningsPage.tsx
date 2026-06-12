@@ -271,7 +271,7 @@ export default function HealerEarningsPage({
               <table className={styles.earningsTable}>
                 <thead>
                   <tr>
-                    <th>Patient</th>
+                    <th>Healie</th>
                     <th>Consultation</th>
                     <th>Captured</th>
                     <th>Mode</th>

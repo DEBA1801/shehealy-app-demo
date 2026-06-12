@@ -4,29 +4,29 @@ import {
   queueAppointmentExceptionOpenedNotification,
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
-  queueDoctorPatientCancellationRequestedNotification,
-  queueDoctorAppointmentRequestedNotification,
-  queueDoctorAppointmentStatusChangedNotification,
+  queueHealerHealieCancellationRequestedNotification,
+  queueHealerAppointmentRequestedNotification,
+  queueHealerAppointmentStatusChangedNotification,
 } from '@/src/shared/lib/notifications';
 import { getUserDirectoryEntry } from '@/src/shared/lib/userDirectory';
 import {
-  canPatientRequestAppointmentCancellation,
-  hasPendingPatientCancellationRequest,
+  canHealieRequestAppointmentCancellation,
+  hasPendingHealieCancellationRequest,
   type AppointmentCancellationActor,
 } from '@/src/shared/lib/appointmentCancellation';
 import {
-  createPatientAppointmentCancellationRequest,
+  createHealieAppointmentCancellationRequest,
   getPendingAppointmentCancellationRequest,
 } from '@/src/shared/lib/appointmentCancellationRequests';
 import {
-  createDoctorProfilePhotoProxyUrl,
-  getDoctorAppointmentDetailByUserId,
-  invalidateDoctorDirectoryCache,
-  type DoctorConsultationMode,
-} from '@/src/shared/lib/doctors';
-import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+  createHealerProfilePhotoProxyUrl,
+  getHealerAppointmentDetailByUserId,
+  invalidateHealerDirectoryCache,
+  type HealerConsultationMode,
+} from '@/src/shared/lib/healers';
+import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
-import { invalidateDoctorWorkspaceCache } from '@/src/features/doctor/lib/doctorPortal';
+import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
 import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
 import { isMissingAppointmentsPricingColumnError } from '@/src/shared/lib/appointmentPricingSchema';
 import {
@@ -72,7 +72,7 @@ export type AppointmentRecord = {
   doctor_photo_url: string | null;
   doctor_title: string;
   slot_id: string | null;
-  consultation_mode: DoctorConsultationMode;
+  consultation_mode: HealerConsultationMode;
   price_amount: number | null;
   base_price_amount: number | null;
   discount_coupon_id: string | null;
@@ -111,7 +111,7 @@ export type AppointmentDetail = {
     specialization: string | null;
     experience_years: number | null;
     languages: string[];
-    consultation_modes: DoctorConsultationMode[];
+    consultation_modes: HealerConsultationMode[];
     city: string | null;
     bio: string | null;
     fee_amount: number | null;
@@ -136,7 +136,7 @@ type RawAppointmentRecord = {
   slot_id: string | null;
   starts_at: string;
   ends_at: string | null;
-  mode: DoctorConsultationMode;
+  mode: HealerConsultationMode;
   price_amount: number | null;
   base_price_amount: number | null;
   discount_coupon_id: string | null;
@@ -156,7 +156,7 @@ type RawAppointmentRecord = {
   updated_at: string;
 };
 
-type DoctorProfileLookup = {
+type HealerProfileLookup = {
   user_id: string;
   slug: string;
   photo_path: string | null;
@@ -175,7 +175,7 @@ type SlotLookup = {
   doctor_user_id: string;
   starts_at: string;
   ends_at: string;
-  mode: DoctorConsultationMode;
+  mode: HealerConsultationMode;
   status: string | null;
 };
 
@@ -368,7 +368,7 @@ async function markOverdueAppointmentsAsNoShowForScope(
       throw new Error(updateError.message || 'Failed to update overdue appointment status.');
     }
 
-    invalidateDoctorWorkspaceCache(appointment.doctor_user_id);
+    invalidateHealerWorkspaceCache(appointment.doctor_user_id);
     invalidateAdminWorkspaceCache();
   }
 }
@@ -380,8 +380,8 @@ export async function normalizeOverdueAppointmentsStatus(
     appointmentId: scope.appointmentId,
   });
 
-  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
-    invalidateDoctorDirectoryCache();
+  if (expiredPaymentHolds.releasedHealerUserIds.length > 0) {
+    invalidateHealerDirectoryCache();
   }
 
   await markOverdueAppointmentsAsNoShowForScope(scope);
@@ -840,7 +840,7 @@ async function insertAppointment(
     healie_user_id: string;
     starts_at: string;
     ends_at: string;
-    mode: DoctorConsultationMode;
+    mode: HealerConsultationMode;
     price_amount: number | null;
     base_price_amount: number | null;
     discount_coupon_id: string | null;
@@ -1021,7 +1021,7 @@ async function enrichAppointments(
   }
 
   const doctorProfileMap = new Map(
-    ((doctorProfilesResult.data ?? []) as DoctorProfileLookup[]).map((entry) => [
+    ((doctorProfilesResult.data ?? []) as HealerProfileLookup[]).map((entry) => [
       entry.user_id,
       entry,
     ])
@@ -1040,9 +1040,9 @@ async function enrichAppointments(
       healie_user_id: entry.healie_user_id,
       doctor_user_id: entry.doctor_user_id,
       doctor_slug: doctorProfile?.slug ?? null,
-      doctor_name: formatDoctorDisplayName(profile?.full_name),
+      doctor_name: formatHealerDisplayName(profile?.full_name),
       doctor_photo_url: doctorProfile
-        ? createDoctorProfilePhotoProxyUrl(doctorProfile.slug, doctorProfile.photo_path)
+        ? createHealerProfilePhotoProxyUrl(doctorProfile.slug, doctorProfile.photo_path)
         : null,
       doctor_title: doctorProfile?.years_experience
         ? `Verified doctor • ${doctorProfile.years_experience} years`
@@ -1106,7 +1106,7 @@ export async function getAppointmentById(params: {
 
   const [appointment] = await enrichAppointments([data]);
   const [doctor, consultationNote, prescriptionEmailNote, payment] = await Promise.all([
-    getDoctorAppointmentDetailByUserId(appointment.doctor_user_id),
+    getHealerAppointmentDetailByUserId(appointment.doctor_user_id),
     getConsultationNoteByAppointmentId(appointment.id),
     getLatestPrescriptionEmailNote({
       appointmentId: appointment.id,
@@ -1161,8 +1161,8 @@ export async function createAppointment(params: {
 }): Promise<CreateAppointmentResult> {
   const expiredPaymentHolds = await expirePendingPaymentHolds();
 
-  if (expiredPaymentHolds.releasedDoctorUserIds.length > 0) {
-    invalidateDoctorDirectoryCache();
+  if (expiredPaymentHolds.releasedHealerUserIds.length > 0) {
+    invalidateHealerDirectoryCache();
   }
 
   const { data: slot, error: slotError } = await withTimeout(
@@ -1188,7 +1188,7 @@ export async function createAppointment(params: {
     throw new Error('That slot is no longer available.');
   }
 
-  const { data: conflictingPatientBooking, error: conflictingPatientBookingError } =
+  const { data: conflictingHealieBooking, error: conflictingHealieBookingError } =
     await withTimeout(
       (async () =>
         supabaseServer
@@ -1202,13 +1202,13 @@ export async function createAppointment(params: {
       8000
     );
 
-  if (conflictingPatientBookingError) {
+  if (conflictingHealieBookingError) {
     throw new Error(
-      conflictingPatientBookingError.message || 'Failed to validate your booking.'
+      conflictingHealieBookingError.message || 'Failed to validate your booking.'
     );
   }
 
-  if (conflictingPatientBooking?.id) {
+  if (conflictingHealieBooking?.id) {
     throw new Error('You already have a consultation booked for this time.');
   }
 
@@ -1218,7 +1218,7 @@ export async function createAppointment(params: {
         .from('doctor_profiles')
         .select('user_id, fee_amount, fee_currency')
         .eq('user_id', params.doctorUserId)
-        .maybeSingle<Pick<DoctorProfileLookup, 'user_id' | 'fee_amount' | 'fee_currency'>>())(),
+        .maybeSingle<Pick<HealerProfileLookup, 'user_id' | 'fee_amount' | 'fee_currency'>>())(),
     8000
   );
 
@@ -1289,10 +1289,10 @@ export async function createAppointment(params: {
     );
   }
 
-  invalidateDoctorDirectoryCache();
+  invalidateHealerDirectoryCache();
   const enriched = await enrichAppointments([data]);
   const createdAppointment = enriched[0];
-  invalidateDoctorWorkspaceCache(createdAppointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(createdAppointment.doctor_user_id);
   invalidateAdminWorkspaceCache();
 
   if (consultationChargeType === 'paid') {
@@ -1355,8 +1355,8 @@ export async function createAppointment(params: {
         });
       }
 
-      invalidateDoctorDirectoryCache();
-      invalidateDoctorWorkspaceCache(createdAppointment.doctor_user_id);
+      invalidateHealerDirectoryCache();
+      invalidateHealerWorkspaceCache(createdAppointment.doctor_user_id);
       invalidateAdminWorkspaceCache();
 
       throw paymentError;
@@ -1421,7 +1421,7 @@ export async function createAppointment(params: {
           role: 'patient',
         }),
       });
-      await queueDoctorAppointmentRequestedNotification({
+      await queueHealerAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,
         doctorUserId: createdAppointment.doctor_user_id,
         healieUserId: createdAppointment.healie_user_id,
@@ -1501,10 +1501,10 @@ export async function cancelAppointment(params: {
     }
   }
 
-  invalidateDoctorDirectoryCache();
+  invalidateHealerDirectoryCache();
   const enriched = await enrichAppointments([updatedAppointment]);
   const cancelledAppointment = enriched[0];
-  invalidateDoctorWorkspaceCache(cancelledAppointment.doctor_user_id);
+  invalidateHealerWorkspaceCache(cancelledAppointment.doctor_user_id);
   invalidateAdminWorkspaceCache();
 
   try {
@@ -1517,7 +1517,7 @@ export async function cancelAppointment(params: {
       previousStatus: appointment.status,
       nextStatus: cancelledAppointment.status,
     });
-    await queueDoctorAppointmentStatusChangedNotification({
+    await queueHealerAppointmentStatusChangedNotification({
       appointmentId: cancelledAppointment.id,
       doctorUserId: cancelledAppointment.doctor_user_id,
       healieUserId: cancelledAppointment.healie_user_id,
@@ -1571,13 +1571,13 @@ export async function requestAppointmentCancellation(params: {
   }
 
   if (
-    hasPendingPatientCancellationRequest({
+    hasPendingHealieCancellationRequest({
       status: appointment.status,
       healie_cancellation_requested_at:
         appointment.healie_cancellation_requested_at,
     })
   ) {
-    await createPatientAppointmentCancellationRequest({
+    await createHealieAppointmentCancellationRequest({
       appointment,
       requestedAt:
         appointment.healie_cancellation_requested_at ?? new Date().toISOString(),
@@ -1602,7 +1602,7 @@ export async function requestAppointmentCancellation(params: {
   }
 
   if (
-    !canPatientRequestAppointmentCancellation({
+    !canHealieRequestAppointmentCancellation({
       status: appointment.status,
       starts_at: appointment.starts_at,
       healie_cancellation_requested_at:
@@ -1629,7 +1629,7 @@ export async function requestAppointmentCancellation(params: {
     status: appointment.status,
     healieCancellationRequestedAt: requestTimestamp,
   });
-  await createPatientAppointmentCancellationRequest({
+  await createHealieAppointmentCancellationRequest({
     appointment,
     requestedAt: requestTimestamp,
   });
@@ -1642,7 +1642,7 @@ export async function requestAppointmentCancellation(params: {
     'SheHealy patient';
 
   try {
-    await queueDoctorPatientCancellationRequestedNotification({
+    await queueHealerHealieCancellationRequestedNotification({
       appointmentId: requestedAppointment.id,
       doctorUserId: requestedAppointment.doctor_user_id,
       healieName,
@@ -1654,7 +1654,7 @@ export async function requestAppointmentCancellation(params: {
       appointmentId: requestedAppointment.id,
       caseUpdatedAt: requestTimestamp,
       summary:
-        'Patient requested cancellation. Review payment and refund handling before cancelling the appointment.',
+        'Healie requested cancellation. Review payment and refund handling before cancelling the appointment.',
     });
   } catch (notificationError) {
     console.error('Failed to queue appointment cancellation request alert.', {

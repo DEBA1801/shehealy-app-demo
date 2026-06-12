@@ -4,20 +4,20 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import {
-  createPatientProfilePhotoSignedUrl,
-  getPatientPhotoExtension,
-  getPatientProfilePhotoPath,
-  getPatientProfilePhotoVariantPaths,
-  isAllowedPatientPhotoMimeType,
+  createHealieProfilePhotoSignedUrl,
+  getHealiePhotoExtension,
+  getHealieProfilePhotoPath,
+  getHealieProfilePhotoVariantPaths,
+  isAllowedHealiePhotoMimeType,
   MAX_PATIENT_PROFILE_PHOTO_BYTES,
   PATIENT_PROFILE_PHOTO_BUCKET,
 } from '@/src/features/healie/lib/healiePhotos';
 
-type PatientPhotoUploadResponse =
+type HealiePhotoUploadResponse =
   | {
       success: true;
       photo_path: string;
@@ -29,7 +29,7 @@ type PatientPhotoUploadResponse =
 
 export async function POST(
   request: NextRequest
-): Promise<NextResponse<PatientPhotoUploadResponse>> {
+): Promise<NextResponse<HealiePhotoUploadResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
     const formData = await request.formData();
@@ -52,22 +52,22 @@ export async function POST(
 
     const mimeType = file.type.toLowerCase();
 
-    if (!isAllowedPatientPhotoMimeType(mimeType)) {
+    if (!isAllowedHealiePhotoMimeType(mimeType)) {
       return NextResponse.json(
         { error: 'Please upload a JPG, PNG, or WebP image.' },
         { status: 400 }
       );
     }
 
-    const extension = getPatientPhotoExtension(mimeType);
-    const photoPath = getPatientProfilePhotoPath({
+    const extension = getHealiePhotoExtension(mimeType);
+    const photoPath = getHealieProfilePhotoPath({
       userId: user.id,
       extension,
     });
 
     await supabaseServer.storage
       .from(PATIENT_PROFILE_PHOTO_BUCKET)
-      .remove(getPatientProfilePhotoVariantPaths(user.id));
+      .remove(getHealieProfilePhotoVariantPaths(user.id));
 
     const fileBuffer = Buffer.from(await file.arrayBuffer());
     const { error: uploadError } = await supabaseServer.storage
@@ -82,7 +82,7 @@ export async function POST(
       throw new Error(uploadError.message || 'Failed to upload the profile photo.');
     }
 
-    const photoUrl = await createPatientProfilePhotoSignedUrl(photoPath);
+    const photoUrl = await createHealieProfilePhotoSignedUrl(photoPath);
 
     if (!photoUrl) {
       throw new Error('The photo uploaded, but the preview URL could not be created.');
@@ -99,7 +99,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while uploading patient photo:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

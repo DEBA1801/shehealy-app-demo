@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import HealerBookingCard from '@/src/features/healie/components/HealerBookingCard';
 import styles from '@/src/features/healie/components/HealerProfilePage.module.css';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
-import { getHealerById, listHealers } from '@/src/shared/lib/doctors';
+import { getHealerById, listHealers } from '@/src/shared/lib/healers';
 
 type HealerProfilePageProps = {
   doctorId: string;

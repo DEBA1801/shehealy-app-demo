@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import { markUserNotificationsRead } from '@/src/shared/lib/userNotifications';
@@ -38,7 +38,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while marking patient notifications read:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

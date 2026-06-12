@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
-function readDoctorEarningsSplitMigrationSql(): string {
+function readHealerEarningsSplitMigrationSql(): string {
   const migrationsDir = join(process.cwd(), 'supabase/migrations');
 
   return readdirSync(migrationsDir)
@@ -16,7 +16,7 @@ function readDoctorEarningsSplitMigrationSql(): string {
 }
 
 test('doctor earnings split migration adds payout snapshot columns', () => {
-  const sql = readDoctorEarningsSplitMigrationSql();
+  const sql = readHealerEarningsSplitMigrationSql();
 
   assert.match(sql, /alter table public\.appointment_payments/);
   assert.match(sql, /service_charge_rate_bps integer not null default 3000/);
@@ -26,7 +26,7 @@ test('doctor earnings split migration adds payout snapshot columns', () => {
 });
 
 test('doctor earnings split migration backfills captured payment snapshots', () => {
-  const sql = readDoctorEarningsSplitMigrationSql();
+  const sql = readHealerEarningsSplitMigrationSql();
 
   assert.match(sql, /where status = 'captured'/);
   assert.match(sql, /round\(amount_subunits \* 0\.3\)/);

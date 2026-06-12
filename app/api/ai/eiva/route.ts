@@ -5,8 +5,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import { getAssessmentSession } from "@/src/features/healie/lib/assessmentFlow";
 import {
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  HealieAuthError,
+  requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
 
@@ -151,7 +151,7 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
     });
@@ -187,7 +187,7 @@ export async function POST(
   } catch (error) {
     console.error("Unexpected error while generating Eiva response:", error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode },

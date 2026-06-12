@@ -6,17 +6,17 @@ import {
   buildSystemHealthSummary,
   type MonitoringAggregateRow,
 } from '@/src/features/admin/lib/systemHealth';
-import { parseAdminRosterEmailBlocklist } from '@/src/features/admin/lib/adminPatientRosterFilters';
+import { parseAdminRosterEmailBlocklist } from '@/src/features/admin/lib/adminHealieRosterFilters';
 import {
   buildAppointmentBookingTrend,
   buildPaymentRevenueTrend,
 } from '@/src/features/admin/lib/dashboardAnalytics';
 import {
-  countDashboardPatientsCreatedInRange,
-  filterDashboardPatientProfiles,
-  type DashboardPatientProfileLookup,
-} from '@/src/features/admin/lib/dashboardPatientMetrics';
-import { formatHealerDisplayName } from '@/src/shared/lib/doctorName';
+  countDashboardHealiesCreatedInRange,
+  filterDashboardHealieProfiles,
+  type DashboardHealieProfileLookup,
+} from '@/src/features/admin/lib/dashboardHealieMetrics';
+import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 
 export type DashboardPeriodType = 'today' | '7days' | '30days' | '90days' | 'custom';
@@ -32,10 +32,8 @@ export type DashboardAppointmentStatus =
   | 'payment_expired';
 
 export interface DashboardMetrics {
-  totalPatients: number;
-  totalPatientsChange: number;
-  activeDoctors: number;
-  activeDoctorsChange: number;
+  totalHealies: number;
+  totalHealiesChange: number;
   activeHealers: number;
   activeHealersChange: number;
   totalConsultations: number;
@@ -152,7 +150,6 @@ export interface AdminDashboardData {
   generatedAt: string;
   metrics: DashboardMetrics;
   appointments: DashboardAppointment[];
-  topDoctors: TopHealer[];
   topHealers: TopHealer[];
   activityLog: ActivityLog[];
   statusItems: DashboardStatusItem[];
@@ -227,7 +224,7 @@ type ProfileLookup = {
   full_name: string | null;
 };
 
-type Doctor = {
+type Healer = {
   user_id: string;
   fee_amount: number | null;
   fee_currency: string | null;
@@ -528,7 +525,7 @@ function normalizeSpecializationName(entry: SpecializationAssignmentLookup | und
 
 function buildHealerSpecialty(params: {
   specializationName: string | null;
-  profile: Doctor | undefined;
+  profile: Healer | undefined;
 }): string {
   if (params.specializationName) {
     return params.specializationName;
@@ -547,7 +544,7 @@ function buildHealerSpecialty(params: {
 
 function buildFallbackRevenueFromAppointments(params: {
   appointments: AppointmentLookup[];
-  doctorProfiles: Map<string, Doctor>;
+  doctorProfiles: Map<string, Healer>;
 }): number {
   return params.appointments.reduce((total, appointment) => {
     const fee = params.doctorProfiles.get(appointment.doctor_user_id)?.fee_amount ?? 0;
@@ -591,8 +588,8 @@ async function loadPaymentPeriodStats(range: {
 const DASHBOARD_PATIENT_PROFILE_PAGE_SIZE = 1000;
 const DASHBOARD_DOCTOR_ACCOUNT_BATCH_SIZE = 500;
 
-async function loadDashboardPatientAccounts(): Promise<DashboardPatientProfileLookup[]> {
-  const rows: DashboardPatientProfileLookup[] = [];
+async function loadDashboardHealieAccounts(): Promise<DashboardHealieProfileLookup[]> {
+  const rows: DashboardHealieProfileLookup[] = [];
   let from = 0;
 
   while (true) {
@@ -612,7 +609,7 @@ async function loadDashboardPatientAccounts(): Promise<DashboardPatientProfileLo
       throw new Error(error.message || 'Failed to load patient accounts.');
     }
 
-    const page = (data ?? []) as DashboardPatientProfileLookup[];
+    const page = (data ?? []) as DashboardHealieProfileLookup[];
     rows.push(...page);
 
     if (page.length < DASHBOARD_PATIENT_PROFILE_PAGE_SIZE) {
@@ -661,7 +658,7 @@ function buildActivityFeed(params: {
   appointments: AppointmentLookup[];
   consultations: ConsultationLookup[];
   payments: PaymentLookup[];
-  recentPatients: DashboardPatientProfileLookup[];
+  recentHealies: DashboardHealieProfileLookup[];
   profilesById: Map<string, ProfileLookup>;
 }): ActivityLog[] {
   const activities: ActivityLog[] = [];
@@ -715,7 +712,7 @@ function buildActivityFeed(params: {
     });
   }
 
-  for (const patient of params.recentPatients) {
+  for (const patient of params.recentHealies) {
     const healieName =
       params.profilesById.get(patient.user_id)?.full_name?.trim() ?? 'A patient';
 
@@ -767,7 +764,7 @@ export async function getAdminDashboardData(params: {
     recentConsultationsResponse,
     recentPaymentsResponse,
   ] = await Promise.all([
-    loadDashboardPatientAccounts(),
+    loadDashboardHealieAccounts(),
     supabaseServer
       .from('doctor_profiles')
       .select('user_id', { count: 'exact', head: true })
@@ -869,23 +866,23 @@ export async function getAdminDashboardData(params: {
   const recentConsultations =
     (recentConsultationsResponse.data ?? []) as ConsultationLookup[];
   const healieProfileIds = healieProfiles.map((profile) => profile.user_id);
-  const [healieDirectory, doctorUserIdsForPatientProfiles] = await Promise.all([
+  const [healieDirectory, doctorUserIdsForHealieProfiles] = await Promise.all([
     getUserDirectoryEntries(healieProfileIds),
     getDashboardHealerUserIds(healieProfileIds),
   ]);
-  const filteredPatients = filterDashboardPatientProfiles({
+  const filteredHealies = filterDashboardHealieProfiles({
     patients: healieProfiles,
     userDirectory: healieDirectory,
-    doctorUserIds: doctorUserIdsForPatientProfiles,
+    doctorUserIds: doctorUserIdsForHealieProfiles,
     adminEmails: parseAdminRosterEmailBlocklist(process.env.SHEHEALY_ADMIN_EMAILS),
   });
-  const recentPatients = filteredPatients.slice(0, 5);
-  const currentPatientCount = countDashboardPatientsCreatedInRange(
-    filteredPatients,
+  const recentHealies = filteredHealies.slice(0, 5);
+  const currentHealieCount = countDashboardHealiesCreatedInRange(
+    filteredHealies,
     currentRange
   );
-  const previousPatientCount = countDashboardPatientsCreatedInRange(
-    filteredPatients,
+  const previousHealieCount = countDashboardHealiesCreatedInRange(
+    filteredHealies,
     previousRange
   );
 
@@ -907,7 +904,7 @@ export async function getAdminDashboardData(params: {
     healieIds.add(consultation.healie_user_id);
   }
 
-  for (const patient of recentPatients) {
+  for (const patient of recentHealies) {
     healieIds.add(patient.user_id);
   }
 
@@ -926,7 +923,7 @@ export async function getAdminDashboardData(params: {
     ...previousPaymentStats.errors,
   ];
 
-  let doctorProfilesById = new Map<string, Doctor>();
+  let doctorProfilesById = new Map<string, Healer>();
   let profilesById = new Map<string, ProfileLookup>();
   let specializationByHealerId = new Map<string, string>();
 
@@ -974,7 +971,7 @@ export async function getAdminDashboardData(params: {
     }
 
     doctorProfilesById = new Map(
-      ((doctorProfilesResponse.data ?? []) as Doctor[]).map((entry) => [
+      ((doctorProfilesResponse.data ?? []) as Healer[]).map((entry) => [
         entry.user_id,
         entry,
       ])
@@ -1064,15 +1061,10 @@ export async function getAdminDashboardData(params: {
     period: params.period,
     generatedAt: now.toISOString(),
     metrics: {
-      totalPatients: filteredPatients.length,
-      totalPatientsChange: calculatePercentChange(
-        currentPatientCount,
-        previousPatientCount
-      ),
-      activeDoctors: doctorTotalResponse.count ?? 0,
-      activeDoctorsChange: calculatePercentChange(
-        doctorCurrentResponse.count ?? 0,
-        doctorPreviousResponse.count ?? 0
+      totalHealies: filteredHealies.length,
+      totalHealiesChange: calculatePercentChange(
+        currentHealieCount,
+        previousHealieCount
       ),
       activeHealers: doctorTotalResponse.count ?? 0,
       activeHealersChange: calculatePercentChange(
@@ -1095,17 +1087,16 @@ export async function getAdminDashboardData(params: {
       ),
       healieName:
         profilesById.get(appointment.healie_user_id)?.full_name?.trim() ??
-        'Patient pending profile',
+        'Healie pending profile',
       startsAt: appointment.starts_at,
       status: appointment.status,
     })),
-    topDoctors: topHealers,
     topHealers,
     activityLog: buildActivityFeed({
       appointments: recentAppointments,
       consultations: recentConsultations,
       payments: paymentRows,
-      recentPatients,
+      recentHealies,
       profilesById,
     }),
     statusItems: [

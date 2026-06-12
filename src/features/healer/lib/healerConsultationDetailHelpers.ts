@@ -220,7 +220,7 @@ export function formatAppointmentStatusLabel(
   }).label;
 }
 
-export function getPatientInitials(name: string): string {
+export function getHealieInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
 
   if (parts.length === 0) {
@@ -286,7 +286,7 @@ export function formatOutcomeLabel(
   }
 }
 
-export function formatPatientDemographics(
+export function formatHealieDemographics(
   detail: HealerConsultationDetail,
 ): string {
   const parts = [

@@ -13,7 +13,7 @@ test('patient cancellation request queues a doctor email and admin decline queue
 
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPatientCancellationRequestedNotification[\s\S]*templateKey: 'healie_cancellation_requested'/
+    /export async function queueHealerHealieCancellationRequestedNotification[\s\S]*templateKey: 'healie_cancellation_requested'/
   );
   assert.match(
     notificationsSource,
@@ -25,11 +25,11 @@ test('patient cancellation request queues a doctor email and admin decline queue
   );
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPayoutProcessedNotification[\s\S]*persistUserNotificationEvent\({[\s\S]*key: 'doctor_payout_processed'/
+    /export async function queueHealerPayoutProcessedNotification[\s\S]*persistUserNotificationEvent\({[\s\S]*key: 'doctor_payout_processed'/
   );
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPayoutProcessedNotification[\s\S]*templateKey: 'doctor_payout_processed'/
+    /export async function queueHealerPayoutProcessedNotification[\s\S]*templateKey: 'doctor_payout_processed'/
   );
 });
 

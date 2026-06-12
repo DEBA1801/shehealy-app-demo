@@ -4473,25 +4473,25 @@
   text-transform: inherit;
 }
 
-.paymentDoctorCell {
+.paymentHealerCell {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 220px;
 }
 
-.paymentDoctorCell strong,
-.paymentDoctorCell small {
+.paymentHealerCell strong,
+.paymentHealerCell small {
   display: block;
 }
 
-.paymentDoctorCell strong {
+.paymentHealerCell strong {
   color: var(--admin-text-strong);
   font-size: 0.89rem;
   font-weight: 600;
 }
 
-.paymentDoctorCell small {
+.paymentHealerCell small {
   color: var(--admin-text-muted);
   font-size: 0.7rem;
   margin-top: 2px;

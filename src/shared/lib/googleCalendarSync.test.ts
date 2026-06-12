@@ -14,7 +14,7 @@ test("google calendar event payload keeps patient details privacy-safe", () => {
     endsAt: "2099-06-01T10:30:00.000Z",
     consultationMode: "video",
     locationLabel: "Private room 4",
-    doctorAppointmentUrl: "https://app.example.com/doctor/consultations/appointment-123",
+    doctorAppointmentUrl: "https://app.example.com/healer/consultations/appointment-123",
   });
 
   assert.equal(payload.summary, "SheHealy: Maya - video");
@@ -36,7 +36,7 @@ test("google calendar event payload includes location only for in-person consult
     endsAt: null,
     consultationMode: "in_person",
     locationLabel: "Clinic 2",
-    doctorAppointmentUrl: "https://app.example.com/doctor/consultations/appointment-123",
+    doctorAppointmentUrl: "https://app.example.com/healer/consultations/appointment-123",
   });
 
   assert.equal(payload.summary, "SheHealy: Asha - in_person");

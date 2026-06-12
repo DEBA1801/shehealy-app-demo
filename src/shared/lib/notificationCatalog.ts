@@ -304,7 +304,7 @@ export function buildUserNotificationDraftForEvent(
       return {
         id: params.notificationId,
         kind: 'healie_cancellation_requested',
-        title: 'Patient requested cancellation',
+        title: 'Healie requested cancellation',
         message: `${counterpartName} asked to cancel the ${modeLabel} consultation scheduled for ${startsAtLabel}.`,
         timestamp: params.timestamp,
         href: params.href,

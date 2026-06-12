@@ -50,10 +50,10 @@ test('admin users page exposes roster and account actions', () => {
   assert.match(source, /Edit Profile/);
   assert.match(source, /Restrict account/);
   assert.match(source, /Delete account/);
-  assert.match(source, /Are you sure you want to Delete this patient\?/);
+  assert.match(source, /Are you sure you want to Delete this healie\?/);
   assert.match(
     source,
-    /This action cannot be undone\. The patient's data will be permanently removed\./
+    /This action cannot be undone\. The healie's data will be permanently removed\./
   );
   assert.match(source, /\/api\/admin\/users/);
   assert.doesNotMatch(source, /metricsGrid/);

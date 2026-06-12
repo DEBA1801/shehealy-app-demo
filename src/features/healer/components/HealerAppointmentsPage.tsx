@@ -148,7 +148,7 @@ function formatModeLabel(
   }
 }
 
-function getPatientInitials(name: string): string {
+function getHealieInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
 
   if (parts.length === 0) {
@@ -664,7 +664,7 @@ export default function HealerAppointmentsPage({
 
     const rows = [
       [
-        "Patient",
+        "Healie",
         "Healer",
         "Date",
         "Time",
@@ -968,7 +968,7 @@ export default function HealerAppointmentsPage({
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>Patient</th>
+                    <th>Healie</th>
                     <th>Healer</th>
                     <th>Date &amp; Time</th>
                     <th>Status</th>
@@ -1016,7 +1016,7 @@ export default function HealerAppointmentsPage({
                           <div className={styles.identityCell}>
                             <PhotoInitialsAvatar
                               src={appointment.healie_photo_url}
-                              initials={getPatientInitials(
+                              initials={getHealieInitials(
                                 appointment.healie_name,
                               )}
                               className={styles.avatar}

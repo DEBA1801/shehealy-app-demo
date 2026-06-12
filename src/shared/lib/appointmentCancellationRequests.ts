@@ -256,7 +256,7 @@ export async function countPendingAppointmentCancellationRequests(): Promise<num
   return count ?? 0;
 }
 
-export async function createPatientAppointmentCancellationRequest(params: {
+export async function createHealieAppointmentCancellationRequest(params: {
   appointment: AppointmentCancellationRequestInput;
   requestedAt: string;
   reason?: string | null;
@@ -299,7 +299,7 @@ export async function createPatientAppointmentCancellationRequest(params: {
     actorUserId: params.appointment.healie_user_id,
     actorRole: 'patient',
     eventType: 'request_created',
-    eventNote: params.reason?.trim() || 'Patient requested appointment cancellation.',
+    eventNote: params.reason?.trim() || 'Healie requested appointment cancellation.',
     metadata: {
       requested_at: params.requestedAt,
     },

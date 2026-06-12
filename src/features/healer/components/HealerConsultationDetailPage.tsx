@@ -29,9 +29,9 @@ import {
   formatDateTime,
   formatMedicationRows,
   formatOutcomeLabel,
-  formatPatientDemographics,
+  formatHealieDemographics,
   getAppointmentNotes,
-  getPatientInitials,
+  getHealieInitials,
   getVisitReason,
   parseMedicationRows,
   type FollowUpPresetId,
@@ -902,7 +902,7 @@ export default function HealerConsultationDetailPage({
 
               <div className={detailStyles.contextBlock}>
                 <div className={detailStyles.contextHeader}>
-                  <h3 className={detailStyles.contextTitle}>Patient context</h3>
+                  <h3 className={detailStyles.contextTitle}>Healie context</h3>
                   <p className={detailStyles.contextBody}>
                     Recent signals and booking context for this appointment.
                   </p>
@@ -965,14 +965,14 @@ export default function HealerConsultationDetailPage({
                     </svg>
                   </span>
                   <h2 className={detailStyles.sectionTitle}>
-                    Patient Information
+                    Healie Information
                   </h2>
                 </div>
 
                 <div className={detailStyles.identityBlock}>
                   <PhotoInitialsAvatar
                     src={detail.appointment.healie_photo_url}
-                    initials={getPatientInitials(
+                    initials={getHealieInitials(
                       detail.appointment.healie_name,
                     )}
                     className={detailStyles.avatar}
@@ -983,7 +983,7 @@ export default function HealerConsultationDetailPage({
                       {detail.appointment.healie_name}
                     </p>
                     <p className={detailStyles.identityMeta}>
-                      {formatPatientDemographics(detail)}
+                      {formatHealieDemographics(detail)}
                     </p>
                   </div>
                 </div>
@@ -1019,8 +1019,8 @@ export default function HealerConsultationDetailPage({
                   </div>
                 </div>
 
-                <Link className={detailStyles.sideCta} href="/healer/patients">
-                  View Patient Record
+                <Link className={detailStyles.sideCta} href="/healer/healies">
+                  View Healie Record
                 </Link>
               </aside>
 
@@ -1040,7 +1040,7 @@ export default function HealerConsultationDetailPage({
                 <div className={detailStyles.identityBlock}>
                   <PhotoInitialsAvatar
                     src={detail.appointment.healer_photo_url}
-                    initials={getPatientInitials(
+                    initials={getHealieInitials(
                       detail.appointment.healer_name,
                     )}
                     className={detailStyles.avatar}
@@ -1233,7 +1233,7 @@ export default function HealerConsultationDetailPage({
                         </div>
                         <div className={styles.prescriptionMeta}>
                           <p className={styles.prescriptionMetaLine}>
-                            Patient: {detail.appointment.healie_name}
+                            Healie: {detail.appointment.healie_name}
                           </p>
                           <p className={styles.prescriptionMetaLine}>
                             Consultation:{" "}

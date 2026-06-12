@@ -7,8 +7,8 @@ import {
   hasInitialConsultationDetailData,
   hasInitialDashboardData,
   hasInitialNotificationsData,
-  hasInitialPatientProfileData,
-  hasInitialPatientsData,
+  hasInitialHealieProfileData,
+  hasInitialHealiesData,
 } from './healerPortalInitialState.ts';
 
 test('dashboard guard requires both healer and dashboard payloads', () => {
@@ -28,8 +28,8 @@ test('appointments guard accepts a populated response object', () => {
 });
 
 test('patients guard accepts an array even when empty', () => {
-  assert.equal(hasInitialPatientsData(null), false);
-  assert.equal(hasInitialPatientsData([]), true);
+  assert.equal(hasInitialHealiesData(null), false);
+  assert.equal(hasInitialHealiesData([]), true);
 });
 
 test('availability guard accepts slots payload with nullable recurring rule', () => {
@@ -54,9 +54,9 @@ test('notifications guard accepts an array even when empty', () => {
 });
 
 test('patient profile guard accepts a detail payload with patient and consultations', () => {
-  assert.equal(hasInitialPatientProfileData(null), false);
+  assert.equal(hasInitialHealieProfileData(null), false);
   assert.equal(
-    hasInitialPatientProfileData({
+    hasInitialHealieProfileData({
       patient: { user_id: 'patient-id' },
       consultations: [],
       prescription_history: [],

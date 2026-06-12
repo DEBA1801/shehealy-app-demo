@@ -7,11 +7,11 @@ const toastSource = readFileSync(
   'utf8'
 );
 const doctorProfileSource = readFileSync(
-  new URL('../../features/doctor/components/DoctorProfilePage.tsx', import.meta.url),
+  new URL('../../features/healer/components/HealerProfilePage.tsx', import.meta.url),
   'utf8'
 );
 const doctorAvailabilitySource = readFileSync(
-  new URL('../../features/healer/components/DoctorAvailabilityPage.tsx', import.meta.url),
+  new URL('../../features/healer/components/HealerAvailabilityPage.tsx', import.meta.url),
   'utf8'
 );
 

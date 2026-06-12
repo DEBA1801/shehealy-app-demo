@@ -132,7 +132,7 @@ export function buildHealerConsultationNotification(params: {
       return {
         id: `healer-consultation-status-${params.appointment.id}-${params.appointment.updated_at}`,
         kind: "consultation_status",
-        title: "Patient missed consultation",
+        title: "Healie missed consultation",
         message: `${params.healieName} was marked as missed for the ${consultationLabel.toLowerCase()}.`,
         timestamp: params.appointment.updated_at,
         href: `/healer/consultations/${params.appointment.id}`,
@@ -170,7 +170,7 @@ export function buildHealerFollowUpNotification(params: {
     timestamp: params.task.due_at,
     href: params.task.appointment_id
       ? `/healer/consultations/${params.task.appointment_id}`
-      : "/healer/patients",
+      : "/healer/healies",
     tone: "attention",
   };
 }
@@ -229,7 +229,7 @@ export function buildHealerDocumentationPendingNotification(params: {
   };
 }
 
-export function buildHealerPatientAttentionNotification(params: {
+export function buildHealerHealieAttentionNotification(params: {
   healieUserId: string;
   healieName: string;
   latestAppointment: NotificationAppointmentLike | null;
@@ -274,7 +274,7 @@ export function buildHealerPatientAttentionNotification(params: {
   return {
     id: `healer-patient-attention-${params.healieUserId}`,
     kind: "healie_attention",
-    title: "Patient needs attention",
+    title: "Healie needs attention",
     message: `${params.healieName} requires review because ${reasons.join(", ")}.`,
     timestamp:
       pickLatestTimestamp([

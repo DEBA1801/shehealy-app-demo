@@ -20,7 +20,7 @@ import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
 } from "@/src/features/healer/lib/prescriptions";
-import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
+import { hasPendingHealieCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 function getAppointmentToneClass(status: AdminAppointmentStatus): string {
   switch (status) {
@@ -125,7 +125,7 @@ function getCancellationStatusCopy(status: string): string {
     case "declined":
       return "Cancellation declined";
     case "withdrawn":
-      return "Patient withdrew the request";
+      return "Healie withdrew the request";
     default:
       return formatCancellationStatus(status);
   }
@@ -138,7 +138,7 @@ function getAdminCancellationActionLabel(status: string): string {
     case "declined":
       return "Admin declined cancellation";
     case "withdrawn":
-      return "Patient withdrew cancellation";
+      return "Healie withdrew cancellation";
     case "pending_review":
     default:
       return "Admin reviewed cancellation";
@@ -148,7 +148,7 @@ function getAdminCancellationActionLabel(status: string): string {
 function getCancellationEventCopy(eventType: string): string {
   switch (eventType) {
     case "request_created":
-      return "Patient asked to cancel this appointment.";
+      return "Healie asked to cancel this appointment.";
     case "request_updated":
       return "Cancellation details were updated.";
     case "admin_viewed":
@@ -160,7 +160,7 @@ function getCancellationEventCopy(eventType: string): string {
     case "request_declined":
       return "Admin declined the cancellation.";
     case "request_withdrawn":
-      return "Patient withdrew the cancellation request.";
+      return "Healie withdrew the cancellation request.";
     case "refund_marked_not_required":
       return "Admin marked that a refund is not needed.";
     case "refund_initiated":
@@ -172,7 +172,7 @@ function getCancellationEventCopy(eventType: string): string {
     case "appointment_cancelled":
       return "Appointment was cancelled.";
     case "healie_notified":
-      return "Patient was notified.";
+      return "Healie was notified.";
     case "doctor_notified":
       return "Healer was notified.";
     default:
@@ -464,7 +464,7 @@ export default function AdminAppointmentDetailPage({
           "refund_failed",
         ].includes(event.event_type),
     ) ?? [];
-  const hasPendingCancellationRequest = hasPendingPatientCancellationRequest({
+  const hasPendingCancellationRequest = hasPendingHealieCancellationRequest({
     status: detail.status,
     healie_cancellation_requested_at:
       detail.healie_cancellation_requested_at,
@@ -474,7 +474,7 @@ export default function AdminAppointmentDetailPage({
   const cancellationActionRows: CancellationActionRow[] = [
     {
       id: `${cancellationCaseRequest?.id ?? detail.id}:patient-requested`,
-      label: "Patient requested cancellation",
+      label: "Healie requested cancellation",
       occurredAt: cancellationRequestedAt,
       reason: cancellationCaseRequest?.request_reason?.trim() || null,
     },
@@ -561,7 +561,7 @@ export default function AdminAppointmentDetailPage({
           aria-label="Appointment summary"
         >
           <div className={styles.appointmentMetric}>
-            <span>Patient</span>
+            <span>Healie</span>
             <strong>{detail.patient.full_name}</strong>
           </div>
           <div className={styles.appointmentMetric}>
@@ -586,7 +586,7 @@ export default function AdminAppointmentDetailPage({
               <div className={styles.cancellationCaseHeader}>
                 <div>
                   <p className={styles.sectionEyebrow}>Cancellation case</p>
-                  <h2 className={styles.sectionTitle}>Patient asked to cancel</h2>
+                  <h2 className={styles.sectionTitle}>Healie asked to cancel</h2>
                   <p className={styles.cancellationCaseSummary}>
                     {cancellationCaseRequest
                       ? getCancellationStatusCopy(cancellationCaseRequest.status)
@@ -704,7 +704,7 @@ export default function AdminAppointmentDetailPage({
                     {getInitials(detail.patient.full_name)}
                   </span>
                   <div>
-                    <p className={styles.summaryLabel}>Patient Details</p>
+                    <p className={styles.summaryLabel}>Healie Details</p>
                     <h3>{detail.patient.full_name}</h3>
                   </div>
                 </div>
@@ -725,11 +725,11 @@ export default function AdminAppointmentDetailPage({
                     value={detail.patient.date_of_birth}
                   />
                   <DetailItem
-                    label="Patient since"
+                    label="Healie since"
                     value={formatAdminDateTime(detail.patient.created_at)}
                   />
                   <DetailItem
-                    label="Patient ID"
+                    label="Healie ID"
                     value={detail.patient.user_id}
                   />
                 </div>

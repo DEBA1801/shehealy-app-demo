@@ -454,7 +454,7 @@ export async function upsertHealerProfile(params: {
   primarySpecializationId: number;
   feeAmount: number | null;
   feeCurrency: string | null;
-  isAcceptingPatients: boolean;
+  isAcceptingHealies: boolean;
 }): Promise<HealerProfileRecord> {
   const existingProfile = await getHealerProfileByUserId(params.userId);
   const shouldNotifyReviewSubmitted =
@@ -504,7 +504,7 @@ export async function upsertHealerProfile(params: {
     consultation_modes: params.consultationModes,
     verification_status: existingProfile?.verification_status ?? 'pending',
     verified_at: existingProfile?.verified_at ?? null,
-    is_accepting_patients: params.isAcceptingPatients,
+    is_accepting_patients: params.isAcceptingHealies,
     fee_amount: params.feeAmount,
     fee_currency: params.feeCurrency?.trim() || null,
   };
@@ -566,7 +566,7 @@ export async function upsertHealerProfile(params: {
                 consultation_modes: params.consultationModes,
                 verification_status: existingProfile?.verification_status ?? 'pending',
                 verified_at: existingProfile?.verified_at ?? null,
-                is_accepting_patients: params.isAcceptingPatients,
+                is_accepting_patients: params.isAcceptingHealies,
                 fee_amount: params.feeAmount,
                 fee_currency: params.feeCurrency?.trim() || null,
               },

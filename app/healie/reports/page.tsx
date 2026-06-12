@@ -1,16 +1,16 @@
-import HealieReportsIndexPage from '@/src/features/healie/components/PatientReportsIndexPage';
-import { getPatientAssessmentHistory } from '@/src/features/healie/lib/healiePortal';
-import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
+import HealieReportsIndexPage from '@/src/features/healie/components/HealieReportsIndexPage';
+import { getHealieAssessmentHistory } from '@/src/features/healie/lib/healiePortal';
+import { requireHealiePageSession } from '@/src/features/healie/lib/healieServerSession';
 
 export default async function HealieReportsRoute() {
-  const { user } = await requirePatientPageSession('/healie/reports');
+  const { user } = await requireHealiePageSession('/healie/reports');
   const [completedReports, inProgressAssessments] = await Promise.all([
-    getPatientAssessmentHistory({
+    getHealieAssessmentHistory({
       userId: user.id,
       limit: 6,
       filter: 'completed',
     }),
-    getPatientAssessmentHistory({
+    getHealieAssessmentHistory({
       userId: user.id,
       limit: 6,
       filter: 'active',

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
-  requirePatientFeatureAccess,
+  requireHealieFeatureAccess,
 } from '@/src/features/healie/lib/healieAuth';
 import {
   previewAppointmentCoupon,
@@ -37,7 +37,7 @@ export const POST = withRouteMonitoring(
 
     try {
       const user = await requireAuthenticatedUserFromRequest(request);
-      await requirePatientFeatureAccess({
+      await requireHealieFeatureAccess({
         userId: user.id,
         feature: 'bookings',
       });
@@ -52,7 +52,7 @@ export const POST = withRouteMonitoring(
     } catch (error) {
       console.error('Unexpected error while previewing appointment coupon:', error);
 
-      if (error instanceof PatientAuthError) {
+      if (error instanceof HealieAuthError) {
         return NextResponse.json({ error: error.message }, { status: error.statusCode });
       }
 

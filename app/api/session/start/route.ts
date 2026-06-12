@@ -11,9 +11,9 @@ import {
   type MentalFlowQuestion,
 } from "@/src/features/healie/lib/mentalFlow";
 import {
-  getPatientProfileByUserId,
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  getHealieProfileByUserId,
+  HealieAuthError,
+  requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
 import { withRouteMonitoring } from "@/src/shared/lib/technicalMonitoring";
@@ -27,11 +27,11 @@ async function createSession(
 ): Promise<NextResponse<StartSessionResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
     });
-    const healieProfile = await getPatientProfileByUserId(user.id);
+    const healieProfile = await getHealieProfileByUserId(user.id);
     const flowVersionId = await getPublishedMentalFlowVersionId();
     const firstQuestion = await getFirstFlowQuestion(flowVersionId);
 
@@ -106,7 +106,7 @@ async function createSession(
     console.error("Unexpected error while starting session:", error);
 
     if (error instanceof Error) {
-      if (error instanceof PatientAuthError) {
+      if (error instanceof HealieAuthError) {
         return NextResponse.json(
           { error: error.message },
           { status: error.statusCode },

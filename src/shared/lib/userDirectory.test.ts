@@ -54,7 +54,7 @@ test('user directory backfill payload can omit the legacy role column', () => {
       {
         id: 'user-id',
         email: 'patient@example.com',
-        full_name: 'Patient Example',
+        full_name: 'Healie Example',
         role: 'patient',
         account_type: 'patient',
       },
@@ -66,7 +66,7 @@ test('user directory backfill payload can omit the legacy role column', () => {
     {
       user_id: 'user-id',
       email: 'patient@example.com',
-      full_name: 'Patient Example',
+      full_name: 'Healie Example',
       account_type: 'patient',
     }
   );
@@ -78,7 +78,7 @@ test('user directory backfill payload can omit the account type column', () => {
       {
         id: 'user-id',
         email: 'doctor@example.com',
-        full_name: 'Doctor Example',
+        full_name: 'Healer Example',
         role: 'doctor',
         account_type: 'doctor',
       },
@@ -90,7 +90,7 @@ test('user directory backfill payload can omit the account type column', () => {
     {
       user_id: 'user-id',
       email: 'doctor@example.com',
-      full_name: 'Doctor Example',
+      full_name: 'Healer Example',
     }
   );
 });

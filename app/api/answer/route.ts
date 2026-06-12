@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAssessmentSession } from '@/src/features/healie/lib/assessmentFlow';
 import { mentalFlow } from '@/src/features/healie/lib/mentalFlow';
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
@@ -107,7 +107,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while saving answer:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

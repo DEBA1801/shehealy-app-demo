@@ -13,7 +13,7 @@ export function hasInitialAppointmentsData(
   );
 }
 
-export function hasInitialPatientsData(input: unknown[] | null): boolean {
+export function hasInitialHealiesData(input: unknown[] | null): boolean {
   return Array.isArray(input);
 }
 
@@ -37,7 +37,7 @@ export function hasInitialNotificationsData(input: unknown[] | null): boolean {
   return Array.isArray(input);
 }
 
-export function hasInitialPatientProfileData(
+export function hasInitialHealieProfileData(
   input: {
     patient?: { user_id?: unknown };
     consultations?: unknown[];

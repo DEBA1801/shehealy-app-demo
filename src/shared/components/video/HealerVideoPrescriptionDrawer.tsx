@@ -166,7 +166,7 @@ export default function HealerVideoPrescriptionDrawer({
         </button>
         {triggerInSidebar ? null : (
           <p className={styles.prescriptionDockText}>
-            Draft privately during the call. Patients see it after save.
+            Draft privately during the call. Healies see it after save.
           </p>
         )}
       </div>
@@ -193,7 +193,7 @@ export default function HealerVideoPrescriptionDrawer({
                   Create during consultation
                 </h2>
                 <p className={styles.drawerBodyText}>
-                  Patient: {detail.appointment.healie_name} •{" "}
+                  Healie: {detail.appointment.healie_name} •{" "}
                   {formatDateTime(detail.appointment.starts_at)}
                 </p>
               </div>

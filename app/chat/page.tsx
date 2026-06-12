@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaChatPage from "@/src/features/healie/components/EivaChatPage";
-import HealiePortalHeader from "@/src/features/healie/components/PatientPortalHeader";
+import HealiePortalHeader from "@/src/features/healie/components/HealiePortalHeader";
 import RequireAuthenticatedSession from "@/src/shared/components/RequireAuthenticatedSession";
 
 export const dynamic = "force-dynamic";

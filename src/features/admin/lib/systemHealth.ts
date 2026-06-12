@@ -76,7 +76,7 @@ const AREA_CONFIG: Array<{
   },
   {
     key: 'healie_portal',
-    label: 'Patient portal',
+    label: 'Healie portal',
     routeKeys: ['healie_dashboard'],
   },
   {

@@ -241,7 +241,7 @@ export function useDashboardData(
   return {
     metrics: dashboard?.metrics ?? null,
     appointments: dashboard?.appointments ?? [],
-    topDoctors: dashboard?.topDoctors ?? [],
+    topHealers: dashboard?.topHealers ?? [],
     activityLog: dashboard?.activityLog ?? [],
     statusItems: dashboard?.statusItems ?? [],
     consultationTrend: dashboard?.consultationTrend ?? [],

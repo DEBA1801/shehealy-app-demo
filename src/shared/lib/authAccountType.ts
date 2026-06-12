@@ -56,11 +56,3 @@ export function canUseHealieAccount(accountType: AuthAccountType | null): boolea
 export function canUseHealerAccount(accountType: AuthAccountType | null): boolean {
   return accountType === 'healer' || accountType === 'doctor';
 }
-
-export function canUseDoctorAccount(accountType: AuthAccountType | null): boolean {
-  return canUseHealerAccount(accountType);
-}
-
-export function canUsePatientAccount(accountType: AuthAccountType | null): boolean {
-  return canUseHealieAccount(accountType);
-}

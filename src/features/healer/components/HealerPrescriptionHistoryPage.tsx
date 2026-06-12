@@ -257,7 +257,7 @@ export default function HealerPrescriptionHistoryPage(
       <article className={pageStyles.contentCard}>
         <section className={pageStyles.metaGrid}>
           <div className={pageStyles.metaItem}>
-            <p className={pageStyles.metaLabel}>Patient</p>
+            <p className={pageStyles.metaLabel}>Healie</p>
             <p className={pageStyles.metaValue}>
               {detail.appointment.healie_name}
             </p>

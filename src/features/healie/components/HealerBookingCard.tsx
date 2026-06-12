@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import type { HealerRecord } from '@/src/shared/lib/doctors';
+import type { HealerRecord } from '@/src/shared/lib/healers';
 import type {
-  PatientDashboardAppointment,
-  PatientPaginatedCollection,
+  HealieDashboardAppointment,
+  HealiePaginatedCollection,
 } from '@/src/features/healie/lib/healiePortal';
 import type {
   AppointmentDetail,
@@ -19,8 +19,8 @@ import {
   getClientAccessToken,
 } from '@/src/shared/lib/clientSession';
 import {
-  buildPatientConsultationPreview,
-  cachePatientConsultationPreview,
+  buildHealieConsultationPreview,
+  cacheHealieConsultationPreview,
 } from '@/src/features/healie/lib/consultationPreviewCache';
 import { buildAuthHref } from '@/src/shared/lib/authRouting';
 
@@ -125,7 +125,7 @@ function loadRazorpayCheckoutScript(): Promise<void> {
   return razorpayScriptPromise;
 }
 
-async function prefetchPatientConsultationDetail(params: {
+async function prefetchHealieConsultationDetail(params: {
   appointmentId: string;
   accessToken: string;
 }): Promise<void> {
@@ -145,7 +145,7 @@ async function prefetchPatientConsultationDetail(params: {
     }
 
     const detail = (await response.json()) as AppointmentDetail;
-    cachePatientConsultationPreview(detail);
+    cacheHealieConsultationPreview(detail);
   } catch {
     // Navigation still works without the warm detail cache.
   }
@@ -253,7 +253,7 @@ export default function HealerBookingCard({
   const [loadingAppointments, setLoadingAppointments] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [appointments, setAppointments] = useState<PatientDashboardAppointment[]>([]);
+  const [appointments, setAppointments] = useState<HealieDashboardAppointment[]>([]);
   const [selectedDateKey, setSelectedDateKey] = useState(
     initialSlotId
       ? getLocalDateKey(
@@ -269,7 +269,7 @@ export default function HealerBookingCard({
       setLoadingAppointments(true);
 
       try {
-        const data: PatientPaginatedCollection<PatientDashboardAppointment> =
+        const data: HealiePaginatedCollection<HealieDashboardAppointment> =
           await clientAuthedFetchJson('/api/healie/appointments?bucket=upcoming&limit=50', {
           onMissingSession: () => {
             if (active) {
@@ -532,14 +532,14 @@ export default function HealerBookingCard({
 
       if (data.payment) {
         const consultationHref = `/healie/consultations/${data.appointment.id}`;
-        cachePatientConsultationPreview(
-          buildPatientConsultationPreview({
+        cacheHealieConsultationPreview(
+          buildHealieConsultationPreview({
             appointment: data.appointment,
             doctor,
           })
         );
         router.prefetch(consultationHref);
-        void prefetchPatientConsultationDetail({
+        void prefetchHealieConsultationDetail({
           appointmentId: data.appointment.id,
           accessToken,
         });
@@ -615,8 +615,8 @@ export default function HealerBookingCard({
                     booking_notes: data.appointment.booking_notes,
                   },
                 ]);
-                cachePatientConsultationPreview(
-                  buildPatientConsultationPreview({
+                cacheHealieConsultationPreview(
+                  buildHealieConsultationPreview({
                     appointment: data.appointment,
                     doctor,
                     status: 'requested',
@@ -677,8 +677,8 @@ export default function HealerBookingCard({
         },
       ]);
       const consultationHref = `/healie/consultations/${data.appointment.id}`;
-      cachePatientConsultationPreview(
-        buildPatientConsultationPreview({
+      cacheHealieConsultationPreview(
+        buildHealieConsultationPreview({
           appointment: data.appointment,
           doctor,
         })

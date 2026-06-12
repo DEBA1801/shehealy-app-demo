@@ -1,4 +1,4 @@
-export type PatientNavItem = {
+export type HealieNavItem = {
   href: string;
   label: string;
   icon:
@@ -12,7 +12,7 @@ export type PatientNavItem = {
     | "chats";
 };
 
-export const healiePrimaryNavItems: PatientNavItem[] = [
+export const healiePrimaryNavItems: HealieNavItem[] = [
   { href: "/healie", label: "Dashboard", icon: "dashboard" },
   {
     href: "/healie/consultations",
@@ -24,7 +24,7 @@ export const healiePrimaryNavItems: PatientNavItem[] = [
   { href: "/healie/profile", label: "Profile", icon: "profile" },
 ];
 
-export const healieCheckInNavItems: PatientNavItem[] = [
+export const healieCheckInNavItems: HealieNavItem[] = [
   { href: "/eiva-session", label: "Start check-in", icon: "checkin" },
   { href: "/healie/reports", label: "Reports", icon: "reports" },
   { href: "/healie/chats", label: "Chats", icon: "chats" },
