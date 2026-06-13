@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
-  requirePatientFeatureAccess,
+  requireHealieFeatureAccess,
 } from '@/src/features/healie/lib/healieAuth';
 import {
   previewAppointmentCoupon,
@@ -12,7 +12,7 @@ import {
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 type CouponPreviewRequestBody = {
-  doctor_user_id?: string;
+  healer_user_id?: string;
   slot_id?: string;
   coupon_code?: string;
 };
@@ -37,13 +37,13 @@ export const POST = withRouteMonitoring(
 
     try {
       const user = await requireAuthenticatedUserFromRequest(request);
-      await requirePatientFeatureAccess({
+      await requireHealieFeatureAccess({
         userId: user.id,
         feature: 'bookings',
       });
       const preview = await previewAppointmentCoupon({
         healieUserId: user.id,
-        doctorUserId: body.doctor_user_id?.trim() ?? '',
+        healerUserId: body.healer_user_id?.trim() ?? '',
         slotId: body.slot_id?.trim() ?? '',
         couponCode: body.coupon_code?.trim() ?? '',
       });
@@ -52,7 +52,7 @@ export const POST = withRouteMonitoring(
     } catch (error) {
       console.error('Unexpected error while previewing appointment coupon:', error);
 
-      if (error instanceof PatientAuthError) {
+      if (error instanceof HealieAuthError) {
         return NextResponse.json({ error: error.message }, { status: error.statusCode });
       }
 

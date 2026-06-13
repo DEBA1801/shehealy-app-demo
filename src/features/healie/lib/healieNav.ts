@@ -1,18 +1,18 @@
-export type PatientNavItem = {
+export type HealieNavItem = {
   href: string;
   label: string;
   icon:
     | "dashboard"
     | "consultations"
     | "activity"
-    | "doctors"
+    | "healers"
     | "profile"
     | "checkin"
     | "reports"
     | "chats";
 };
 
-export const healiePrimaryNavItems: PatientNavItem[] = [
+export const healiePrimaryNavItems: HealieNavItem[] = [
   { href: "/healie", label: "Dashboard", icon: "dashboard" },
   {
     href: "/healie/consultations",
@@ -20,11 +20,11 @@ export const healiePrimaryNavItems: PatientNavItem[] = [
     icon: "consultations",
   },
   { href: "/healie/activity", label: "Activity", icon: "activity" },
-  { href: "/healie/doctors", label: "Doctors", icon: "doctors" },
+  { href: "/healie/healers", label: "Healers", icon: "healers" },
   { href: "/healie/profile", label: "Profile", icon: "profile" },
 ];
 
-export const healieCheckInNavItems: PatientNavItem[] = [
+export const healieCheckInNavItems: HealieNavItem[] = [
   { href: "/eiva-session", label: "Start check-in", icon: "checkin" },
   { href: "/healie/reports", label: "Reports", icon: "reports" },
   { href: "/healie/chats", label: "Chats", icon: "chats" },

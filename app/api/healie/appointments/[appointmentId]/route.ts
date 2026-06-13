@@ -6,7 +6,7 @@ import {
   type AppointmentRecord,
 } from '@/src/shared/lib/appointments';
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 
@@ -68,7 +68,7 @@ export async function GET(
   } catch (error) {
     console.error('Unexpected error while loading the consultation:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 
@@ -110,7 +110,7 @@ export async function PATCH(
       error
     );
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

@@ -1,7 +1,7 @@
 import { supabaseServer } from '@/lib/supabase-server';
 
-export const PATIENT_PROFILE_PHOTO_BUCKET = 'patient-profile-photos';
-export const MAX_PATIENT_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
+export const HEALIE_PROFILE_PHOTO_BUCKET = 'healie-profile-photos';
+export const MAX_HEALIE_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
 
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 const SIGNED_URL_CACHE_TTL_MS = (SIGNED_URL_TTL_SECONDS - 60) * 1000;
@@ -11,7 +11,7 @@ const ALLOWED_MIME_TYPE_TO_EXTENSION = {
   'image/webp': 'webp',
 } as const;
 
-type AllowedPatientPhotoMimeType = keyof typeof ALLOWED_MIME_TYPE_TO_EXTENSION;
+type AllowedHealiePhotoMimeType = keyof typeof ALLOWED_MIME_TYPE_TO_EXTENSION;
 
 const signedUrlCache = new Map<
   string,
@@ -21,32 +21,32 @@ const signedUrlCache = new Map<
   }
 >();
 
-export function isAllowedPatientPhotoMimeType(
+export function isAllowedHealiePhotoMimeType(
   mimeType: string
-): mimeType is AllowedPatientPhotoMimeType {
+): mimeType is AllowedHealiePhotoMimeType {
   return mimeType in ALLOWED_MIME_TYPE_TO_EXTENSION;
 }
 
-export function getPatientPhotoExtension(
-  mimeType: AllowedPatientPhotoMimeType
+export function getHealiePhotoExtension(
+  mimeType: AllowedHealiePhotoMimeType
 ): string {
   return ALLOWED_MIME_TYPE_TO_EXTENSION[mimeType];
 }
 
-export function getPatientProfilePhotoPath(params: {
+export function getHealieProfilePhotoPath(params: {
   userId: string;
   extension: string;
 }): string {
-  return `patient/${params.userId}/profile.${params.extension}`;
+  return `healie/${params.userId}/profile.${params.extension}`;
 }
 
-export function getPatientProfilePhotoVariantPaths(userId: string): string[] {
+export function getHealieProfilePhotoVariantPaths(userId: string): string[] {
   return Object.values(ALLOWED_MIME_TYPE_TO_EXTENSION).map((extension) =>
-    getPatientProfilePhotoPath({ userId, extension })
+    getHealieProfilePhotoPath({ userId, extension })
   );
 }
 
-export async function createPatientProfilePhotoSignedUrl(
+export async function createHealieProfilePhotoSignedUrl(
   photoPath: string | null | undefined
 ): Promise<string | null> {
   if (!photoPath) {
@@ -60,11 +60,11 @@ export async function createPatientProfilePhotoSignedUrl(
   }
 
   const { data, error } = await supabaseServer.storage
-    .from(PATIENT_PROFILE_PHOTO_BUCKET)
+    .from(HEALIE_PROFILE_PHOTO_BUCKET)
     .createSignedUrl(photoPath, SIGNED_URL_TTL_SECONDS);
 
   if (error) {
-    console.error('Failed to create patient photo signed URL:', error);
+    console.error('Failed to create healie photo signed URL:', error);
     return null;
   }
 

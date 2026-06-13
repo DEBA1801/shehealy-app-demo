@@ -7,29 +7,29 @@ import {
   getAuthAccountType,
 } from "../../../shared/lib/authAccountType.ts";
 import {
-  getPatientConsultationProfileMissingFields,
-  type PatientConsultationGender,
-  type PatientConsultationMissingField,
+  getHealieConsultationProfileMissingFields,
+  type HealieConsultationGender,
+  type HealieConsultationMissingField,
 } from "@/src/features/healie/lib/healieProfile";
-import { getEffectivePatientAdminControls } from "@/src/features/healie/lib/healieAdminControls";
+import { getEffectiveHealieAdminControls } from "@/src/features/healie/lib/healieAdminControls";
 import { syncAuthUserPhoneNumber } from "@/src/shared/lib/authOtpServer";
 
-export class PatientAuthError extends Error {
+export class HealieAuthError extends Error {
   statusCode: number;
 
   constructor(message: string, statusCode = 401) {
     super(message);
-    this.name = "PatientAuthError";
+    this.name = "HealieAuthError";
     this.statusCode = statusCode;
   }
 }
 
-export type PatientProfileRecord = {
+export type HealieProfileRecord = {
   user_id: string;
   consent_to_ai: boolean;
   consent_to_data_processing: boolean;
   date_of_birth: string | null;
-  gender: PatientConsultationGender | null;
+  gender: HealieConsultationGender | null;
   gender_self_describe: string | null;
   phone_number: string | null;
   photo_path: string | null;
@@ -37,7 +37,7 @@ export type PatientProfileRecord = {
   updated_at?: string;
 };
 
-type LegacyPatientProfileRecord = {
+type LegacyHealieProfileRecord = {
   user_id: string;
   consent_to_ai: boolean;
   consent_to_data_processing: boolean;
@@ -47,7 +47,7 @@ type LegacyPatientProfileRecord = {
 let healieProfilesSupportConsultationFields = true;
 let healieProfilesSupportPhotoPath = true;
 
-function isMissingPatientConsultationProfileColumnError(
+function isMissingHealieConsultationProfileColumnError(
   error: {
     message?: string | null;
     details?: string | null;
@@ -70,7 +70,7 @@ function isMissingPatientConsultationProfileColumnError(
   );
 }
 
-function isMissingPatientProfilePhotoColumnError(
+function isMissingHealieProfilePhotoColumnError(
   error: {
     message?: string | null;
     details?: string | null;
@@ -85,9 +85,9 @@ function isMissingPatientProfilePhotoColumnError(
   );
 }
 
-function normalizeLegacyPatientProfileRecord(
-  entry: LegacyPatientProfileRecord,
-): PatientProfileRecord {
+function normalizeLegacyHealieProfileRecord(
+  entry: LegacyHealieProfileRecord,
+): HealieProfileRecord {
   return {
     user_id: entry.user_id,
     consent_to_ai: entry.consent_to_ai,
@@ -128,7 +128,7 @@ export async function getAuthenticatedUserFromRequest(
   );
 
   if (error) {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       error.message || "Your session is invalid or expired.",
       401,
     );
@@ -143,22 +143,22 @@ export async function requireAuthenticatedUserFromRequest(
   const user = await getAuthenticatedUserFromRequest(request);
 
   if (!user) {
-    throw new PatientAuthError("Please sign in to continue.", 401);
+    throw new HealieAuthError("Please sign in to continue.", 401);
   }
 
   const accountType = getAuthAccountType(user);
 
   if (!canUseHealieAccount(accountType)) {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "Please sign in with a Healie account to continue.",
       403,
     );
   }
 
-  const adminControls = await getEffectivePatientAdminControls(user.id);
+  const adminControls = await getEffectiveHealieAdminControls(user.id);
 
   if (adminControls.access_status === "suspended") {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "Your access has been paused by the care team. Please contact support to continue.",
       403,
     );
@@ -167,21 +167,21 @@ export async function requireAuthenticatedUserFromRequest(
   return user;
 }
 
-export async function requirePatientFeatureAccess(params: {
+export async function requireHealieFeatureAccess(params: {
   userId: string;
   feature: "bookings" | "chat";
 }): Promise<void> {
-  const adminControls = await getEffectivePatientAdminControls(params.userId);
+  const adminControls = await getEffectiveHealieAdminControls(params.userId);
 
   if (adminControls.access_status === "suspended") {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "Your access has been paused by the care team. Please contact support to continue.",
       403,
     );
   }
 
   if (adminControls.manual_review_required) {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "Your next step needs manual review by the care team before you can continue.",
       403,
     );
@@ -191,23 +191,23 @@ export async function requirePatientFeatureAccess(params: {
     params.feature === "bookings" &&
     adminControls.bookings_status === "paused"
   ) {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "New bookings are temporarily paused on your account. Please contact support to continue.",
       403,
     );
   }
 
   if (params.feature === "chat" && adminControls.chat_status === "paused") {
-    throw new PatientAuthError(
+    throw new HealieAuthError(
       "Eiva chat is temporarily paused on your account. Please contact support to continue.",
       403,
     );
   }
 }
 
-export async function getPatientProfileByUserId(
+export async function getHealieProfileByUserId(
   userId: string,
-): Promise<PatientProfileRecord | null> {
+): Promise<HealieProfileRecord | null> {
   if (healieProfilesSupportConsultationFields) {
     const selectColumns = healieProfilesSupportPhotoPath
       ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
@@ -218,7 +218,7 @@ export async function getPatientProfileByUserId(
           .from("healie_profiles")
           .select(selectColumns)
           .eq("user_id", userId)
-          .maybeSingle<PatientProfileRecord>())(),
+          .maybeSingle<HealieProfileRecord>())(),
       8000,
     );
 
@@ -226,13 +226,13 @@ export async function getPatientProfileByUserId(
       return data ? { ...data, photo_path: data.photo_path ?? null } : null;
     }
 
-    if (isMissingPatientProfilePhotoColumnError(error)) {
+    if (isMissingHealieProfilePhotoColumnError(error)) {
       healieProfilesSupportPhotoPath = false;
-      return getPatientProfileByUserId(userId);
+      return getHealieProfileByUserId(userId);
     }
 
-    if (!isMissingPatientConsultationProfileColumnError(error)) {
-      throw new Error(error.message || "Failed to load the patient profile.");
+    if (!isMissingHealieConsultationProfileColumnError(error)) {
+      throw new Error(error.message || "Failed to load the healie profile.");
     }
 
     healieProfilesSupportConsultationFields = false;
@@ -246,23 +246,23 @@ export async function getPatientProfileByUserId(
           "user_id, consent_to_ai, consent_to_data_processing, created_at",
         )
         .eq("user_id", userId)
-        .maybeSingle<LegacyPatientProfileRecord>())(),
+        .maybeSingle<LegacyHealieProfileRecord>())(),
     8000,
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to load the patient profile.");
+    throw new Error(error.message || "Failed to load the healie profile.");
   }
 
-  return data ? normalizeLegacyPatientProfileRecord(data) : null;
+  return data ? normalizeLegacyHealieProfileRecord(data) : null;
 }
 
-export async function upsertPatientProfile(params: {
+export async function upsertHealieProfile(params: {
   userId: string;
   consentToAi: boolean;
   consentToDataProcessing: boolean;
   photoPath?: string | null;
-}): Promise<PatientProfileRecord> {
+}): Promise<HealieProfileRecord> {
   if (healieProfilesSupportConsultationFields) {
     const updatePayload: Record<string, unknown> = {
       user_id: params.userId,
@@ -286,7 +286,7 @@ export async function upsertPatientProfile(params: {
             onConflict: "user_id",
           })
           .select(selectColumns)
-          .single<PatientProfileRecord>())(),
+          .single<HealieProfileRecord>())(),
       8000,
     );
 
@@ -294,13 +294,13 @@ export async function upsertPatientProfile(params: {
       return { ...data, photo_path: data.photo_path ?? null };
     }
 
-    if (isMissingPatientProfilePhotoColumnError(error)) {
+    if (isMissingHealieProfilePhotoColumnError(error)) {
       healieProfilesSupportPhotoPath = false;
-      return upsertPatientProfile(params);
+      return upsertHealieProfile(params);
     }
 
-    if (!isMissingPatientConsultationProfileColumnError(error)) {
-      throw new Error(error.message || "Failed to save the patient profile.");
+    if (!isMissingHealieConsultationProfileColumnError(error)) {
+      throw new Error(error.message || "Failed to save the healie profile.");
     }
 
     healieProfilesSupportConsultationFields = false;
@@ -323,28 +323,28 @@ export async function upsertPatientProfile(params: {
         .select(
           "user_id, consent_to_ai, consent_to_data_processing, created_at",
         )
-        .single<LegacyPatientProfileRecord>())(),
+        .single<LegacyHealieProfileRecord>())(),
     8000,
   );
 
   if (error) {
-    throw new Error(error.message || "Failed to save the patient profile.");
+    throw new Error(error.message || "Failed to save the healie profile.");
   }
 
-  return normalizeLegacyPatientProfileRecord(data);
+  return normalizeLegacyHealieProfileRecord(data);
 }
 
-export async function upsertPatientConsultationProfile(params: {
+export async function upsertHealieConsultationProfile(params: {
   userId: string;
   dateOfBirth: string;
-  gender: PatientConsultationGender;
+  gender: HealieConsultationGender;
   genderSelfDescribe?: string | null;
   phoneNumber: string;
   photoPath?: string | null;
-}): Promise<PatientProfileRecord> {
+}): Promise<HealieProfileRecord> {
   if (!healieProfilesSupportConsultationFields) {
     throw new Error(
-      "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
+      "Consultation profile fields are not available yet because the latest healie profile migration has not been applied.",
     );
   }
 
@@ -372,20 +372,20 @@ export async function upsertPatientConsultationProfile(params: {
           onConflict: "user_id",
         })
         .select(selectColumns)
-        .single<PatientProfileRecord>())(),
+        .single<HealieProfileRecord>())(),
     8000,
   );
 
   if (error) {
-    if (isMissingPatientProfilePhotoColumnError(error)) {
+    if (isMissingHealieProfilePhotoColumnError(error)) {
       healieProfilesSupportPhotoPath = false;
-      return upsertPatientConsultationProfile(params);
+      return upsertHealieConsultationProfile(params);
     }
 
-    if (isMissingPatientConsultationProfileColumnError(error)) {
+    if (isMissingHealieConsultationProfileColumnError(error)) {
       healieProfilesSupportConsultationFields = false;
       throw new Error(
-        "Consultation profile fields are not available yet because the latest patient profile migration has not been applied.",
+        "Consultation profile fields are not available yet because the latest healie profile migration has not been applied.",
       );
     }
 
@@ -402,7 +402,7 @@ export async function upsertPatientConsultationProfile(params: {
   return { ...data, photo_path: data.photo_path ?? null };
 }
 
-export function getPatientFullNameFromUser(
+export function getHealieFullNameFromUser(
   user: Pick<User, "user_metadata">,
 ): string | null {
   return typeof user.user_metadata?.full_name === "string"
@@ -410,14 +410,14 @@ export function getPatientFullNameFromUser(
     : null;
 }
 
-export function getPatientConsultationProfileStatus(params: {
+export function getHealieConsultationProfileStatus(params: {
   fullName: string | null;
-  profile: PatientProfileRecord | null;
+  profile: HealieProfileRecord | null;
 }): {
   complete: boolean;
-  missingFields: PatientConsultationMissingField[];
+  missingFields: HealieConsultationMissingField[];
 } {
-  const missingFields = getPatientConsultationProfileMissingFields({
+  const missingFields = getHealieConsultationProfileMissingFields({
     full_name: params.fullName,
     date_of_birth: params.profile?.date_of_birth ?? null,
     gender: params.profile?.gender ?? null,
@@ -431,9 +431,9 @@ export function getPatientConsultationProfileStatus(params: {
   };
 }
 
-export function getPatientOnboardingStatus(params: {
+export function getHealieOnboardingStatus(params: {
   fullName: string | null;
-  profile: PatientProfileRecord | null;
+  profile: HealieProfileRecord | null;
 }): {
   complete: boolean;
   missingFields: Array<
@@ -466,7 +466,7 @@ export function getPatientOnboardingStatus(params: {
   };
 }
 
-export async function updatePatientUserMetadata(params: {
+export async function updateHealieUserMetadata(params: {
   userId: string;
   fullName?: string | null;
 }): Promise<void> {

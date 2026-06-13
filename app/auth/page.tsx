@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 
 import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
 import AuthPage from '@/src/features/public/auth/AuthPage';
@@ -14,11 +15,26 @@ type AuthRouteProps = {
 
 async function AuthPageContent({ searchParams }: AuthRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const canonicalType =
+    resolvedSearchParams?.type === 'healer'
+      ? 'healer'
+      : resolvedSearchParams?.type;
+
+  if (
+    canonicalType &&
+    canonicalType !== resolvedSearchParams?.type
+  ) {
+    const nextQuery = resolvedSearchParams?.next
+      ? `&next=${encodeURIComponent(resolvedSearchParams.next)}`
+      : '';
+
+    redirect(`/auth?type=${canonicalType}${nextQuery}`);
+  }
 
   return (
     <AuthPage
       nextPath={resolvedSearchParams?.next}
-      typeHint={resolvedSearchParams?.type}
+      typeHint={canonicalType}
     />
   );
 }

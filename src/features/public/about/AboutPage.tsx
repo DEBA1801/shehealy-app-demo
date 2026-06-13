@@ -21,10 +21,10 @@ const navLinks = [
   { label: "About", href: "/about" },
   { label: "Healie Access", href: "/auth?type=healie" },
   {
-    label: "Talk to a Doctor",
-    href: "/auth?next=/healie/doctors&type=healie",
+    label: "Talk to a Healer",
+    href: "/auth?next=/healie/healers&type=healie",
   },
-  { label: "Doctor Sign In", href: "/doctor/auth" },
+  { label: "Healer Sign In", href: "/healer/auth" },
 ];
 
 type SupportTheme = {
@@ -82,7 +82,7 @@ const founderStories = [
     imageSrc: "/about-founders/Dr-Devesh.png",
     imageAlt: "Portrait of Dr. Devesh Rawat",
     heading: "A vision shaped by medicine, community care, and digital health",
-    body: "Devesh Rawat, began his medical journey in 2014 with an MBBS degree in the Philippines. After graduating in 2020, he returned to India, serving as a Junior Resident Doctor at Nayati Hospital during the COVID-19 pandemic and later at a trust hospital, focusing on community care. In 2023, he moved to Germany for further training and discovered a passion for digital healthcare innovation. In 2024, he pursued a Master’s in Entrepreneurship in Digital Health at the Medical University of Graz, Austria, and launched a women-centric healthcare venture in India to improve access and outcomes for women’s health.",
+    body: "Devesh Rawat, began his medical journey in 2014 with an MBBS degree in the Philippines. After graduating in 2020, he returned to India, serving as a Junior Resident Healer at Nayati Hospital during the COVID-19 pandemic and later at a trust hospital, focusing on community care. In 2023, he moved to Germany for further training and discovered a passion for digital healthcare innovation. In 2024, he pursued a Master’s in Entrepreneurship in Digital Health at the Medical University of Graz, Austria, and launched a women-centric healthcare venture in India to improve access and outcomes for women’s health.",
     highlights: [
       "Understood how often quality care feels hard to access in real life.",
       "Brought a digital-health perspective to women-centered care in India.",
@@ -358,7 +358,7 @@ export function AboutPage() {
 
                 <div className="mt-10 flex flex-col gap-4 sm:flex-row">
                   <Link
-                    href="/auth?next=/healie/doctors&type=healie"
+                    href="/auth?next=/healie/healers&type=healie"
                     className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                   >
                     Book a Consultation
@@ -714,17 +714,17 @@ export function AboutPage() {
                 </h2>
                 <p className="mt-5 max-w-3xl text-base leading-8 text-shehealy-muted">
                   If you are ready, we are here to help you take the next step
-                  toward support. You can explore doctors, begin with Eiva, and
+                  toward support. You can explore healers, begin with Eiva, and
                   choose the kind of care that feels right for you today.
                 </p>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/auth?next=/healie/doctors&type=healie"
+                  href="/auth?next=/healie/healers&type=healie"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
-                  Find a Doctor
+                  Find a Healer
                 </Link>
                 <Link
                   href="/auth?type=healie"

@@ -1,4 +1,4 @@
-export type AppointmentCancellationActor = "patient" | "doctor" | "admin";
+export type AppointmentCancellationActor = "healie" | "healer" | "admin";
 
 type AppointmentCancellationNotificationInput = {
   consultationLabel: string;
@@ -16,29 +16,29 @@ type AppointmentCancellationStatusInput = {
   healie_cancellation_requested_at: string | null | undefined;
 };
 
-const CANCELLABLE_PATIENT_APPOINTMENT_STATUSES = new Set([
+const CANCELLABLE_HEALIE_APPOINTMENT_STATUSES = new Set([
   "payment_pending",
   "requested",
   "confirmed",
 ]);
 
-export function hasPendingPatientCancellationRequest(
+export function hasPendingHealieCancellationRequest(
   appointment: AppointmentCancellationStatusInput,
 ): boolean {
   return (
-    CANCELLABLE_PATIENT_APPOINTMENT_STATUSES.has(appointment.status) &&
+    CANCELLABLE_HEALIE_APPOINTMENT_STATUSES.has(appointment.status) &&
     Boolean(appointment.healie_cancellation_requested_at)
   );
 }
 
-export function canPatientRequestAppointmentCancellation(
+export function canHealieRequestAppointmentCancellation(
   appointment: AppointmentCancellationEligibilityInput,
 ): boolean {
-  if (hasPendingPatientCancellationRequest(appointment)) {
+  if (hasPendingHealieCancellationRequest(appointment)) {
     return false;
   }
 
-  if (!CANCELLABLE_PATIENT_APPOINTMENT_STATUSES.has(appointment.status)) {
+  if (!CANCELLABLE_HEALIE_APPOINTMENT_STATUSES.has(appointment.status)) {
     return false;
   }
 
@@ -51,20 +51,20 @@ export function canPatientRequestAppointmentCancellation(
   return startsAt > Date.now();
 }
 
-export function getPatientCancellationNotificationMessage(
+export function getHealieCancellationNotificationMessage(
   params: AppointmentCancellationNotificationInput,
 ): string {
-  if (params.cancelledByRole === "doctor") {
-    return `${params.consultationLabel} was cancelled by your doctor.`;
+  if (params.cancelledByRole === "healer") {
+    return `${params.consultationLabel} was cancelled by your healer.`;
   }
 
   return `${params.consultationLabel} has been cancelled.`;
 }
 
-export function getPatientAppointmentStatusMessage(
+export function getHealieAppointmentStatusMessage(
   appointment: AppointmentCancellationStatusInput,
 ): string | null {
-  if (!hasPendingPatientCancellationRequest(appointment)) {
+  if (!hasPendingHealieCancellationRequest(appointment)) {
     return null;
   }
 

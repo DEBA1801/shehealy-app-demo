@@ -30,18 +30,18 @@ test('admin routes redirect missing sessions to admin login', () => {
 test('admin routes redirect non-admin sessions to admin login', () => {
   assert.equal(
     getAdminPortalRedirectTarget({
-      nextPath: '/admin?workspace=patients',
+      nextPath: '/admin?workspace=healies',
       authenticated: true,
       hasAdminAccess: false,
     }),
-    '/admin/login?next=%2Fadmin%3Fworkspace%3Dpatients'
+    '/admin/login?next=%2Fadmin%3Fworkspace%3Dhealies'
   );
 });
 
 test('admin routes allow authenticated admin sessions through', () => {
   assert.equal(
     getAdminPortalRedirectTarget({
-      nextPath: '/admin?workspace=doctors',
+      nextPath: '/admin?workspace=healers',
       authenticated: true,
       hasAdminAccess: true,
     }),
@@ -73,7 +73,7 @@ test('isAdminUser rejects non-admin users', () => {
 
   try {
     assert.equal(
-      isAdminUser(buildUser({ email: 'patient@example.com', role: 'patient' })),
+      isAdminUser(buildUser({ email: 'healie@example.com', role: 'healie' })),
       false
     );
   } finally {

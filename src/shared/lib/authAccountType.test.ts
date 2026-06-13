@@ -4,22 +4,22 @@ import assert from 'node:assert/strict';
 import {
   getAuthAccountType,
   getAuthMetadataRole,
-  canUseDoctorAccount,
+  canUseHealerAccount,
   canUseHealieAccount,
 } from './authAccountType.ts';
 
 test('metadata role is the account type source of truth', () => {
   assert.equal(
     getAuthAccountType({
-      email: 'doctor@example.com',
-      user_metadata: { role: 'doctor' },
+      email: 'healer@example.com',
+      user_metadata: { role: 'healer' },
     }),
-    'doctor'
+    'healer'
   );
   assert.equal(
     getAuthAccountType({
-      email: 'patient@example.com',
-      user_metadata: { role: 'patient' },
+      email: 'healie@example.com',
+      user_metadata: { role: 'healie' },
     }),
     'healie'
   );
@@ -74,22 +74,24 @@ test('configured admin email is admin even when metadata has another role', () =
 });
 
 test('invalid or missing metadata role is not treated as an account type', () => {
-  assert.equal(getAuthMetadataRole({ user_metadata: { role: 'patient' } }), 'healie');
+  assert.equal(getAuthMetadataRole({ user_metadata: { role: 'healie' } }), 'healie');
   assert.equal(getAuthMetadataRole({ user_metadata: { role: 'healie' } }), 'healie');
   assert.equal(getAuthMetadataRole({ user_metadata: { role: 'therapist' } }), null);
   assert.equal(getAuthMetadataRole({ user_metadata: {} }), null);
 });
 
-test('doctor and healie account gates reject other account types', () => {
+test('healer and healie account gates reject other account types', () => {
   assert.equal(canUseHealieAccount('healie'), true);
-  assert.equal(canUseHealieAccount('patient'), true);
+  assert.equal(canUseHealieAccount('healie'), true);
   assert.equal(canUseHealieAccount(null), true);
-  assert.equal(canUseHealieAccount('doctor'), false);
+  assert.equal(canUseHealieAccount('healer'), false);
+  assert.equal(canUseHealieAccount('healer'), false);
   assert.equal(canUseHealieAccount('admin'), false);
 
-  assert.equal(canUseDoctorAccount('doctor'), true);
-  assert.equal(canUseDoctorAccount(null), false);
-  assert.equal(canUseDoctorAccount('healie'), false);
-  assert.equal(canUseDoctorAccount('patient'), false);
-  assert.equal(canUseDoctorAccount('admin'), false);
+  assert.equal(canUseHealerAccount('healer'), true);
+  assert.equal(canUseHealerAccount('healer'), true);
+  assert.equal(canUseHealerAccount(null), false);
+  assert.equal(canUseHealerAccount('healie'), false);
+  assert.equal(canUseHealerAccount('healie'), false);
+  assert.equal(canUseHealerAccount('admin'), false);
 });

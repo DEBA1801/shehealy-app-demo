@@ -69,7 +69,7 @@ create table if not exists public.appointment_payments (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments (id) on delete cascade,
   healie_user_id uuid not null references auth.users (id) on delete cascade,
-  doctor_user_id uuid not null references auth.users (id) on delete cascade,
+  healer_user_id uuid not null references auth.users (id) on delete cascade,
   provider text not null default 'razorpay' check (provider = 'razorpay'),
   status text not null default 'order_created'
     check (status in ('order_created', 'checkout_verified', 'captured', 'failed', 'expired')),

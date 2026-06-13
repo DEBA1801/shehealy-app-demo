@@ -188,7 +188,7 @@
   background: var(--color-shehealy-surface-card);
 }
 
-.statusDoctor {
+.statusHealer {
   border-color: var(--color-shehealy-rose-border);
   background: var(--color-shehealy-rose-soft);
 }
@@ -251,7 +251,7 @@
   transform: translateY(-1px);
 }
 
-.doctorCta {
+.healerCta {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -270,33 +270,33 @@
     box-shadow 120ms ease;
 }
 
-.doctorCta:hover {
+.healerCta:hover {
   transform: translateY(-1px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     0 18px 34px rgba(125, 100, 216, 0.24);
 }
 
-.doctorCtaCopy {
+.healerCtaCopy {
   min-width: 0;
   display: grid;
   gap: 3px;
 }
 
-.doctorCtaTitle {
+.healerCtaTitle {
   font-size: 0.87rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
-.doctorCtaCount {
+.healerCtaCount {
   font-size: 0.70rem;
   font-weight: 500;
   line-height: 1.2;
   color: rgba(255, 255, 255, 0.8);
 }
 
-.doctorCtaAvatar {
+.healerCtaAvatar {
   width: 42px;
   height: 42px;
   display: grid;
@@ -307,7 +307,7 @@
   overflow: hidden;
 }
 
-.doctorCtaAvatar :global(img) {
+.healerCtaAvatar :global(img) {
   object-fit: cover;
 }
 
@@ -360,7 +360,7 @@
 }
 
 .messageRowAssistant,
-.messageRowPatient {
+.messageRowHealie {
   display: flex;
   align-items: flex-end;
   gap: 10px;
@@ -370,7 +370,7 @@
   justify-content: flex-start;
 }
 
-.messageRowPatient {
+.messageRowHealie {
   justify-content: flex-end;
   flex-direction: row-reverse;
 }
@@ -388,7 +388,7 @@
 }
 
 .messageStackAssistant,
-.messageStackPatient {
+.messageStackHealie {
   width: min(100%, 680px);
   display: grid;
   gap: 5px;
@@ -398,12 +398,12 @@
   justify-items: start;
 }
 
-.messageStackPatient {
+.messageStackHealie {
   justify-items: end;
 }
 
 .messageBubbleAssistant,
-.messageBubblePatient {
+.messageBubbleHealie {
   width: 100%;
   padding: 16px 18px;
   border-radius: 10px;
@@ -419,7 +419,7 @@
   border-bottom-left-radius: 10px;
 }
 
-.messageBubblePatient {
+.messageBubbleHealie {
   background: var(--color-shehealy-ink);
   color: white;
   border-bottom-right-radius: 10px;
@@ -435,7 +435,7 @@
   text-transform: uppercase;
 }
 
-.messageMetaPatient {
+.messageMetaHealie {
   color: var(--color-shehealy-surface-card);
 }
 
@@ -446,7 +446,7 @@
   line-height: 1;
 }
 
-.messageTimePatient {
+.messageTimeHealie {
   color: color-mix(in srgb, var(--color-shehealy-ink) 60%, white 20%);
 }
 
@@ -457,7 +457,7 @@
   padding: 0 4px;
 }
 
-.messageMetaRowPatient {
+.messageMetaRowHealie {
   justify-content: flex-end;
 }
 
@@ -890,19 +890,19 @@
   }
 
   .messageBubbleAssistant,
-  .messageBubblePatient {
+  .messageBubbleHealie {
     width: 100%;
     padding: 14px 15px;
     border-radius: 10px;
   }
 
   .messageStackAssistant,
-  .messageStackPatient {
+  .messageStackHealie {
     width: 100%;
   }
 
   .messageRowAssistant,
-  .messageRowPatient {
+  .messageRowHealie {
     gap: 8px;
   }
 

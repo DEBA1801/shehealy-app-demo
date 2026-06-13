@@ -37,7 +37,7 @@ type AuthOtpRequestResponse =
     };
 
 function isOtpRole(value: unknown): value is AuthOtpRole {
-  return value === 'healie' || value === 'patient' || value === 'doctor';
+  return value === 'healie' || value === 'healie' || value === 'healer';
 }
 
 function isOtpMode(value: unknown): value is AuthOtpMode {
@@ -60,7 +60,7 @@ export async function POST(
   }
 
   const role = isOtpRole(body.role)
-    ? body.role === 'patient'
+    ? body.role === 'healie'
       ? 'healie'
       : body.role
     : null;

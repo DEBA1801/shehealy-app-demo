@@ -2,72 +2,72 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  getPatientConsultationProfileRedirectTarget,
-  getPatientPortalRedirectTarget,
-  hasCompletedPatientProfile,
+  getHealieConsultationProfileRedirectTarget,
+  getHealiePortalRedirectTarget,
+  hasCompletedHealieProfile,
 } from './healieServerSession.ts';
 
-test('hasCompletedPatientProfile returns false for null profiles', () => {
-  assert.equal(hasCompletedPatientProfile(null), false);
+test('hasCompletedHealieProfile returns false for null profiles', () => {
+  assert.equal(hasCompletedHealieProfile(null), false);
 });
 
-test('patient routes redirect signed-out users to patient auth', () => {
+test('healie routes redirect signed-out users to healie auth', () => {
   assert.equal(
-    getPatientPortalRedirectTarget({
+    getHealiePortalRedirectTarget({
       nextPath: '/healie',
       authenticated: false,
       profileComplete: false,
       accessSuspended: false,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
-test('patient routes redirect incomplete patients to onboarding', () => {
+test('healie routes redirect incomplete healies to onboarding', () => {
   assert.equal(
-    getPatientPortalRedirectTarget({
+    getHealiePortalRedirectTarget({
       nextPath: '/healie/consultations',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: false,
       accessSuspended: false,
     }),
-    '/healie/onboarding?next=%2Fpatient%2Fconsultations'
+    '/healie/onboarding?next=%2Fhealie%2Fconsultations'
   );
 });
 
-test('patient routes redirect doctor accounts to auth instead of inferring from patient profiles', () => {
+test('healie routes redirect healer accounts to auth instead of inferring from healie profiles', () => {
   assert.equal(
-    getPatientPortalRedirectTarget({
+    getHealiePortalRedirectTarget({
       nextPath: '/healie',
       authenticated: true,
-      userRole: 'doctor',
+      userRole: 'healer',
       profileComplete: true,
       accessSuspended: false,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
-test('patient routes redirect suspended patients to auth', () => {
+test('healie routes redirect suspended healies to auth', () => {
   assert.equal(
-    getPatientPortalRedirectTarget({
+    getHealiePortalRedirectTarget({
       nextPath: '/healie',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: true,
       accessSuspended: true,
     }),
-    '/auth?next=%2Fpatient'
+    '/auth?next=%2Fhealie'
   );
 });
 
-test('patient routes allow complete active patients through', () => {
+test('healie routes allow complete active healies through', () => {
   assert.equal(
-    getPatientPortalRedirectTarget({
-      nextPath: '/healie/doctors',
+    getHealiePortalRedirectTarget({
+      nextPath: '/healie/healers',
       authenticated: true,
-      userRole: 'patient',
+      userRole: 'healie',
       profileComplete: true,
       accessSuspended: false,
     }),
@@ -77,18 +77,18 @@ test('patient routes allow complete active patients through', () => {
 
 test('consultation profile routes redirect incomplete consultation profiles to profile page', () => {
   assert.equal(
-    getPatientConsultationProfileRedirectTarget({
-      nextPath: '/healie/doctors',
+    getHealieConsultationProfileRedirectTarget({
+      nextPath: '/healie/healers',
       consultationProfileComplete: false,
     }),
-    '/healie/profile?next=%2Fpatient%2Fdoctors'
+    '/healie/profile?next=%2Fhealie%2Fhealers'
   );
 });
 
 test('consultation profile routes allow complete consultation profiles through', () => {
   assert.equal(
-    getPatientConsultationProfileRedirectTarget({
-      nextPath: '/healie/doctors',
+    getHealieConsultationProfileRedirectTarget({
+      nextPath: '/healie/healers',
       consultationProfileComplete: true,
     }),
     null

@@ -2,22 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  hasInitialPatientCollectionData,
-  hasInitialPatientConsultationsData,
-  hasInitialPatientConsultationDetailData,
-  hasInitialPatientDashboardData,
-  hasInitialPatientMeData,
+  hasInitialHealieCollectionData,
+  hasInitialHealieConsultationsData,
+  hasInitialHealieConsultationDetailData,
+  hasInitialHealieDashboardData,
+  hasInitialHealieMeData,
   hasInitialEivaSessionData,
 } from "./healiePortalInitialState.ts";
 
-test("dashboard guard requires a complete patient dashboard payload", () => {
-  assert.equal(hasInitialPatientDashboardData(null), false);
+test("dashboard guard requires a complete healie dashboard payload", () => {
+  assert.equal(hasInitialHealieDashboardData(null), false);
   assert.equal(
-    hasInitialPatientDashboardData({
+    hasInitialHealieDashboardData({
       user: {
-        id: "patient-1",
+        id: "healie-1",
         email: "p@example.com",
-        full_name: "Patient One",
+        full_name: "Healie One",
       },
       profile_complete: true,
       counts: {
@@ -41,9 +41,9 @@ test("dashboard guard requires a complete patient dashboard payload", () => {
 });
 
 test("consultations guard accepts an index response with both buckets", () => {
-  assert.equal(hasInitialPatientConsultationsData(null), false);
+  assert.equal(hasInitialHealieConsultationsData(null), false);
   assert.equal(
-    hasInitialPatientConsultationsData({
+    hasInitialHealieConsultationsData({
       upcoming_appointments: {
         items: [],
         total: 0,
@@ -62,10 +62,10 @@ test("consultations guard accepts an index response with both buckets", () => {
   );
 });
 
-test("patient me guard requires authenticated true", () => {
-  assert.equal(hasInitialPatientMeData(null), false);
+test("healie me guard requires authenticated true", () => {
+  assert.equal(hasInitialHealieMeData(null), false);
   assert.equal(
-    hasInitialPatientMeData({
+    hasInitialHealieMeData({
       authenticated: true,
       profile_complete: true,
       consultation_profile_complete: true,
@@ -74,10 +74,10 @@ test("patient me guard requires authenticated true", () => {
   );
 });
 
-test("collection guard accepts paginated patient collections", () => {
-  assert.equal(hasInitialPatientCollectionData(null), false);
+test("collection guard accepts paginated healie collections", () => {
+  assert.equal(hasInitialHealieCollectionData(null), false);
   assert.equal(
-    hasInitialPatientCollectionData({
+    hasInitialHealieCollectionData({
       items: [],
       total: 0,
       has_more: false,
@@ -87,12 +87,12 @@ test("collection guard accepts paginated patient collections", () => {
   );
 });
 
-test("consultation detail guard requires appointment and doctor context", () => {
-  assert.equal(hasInitialPatientConsultationDetailData(null), false);
+test("consultation detail guard requires appointment and healer context", () => {
+  assert.equal(hasInitialHealieConsultationDetailData(null), false);
   assert.equal(
-    hasInitialPatientConsultationDetailData({
+    hasInitialHealieConsultationDetailData({
       appointment: { id: "appointment-1" },
-      doctor: { user_id: "doctor-1" },
+      healer: { user_id: "healer-1" },
     }),
     true,
   );

@@ -6,7 +6,7 @@ export function hasInitialAdminDashboard(input: unknown): boolean {
       'generatedAt' in input &&
       'metrics' in input &&
       Array.isArray((input as { appointments?: unknown }).appointments) &&
-      Array.isArray((input as { topDoctors?: unknown }).topDoctors) &&
+      Array.isArray((input as { topHealers?: unknown }).topHealers) &&
       Array.isArray((input as { activityLog?: unknown }).activityLog) &&
       Array.isArray((input as { statusItems?: unknown }).statusItems) &&
       Array.isArray((input as { consultationTrend?: unknown }).consultationTrend) &&
@@ -30,11 +30,11 @@ function hasInitialRoster(input: unknown, options?: { requireSearch?: boolean })
   );
 }
 
-export function hasInitialAdminDoctorRoster(input: unknown): boolean {
+export function hasInitialAdminHealerRoster(input: unknown): boolean {
   return hasInitialRoster(input, { requireSearch: true });
 }
 
-export function hasInitialAdminPatientRoster(input: unknown): boolean {
+export function hasInitialAdminHealieRoster(input: unknown): boolean {
   return hasInitialRoster(input, { requireSearch: true });
 }
 

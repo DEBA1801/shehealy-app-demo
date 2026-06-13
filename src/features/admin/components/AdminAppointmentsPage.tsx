@@ -17,7 +17,7 @@ import {
   type AdminAppointmentStatus,
   type AdminAppointmentStatusFilter,
 } from '@/src/features/admin/lib/adminAppointments';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminHealers';
 
 const STATUS_FILTERS: AdminAppointmentStatusFilter[] = [
   'all',
@@ -96,13 +96,13 @@ function AppointmentRow({
         <p className={styles.nameValue}>{formatAdminDateTime(item.starts_at)}</p>
         <p className={styles.detailMeta}>{formatModeLabel(item.consultation_mode)}</p>
       </td>
-      <td data-label="Patient">
-        <p className={styles.nameValue}>{item.patient.full_name}</p>
-        <p className={styles.detailMeta}>{item.patient.email ?? 'Email unavailable'}</p>
+      <td data-label="Healie">
+        <p className={styles.nameValue}>{item.healie.full_name}</p>
+        <p className={styles.detailMeta}>{item.healie.email ?? 'Email unavailable'}</p>
       </td>
-      <td data-label="Doctor">
-        <p className={styles.nameValue}>{item.doctor.full_name}</p>
-        <p className={styles.detailMeta}>{item.doctor.email ?? 'Email unavailable'}</p>
+      <td data-label="Healer">
+        <p className={styles.nameValue}>{item.healer.full_name}</p>
+        <p className={styles.detailMeta}>{item.healer.email ?? 'Email unavailable'}</p>
       </td>
       <td data-label="Status">
         <div className={styles.statusCell}>
@@ -115,7 +115,7 @@ function AppointmentRow({
           </span>
           {pendingCancellationRequest ? (
             <span className={styles.neutralBadge}>
-              Patient requested cancellation
+              Healie requested cancellation
             </span>
           ) : null}
         </div>
@@ -230,8 +230,8 @@ export default function AdminAppointmentsPage({
             <thead>
               <tr>
                 <th>Appointment</th>
-                <th>Patient</th>
-                <th>Doctor</th>
+                <th>Healie</th>
+                <th>Healer</th>
                 <th>Status</th>
                 <th>Payment</th>
               </tr>

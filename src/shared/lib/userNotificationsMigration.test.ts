@@ -19,7 +19,7 @@ test('user notifications migrations support admin recipients and realtime public
   const sql = readUserNotificationsMigrationSql();
 
   assert.match(sql, /recipient_role/);
-  assert.match(sql, /recipient_role in \('patient', 'doctor', 'admin'\)/);
+  assert.match(sql, /recipient_role in \('healie', 'healer', 'admin'\)/);
   assert.match(sql, /user_notifications/);
   assert.match(sql, /realtime_tables text\[\]/);
   assert.match(sql, /recipient_user_id, notification_key/);

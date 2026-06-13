@@ -16,10 +16,11 @@ import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
 import { useAdminUsers } from '@/src/features/admin/hooks/useAdminUsers';
 import type {
   AdminUserListItem,
+  AdminUserRole,
   AdminUserRoleFilter,
   AdminUsersListResponse,
 } from '@/src/features/admin/lib/adminUsers';
-import { formatAdminDateTime } from '@/src/features/admin/lib/adminDoctors';
+import { formatAdminDateTime } from '@/src/features/admin/lib/adminHealers';
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from '@/src/shared/lib/toast';
 
 const USERS_API_ENDPOINT = '/api/admin/users';
@@ -30,8 +31,8 @@ const ACTION_MENU_VIEWPORT_PADDING = 16;
 
 const ROLE_FILTER_LABELS: Record<AdminUserRoleFilter, string> = {
   all: 'All users',
-  patient: 'Patients',
-  doctor: 'Doctors',
+  healie: 'Healies',
+  healer: 'Healers',
   admin: 'Admins',
 };
 
@@ -170,7 +171,7 @@ function getVerificationLabel(emailVerified: boolean): string {
 }
 
 function formatRoleLabel(role: AdminUserListItem['role']): string {
-  return role === 'doctor' ? 'Doctor' : role === 'admin' ? 'Admin' : 'Patient';
+  return role === 'healer' ? 'Healer' : role === 'admin' ? 'Admin' : 'Healie';
 }
 
 function formatTimestamp(value: string | null): string {
@@ -190,25 +191,25 @@ function getInitials(name: string): string {
 function getProfilePath(user: AdminUserListItem): string | null {
   return user.role === 'admin'
     ? null
-    : user.role === 'doctor'
-      ? `/admin/doctors/${user.user_id}`
-      : `/admin/patients/${user.user_id}`;
+    : user.role === 'healer'
+      ? `/admin/healers/${user.user_id}`
+      : `/admin/healies/${user.user_id}`;
 }
 
 function getDeleteHeading(user: AdminUserListItem): string {
-  return user.role === 'doctor'
-    ? 'Are you sure you want to Delete this doctor?'
+  return user.role === 'healer'
+    ? 'Are you sure you want to Delete this healer?'
     : user.role === 'admin'
       ? 'Are you sure you want to Delete this admin?'
-      : 'Are you sure you want to Delete this patient?';
+      : 'Are you sure you want to Delete this healie?';
 }
 
 function getDeleteBody(user: AdminUserListItem): string {
-  return user.role === 'doctor'
-    ? "This action cannot be undone. The doctor's data will be permanently removed."
+  return user.role === 'healer'
+    ? "This action cannot be undone. The healer's data will be permanently removed."
     : user.role === 'admin'
       ? "This action cannot be undone. The admin's data will be permanently removed."
-      : "This action cannot be undone. The patient's data will be permanently removed.";
+      : "This action cannot be undone. The healie's data will be permanently removed.";
 }
 
 type AdminUsersPageProps = {
@@ -231,7 +232,7 @@ export default function AdminUsersPage({
     full_name: '',
     email: '',
     phone_number: '',
-    role: 'patient' as 'patient' | 'doctor' | 'admin',
+    role: 'healie' as AdminUserRole,
     password: '',
   });
   const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
@@ -373,7 +374,7 @@ export default function AdminUsersPage({
       full_name: '',
       email: '',
       phone_number: '',
-      role: 'patient',
+      role: 'healie',
       password: '',
     });
     setFormError(null);
@@ -565,7 +566,7 @@ export default function AdminUsersPage({
 
         <div className={styles.userFilterRow}>
           <div className={styles.couponFilterGroup} aria-label="Filter users">
-            {(['all', 'admin', 'doctor', 'patient'] as const).map((role) => (
+            {(['all', 'admin', 'healer', 'healie'] as const).map((role) => (
               <button
                 key={role}
                 type="button"
@@ -830,7 +831,7 @@ export default function AdminUsersPage({
                     </h3>
                     <p className={styles.sectionBody}>
                       {modalState.type === 'create'
-                        ? 'Create a new doctor or patient account directly from the admin portal.'
+                        ? 'Create a new healer or healie account directly from the admin portal.'
                         : 'Update the user profile details shown across the admin workspace.'}
                     </p>
                   </div>
@@ -861,17 +862,17 @@ export default function AdminUsersPage({
                         setEditForm((current) => ({
                           ...current,
                           role:
-                            event.target.value === 'doctor'
-                              ? 'doctor'
+                            event.target.value === 'healer'
+                              ? 'healer'
                               : event.target.value === 'admin'
                                 ? 'admin'
-                                : 'patient',
+                                : 'healie',
                         }))
                       }
                       disabled={modalState.type === 'edit'}
                     >
-                      <option value="patient">Patient</option>
-                      <option value="doctor">Doctor</option>
+                      <option value="healie">Healie</option>
+                      <option value="healer">Healer</option>
                       {modalState.type === 'edit' && editForm.role === 'admin' ? (
                         <option value="admin">Admin</option>
                       ) : null}

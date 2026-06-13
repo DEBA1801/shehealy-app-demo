@@ -1,7 +1,7 @@
 alter table public.user_directory
   add column if not exists role text,
   add column if not exists account_type text
-    check (account_type is null or account_type in ('patient', 'doctor', 'admin'));
+    check (account_type is null or account_type in ('healie', 'healer', 'admin'));
 
 create index if not exists user_directory_account_type_created_idx
   on public.user_directory (account_type, created_at desc);
@@ -18,7 +18,7 @@ declare
 begin
   metadata_role := nullif(trim(coalesce(new.raw_user_meta_data ->> 'role', '')), '');
   normalized_account_type := case
-    when metadata_role in ('patient', 'doctor', 'admin') then metadata_role
+    when metadata_role in ('healie', 'healer', 'admin') then metadata_role
     else null
   end;
 
@@ -54,7 +54,7 @@ $$;
 
 update auth.users as users
 set raw_user_meta_data =
-  coalesce(users.raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'patient')
+  coalesce(users.raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'healie')
 where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is null
   and exists (
     select 1
@@ -63,18 +63,18 @@ where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is nul
   )
   and not exists (
     select 1
-    from public.doctor_profiles as doctor_profiles
-    where doctor_profiles.user_id = users.id
+    from public.healer_profiles as healer_profiles
+    where healer_profiles.user_id = users.id
   );
 
 update auth.users as users
 set raw_user_meta_data =
-  coalesce(users.raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'doctor')
+  coalesce(users.raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('role', 'healer')
 where nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') is null
   and exists (
     select 1
-    from public.doctor_profiles as doctor_profiles
-    where doctor_profiles.user_id = users.id
+    from public.healer_profiles as healer_profiles
+    where healer_profiles.user_id = users.id
   )
   and not exists (
     select 1
@@ -97,7 +97,7 @@ select
   nullif(trim(coalesce(users.raw_user_meta_data ->> 'full_name', '')), ''),
   nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), ''),
   case
-    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('patient', 'doctor', 'admin')
+    when nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '') in ('healie', 'healer', 'admin')
       then nullif(trim(coalesce(users.raw_user_meta_data ->> 'role', '')), '')
     else null
   end,

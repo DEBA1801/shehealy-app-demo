@@ -4,7 +4,7 @@
 
 **Goal:** Move the main admin workspace's first-load auth and data fetch for `/admin`, workspace query views, and `/admin/system-health/issues` from client-only session bootstrapping to cookie-readable server rendering.
 
-**Architecture:** Reuse the shared cookie-backed Supabase session helpers created by the doctor and patient work. Add admin-specific server auth resolution, derive the active admin workspace on the server, load the matching initial payload, and hydrate existing client components through additive `initial*` props. Keep client-side admin mutations and later refreshes on the existing `/api/admin/*` endpoints.
+**Architecture:** Reuse the shared cookie-backed Supabase session helpers created by the healer and healie work. Add admin-specific server auth resolution, derive the active admin workspace on the server, load the matching initial payload, and hydrate existing client components through additive `initial*` props. Keep client-side admin mutations and later refreshes on the existing `/api/admin/*` endpoints.
 
 **Tech Stack:** Next.js App Router, React client/server components, TypeScript, Supabase JS, Node test runner, existing admin data loaders in `src/features/admin/lib`.
 
@@ -21,11 +21,11 @@
 - `src/features/admin/lib/adminWorkspaceRouting.ts`
   - New pure helper that resolves the active admin workspace from path/search params and builds canonical next paths.
 - `src/features/admin/lib/adminWorkspaceRouting.test.ts`
-  - Tests for dashboard, doctors, patients, appointments, and system-health route resolution.
+  - Tests for dashboard, healers, healies, appointments, and system-health route resolution.
 - `src/features/admin/lib/adminPortalInitialState.ts`
   - New pure helper module for validating scoped initial admin payloads.
 - `src/features/admin/lib/adminPortalInitialState.test.ts`
-  - Tests covering initial dashboard, doctor roster, patient roster, appointment roster, and system-health payload guards.
+  - Tests covering initial dashboard, healer roster, healie roster, appointment roster, and system-health payload guards.
 - `app/admin/page.tsx`
   - Convert to async server page that resolves admin auth and loads initial workspace data.
 - `app/admin/[...slug]/page.tsx`
@@ -38,13 +38,13 @@
   - Accept `initialDashboardData` and pass it to `useDashboardData`.
 - `src/features/admin/hooks/useDashboardData.ts`
   - Seed state from initial dashboard data and skip the first fetch when it matches the active period.
-- `src/features/admin/components/AdminDoctorReviewPage.tsx`
-  - Accept initial doctor roster data for the directory view.
-- `src/features/admin/hooks/useAdminDoctors.ts`
+- `src/features/admin/components/AdminHealerReviewPage.tsx`
+  - Accept initial healer roster data for the directory view.
+- `src/features/admin/hooks/useAdminHealers.ts`
   - Seed roster state from matching initial data and skip the first fetch.
-- `src/features/admin/components/AdminPatientDirectoryPage.tsx`
-  - Accept initial patient roster data.
-- `src/features/admin/hooks/useAdminPatients.ts`
+- `src/features/admin/components/AdminHealieDirectoryPage.tsx`
+  - Accept initial healie roster data.
+- `src/features/admin/hooks/useAdminHealies.ts`
   - Seed roster state from matching initial data and skip the first fetch.
 - `src/features/admin/components/AdminAppointmentsPage.tsx`
   - Accept initial appointment roster data.
@@ -100,8 +100,8 @@ Expected: PASS.
 Cover:
 
 - `/admin` resolves to dashboard
-- `/admin?workspace=doctors` resolves to doctors
-- `/admin?workspace=patients` resolves to patients
+- `/admin?workspace=healers` resolves to healers
+- `/admin?workspace=healies` resolves to healies
 - `/admin?workspace=appointments` resolves to appointments
 - `/admin/system-health/issues` resolves to system health issues
 - roster guards accept empty arrays when the payload shape is valid
@@ -136,8 +136,8 @@ Expected: PASS.
 Create a server-only loader that maps resolved workspace state to:
 
 - dashboard: `getAdminDashboardData({ period: 'today' })`
-- doctors: `listAdminDoctorList({ status: 'all', search: '', page: 1, limit: 12 })`
-- patients: `listAdminPatientList({ status: 'all', search: '', page: 1, limit: 20 })`
+- healers: `listAdminHealerList({ status: 'all', search: '', page: 1, limit: 12 })`
+- healies: `listAdminHealieList({ status: 'all', search: '', page: 1, limit: 20 })`
 - appointments: `listAdminAppointments({ status: 'all', page: 1, limit: 20 })`
 - system health issues: `getAdminSystemHealthIssuesPage({ page: 1, limit: 20 })`
 
@@ -155,15 +155,15 @@ Run: `npm test -- src/features/admin/lib/adminServerSession.test.ts src/features
 
 Expected: PASS.
 
-### Task 4: Hydrate Dashboard, Doctor, Patient, Appointment, And System-Health Views
+### Task 4: Hydrate Dashboard, Healer, Healie, Appointment, And System-Health Views
 
 **Files:**
 - Modify: `src/features/admin/components/AdminDashboardEnhanced.tsx`
 - Modify: `src/features/admin/hooks/useDashboardData.ts`
-- Modify: `src/features/admin/components/AdminDoctorReviewPage.tsx`
-- Modify: `src/features/admin/hooks/useAdminDoctors.ts`
-- Modify: `src/features/admin/components/AdminPatientDirectoryPage.tsx`
-- Modify: `src/features/admin/hooks/useAdminPatients.ts`
+- Modify: `src/features/admin/components/AdminHealerReviewPage.tsx`
+- Modify: `src/features/admin/hooks/useAdminHealers.ts`
+- Modify: `src/features/admin/components/AdminHealieDirectoryPage.tsx`
+- Modify: `src/features/admin/hooks/useAdminHealies.ts`
 - Modify: `src/features/admin/components/AdminAppointmentsPage.tsx`
 - Modify: `src/features/admin/hooks/useAdminAppointments.ts`
 - Modify: `src/features/admin/components/AdminSystemHealthIssuesPage.tsx`
@@ -182,7 +182,7 @@ Parameter changes, manual reloads, and mutations continue to use existing client
 
 - [ ] **Step 4: Run focused admin tests**
 
-Run: `npm test -- src/features/admin/lib/adminServerSession.test.ts src/features/admin/lib/adminWorkspaceRouting.test.ts src/features/admin/lib/adminPortalInitialState.test.ts src/features/admin/lib/adminAppointments.test.ts src/features/admin/lib/adminPatients.test.ts src/features/admin/lib/dashboard.test.ts`
+Run: `npm test -- src/features/admin/lib/adminServerSession.test.ts src/features/admin/lib/adminWorkspaceRouting.test.ts src/features/admin/lib/adminPortalInitialState.test.ts src/features/admin/lib/adminAppointments.test.ts src/features/admin/lib/adminHealies.test.ts src/features/admin/lib/dashboard.test.ts`
 
 Expected: PASS.
 
@@ -204,8 +204,8 @@ Run: `npm run dev`
 Open:
 
 - `http://localhost:3000/admin`
-- `http://localhost:3000/admin?workspace=doctors`
-- `http://localhost:3000/admin?workspace=patients`
+- `http://localhost:3000/admin?workspace=healers`
+- `http://localhost:3000/admin?workspace=healies`
 - `http://localhost:3000/admin?workspace=appointments`
 - `http://localhost:3000/admin/system-health/issues`
 

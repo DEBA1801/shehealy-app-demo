@@ -120,7 +120,7 @@ Differences:
 ## Visual Language
 
 - Reuse the existing admin shell palette and panel treatment.
-- Borrow visual cues from the doctor availability calendar rather than introducing a completely different calendar style.
+- Borrow visual cues from the healer availability calendar rather than introducing a completely different calendar style.
 - Use more intentional cards, stronger section titles, and clearer step labels.
 - Avoid a cramped toolbar appearance.
 

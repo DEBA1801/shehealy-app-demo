@@ -7,22 +7,22 @@ Migrate the main admin workspace from client-only Supabase session bootstrapping
 First rollout scope:
 
 - `/admin`
-- `/admin?workspace=doctors`
-- `/admin?workspace=patients`
+- `/admin?workspace=healers`
+- `/admin?workspace=healies`
 - `/admin?workspace=appointments`
 - `/admin/system-health/issues`
 
 Out of scope for this slice:
 
 - coupon list, add, and edit pages
-- patient detail workspace
+- healie detail workspace
 - appointment detail workspace
-- doctor detail review workspace
+- healer detail review workspace
 - admin mutation flows beyond preserving existing client-side behavior
 
 ## Existing Foundation
 
-The doctor and patient cookie-auth work already added the shared foundation this migration needs:
+The healer and healie cookie-auth work already added the shared foundation this migration needs:
 
 - `lib/supabase.ts` uses cookie-backed browser storage.
 - `src/shared/lib/supabaseCookieStorage.ts` mirrors the serialized Supabase session into `shehealy-supabase-auth`.
@@ -38,7 +38,7 @@ The admin portal still verifies access in client components:
 - `AdminShell` force-refreshes the client session and calls `/api/admin/me`.
 - Workspace pages fetch `/api/admin/*` data after the route gate resolves.
 
-This creates a two-step first load: admin session verification first, then page data loading. The main workspace is especially sensitive because dashboard, doctors, patients, and appointments are operational views.
+This creates a two-step first load: admin session verification first, then page data loading. The main workspace is especially sensitive because dashboard, healers, healies, and appointments are operational views.
 
 ## Proposed Approach
 
@@ -59,8 +59,8 @@ The existing API helper, `requireAdminUserFromRequest`, should continue to suppo
 Add a small pure resolver for admin route state. It should derive the active workspace from pathname/search params:
 
 - dashboard for `/admin`
-- doctors for `?workspace=doctors`
-- patients for `?workspace=patients`
+- healers for `?workspace=healers`
+- healies for `?workspace=healies`
 - appointments for `?workspace=appointments`
 - system health issues for `/admin/system-health/issues`
 
@@ -81,8 +81,8 @@ The interactive admin UI should remain client-side for now. Existing mutation fl
 Extend existing admin hooks/components with optional initial data:
 
 - dashboard data
-- doctor roster
-- patient roster
+- healer roster
+- healie roster
 - appointment roster
 - system health issue page
 

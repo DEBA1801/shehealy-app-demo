@@ -1,6 +1,6 @@
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
-import HealieNotificationsPage from '@/src/features/healie/components/PatientNotificationsPage';
+import HealieNotificationsPage from '@/src/features/healie/components/HealieNotificationsPage';
 
 export default function HealieNotificationsRoute() {
   return (

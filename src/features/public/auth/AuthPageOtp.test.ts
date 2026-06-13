@@ -48,9 +48,9 @@ test('public auth page introduces a role-first step and back navigation', () => 
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
   assert.match(source, /type AuthStep = "role" \| "form"/);
-  assert.match(source, /const hasExplicitTypeHint =\s*typeHint === "healie" \|\| typeHint === "doctor";/);
+  assert.match(source, /const hasExplicitTypeHint =\s*typeHint === "healie" \|\| typeHint === "healer" \|\| typeHint === "healer";/);
   assert.match(source, /const \[authStep, setAuthStep\] = useState<AuthStep>\("role"\);/);
-  assert.match(source, /Choose whether you're continuing as a healie or a doctor\./);
+  assert.match(source, /Choose whether you're continuing as a healie or a healer\./);
   assert.match(source, /Continue as Healie/);
   assert.match(source, />\s*Back\s*</);
 });
@@ -75,10 +75,10 @@ test('public auth page reuses the shared public site header', () => {
   assert.doesNotMatch(source, /const \[mobileMenuOpen, setMobileMenuOpen\]/);
 });
 
-test('public auth page updates visible patient copy to healie language', () => {
+test('public auth page updates visible healie copy to healie language', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
-  assert.match(source, /Healie or Doctor/);
+  assert.match(source, /Healie or Healer/);
   assert.match(source, /Please accept the healie consent checkbox to create your account\./);
 });
 
@@ -102,13 +102,13 @@ test('public auth page includes animated auth stage hooks', () => {
   assert.match(styles, /\.stageBackward/);
 });
 
-test('public auth page role cards render the patient and doctor images', () => {
+test('public auth page role cards render the healie and healer images', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
   const styles = readSource('src/features/public/auth/AuthPage.module.css');
 
   assert.match(source, /from "next\/image"/);
-  assert.match(source, /src="\/images\/auth\/patient-login\.png"/);
-  assert.match(source, /src="\/images\/auth\/doctor-login\.png"/);
+  assert.match(source, /src="\/images\/auth\/healie-login\.png"/);
+  assert.match(source, /src="\/images\/auth\/healer-login\.png"/);
   assert.match(styles, /\.roleImageWrap/);
   assert.match(styles, /\.roleImage/);
   assert.match(styles, /width:\s*100%/);

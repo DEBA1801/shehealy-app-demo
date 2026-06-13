@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
-  getPatientConsultationProfileStatus,
-  getPatientFullNameFromUser,
-  getPatientOnboardingStatus,
-  getPatientProfileByUserId,
+  HealieAuthError,
+  getHealieConsultationProfileStatus,
+  getHealieFullNameFromUser,
+  getHealieOnboardingStatus,
+  getHealieProfileByUserId,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
-import type { PatientConsultationGender } from '@/src/features/healie/lib/healieProfile';
-import { createPatientProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
+import type { HealieConsultationGender } from '@/src/features/healie/lib/healieProfile';
+import { createHealieProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
 
-type PatientMeResponse =
+type HealieMeResponse =
   | {
       authenticated: true;
       profile_complete: boolean;
@@ -29,7 +29,7 @@ type PatientMeResponse =
       } | null;
       consultation_profile?: {
         date_of_birth: string | null;
-        gender: PatientConsultationGender | null;
+        gender: HealieConsultationGender | null;
         gender_self_describe: string | null;
         phone_number: string | null;
       } | null;
@@ -41,13 +41,13 @@ type PatientMeResponse =
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<PatientMeResponse>> {
+): Promise<NextResponse<HealieMeResponse>> {
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
     const isRouteView = request.nextUrl.searchParams.get('view') === 'route';
-    const profile = await getPatientProfileByUserId(user.id);
-    const fullName = getPatientFullNameFromUser(user);
-    const onboardingStatus = getPatientOnboardingStatus({
+    const profile = await getHealieProfileByUserId(user.id);
+    const fullName = getHealieFullNameFromUser(user);
+    const onboardingStatus = getHealieOnboardingStatus({
       fullName,
       profile,
     });
@@ -62,11 +62,11 @@ export async function GET(
       );
     }
 
-    const consultationStatus = getPatientConsultationProfileStatus({
+    const consultationStatus = getHealieConsultationProfileStatus({
       fullName,
       profile,
     });
-    const photoUrl = await createPatientProfilePhotoSignedUrl(profile?.photo_path ?? null);
+    const photoUrl = await createHealieProfilePhotoSignedUrl(profile?.photo_path ?? null);
 
     return NextResponse.json(
       {
@@ -98,9 +98,9 @@ export async function GET(
       { status: 200 }
     );
   } catch (error) {
-    console.error('Unexpected error while loading patient session:', error);
+    console.error('Unexpected error while loading healie session:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { authenticated: false, error: error.message },
         { status: error.statusCode }
@@ -112,7 +112,7 @@ export async function GET(
       error.message === 'Supabase request timed out.'
     ) {
       return NextResponse.json(
-        { authenticated: false, error: 'Timed out while loading your patient profile.' },
+        { authenticated: false, error: 'Timed out while loading your healie profile.' },
         { status: 504 }
       );
     }

@@ -16,23 +16,23 @@ test('admin root resolves to dashboard workspace', () => {
   );
 });
 
-test('admin workspace query resolves doctors workspace', () => {
+test('admin workspace query resolves healers workspace', () => {
   assert.deepEqual(
     resolveAdminWorkspaceRoute({
       pathname: '/admin',
-      searchParams: new URLSearchParams('workspace=doctors'),
+      searchParams: new URLSearchParams('workspace=healers'),
     }),
-    { workspace: 'doctors', nextPath: '/admin?workspace=doctors' }
+    { workspace: 'healers', nextPath: '/admin?workspace=healers' }
   );
 });
 
-test('admin workspace query resolves patients workspace', () => {
+test('admin workspace query resolves healies workspace', () => {
   assert.deepEqual(
     resolveAdminWorkspaceRoute({
       pathname: '/admin',
-      searchParams: new URLSearchParams('workspace=patients'),
+      searchParams: new URLSearchParams('workspace=healies'),
     }),
-    { workspace: 'patients', nextPath: '/admin?workspace=patients' }
+    { workspace: 'healies', nextPath: '/admin?workspace=healies' }
   );
 });
 
@@ -61,7 +61,7 @@ test('admin system health issues route resolves system health workspace', () => 
 
 test('buildAdminWorkspaceNextPath preserves safe query params', () => {
   assert.equal(
-    buildAdminWorkspaceNextPath('/admin', new URLSearchParams('workspace=patients')),
-    '/admin?workspace=patients'
+    buildAdminWorkspaceNextPath('/admin', new URLSearchParams('workspace=healies')),
+    '/admin?workspace=healies'
   );
 });

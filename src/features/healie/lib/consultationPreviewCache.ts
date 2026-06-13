@@ -5,9 +5,9 @@ import type {
   AppointmentRecord,
   AppointmentStatus,
 } from '@/src/shared/lib/appointments';
-import type { DoctorRecord } from '@/src/shared/lib/doctors';
+import type { HealerRecord } from '@/src/shared/lib/healers';
 
-const CONSULTATION_PREVIEW_CACHE_PREFIX = 'shehealy:patient-consultation-preview:';
+const CONSULTATION_PREVIEW_CACHE_PREFIX = 'shehealy:healie-consultation-preview:';
 const CONSULTATION_PREVIEW_CACHE_TTL_MS = 3 * 60_000;
 
 type CachedConsultationPreview = {
@@ -51,9 +51,9 @@ function readSessionCache(appointmentId: string): AppointmentDetail | null {
   }
 }
 
-export function buildPatientConsultationPreview(params: {
+export function buildHealieConsultationPreview(params: {
   appointment: AppointmentRecord;
-  doctor: DoctorRecord;
+  healer: HealerRecord;
   status?: AppointmentStatus;
 }): AppointmentDetail {
   return {
@@ -72,25 +72,26 @@ export function buildPatientConsultationPreview(params: {
       join_path: null,
       room_name: null,
     },
-    doctor: {
-      user_id: params.doctor.userId,
-      slug: params.doctor.slug ?? params.appointment.doctor_slug,
-      name: params.doctor.name,
-      title: params.doctor.title,
-      specialization: params.doctor.specialization || null,
-      experience_years: params.doctor.experienceYears ?? null,
-      languages: params.doctor.languages,
-      consultation_modes: params.doctor.consultationModes,
-      city: params.doctor.city || null,
-      bio: params.doctor.bio || null,
-      fee_amount: params.appointment.price_amount ?? params.doctor.feeAmount,
-      fee_currency: params.appointment.currency ?? params.doctor.feeCurrency,
+    healer: {
+      user_id: params.healer.userId,
+      slug: params.healer.slug ?? params.appointment.healer_slug,
+      name: params.healer.name,
+      title: params.healer.title,
+      specialization: params.healer.specialization || null,
+      experience_years: params.healer.experienceYears ?? null,
+      languages: params.healer.languages,
+      consultation_modes: params.healer.consultationModes,
+      city: params.healer.city || null,
+      bio: params.healer.bio || null,
+      education: params.healer.education,
+      fee_amount: params.appointment.price_amount ?? params.healer.feeAmount,
+      fee_currency: params.appointment.currency ?? params.healer.feeCurrency,
     },
     consultation_note: null,
   };
 }
 
-export function cachePatientConsultationPreview(detail: AppointmentDetail): void {
+export function cacheHealieConsultationPreview(detail: AppointmentDetail): void {
   const entry: CachedConsultationPreview = {
     detail,
     expiresAt: Date.now() + CONSULTATION_PREVIEW_CACHE_TTL_MS,
@@ -112,7 +113,7 @@ export function cachePatientConsultationPreview(detail: AppointmentDetail): void
   }
 }
 
-export function readCachedPatientConsultation(
+export function readCachedHealieConsultation(
   appointmentId: string,
   options?: { includeSessionStorage?: boolean }
 ): AppointmentDetail | null {

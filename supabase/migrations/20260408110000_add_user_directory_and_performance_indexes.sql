@@ -76,11 +76,11 @@ create index if not exists appointments_healie_starts_idx
 create index if not exists appointments_healie_status_starts_idx
   on public.appointments (healie_user_id, status, starts_at desc);
 
-create index if not exists appointments_doctor_starts_idx
-  on public.appointments (doctor_user_id, starts_at desc);
+create index if not exists appointments_healer_starts_idx
+  on public.appointments (healer_user_id, starts_at desc);
 
-create index if not exists appointments_doctor_healie_starts_idx
-  on public.appointments (doctor_user_id, healie_user_id, starts_at desc);
+create index if not exists appointments_healer_healie_starts_idx
+  on public.appointments (healer_user_id, healie_user_id, starts_at desc);
 
 create index if not exists assessment_answers_session_answered_idx
   on public.assessment_answers (assessment_session_id, answered_at);
@@ -100,6 +100,6 @@ create index if not exists ai_chat_sessions_healie_journey_created_idx
 create index if not exists ai_chat_messages_chat_session_created_idx
   on public.ai_chat_messages (chat_session_id, created_at desc);
 
-create index if not exists doctor_follow_up_tasks_doctor_due_open_idx
-  on public.doctor_follow_up_tasks (doctor_user_id, due_at)
+create index if not exists healer_follow_up_tasks_healer_due_open_idx
+  on public.healer_follow_up_tasks (healer_user_id, due_at)
   where status = 'open';

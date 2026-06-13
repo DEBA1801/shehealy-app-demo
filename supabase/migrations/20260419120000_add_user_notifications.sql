@@ -3,7 +3,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.user_notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_user_id uuid not null references auth.users (id) on delete cascade,
-  recipient_role text not null check (recipient_role in ('patient', 'doctor')),
+  recipient_role text not null check (recipient_role in ('healie', 'healer')),
   notification_key text not null,
   kind text not null,
   title text not null,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import { markUserNotificationsRead } from '@/src/shared/lib/userNotifications';
@@ -30,15 +30,15 @@ export async function POST(
     const body = (await request.json().catch(() => ({}))) as MarkNotificationsReadBody;
     await markUserNotificationsRead({
       recipientUserId: user.id,
-      recipientRole: 'patient',
+      recipientRole: 'healie',
       notificationIds: parseNotificationIds(body),
     });
 
     return NextResponse.json({ ok: true }, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while marking patient notifications read:', error);
+    console.error('Unexpected error while marking healie notifications read:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

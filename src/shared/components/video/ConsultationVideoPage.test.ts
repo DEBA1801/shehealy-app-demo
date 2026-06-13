@@ -7,10 +7,10 @@ function readSource(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), "utf8");
 }
 
-test("doctor video consultation places prescription creation in the room sidebar", () => {
+test("healer video consultation places prescription creation in the room sidebar", () => {
   const pageSource = readSource("src/shared/components/video/ConsultationVideoPage.tsx");
   const roomSource = readSource("src/shared/components/video/TwilioVideoRoom.tsx");
-  const drawerSource = readSource("src/shared/components/video/DoctorVideoPrescriptionDrawer.tsx");
+  const drawerSource = readSource("src/shared/components/video/HealerVideoPrescriptionDrawer.tsx");
   const stylesSource = readSource("src/shared/components/video/ConsultationVideoPage.module.css");
 
   assert.match(pageSource, /sidePanelContent=/);
@@ -21,7 +21,7 @@ test("doctor video consultation places prescription creation in the room sidebar
   assert.match(drawerSource, /styles\.prescriptionDockSidebar/);
   assert.match(
     drawerSource,
-    /triggerInSidebar \? null : \([\s\S]*Draft privately during the call\. Patients see it after save\./
+    /triggerInSidebar \? null : \([\s\S]*Draft privately during the call\. Healies see it after save\./
   );
   assert.match(stylesSource, /\.prescriptionDockSidebar/);
 });

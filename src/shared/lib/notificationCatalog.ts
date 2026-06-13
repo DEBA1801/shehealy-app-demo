@@ -11,14 +11,14 @@ export type NotificationCatalogEventKey =
   | 'healie_prescription_pdf'
   | 'prescription_sent_confirmation'
   | 'follow_up_reminder'
-  | 'doctor_review_submitted'
-  | 'doctor_review_approved'
-  | 'doctor_profile_reminder'
-  | 'doctor_review_changes_requested'
-  | 'doctor_access_restored'
-  | 'doctor_access_terminated'
-  | 'doctor_review_required'
-  | 'doctor_payout_processed'
+  | 'healer_review_submitted'
+  | 'healer_review_approved'
+  | 'healer_profile_reminder'
+  | 'healer_review_changes_requested'
+  | 'healer_access_restored'
+  | 'healer_access_terminated'
+  | 'healer_review_required'
+  | 'healer_payout_processed'
   | 'urgent_healie_case_opened'
   | 'appointment_exception_opened'
   | 'healie_cancellation_requested';
@@ -99,9 +99,9 @@ export function buildUserNotificationDraftForEvent(
         id: params.notificationId,
         kind: 'appointment_requested',
         title:
-          params.recipientRole === 'doctor' ? 'New consultation request' : 'Consultation booked',
+          params.recipientRole === 'healer' ? 'New consultation request' : 'Consultation booked',
         message:
-          params.recipientRole === 'doctor'
+          params.recipientRole === 'healer'
             ? `${counterpartName} booked a ${modeLabel} consultation for ${startsAtLabel}.`
             : `Your ${modeLabel} consultation with ${counterpartName} is booked for ${startsAtLabel}.`,
         timestamp: params.timestamp,
@@ -113,7 +113,7 @@ export function buildUserNotificationDraftForEvent(
         kind: 'appointment_status_changed',
         title: 'Consultation updated',
         message:
-          params.recipientRole === 'doctor'
+          params.recipientRole === 'healer'
             ? `${counterpartName}'s ${modeLabel} consultation was ${getStatusLabel(params.status)}.`
             : `Your ${modeLabel} consultation with ${counterpartName} was ${getStatusLabel(params.status)}.`,
         timestamp: params.timestamp,
@@ -154,7 +154,7 @@ export function buildUserNotificationDraftForEvent(
         kind: 'appointment_reminder',
         title: 'Consultation reminder',
         message:
-          params.recipientRole === 'doctor'
+          params.recipientRole === 'healer'
             ? `${counterpartName}'s ${modeLabel} consultation starts ${getReminderWindowLabel(params.reminderWindow)} at ${startsAtLabel}.`
             : `Your ${modeLabel} consultation with ${counterpartName} starts ${getReminderWindowLabel(params.reminderWindow)} at ${startsAtLabel}.`,
         timestamp: params.timestamp,
@@ -198,28 +198,28 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_review_submitted':
+    case 'healer_review_submitted':
       return {
         id: params.notificationId,
-        kind: 'doctor_review_submitted',
+        kind: 'healer_review_submitted',
         title: 'Profile under review',
-        message: 'Your doctor profile was submitted successfully and is now waiting for admin review.',
+        message: 'Your healer profile was submitted successfully and is now waiting for admin review.',
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_review_approved':
+    case 'healer_review_approved':
       return {
         id: params.notificationId,
-        kind: 'doctor_review_approved',
+        kind: 'healer_review_approved',
         title: 'Profile approved',
-        message: 'Your doctor profile is approved and your account is ready to use.',
+        message: 'Your healer profile is approved and your account is ready to use.',
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_profile_reminder':
+    case 'healer_profile_reminder':
       return {
         id: params.notificationId,
-        kind: 'doctor_profile_reminder',
+        kind: 'healer_profile_reminder',
         title: 'Profile update reminder',
         message: params.reason?.trim()
           ? `The admin team asked you to review these profile details: ${params.reason.trim()}`
@@ -227,10 +227,10 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_review_changes_requested':
+    case 'healer_review_changes_requested':
       return {
         id: params.notificationId,
-        kind: 'doctor_review_changes_requested',
+        kind: 'healer_review_changes_requested',
         title: 'Profile changes requested',
         message: params.reason?.trim()
           ? `The admin team requested updates before approval: ${params.reason.trim()}`
@@ -238,43 +238,43 @@ export function buildUserNotificationDraftForEvent(
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_access_restored':
+    case 'healer_access_restored':
       return {
         id: params.notificationId,
-        kind: 'doctor_access_restored',
+        kind: 'healer_access_restored',
         title: 'Access restored',
-        message: 'Your doctor portal access has been restored.',
+        message: 'Your healer portal access has been restored.',
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_access_terminated':
+    case 'healer_access_terminated':
       return {
         id: params.notificationId,
-        kind: 'doctor_access_terminated',
+        kind: 'healer_access_terminated',
         title: 'Access changed',
         message: params.reason?.trim()
-          ? `Your doctor access was changed: ${params.reason.trim()}`
-          : 'Your doctor access was changed by the admin team.',
+          ? `Your healer access was changed: ${params.reason.trim()}`
+          : 'Your healer access was changed by the admin team.',
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_review_required':
+    case 'healer_review_required':
       return {
         id: params.notificationId,
-        kind: 'doctor_review_required',
-        title: 'Doctor review required',
+        kind: 'healer_review_required',
+        title: 'Healer review required',
         message: params.summary?.trim()
           ? `${actorName}: ${params.summary.trim()}`
-          : `${actorName} submitted a doctor profile that needs review.`,
+          : `${actorName} submitted a healer profile that needs review.`,
         timestamp: params.timestamp,
         href: params.href,
       };
-    case 'doctor_payout_processed':
+    case 'healer_payout_processed':
       return {
         id: params.notificationId,
-        kind: 'doctor_payout_processed',
+        kind: 'healer_payout_processed',
         title: 'Payout processed',
-        message: 'A doctor payout was processed and the transfer details are now available in your earnings page.',
+        message: 'A healer payout was processed and the transfer details are now available in your earnings page.',
         timestamp: params.timestamp,
         href: params.href,
       };
@@ -282,7 +282,7 @@ export function buildUserNotificationDraftForEvent(
       return {
         id: params.notificationId,
         kind: 'urgent_healie_case_opened',
-        title: 'Urgent patient case opened',
+        title: 'Urgent healie case opened',
         message: params.summary?.trim()
           ? `${actorName} was flagged for urgent review: ${params.summary.trim()}`
           : `${actorName} was flagged for urgent admin review.`,
@@ -304,7 +304,7 @@ export function buildUserNotificationDraftForEvent(
       return {
         id: params.notificationId,
         kind: 'healie_cancellation_requested',
-        title: 'Patient requested cancellation',
+        title: 'Healie requested cancellation',
         message: `${counterpartName} asked to cancel the ${modeLabel} consultation scheduled for ${startsAtLabel}.`,
         timestamp: params.timestamp,
         href: params.href,

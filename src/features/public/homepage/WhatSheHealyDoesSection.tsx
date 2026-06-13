@@ -24,7 +24,7 @@ export function WhatSheHealyDoesSection() {
           <div className="mt-7 max-w-2xl space-y-5 text-base leading-8 text-shehealy-muted sm:text-lg">
             <p>SheHealy is a modern mental health platform designed exclusively for women.</p>
             <p>
-              We connect you with experienced, compassionate doctors who listen without
+              We connect you with experienced, compassionate healers who listen without
               judgment and guide you with care.
             </p>
             <p>No awkward conversations.</p>

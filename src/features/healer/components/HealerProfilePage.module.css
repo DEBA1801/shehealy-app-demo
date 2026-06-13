@@ -1,0 +1,930 @@
+/* Healer Profile Page CSS Module */
+
+.shell {
+  min-height: 100%;
+  padding: 0;
+}
+
+.layout {
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  animation: profileFadeIn 0.4s ease-out;
+}
+
+@keyframes profileFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hero Section */
+.hero {
+  position: relative;
+  padding: 24px 32px;
+  border: 1px solid var(--color-shehealy-accent-border);
+  border-radius: 24px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(248, 240, 252, 0.94) 100%
+  );
+  box-shadow: 
+    0 10px 30px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -10%;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(174, 135, 239, 0.18) 0%, transparent 70%);
+  filter: blur(45px);
+  pointer-events: none;
+}
+
+.heroCopy {
+  flex: 1 1 500px;
+  position: relative;
+  z-index: 1;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  background: var(--color-shehealy-accent-soft);
+  border: 1px solid var(--color-shehealy-accent-border);
+  border-radius: 999px;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.5vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.body {
+  margin: 10px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 680px;
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  z-index: 1;
+}
+
+/* Base Panel (used in Edit Mode or Info/Error) */
+.panel {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 24px;
+  background: var(--color-shehealy-surface-card);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px var(--color-shehealy-shadow-soft);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settingsPanel {
+  animation: profileFadeIn 0.3s ease-out;
+}
+
+/* Profile Two-Column Layout */
+.profileGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+  .profileGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profileColMain,
+.profileColSidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Card Styles */
+.card {
+  position: relative;
+  padding: 24px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 24px;
+  background: var(--color-shehealy-surface-card);
+  backdrop-filter: blur(16px);
+  box-shadow: 
+    0 10px 30px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-shehealy-lilac-300);
+  box-shadow: 
+    0 16px 36px rgba(109, 87, 146, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Info & Error Card */
+.infoCard {
+  border-radius: 24px;
+  padding: 24px 32px;
+  border: 1px solid var(--color-shehealy-line);
+  background: var(--color-shehealy-surface-card);
+}
+
+.errorCard {
+  border-color: var(--color-shehealy-rose-border);
+  background: var(--color-shehealy-rose-soft);
+}
+
+.errorCard .sectionTitle {
+  color: var(--color-shehealy-rose-text);
+}
+
+/* Header & Editing Controls */
+.profileViewHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  padding-bottom: 20px;
+  margin-bottom: 4px;
+}
+
+.kicker {
+  margin: 0 0 6px;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.sectionBody {
+  margin: 6px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.profileEditButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 5px var(--color-shehealy-shadow-soft);
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.profileEditButton:hover:not(:disabled) {
+  transform: translateY(-2.5px);
+  border-color: var(--color-shehealy-lilac-400);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+  box-shadow: 0 6px 12px rgba(174, 135, 239, 0.15);
+}
+
+.profileEditButton:active:not(:disabled) {
+  transform: translateY(-0.5px);
+}
+
+.profileEditButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.profileEditButton svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Identity Block styling */
+.profileViewIdentity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .profileViewIdentity {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.profileViewPhotoFrame {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.profileViewPhoto {
+  width: 96px;
+  height: 96px;
+  border: 3px solid white;
+  border-color: var(--color-shehealy-accent-border);
+  box-shadow: 
+    0 10px 24px var(--color-shehealy-shadow-soft),
+    0 0 0 1px var(--color-shehealy-line-soft);
+}
+
+.profileVerifiedPhotoBadge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: var(--color-shehealy-success-text);
+  color: white;
+  box-shadow: 0 4px 10px rgba(70, 113, 87, 0.3);
+}
+
+.profileVerifiedPhotoBadge svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profileViewIdentityCopy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profileViewNameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.profileViewName {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.profileViewStatusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px var(--color-shehealy-shadow-soft);
+}
+
+.statusBadgeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+}
+
+.statusBadgeIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.statusPending {
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-lilac-500);
+  border: 1px solid var(--color-shehealy-accent-border);
+}
+
+.statusApproved {
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+  border: 1px solid var(--color-shehealy-success-border);
+}
+
+.statusNeedsChanges {
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+  border: 1px solid var(--color-shehealy-rose-border);
+}
+
+.profileViewUserId {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.profileViewUserIdText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.profileViewUserIdLabel {
+  color: var(--color-shehealy-ink);
+  font-weight: 600;
+}
+
+.profileViewUserIdCopyButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card-strong);
+  color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profileViewUserIdCopyButton:hover {
+  transform: scale(1.05);
+  border-color: var(--color-shehealy-lilac-400);
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-ink);
+}
+
+.profileViewUserIdCopyButton svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profileViewEmail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.profileEmailIcon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-shehealy-lilac-400);
+}
+
+.profileEmailIcon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Settings Summary Chips */
+.settingsSummaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settingsSummaryChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--color-shehealy-lilac-100);
+  border: 1px solid var(--color-shehealy-line-soft);
+  color: var(--color-shehealy-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.card:hover .settingsSummaryChip {
+  background: white;
+  border-color: var(--color-shehealy-line);
+}
+
+/* Practice Credentials Sidebar Cards */
+.profileViewDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .profileViewDetailGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profileViewDetail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 20px;
+  background: var(--color-shehealy-surface-card);
+  box-shadow: 0 4px 12px var(--color-shehealy-shadow-soft);
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.profileViewDetail:hover {
+  transform: translateY(-2.5px);
+  border-color: var(--color-shehealy-lilac-300);
+  box-shadow: 0 8px 20px rgba(109, 87, 146, 0.08);
+}
+
+.profileDetailTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.profileDetailIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 9px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-lilac-500);
+}
+
+.profileDetailIcon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detailValue {
+  margin: 10px 0 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Bio and services block */
+.profileViewBioBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profileViewBio {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-size: 0.96rem;
+  line-height: 1.7;
+}
+
+/* Google Calendar Sync Widget Card */
+.calendarCard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 24px;
+  background: var(--color-shehealy-surface-card);
+  backdrop-filter: blur(16px);
+  box-shadow: 
+    0 10px 30px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  animation: profileFadeIn 0.5s ease-out;
+}
+
+.calendarCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-shehealy-lilac-300);
+  box-shadow: 0 16px 36px rgba(109, 87, 146, 0.12);
+}
+
+.calendarConnectedStatusPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-success-border);
+  border-radius: 999px;
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px var(--color-shehealy-shadow-soft);
+}
+
+.calendarConnectedStatusPill svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.calendarMetaChip {
+  color: var(--color-shehealy-muted);
+  border-color: var(--color-shehealy-line-strong);
+  background: rgba(255, 255, 255, 0.5);
+  font-size: 0.74rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendarSettingsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 1px solid var(--color-shehealy-line-soft);
+  padding-top: 20px;
+}
+
+.fieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inputLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-shehealy-muted);
+  margin-bottom: 2px;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: white;
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-400);
+  box-shadow: 0 0 0 3px var(--color-shehealy-accent-soft);
+}
+
+.calendarToggleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.calendarToggleRow input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-shehealy-lilac-500);
+  cursor: pointer;
+}
+
+.calendarToggleRow:has(input:checked) {
+  color: var(--color-shehealy-success-text);
+  font-weight: 600;
+}
+
+.calendarToggleRow:has(input:checked) input {
+  accent-color: var(--color-shehealy-success-text);
+}
+
+.calendarActionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.calendarActionRow .profileEditButton {
+  flex: 1 1 auto;
+}
+
+.calendarStatusError,
+.calendarStatusSuccess,
+.calendarStatusMuted {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.calendarStatusError {
+  color: var(--color-shehealy-rose-text);
+  background: var(--color-shehealy-rose-soft);
+  border: 1px solid var(--color-shehealy-rose-border);
+}
+
+.calendarStatusSuccess {
+  color: var(--color-shehealy-success-text);
+  background: var(--color-shehealy-success-soft);
+  border: 1px solid var(--color-shehealy-success-border);
+}
+
+.calendarStatusMuted {
+  color: var(--color-shehealy-muted);
+  background: var(--color-shehealy-lilac-50);
+  border: 1px solid var(--color-shehealy-line-soft);
+}
+
+/* Toast styling */
+.toastViewport {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 1000;
+  animation: toastIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes toastIn {
+  from {
+    transform: translateY(-20px) scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 320px;
+  max-width: 420px;
+  padding: 16px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 12px 36px var(--color-shehealy-shadow-strong);
+  border: 1px solid var(--color-shehealy-line);
+}
+
+.successToast {
+  border-color: var(--color-shehealy-success-border);
+  background: var(--color-shehealy-success-soft);
+}
+
+.toastIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--color-shehealy-success-text);
+  color: white;
+}
+
+.toastIcon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toastCopy {
+  flex: 1;
+}
+
+.toastTitle {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--color-shehealy-success-text);
+}
+
+.toastBody {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-shehealy-muted);
+}
+
+.toastDismiss {
+  background: transparent;
+  border: none;
+  color: var(--color-shehealy-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.toastDismiss:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--color-shehealy-ink);
+}
+
+.toastDismiss svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Unified Credentials Card styles */
+.credentialsCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.credentialsList {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.credentialsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+}
+
+.credentialsRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.credentialsRowLabel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--color-shehealy-muted);
+  font-weight: 500;
+}
+
+.credentialsRowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--color-shehealy-accent-soft);
+  color: var(--color-shehealy-lilac-500);
+  border: 1px solid var(--color-shehealy-accent-border);
+}
+
+.credentialsRowIcon svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.credentialsRowValue {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+  text-align: right;
+}
+
+.growCard {
+  flex: 1 1 auto;
+}

@@ -1,7 +1,7 @@
 export type AdminWorkspaceKey =
   | 'dashboard'
-  | 'doctors'
-  | 'patients'
+  | 'healers'
+  | 'healies'
   | 'users'
   | 'appointments'
   | 'payments'
@@ -27,6 +27,11 @@ export function resolveAdminWorkspaceRoute(input: {
   const nextPath = buildAdminWorkspaceNextPath(input.pathname, input.searchParams);
   const pathSegments = input.pathname.split('/').filter(Boolean);
   const workspaceParam = input.searchParams.get('workspace');
+  const isHealerWorkspace =
+    pathSegments[1] === 'healers' ||
+    pathSegments[1] === 'healers' ||
+    workspaceParam === 'healers' ||
+    workspaceParam === 'healers';
 
   if (pathSegments[1] === 'system-health' && pathSegments[2] === 'issues') {
     return {
@@ -35,16 +40,16 @@ export function resolveAdminWorkspaceRoute(input: {
     };
   }
 
-  if (pathSegments[1] === 'doctors' || workspaceParam === 'doctors') {
+  if (isHealerWorkspace) {
     return {
-      workspace: 'doctors',
+      workspace: 'healers',
       nextPath,
     };
   }
 
-  if (pathSegments[1] === 'patients' || workspaceParam === 'patients') {
+  if (pathSegments[1] === 'healies' || workspaceParam === 'healies') {
     return {
-      workspace: 'patients',
+      workspace: 'healies',
       nextPath,
     };
   }

@@ -7,7 +7,7 @@ import {
   normalizeOverdueAppointmentsStatus,
   type AppointmentRecord,
 } from "@/src/shared/lib/appointments";
-import { getPatientCancellationNotificationMessage } from "@/src/shared/lib/appointmentCancellation";
+import { getHealieCancellationNotificationMessage } from "@/src/shared/lib/appointmentCancellation";
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
@@ -20,8 +20,8 @@ import {
 } from "@/src/shared/lib/userNotifications";
 import { getAssessmentSession } from "@/src/features/healie/lib/assessmentFlow";
 import {
-  shouldNormalizePatientDashboardStatuses,
-  type PatientDashboardLoadOptions,
+  shouldNormalizeHealieDashboardStatuses,
+  type HealieDashboardLoadOptions,
 } from "@/src/features/healie/lib/healieDashboardOptions";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
@@ -49,21 +49,21 @@ type ChatSessionListRecord = {
 
 type ChatMessageListRecord = {
   chat_session_id: string;
-  sender_role: "assistant" | "patient";
+  sender_role: "assistant" | "healie";
   content: string;
   created_at: string;
   risk_level: string | null;
   escalation_recommended: boolean | null;
 };
 
-type PatientConsultationNotificationNote = {
+type HealieConsultationNotificationNote = {
   appointment_id: string;
   prescription_text: string | null;
   follow_up_plan: string | null;
   updated_at: string;
 };
 
-export type PatientDashboardAssessment = {
+export type HealieDashboardAssessment = {
   id: string;
   status: string;
   started_at: string;
@@ -75,7 +75,7 @@ export type PatientDashboardAssessment = {
   chat_session_id: string | null;
 };
 
-export type PatientDashboardChat = {
+export type HealieDashboardChat = {
   id: string;
   title: string;
   status: string | null;
@@ -86,7 +86,7 @@ export type PatientDashboardChat = {
   escalation_recommended: boolean;
 };
 
-export type PatientDashboardTimelineEvent = {
+export type HealieDashboardTimelineEvent = {
   id: string;
   kind:
     | "assessment_started"
@@ -100,21 +100,21 @@ export type PatientDashboardTimelineEvent = {
   href: string;
 };
 
-export type PatientNotification = PersistedUserNotification & {
+export type HealieNotification = PersistedUserNotification & {
   kind: string;
 };
-type PatientNotificationDraft = UserNotificationDraft & {
-  kind: PatientNotification["kind"];
+type HealieNotificationDraft = UserNotificationDraft & {
+  kind: HealieNotification["kind"];
 };
 
-export type PatientDashboardAppointment = {
+export type HealieDashboardAppointment = {
   id: string;
   slot_id: string | null;
-  doctor_user_id: string;
-  doctor_slug: string | null;
-  doctor_name: string;
-  doctor_photo_url: string | null;
-  doctor_title: string;
+  healer_user_id: string;
+  healer_slug: string | null;
+  healer_name: string;
+  healer_photo_url: string | null;
+  healer_title: string;
   consultation_mode: string;
   starts_at: string;
   booked_at: string | null;
@@ -125,22 +125,22 @@ export type PatientDashboardAppointment = {
   booking_notes: string | null;
 };
 
-export type PatientAssessmentHistoryFilter = "all" | "completed" | "active";
-export type PatientAppointmentBucket = "all" | "upcoming" | "past";
-export type PatientActivityFilter =
+export type HealieAssessmentHistoryFilter = "all" | "completed" | "active";
+export type HealieAppointmentBucket = "all" | "upcoming" | "past";
+export type HealieActivityFilter =
   | "all"
   | "reports"
   | "chats"
   | "consultations";
 
-export type PatientPaginatedCollection<T> = {
+export type HealiePaginatedCollection<T> = {
   items: T[];
   total: number;
   has_more: boolean;
   next_offset: number | null;
 };
 
-export type PatientDashboardData = {
+export type HealieDashboardData = {
   user: {
     id: string;
     email: string | null;
@@ -154,23 +154,23 @@ export type PatientDashboardData = {
     upcoming_appointments: number;
     past_appointments: number;
   };
-  recent_assessments: PatientDashboardAssessment[];
-  recent_chats: PatientDashboardChat[];
-  upcoming_appointments: PatientDashboardAppointment[];
+  recent_assessments: HealieDashboardAssessment[];
+  recent_chats: HealieDashboardChat[];
+  upcoming_appointments: HealieDashboardAppointment[];
   upcoming_appointments_has_more: boolean;
-  past_appointments_preview: PatientDashboardAppointment[];
+  past_appointments_preview: HealieDashboardAppointment[];
   past_appointments_has_more: boolean;
-  recent_activity: PatientDashboardTimelineEvent[];
+  recent_activity: HealieDashboardTimelineEvent[];
   recent_activity_has_more: boolean;
 };
 
-export type PatientConsultationsIndexData = {
-  upcoming_appointments: PatientPaginatedCollection<PatientDashboardAppointment>;
-  past_appointments: PatientPaginatedCollection<PatientDashboardAppointment>;
+export type HealieConsultationsIndexData = {
+  upcoming_appointments: HealiePaginatedCollection<HealieDashboardAppointment>;
+  past_appointments: HealiePaginatedCollection<HealieDashboardAppointment>;
   total_appointments: number;
 };
 
-export type PatientAssessmentReport = {
+export type HealieAssessmentReport = {
   session: {
     id: string;
     status: string;
@@ -221,7 +221,7 @@ function isMissingConsultationNotesTableError(
     `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
 
   return combinedMessage.includes(
-    "could not find the table 'public.doctor_consultation_notes'",
+    "could not find the table 'public.healer_consultation_notes'",
   );
 }
 
@@ -271,7 +271,7 @@ async function listAssessmentSessions(
   params?: {
     limit?: number;
     offset?: number;
-    filter?: PatientAssessmentHistoryFilter;
+    filter?: HealieAssessmentHistoryFilter;
   },
 ): Promise<AssessmentSessionListRecord[]> {
   const limit = params?.limit ?? 12;
@@ -309,7 +309,7 @@ async function listAssessmentSessions(
 
 async function countAssessmentSessions(
   userId: string,
-  filter: PatientAssessmentHistoryFilter = "all",
+  filter: HealieAssessmentHistoryFilter = "all",
 ): Promise<number> {
   const { count, error } = await withTimeout(
     (async () => {
@@ -483,7 +483,7 @@ function formatAssessmentListItem(
   entry: AssessmentSessionListRecord,
   summaryMap: Map<string, { answerCount: number; summary: string | null }>,
   chatByJourneyId: Map<string, string>,
-): PatientDashboardAssessment {
+): HealieDashboardAssessment {
   const summaryData = summaryMap.get(entry.id);
   const canResume =
     (entry.status ?? "in_progress") !== "completed" &&
@@ -514,7 +514,7 @@ function formatChatListItem(
       escalationRecommended: boolean;
     }
   >,
-): PatientDashboardChat {
+): HealieDashboardChat {
   const metadata = metadataMap.get(entry.id);
 
   return {
@@ -531,15 +531,15 @@ function formatChatListItem(
 
 function formatAppointmentListItem(
   entry: AppointmentRecord,
-): PatientDashboardAppointment {
+): HealieDashboardAppointment {
   return {
     id: entry.id,
     slot_id: entry.slot_id,
-    doctor_user_id: entry.doctor_user_id,
-    doctor_slug: entry.doctor_slug,
-    doctor_name: entry.doctor_name,
-    doctor_photo_url: entry.doctor_photo_url,
-    doctor_title: entry.doctor_title,
+    healer_user_id: entry.healer_user_id,
+    healer_slug: entry.healer_slug,
+    healer_name: entry.healer_name,
+    healer_photo_url: entry.healer_photo_url,
+    healer_title: entry.healer_title,
     consultation_mode: entry.consultation_mode,
     starts_at: entry.starts_at,
     booked_at: entry.booked_at,
@@ -553,7 +553,7 @@ function formatAppointmentListItem(
 
 function getAppointmentActivityTimestamp(
   appointment: Pick<
-    PatientDashboardAppointment,
+    HealieDashboardAppointment,
     "status" | "booked_at" | "updated_at" | "starts_at"
   >,
 ): string {
@@ -565,12 +565,12 @@ function getAppointmentActivityTimestamp(
 }
 
 function buildAssessmentTimelineEvents(
-  assessment: PatientDashboardAssessment,
-): PatientDashboardTimelineEvent[] {
+  assessment: HealieDashboardAssessment,
+): HealieDashboardTimelineEvent[] {
   const reportHref = assessment.can_resume
     ? `/eiva-session?session_id=${assessment.id}`
     : `/healie/report?assessment_session_id=${assessment.id}`;
-  const events: PatientDashboardTimelineEvent[] = [
+  const events: HealieDashboardTimelineEvent[] = [
     {
       id: `assessment-start-${assessment.id}`,
       kind: "assessment_started",
@@ -594,9 +594,9 @@ function buildAssessmentTimelineEvents(
 }
 
 function buildChatTimelineEvents(
-  chat: PatientDashboardChat,
-): PatientDashboardTimelineEvent[] {
-  const events: PatientDashboardTimelineEvent[] = [
+  chat: HealieDashboardChat,
+): HealieDashboardTimelineEvent[] {
+  const events: HealieDashboardTimelineEvent[] = [
     {
       id: `chat-start-${chat.id}`,
       kind: "chat_started",
@@ -620,13 +620,13 @@ function buildChatTimelineEvents(
 }
 
 function buildAppointmentTimelineEvent(
-  appointment: PatientDashboardAppointment,
-): PatientDashboardTimelineEvent {
+  appointment: HealieDashboardAppointment,
+): HealieDashboardTimelineEvent {
   if (appointment.status === "cancelled") {
     return {
       id: `appointment-cancelled-${appointment.id}`,
       kind: "appointment_cancelled",
-      title: `Cancelled ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+      title: `Cancelled ${appointment.consultation_mode.toLowerCase()} support with ${appointment.healer_name}`,
       timestamp: getAppointmentActivityTimestamp(appointment),
       href: `/healie/consultations/${appointment.id}`,
     };
@@ -635,15 +635,15 @@ function buildAppointmentTimelineEvent(
   return {
     id: `appointment-booked-${appointment.id}`,
     kind: "appointment_booked",
-    title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.doctor_name}`,
+    title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.healer_name}`,
     timestamp: getAppointmentActivityTimestamp(appointment),
     href: `/healie/consultations/${appointment.id}`,
   };
 }
 
 function buildConsultationStatusNotification(
-  appointment: PatientDashboardAppointment,
-): PatientNotificationDraft | null {
+  appointment: HealieDashboardAppointment,
+): HealieNotificationDraft | null {
   if (
     !["confirmed", "completed", "cancelled", "no_show"].includes(
       appointment.status,
@@ -654,8 +654,8 @@ function buildConsultationStatusNotification(
 
   const consultationTime = new Date(appointment.starts_at);
   const consultationLabel = Number.isNaN(consultationTime.getTime())
-    ? appointment.doctor_name
-    : `${appointment.doctor_name} on ${new Intl.DateTimeFormat("en-IN", {
+    ? appointment.healer_name
+    : `${appointment.healer_name} on ${new Intl.DateTimeFormat("en-IN", {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(consultationTime)}`;
@@ -666,7 +666,7 @@ function buildConsultationStatusNotification(
         id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
         kind: "consultation_status",
         title: "Consultation confirmed",
-        message: `${consultationLabel} has been confirmed by your doctor.`,
+        message: `${consultationLabel} has been confirmed by your healer.`,
         timestamp: appointment.updated_at,
         href: `/healie/consultations/${appointment.id}`,
       };
@@ -684,7 +684,7 @@ function buildConsultationStatusNotification(
         id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
         kind: "consultation_status",
         title: "Consultation updated",
-        message: getPatientCancellationNotificationMessage({
+        message: getHealieCancellationNotificationMessage({
           cancelledByRole: appointment.cancelled_by_role,
           consultationLabel,
         }),
@@ -705,14 +705,14 @@ function buildConsultationStatusNotification(
   }
 }
 
-async function listPatientConsultationNotificationNotes(
+async function listHealieConsultationNotificationNotes(
   userId: string,
   limit: number,
-): Promise<PatientConsultationNotificationNote[]> {
+): Promise<HealieConsultationNotificationNote[]> {
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from("doctor_consultation_notes")
+        .from("healer_consultation_notes")
         .select("appointment_id, prescription_text, follow_up_plan, updated_at")
         .eq("healie_user_id", userId)
         .order("updated_at", { ascending: false })
@@ -726,17 +726,17 @@ async function listPatientConsultationNotificationNotes(
     }
 
     throw new Error(
-      error.message || "Failed to load doctor note notifications.",
+      error.message || "Failed to load healer note notifications.",
     );
   }
 
-  return (data ?? []) as PatientConsultationNotificationNote[];
+  return (data ?? []) as HealieConsultationNotificationNote[];
 }
 
-function buildDoctorNoteNotification(params: {
-  appointment: PatientDashboardAppointment;
-  note: PatientConsultationNotificationNote;
-}): PatientNotificationDraft | null {
+function buildHealerNoteNotification(params: {
+  appointment: HealieDashboardAppointment;
+  note: HealieConsultationNotificationNote;
+}): HealieNotificationDraft | null {
   const hasPrescription = Boolean(params.note.prescription_text?.trim());
   const hasFollowUpPlan = Boolean(params.note.follow_up_plan?.trim());
 
@@ -744,23 +744,23 @@ function buildDoctorNoteNotification(params: {
     return null;
   }
 
-  let title = "Doctor updated your consultation";
-  let message = `${params.appointment.doctor_name} added an update to your consultation notes.`;
+  let title = "Healer updated your consultation";
+  let message = `${params.appointment.healer_name} added an update to your consultation notes.`;
 
   if (hasPrescription && hasFollowUpPlan) {
     title = "Prescription and follow-up added";
-    message = `${params.appointment.doctor_name} added your prescription and follow-up guidance.`;
+    message = `${params.appointment.healer_name} added your prescription and follow-up guidance.`;
   } else if (hasPrescription) {
     title = "Prescription added";
-    message = `${params.appointment.doctor_name} added a prescription to your consultation.`;
+    message = `${params.appointment.healer_name} added a prescription to your consultation.`;
   } else if (hasFollowUpPlan) {
     title = "Follow-up plan added";
-    message = `${params.appointment.doctor_name} added follow-up guidance for your consultation.`;
+    message = `${params.appointment.healer_name} added follow-up guidance for your consultation.`;
   }
 
   return {
-    id: `doctor-note-${params.appointment.id}-${params.note.updated_at}`,
-    kind: "doctor_note",
+    id: `healer-note-${params.appointment.id}-${params.note.updated_at}`,
+    kind: "healer_note",
     title,
     message,
     timestamp: params.note.updated_at,
@@ -788,7 +788,7 @@ function paginateItems<T>(
   items: T[],
   offset: number,
   limit: number,
-): PatientPaginatedCollection<T> {
+): HealiePaginatedCollection<T> {
   const slicedItems = items.slice(offset, offset + limit);
   const nextOffset = offset + limit;
 
@@ -800,14 +800,14 @@ function paginateItems<T>(
   };
 }
 
-function buildPatientAppointmentHistoryFromAppointments(
+function buildHealieAppointmentHistoryFromAppointments(
   appointments: AppointmentRecord[],
   params: {
     limit: number;
     offset?: number;
-    bucket?: PatientAppointmentBucket;
+    bucket?: HealieAppointmentBucket;
   },
-): PatientPaginatedCollection<PatientDashboardAppointment> {
+): HealiePaginatedCollection<HealieDashboardAppointment> {
   const offset = params.offset ?? 0;
   const bucket = params.bucket ?? "all";
 
@@ -853,12 +853,12 @@ function buildPatientAppointmentHistoryFromAppointments(
   return paginateItems(filteredAppointments, offset, params.limit);
 }
 
-export async function getPatientAssessmentHistory(params: {
+export async function getHealieAssessmentHistory(params: {
   userId: string;
   limit: number;
   offset?: number;
-  filter?: PatientAssessmentHistoryFilter;
-}): Promise<PatientPaginatedCollection<PatientDashboardAssessment>> {
+  filter?: HealieAssessmentHistoryFilter;
+}): Promise<HealiePaginatedCollection<HealieDashboardAssessment>> {
   const offset = params.offset ?? 0;
   const filter = params.filter ?? "all";
 
@@ -895,11 +895,11 @@ export async function getPatientAssessmentHistory(params: {
   };
 }
 
-export async function getPatientChatHistory(params: {
+export async function getHealieChatHistory(params: {
   userId: string;
   limit: number;
   offset?: number;
-}): Promise<PatientPaginatedCollection<PatientDashboardChat>> {
+}): Promise<HealiePaginatedCollection<HealieDashboardChat>> {
   const offset = params.offset ?? 0;
   const [chats, total] = await Promise.all([
     listChatSessions(params.userId, {
@@ -923,12 +923,12 @@ export async function getPatientChatHistory(params: {
   };
 }
 
-export async function getPatientAppointmentHistory(params: {
+export async function getHealieAppointmentHistory(params: {
   userId: string;
   limit: number;
   offset?: number;
-  bucket?: PatientAppointmentBucket;
-}): Promise<PatientPaginatedCollection<PatientDashboardAppointment>> {
+  bucket?: HealieAppointmentBucket;
+}): Promise<HealiePaginatedCollection<HealieDashboardAppointment>> {
   const bucket = params.bucket ?? "all";
 
   if (bucket !== "all") {
@@ -957,13 +957,13 @@ export async function getPatientAppointmentHistory(params: {
   }
 
   const appointments = await listAppointmentsByUserId(params.userId);
-  return buildPatientAppointmentHistoryFromAppointments(appointments, params);
+  return buildHealieAppointmentHistoryFromAppointments(appointments, params);
 }
 
-export async function getPatientConsultationsIndexData(params: {
+export async function getHealieConsultationsIndexData(params: {
   userId: string;
   limit: number;
-}): Promise<PatientConsultationsIndexData> {
+}): Promise<HealieConsultationsIndexData> {
   await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
 
   const [upcomingAppointments, upcomingTotal, pastAppointments, pastTotal] =
@@ -1013,12 +1013,12 @@ export async function getPatientConsultationsIndexData(params: {
   };
 }
 
-export async function getPatientActivityFeed(params: {
+export async function getHealieActivityFeed(params: {
   userId: string;
   limit: number;
   offset?: number;
-  filter?: PatientActivityFilter;
-}): Promise<PatientPaginatedCollection<PatientDashboardTimelineEvent>> {
+  filter?: HealieActivityFilter;
+}): Promise<HealiePaginatedCollection<HealieDashboardTimelineEvent>> {
   const offset = params.offset ?? 0;
   const filter = params.filter ?? "all";
   const fetchWindow = offset + params.limit;
@@ -1034,24 +1034,24 @@ export async function getPatientActivityFeed(params: {
     chatCount,
   ] = await Promise.all([
     filter === "consultations"
-      ? Promise.resolve({ items: [] as PatientDashboardAssessment[] })
-      : getPatientAssessmentHistory({
+      ? Promise.resolve({ items: [] as HealieDashboardAssessment[] })
+      : getHealieAssessmentHistory({
           userId: params.userId,
           limit: fetchWindow,
           filter: "all",
         }),
     filter === "consultations" || filter === "reports"
-      ? Promise.resolve({ items: [] as PatientDashboardChat[] })
-      : getPatientChatHistory({
+      ? Promise.resolve({ items: [] as HealieDashboardChat[] })
+      : getHealieChatHistory({
           userId: params.userId,
           limit: fetchWindow,
         }),
     filter === "reports" || filter === "chats"
       ? Promise.resolve({
-          items: [] as PatientDashboardAppointment[],
+          items: [] as HealieDashboardAppointment[],
           total: 0,
         })
-      : getPatientAppointmentHistory({
+      : getHealieAppointmentHistory({
           userId: params.userId,
           limit: fetchWindow,
           bucket: "all",
@@ -1069,7 +1069,7 @@ export async function getPatientActivityFeed(params: {
 
   const appointmentCount = appointmentHistory.total;
 
-  const events: PatientDashboardTimelineEvent[] = [];
+  const events: HealieDashboardTimelineEvent[] = [];
 
   for (const assessment of assessmentHistory.items) {
     events.push(...buildAssessmentTimelineEvents(assessment));
@@ -1113,14 +1113,14 @@ export async function getPatientActivityFeed(params: {
   };
 }
 
-export async function getPatientDashboardData(params: {
+export async function getHealieDashboardData(params: {
   userId: string;
   email: string | null;
   fullName: string | null;
   profileComplete: boolean;
-  options?: PatientDashboardLoadOptions;
-}): Promise<PatientDashboardData> {
-  if (shouldNormalizePatientDashboardStatuses(params.options)) {
+  options?: HealieDashboardLoadOptions;
+}): Promise<HealieDashboardData> {
+  if (shouldNormalizeHealieDashboardStatuses(params.options)) {
     await normalizeOverdueAppointmentsStatus({ healieUserId: params.userId });
   }
 
@@ -1150,8 +1150,8 @@ export async function getPatientDashboardData(params: {
   ]);
 
   // FLAT PARALLEL FETCH: Run all independent leaf queries in a single
-  // Promise.all round instead of cascading through getPatientAssessmentHistory
-  // and getPatientChatHistory (which each have internal waterfalls).
+  // Promise.all round instead of cascading through getHealieAssessmentHistory
+  // and getHealieChatHistory (which each have internal waterfalls).
   const [assessmentSessions, assessmentTotal, chatSessions, chatTotal] =
     await Promise.all([
       listAssessmentSessions(params.userId, {
@@ -1208,9 +1208,9 @@ export async function getPatientDashboardData(params: {
   );
 
   // Build the activity timeline from already-fetched data instead of calling
-  // getPatientActivityFeed, which would re-fetch assessments, chats, and
+  // getHealieActivityFeed, which would re-fetch assessments, chats, and
   // appointments — duplicating all queries above.
-  const recentActivityEvents: PatientDashboardTimelineEvent[] = [];
+  const recentActivityEvents: HealieDashboardTimelineEvent[] = [];
 
   for (const assessment of assessmentItems) {
     recentActivityEvents.push(...buildAssessmentTimelineEvents(assessment));
@@ -1273,28 +1273,28 @@ export async function getPatientDashboardData(params: {
   };
 }
 
-export async function getPatientNotifications(params: {
+export async function getHealieNotifications(params: {
   userId: string;
   limit?: number;
   offset?: number;
   unreadOnly?: boolean;
-}): Promise<PatientNotification[]> {
+}): Promise<HealieNotification[]> {
   const persistedNotifications = await listPersistedUserNotifications({
     recipientUserId: params.userId,
-    recipientRole: "patient",
+    recipientRole: "healie",
     notificationsToSync: [],
     limit: Math.max(params.limit ?? 5, 1),
     offset: Math.max(params.offset ?? 0, 0),
     unreadOnly: params.unreadOnly,
   });
 
-  return persistedNotifications as PatientNotification[];
+  return persistedNotifications as HealieNotification[];
 }
 
-export async function getPatientAssessmentReport(params: {
+export async function getHealieAssessmentReport(params: {
   userId: string;
   assessmentSessionId: string;
-}): Promise<PatientAssessmentReport> {
+}): Promise<HealieAssessmentReport> {
   const session = await getAssessmentSession(params.assessmentSessionId);
 
   if (!session) {

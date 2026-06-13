@@ -41,7 +41,7 @@ declare
   service_function_names text[] := array[
     'record_route_monitoring_event',
     'sync_auth_user_profile',
-    'sync_doctor_healie_assignment_from_appointment',
+    'sync_healer_healie_assignment_from_appointment',
     'sync_slot_status_from_appointment',
     'sync_user_directory_from_auth_user',
     'validate_appointment_slot'
@@ -77,7 +77,7 @@ do $$
 declare
   rls_helper_function_name text;
   rls_helper_function_names text[] := array[
-    'can_access_patient',
+    'can_access_healie',
     'current_user_has_role',
     'current_user_is_admin'
   ];

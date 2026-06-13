@@ -76,13 +76,13 @@ const AREA_CONFIG: Array<{
   },
   {
     key: 'healie_portal',
-    label: 'Patient portal',
+    label: 'Healie portal',
     routeKeys: ['healie_dashboard'],
   },
   {
-    key: 'doctor_portal',
-    label: 'Doctor portal',
-    routeKeys: ['doctor_dashboard'],
+    key: 'healer_portal',
+    label: 'Healer portal',
+    routeKeys: ['healer_dashboard'],
   },
   {
     key: 'admin_portal',
@@ -105,7 +105,7 @@ const CRITICAL_CHECK_KEYS: ReadonlySet<SystemHealthAreaKey> = new Set([
   'auth',
   'database',
   'healie_portal',
-  'doctor_portal',
+  'healer_portal',
   'admin_portal',
   'payments',
 ]);
@@ -131,7 +131,7 @@ function isSystemHealthAreaKey(value: string): value is SystemHealthAreaKey {
   return (
     value === 'auth' ||
     value === 'healie_portal' ||
-    value === 'doctor_portal' ||
+    value === 'healer_portal' ||
     value === 'admin_portal' ||
     value === 'payments' ||
     value === 'email' ||
@@ -199,9 +199,9 @@ function getNoTrafficSummary(key: SystemHealthAreaKey): string {
     case 'auth':
       return 'No recent sign-in or session-start activity was detected.';
     case 'healie_portal':
-      return 'No recent patient dashboard activity was detected.';
-    case 'doctor_portal':
-      return 'No recent doctor dashboard activity was detected.';
+      return 'No recent healie dashboard activity was detected.';
+    case 'healer_portal':
+      return 'No recent healer dashboard activity was detected.';
     case 'admin_portal':
       return 'No recent admin workspace activity was detected.';
     case 'payments':
@@ -220,9 +220,9 @@ function getNoTrafficDetail(key: SystemHealthAreaKey): string {
     case 'auth':
       return 'Measured from real sign-in and session-start requests in the last 24 hours. This will update after new login or session activity is recorded.';
     case 'healie_portal':
-      return 'Measured from patient dashboard requests in the last 24 hours. This will update after patients open or refresh their portal.';
-    case 'doctor_portal':
-      return 'Measured from doctor dashboard requests in the last 24 hours. This will update after doctors open or refresh their portal.';
+      return 'Measured from healie dashboard requests in the last 24 hours. This will update after healies open or refresh their portal.';
+    case 'healer_portal':
+      return 'Measured from healer dashboard requests in the last 24 hours. This will update after healers open or refresh their portal.';
     case 'admin_portal':
       return 'Measured from admin dashboard requests in the last 24 hours. This will update after admins use or refresh the workspace.';
     case 'payments':

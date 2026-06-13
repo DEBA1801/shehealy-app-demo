@@ -7,6 +7,7 @@
     "dev:turbo": "next dev --turbo",
     "build": "next build --webpack",
     "start": "next start",
+    "storage:terminology-cutover": "node --env-file=.env.local scripts/complete-healer-healie-storage-cutover.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --experimental-specifier-resolution=node --test src/**/*.test.ts"
   },
@@ -15,6 +16,7 @@
     "@react-email/render": "^2.0.5",
     "@supabase/supabase-js": "^2.100.1",
     "@tailwindcss/postcss": "^4.2.2",
+    "critters": "^0.0.23",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
     "next": "16.2.1",

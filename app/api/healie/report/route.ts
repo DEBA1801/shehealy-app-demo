@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
-import { getPatientAssessmentReport } from '@/src/features/healie/lib/healiePortal';
+import { getHealieAssessmentReport } from '@/src/features/healie/lib/healiePortal';
 
-type PatientReportResponse =
-  | Awaited<ReturnType<typeof getPatientAssessmentReport>>
+type HealieReportResponse =
+  | Awaited<ReturnType<typeof getHealieAssessmentReport>>
   | { error: string };
 
 export async function GET(
   request: NextRequest
-): Promise<NextResponse<PatientReportResponse>> {
+): Promise<NextResponse<HealieReportResponse>> {
   const assessmentSessionId = request.nextUrl.searchParams.get('assessment_session_id');
 
   if (!assessmentSessionId?.trim()) {
@@ -24,16 +24,16 @@ export async function GET(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    const report = await getPatientAssessmentReport({
+    const report = await getHealieAssessmentReport({
       userId: user.id,
       assessmentSessionId: assessmentSessionId.trim(),
     });
 
     return NextResponse.json(report, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading the patient report:', error);
+    console.error('Unexpected error while loading the healie report:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

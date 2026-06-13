@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  hasInitialAppointmentsData,
+  hasInitialAvailabilityData,
+  hasInitialConsultationDetailData,
+  hasInitialDashboardData,
+  hasInitialNotificationsData,
+  hasInitialHealieProfileData,
+  hasInitialHealiesData,
+} from './healerPortalInitialState.ts';
+
+test('dashboard guard requires both healer and dashboard payloads', () => {
+  assert.equal(hasInitialDashboardData({ healer: null, dashboard: null }), false);
+  assert.equal(
+    hasInitialDashboardData({
+      healer: { authenticated: true, profile_complete: true },
+      dashboard: { today_consultations_count: 1 },
+    }),
+    true
+  );
+});
+
+test('appointments guard accepts a populated response object', () => {
+  assert.equal(hasInitialAppointmentsData(null), false);
+  assert.equal(hasInitialAppointmentsData({ healer_name: 'Dr. A', appointments: [] }), true);
+});
+
+test('healies guard accepts an array even when empty', () => {
+  assert.equal(hasInitialHealiesData(null), false);
+  assert.equal(hasInitialHealiesData([]), true);
+});
+
+test('availability guard accepts slots payload with nullable recurring rule', () => {
+  assert.equal(hasInitialAvailabilityData(null), false);
+  assert.equal(hasInitialAvailabilityData({ slots: [], recurring_rule: null }), true);
+});
+
+test('consultation detail guard accepts a detail payload with appointment context', () => {
+  assert.equal(hasInitialConsultationDetailData(null), false);
+  assert.equal(
+    hasInitialConsultationDetailData({
+      appointment: { id: 'appointment-id' },
+      prescription_history: [],
+    }),
+    true
+  );
+});
+
+test('notifications guard accepts an array even when empty', () => {
+  assert.equal(hasInitialNotificationsData(null), false);
+  assert.equal(hasInitialNotificationsData([]), true);
+});
+
+test('healie profile guard accepts a detail payload with healie and consultations', () => {
+  assert.equal(hasInitialHealieProfileData(null), false);
+  assert.equal(
+    hasInitialHealieProfileData({
+      healie: { user_id: 'healie-id' },
+      consultations: [],
+      prescription_history: [],
+    }),
+    true
+  );
+});

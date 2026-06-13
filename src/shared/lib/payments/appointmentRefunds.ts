@@ -37,7 +37,7 @@ type PaymentRecord = {
   id: string;
   appointment_id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   status: string;
   amount_subunits: number;
   currency: string;
@@ -48,7 +48,7 @@ type PaymentRecord = {
 type AppointmentLookup = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   mode: string;
 };
@@ -624,7 +624,7 @@ async function getLatestPaymentByAppointment(
       supabaseServer
         .from("appointment_payments")
         .select(
-          "id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id",
+          "id, appointment_id, healie_user_id, healer_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id",
         )
         .eq("appointment_id", appointmentId)
         .order("created_at", { ascending: false })
@@ -648,7 +648,7 @@ async function getAppointmentLookup(
     (async () =>
       supabaseServer
         .from("appointments")
-        .select("id, healie_user_id, doctor_user_id, starts_at, mode")
+        .select("id, healie_user_id, healer_user_id:healer_user_id, starts_at, mode")
         .eq("id", appointmentId)
         .maybeSingle<AppointmentLookup>())(),
     8000,
@@ -939,7 +939,7 @@ async function sendRefundEmail(params: {
     const queued = await queueAppointmentRefundInitiatedNotification({
       appointmentId: params.appointmentId,
       healieUserId: params.payment.healie_user_id,
-      doctorUserId: params.payment.doctor_user_id,
+      healerUserId: params.payment.healer_user_id,
       startsAt: appointment.starts_at,
       consultationMode: appointment.mode,
       refundAmountSubunits: params.refund.amount_subunits ?? 0,
@@ -956,7 +956,7 @@ async function sendRefundEmail(params: {
         notificationId: null,
         error: queued?.duplicate
           ? null
-          : "No patient email address was available.",
+          : "No healie email address was available.",
       };
     }
 
@@ -1222,7 +1222,7 @@ export async function recordRazorpayRefundWebhookEvent(params: {
       supabaseServer
         .from("appointment_payments")
         .select(
-          "id, appointment_id, healie_user_id, doctor_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id",
+          "id, appointment_id, healie_user_id, healer_user_id, status, amount_subunits, currency, razorpay_order_id, razorpay_payment_id",
         )
         .eq("razorpay_payment_id", providerPaymentId)
         .maybeSingle<PaymentRecord>())(),

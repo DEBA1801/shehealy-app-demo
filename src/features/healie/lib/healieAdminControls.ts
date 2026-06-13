@@ -1,31 +1,31 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 
-export type PatientAccessStatus = 'active' | 'suspended';
-export type PatientSupportToggleStatus = 'active' | 'paused';
-export type PatientDuplicateStatus = 'clear' | 'flagged';
-export type PatientOutreachStatus =
+export type HealieAccessStatus = 'active' | 'suspended';
+export type HealieSupportToggleStatus = 'active' | 'paused';
+export type HealieDuplicateStatus = 'clear' | 'flagged';
+export type HealieOutreachStatus =
   | 'new'
   | 'under_review'
   | 'contact_attempted'
   | 'resolved';
-export type PatientRiskStatus = 'normal' | 'flagged';
+export type HealieRiskStatus = 'normal' | 'flagged';
 
-export type PatientAdminControlsRecord = {
+export type HealieAdminControlsRecord = {
   healie_user_id: string;
-  access_status: PatientAccessStatus;
+  access_status: HealieAccessStatus;
   access_reason: string | null;
   access_updated_at: string | null;
   access_updated_by: string | null;
-  duplicate_status: PatientDuplicateStatus;
+  duplicate_status: HealieDuplicateStatus;
   duplicate_reason: string | null;
   duplicate_updated_at: string | null;
   duplicate_updated_by: string | null;
-  bookings_status: PatientSupportToggleStatus;
+  bookings_status: HealieSupportToggleStatus;
   bookings_reason: string | null;
   bookings_updated_at: string | null;
   bookings_updated_by: string | null;
-  chat_status: PatientSupportToggleStatus;
+  chat_status: HealieSupportToggleStatus;
   chat_reason: string | null;
   chat_updated_at: string | null;
   chat_updated_by: string | null;
@@ -33,11 +33,11 @@ export type PatientAdminControlsRecord = {
   manual_review_reason: string | null;
   manual_review_updated_at: string | null;
   manual_review_updated_by: string | null;
-  outreach_status: PatientOutreachStatus;
+  outreach_status: HealieOutreachStatus;
   outreach_note: string | null;
   outreach_updated_at: string | null;
   outreach_updated_by: string | null;
-  risk_status: PatientRiskStatus;
+  risk_status: HealieRiskStatus;
   risk_reason: string | null;
   risk_updated_at: string | null;
   risk_updated_by: string | null;
@@ -45,7 +45,7 @@ export type PatientAdminControlsRecord = {
   updated_at: string | null;
 };
 
-export const DEFAULT_PATIENT_ADMIN_CONTROLS = {
+export const DEFAULT_HEALIE_ADMIN_CONTROLS = {
   access_status: 'active',
   access_reason: null,
   access_updated_at: null,
@@ -76,11 +76,11 @@ export const DEFAULT_PATIENT_ADMIN_CONTROLS = {
   risk_updated_by: null,
   created_at: null,
   updated_at: null,
-} as const satisfies Omit<PatientAdminControlsRecord, 'healie_user_id'>;
+} as const satisfies Omit<HealieAdminControlsRecord, 'healie_user_id'>;
 
 let healieAdminControlsTableAvailable = true;
 
-function isMissingPatientAdminControlsTableError(error: {
+function isMissingHealieAdminControlsTableError(error: {
   message?: string | null;
   details?: string | null;
 } | null): boolean {
@@ -93,18 +93,18 @@ function isMissingPatientAdminControlsTableError(error: {
   );
 }
 
-export function buildDefaultPatientAdminControls(
+export function buildDefaultHealieAdminControls(
   healieUserId: string
-): PatientAdminControlsRecord {
+): HealieAdminControlsRecord {
   return {
     healie_user_id: healieUserId,
-    ...DEFAULT_PATIENT_ADMIN_CONTROLS,
+    ...DEFAULT_HEALIE_ADMIN_CONTROLS,
   };
 }
 
-export async function getPatientAdminControlsByUserId(
+export async function getHealieAdminControlsByUserId(
   healieUserId: string
-): Promise<PatientAdminControlsRecord | null> {
+): Promise<HealieAdminControlsRecord | null> {
   if (!healieAdminControlsTableAvailable) {
     return null;
   }
@@ -117,27 +117,27 @@ export async function getPatientAdminControlsByUserId(
           'healie_user_id, access_status, access_reason, access_updated_at, access_updated_by, duplicate_status, duplicate_reason, duplicate_updated_at, duplicate_updated_by, bookings_status, bookings_reason, bookings_updated_at, bookings_updated_by, chat_status, chat_reason, chat_updated_at, chat_updated_by, manual_review_required, manual_review_reason, manual_review_updated_at, manual_review_updated_by, outreach_status, outreach_note, outreach_updated_at, outreach_updated_by, risk_status, risk_reason, risk_updated_at, risk_updated_by, created_at, updated_at'
         )
         .eq('healie_user_id', healieUserId)
-        .maybeSingle<PatientAdminControlsRecord>())(),
+        .maybeSingle<HealieAdminControlsRecord>())(),
     8000
   );
 
   if (error) {
-    if (isMissingPatientAdminControlsTableError(error)) {
+    if (isMissingHealieAdminControlsTableError(error)) {
       healieAdminControlsTableAvailable = false;
       return null;
     }
 
-    throw new Error(error.message || 'Failed to load patient admin controls.');
+    throw new Error(error.message || 'Failed to load healie admin controls.');
   }
 
   return data ?? null;
 }
 
-export async function getEffectivePatientAdminControls(
+export async function getEffectiveHealieAdminControls(
   healieUserId: string
-): Promise<PatientAdminControlsRecord> {
+): Promise<HealieAdminControlsRecord> {
   return (
-    (await getPatientAdminControlsByUserId(healieUserId)) ??
-    buildDefaultPatientAdminControls(healieUserId)
+    (await getHealieAdminControlsByUserId(healieUserId)) ??
+    buildDefaultHealieAdminControls(healieUserId)
   );
 }

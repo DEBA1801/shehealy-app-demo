@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
-  updatePatientUserMetadata,
-  upsertPatientProfile,
+  updateHealieUserMetadata,
+  upsertHealieProfile,
 } from '@/src/features/healie/lib/healieAuth';
 
-type PatientOnboardingRequestBody = {
+type HealieOnboardingRequestBody = {
   full_name?: unknown;
   consent_to_ai?: unknown;
   consent_to_data_processing?: unknown;
 };
 
-type PatientOnboardingResponse =
+type HealieOnboardingResponse =
   | {
       success: true;
     }
@@ -27,11 +27,11 @@ function isBoolean(value: unknown): value is boolean {
 
 export async function POST(
   request: NextRequest
-): Promise<NextResponse<PatientOnboardingResponse>> {
-  let body: PatientOnboardingRequestBody;
+): Promise<NextResponse<HealieOnboardingResponse>> {
+  let body: HealieOnboardingRequestBody;
 
   try {
-    body = (await request.json()) as PatientOnboardingRequestBody;
+    body = (await request.json()) as HealieOnboardingRequestBody;
   } catch {
     return NextResponse.json(
       { error: 'Invalid JSON body.' },
@@ -69,12 +69,12 @@ export async function POST(
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
 
-    await updatePatientUserMetadata({
+    await updateHealieUserMetadata({
       userId: user.id,
       fullName,
     });
 
-    await upsertPatientProfile({
+    await upsertHealieProfile({
       userId: user.id,
       consentToAi: body.consent_to_ai,
       consentToDataProcessing: body.consent_to_data_processing,
@@ -87,7 +87,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while completing onboarding:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

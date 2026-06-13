@@ -39,7 +39,7 @@ type AuthOtpVerifyResponse =
     };
 
 function isOtpRole(value: unknown): value is AuthOtpRole {
-  return value === 'healie' || value === 'patient' || value === 'doctor';
+  return value === 'healie' || value === 'healie' || value === 'healer';
 }
 
 function isOtpMode(value: unknown): value is AuthOtpMode {
@@ -76,7 +76,7 @@ export async function POST(
   }
 
   const role = isOtpRole(body.role)
-    ? body.role === 'patient'
+    ? body.role === 'healie'
       ? 'healie'
       : body.role
     : null;
@@ -187,10 +187,10 @@ export async function POST(
 
     const destination =
       mode === 'signup'
-        ? role === 'doctor'
+        ? role === 'healer'
           ? nextPath
-            ? `/doctor/onboarding?next=${encodeURIComponent(nextPath)}`
-            : '/doctor/onboarding'
+            ? `/healer/onboarding?next=${encodeURIComponent(nextPath)}`
+            : '/healer/onboarding'
           : nextPath
             ? `/healie/onboarding?next=${encodeURIComponent(nextPath)}`
             : '/healie/onboarding'

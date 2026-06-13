@@ -12,7 +12,7 @@ import {
   generateEivaChatReply,
 } from "./eiva";
 
-export type ChatSenderRole = "assistant" | "patient";
+export type ChatSenderRole = "assistant" | "healie";
 
 export type ChatSessionRecord = {
   id: string;
@@ -33,7 +33,7 @@ export type ChatMessageRecord = {
   escalation_recommended: boolean | null;
   content_json: {
     severity?: string;
-    recommend_doctor?: boolean;
+    recommend_healer?: boolean;
     recommend_self_help?: boolean;
   } | null;
 };
@@ -45,9 +45,9 @@ function getFallbackWelcome(assessmentSummary: string): EivaChatResult {
       `From what you shared, it sounds like there is a lot weighing on you right now. ` +
       `We can take this one step at a time, and I can help you think through what feels heaviest first.\n\n` +
       `${assessmentSummary}\n\n` +
-      `If you want, start by telling me what feels hardest today. If things feel too heavy to manage alone, I can also guide you toward support through a SheHealy doctor or another trusted mental health professional in India.`,
+      `If you want, start by telling me what feels hardest today. If things feel too heavy to manage alone, I can also guide you toward support through a SheHealy healer or another trusted mental health professional in India.`,
     severity: "medium",
-    recommend_doctor: false,
+    recommend_healer: false,
     recommend_self_help: true,
   };
 }
@@ -57,9 +57,9 @@ function getFallbackChatReply(userMessage: string): EivaChatResult {
     message:
       `I am here with you. What you shared matters, and we can take it one small step at a time.\n\n` +
       `From your last message, it sounds like this may feel: "${userMessage}".\n\n` +
-      `If it helps, tell me whether this feels most like stress, sadness, overwhelm, or confusion right now, and we can work through that together. If you need more support, I can also nudge you toward a SheHealy doctor or another trusted mental health professional in India.`,
+      `If it helps, tell me whether this feels most like stress, sadness, overwhelm, or confusion right now, and we can work through that together. If you need more support, I can also nudge you toward a SheHealy healer or another trusted mental health professional in India.`,
     severity: "medium",
-    recommend_doctor: false,
+    recommend_healer: false,
     recommend_self_help: true,
   };
 }
@@ -101,12 +101,12 @@ async function insertAssistantMessage(params: {
           content: params.result.message,
           content_json: {
             severity: params.result.severity,
-            recommend_doctor: params.result.recommend_doctor,
+            recommend_healer: params.result.recommend_healer,
             recommend_self_help: params.result.recommend_self_help,
           },
           model_name: "gpt-5.2",
           risk_level: mapRiskLevel(params.result.severity),
-          escalation_recommended: params.result.recommend_doctor,
+          escalation_recommended: params.result.recommend_healer,
         })
         .select(
           "id, sender_role, content, created_at, risk_level, escalation_recommended, content_json",
@@ -136,12 +136,12 @@ async function updateAssistantMessage(params: {
           content: params.result.message,
           content_json: {
             severity: params.result.severity,
-            recommend_doctor: params.result.recommend_doctor,
+            recommend_healer: params.result.recommend_healer,
             recommend_self_help: params.result.recommend_self_help,
           },
           model_name: "gpt-5.2",
           risk_level: mapRiskLevel(params.result.severity),
-          escalation_recommended: params.result.recommend_doctor,
+          escalation_recommended: params.result.recommend_healer,
         })
         .eq("id", params.messageId)
         .select(
@@ -316,7 +316,7 @@ export async function addUserMessageAndRespond(params: {
     (async () =>
       supabaseServer.from("ai_chat_messages").insert({
         chat_session_id: params.chatSessionId,
-        sender_role: "patient",
+        sender_role: "healie",
         sender_user_id: params.healieUserId,
         content: params.message,
       }))(),
@@ -336,7 +336,7 @@ export async function addUserMessageAndRespond(params: {
     ...existingMessages,
     {
       id: "pending-user-message",
-      sender_role: "patient" as const,
+      sender_role: "healie" as const,
       content: params.message,
       created_at: new Date().toISOString(),
       risk_level: null,
@@ -348,11 +348,11 @@ export async function addUserMessageAndRespond(params: {
       (
         entry,
       ): entry is ChatMessageRecord & {
-        sender_role: "assistant" | "patient";
-      } => entry.sender_role === "assistant" || entry.sender_role === "patient",
+        sender_role: "assistant" | "healie";
+      } => entry.sender_role === "assistant" || entry.sender_role === "healie",
     )
     .map((entry): { role: "user" | "assistant"; content: string } => ({
-      role: entry.sender_role === "patient" ? "user" : "assistant",
+      role: entry.sender_role === "healie" ? "user" : "assistant",
       content: entry.content,
     }));
 

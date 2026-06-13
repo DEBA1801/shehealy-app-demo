@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import {
@@ -15,12 +15,12 @@ type RouteContext = {
   }>;
 };
 
-type PatientVideoAccessResponse = AppointmentVideoAccessState | { error: string };
+type HealieVideoAccessResponse = AppointmentVideoAccessState | { error: string };
 
 export async function GET(
   request: NextRequest,
   context: RouteContext
-): Promise<NextResponse<PatientVideoAccessResponse>> {
+): Promise<NextResponse<HealieVideoAccessResponse>> {
   const { appointmentId } = await context.params;
 
   if (!appointmentId?.trim()) {
@@ -32,14 +32,14 @@ export async function GET(
     const access = await getAppointmentVideoAccessForUser({
       appointmentId: appointmentId.trim(),
       userId: user.id,
-      role: 'patient',
+      role: 'healie',
     });
 
     return NextResponse.json(access, { status: 200 });
   } catch (error) {
-    console.error('Unexpected error while loading patient video access:', error);
+    console.error('Unexpected error while loading healie video access:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 

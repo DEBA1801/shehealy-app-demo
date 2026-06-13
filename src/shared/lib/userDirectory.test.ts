@@ -53,10 +53,10 @@ test('user directory backfill payload can omit the legacy role column', () => {
     serializeUserDirectoryBackfillEntry(
       {
         id: 'user-id',
-        email: 'patient@example.com',
-        full_name: 'Patient Example',
-        role: 'patient',
-        account_type: 'patient',
+        email: 'healie@example.com',
+        full_name: 'Healie Example',
+        role: 'healie',
+        account_type: 'healie',
       },
       {
         includeAccountTypeColumn: true,
@@ -65,9 +65,9 @@ test('user directory backfill payload can omit the legacy role column', () => {
     ),
     {
       user_id: 'user-id',
-      email: 'patient@example.com',
-      full_name: 'Patient Example',
-      account_type: 'patient',
+      email: 'healie@example.com',
+      full_name: 'Healie Example',
+      account_type: 'healie',
     }
   );
 });
@@ -77,10 +77,10 @@ test('user directory backfill payload can omit the account type column', () => {
     serializeUserDirectoryBackfillEntry(
       {
         id: 'user-id',
-        email: 'doctor@example.com',
-        full_name: 'Doctor Example',
-        role: 'doctor',
-        account_type: 'doctor',
+        email: 'healer@example.com',
+        full_name: 'Healer Example',
+        role: 'healer',
+        account_type: 'healer',
       },
       {
         includeAccountTypeColumn: false,
@@ -89,8 +89,8 @@ test('user directory backfill payload can omit the account type column', () => {
     ),
     {
       user_id: 'user-id',
-      email: 'doctor@example.com',
-      full_name: 'Doctor Example',
+      email: 'healer@example.com',
+      full_name: 'Healer Example',
     }
   );
 });

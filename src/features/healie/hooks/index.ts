@@ -1,6 +1,6 @@
-export { usePatientConsultationsIndexData } from '@/src/features/healie/hooks/usePatientConsultationsIndexData';
+export { useHealieConsultationsIndexData } from '@/src/features/healie/hooks/useHealieConsultationsIndexData';
 export {
-  usePatientPaginatedCollection,
-  type PatientPaginatedCollection,
-} from '@/src/features/healie/hooks/usePatientPaginatedCollection';
-export { usePatientDashboardData } from '@/src/features/healie/hooks/usePatientDashboardData';
+  useHealiePaginatedCollection,
+  type HealiePaginatedCollection,
+} from '@/src/features/healie/hooks/useHealiePaginatedCollection';
+export { useHealieDashboardData } from '@/src/features/healie/hooks/useHealieDashboardData';

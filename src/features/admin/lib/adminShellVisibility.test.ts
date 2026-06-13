@@ -18,7 +18,7 @@ test("shouldHideAdminShell hides the shell on admin login routes", () => {
 
 test("shouldHideAdminShell keeps the shell visible inside the signed-in admin area", () => {
   assert.equal(shouldHideAdminShell("/admin"), false);
-  assert.equal(shouldHideAdminShell("/admin/patients"), false);
+  assert.equal(shouldHideAdminShell("/admin/healies"), false);
 });
 
 test("shouldBypassAdminShell removes the shell wrapper on admin login routes", () => {
@@ -37,7 +37,7 @@ test("shouldRenderAdminShellChrome hides protected admin chrome until verificati
   );
   assert.equal(
     shouldRenderAdminShellChrome({
-      pathname: "/admin/patients",
+      pathname: "/admin/healies",
       hasVerifiedAdminSession: false,
     }),
     false,
@@ -78,7 +78,7 @@ test("admin shell session verification is skipped after an admin session is veri
   );
   assert.equal(
     visibility.shouldVerifyAdminShellAccess?.({
-      pathname: "/admin/patients",
+      pathname: "/admin/healies",
       hasVerifiedAdminSession: true,
     }),
     false,

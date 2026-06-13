@@ -4,9 +4,9 @@ create table if not exists public.appointment_cancellation_requests (
   id uuid primary key default gen_random_uuid(),
   appointment_id uuid not null references public.appointments (id) on delete cascade,
   healie_user_id uuid not null references auth.users (id) on delete cascade,
-  doctor_user_id uuid not null references auth.users (id) on delete cascade,
-  requested_by_role text not null default 'patient'
-    check (requested_by_role in ('patient', 'doctor', 'admin')),
+  healer_user_id uuid not null references auth.users (id) on delete cascade,
+  requested_by_role text not null default 'healie'
+    check (requested_by_role in ('healie', 'healer', 'admin')),
   requested_by_user_id uuid references auth.users (id) on delete set null,
   request_reason text,
   status text not null default 'pending_review'
@@ -33,7 +33,7 @@ create table if not exists public.appointment_cancellation_request_events (
   request_id uuid not null references public.appointment_cancellation_requests (id) on delete cascade,
   appointment_id uuid not null references public.appointments (id) on delete cascade,
   actor_user_id uuid references auth.users (id) on delete set null,
-  actor_role text not null check (actor_role in ('patient', 'doctor', 'admin', 'system')),
+  actor_role text not null check (actor_role in ('healie', 'healer', 'admin', 'system')),
   event_type text not null
     check (
       event_type in (
@@ -50,7 +50,7 @@ create table if not exists public.appointment_cancellation_request_events (
         'refund_failed',
         'appointment_cancelled',
         'healie_notified',
-        'doctor_notified'
+        'healer_notified'
       )
     ),
   event_note text,
@@ -80,7 +80,7 @@ create table if not exists public.appointment_refund_records (
 insert into public.appointment_cancellation_requests (
   appointment_id,
   healie_user_id,
-  doctor_user_id,
+  healer_user_id,
   requested_by_role,
   requested_by_user_id,
   status,
@@ -91,8 +91,8 @@ insert into public.appointment_cancellation_requests (
 select
   appointment.id,
   appointment.healie_user_id,
-  appointment.doctor_user_id,
-  'patient',
+  appointment.healer_user_id,
+  'healie',
   appointment.healie_user_id,
   'pending_review',
   appointment.healie_cancellation_requested_at,
@@ -149,8 +149,8 @@ create index if not exists appointment_cancellation_requests_appointment_idx
 create index if not exists appointment_cancellation_requests_healie_idx
   on public.appointment_cancellation_requests (healie_user_id, requested_at desc);
 
-create index if not exists appointment_cancellation_requests_doctor_idx
-  on public.appointment_cancellation_requests (doctor_user_id, requested_at desc);
+create index if not exists appointment_cancellation_requests_healer_idx
+  on public.appointment_cancellation_requests (healer_user_id, requested_at desc);
 
 create index if not exists appointment_cancellation_requests_queue_idx
   on public.appointment_cancellation_requests (status, requested_at asc)

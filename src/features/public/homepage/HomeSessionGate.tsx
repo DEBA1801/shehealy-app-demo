@@ -34,7 +34,7 @@ export function HomeSessionGate({ children }: HomeSessionGateProps) {
           accessToken: session.access_token,
           userRole: session.user.user_metadata?.role,
           userEmail: session.user.email,
-          typeHint: session.user.user_metadata?.role === 'doctor' ? 'doctor' : 'healie',
+          typeHint: session.user.user_metadata?.role === 'healer' ? 'healer' : 'healie',
         });
 
         router.replace(destination);

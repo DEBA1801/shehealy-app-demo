@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 
-import HealieProfilePage from '@/src/features/healie/components/PatientProfilePage';
-import { createPatientProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
-import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
+import HealieProfilePage from '@/src/features/healie/components/HealieProfilePage';
+import { createHealieProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
+import { requireHealiePageSession } from '@/src/features/healie/lib/healieServerSession';
 import { PortalScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
 
 export const dynamic = 'force-dynamic';
@@ -19,13 +19,13 @@ async function HealieProfileRouteContent({ searchParams }: HealieProfileRoutePro
     ? `/healie/profile?next=${encodeURIComponent(resolvedSearchParams.next)}`
     : '/healie/profile';
   const { user, profile, fullName, consultationProfileComplete } =
-    await requirePatientPageSession(currentPath);
-  const photoUrl = await createPatientProfilePhotoSignedUrl(profile.photo_path);
+    await requireHealiePageSession(currentPath);
+  const photoUrl = await createHealieProfilePhotoSignedUrl(profile.photo_path);
 
   return (
     <HealieProfilePage
       nextPath={resolvedSearchParams?.next}
-      initialPatientMe={{
+      initialHealieMe={{
         authenticated: true,
         user: {
           id: user.id,
@@ -56,9 +56,9 @@ export default function HealieProfileRoute(props: HealieProfileRouteProps) {
     <Suspense
       fallback={
         <PortalScreenLoadingState
-          eyebrow="Patient Profile"
+          eyebrow="Healie Profile"
           title="Preparing your consultation profile"
-          body="Loading the details we need before doctor consultations can continue."
+          body="Loading the details we need before healer consultations can continue."
         />
       }
     >

@@ -6,6 +6,7 @@ import { adminFetchJson } from '@/src/features/admin/lib/adminFetch';
 import type {
   AdminUserListItem,
   AdminUserMutationAction,
+  AdminUserRole,
   AdminUserRoleFilter,
   AdminUsersListResponse,
   AdminUsersResponse,
@@ -33,7 +34,7 @@ type UsersState = {
 type MutateAdminUserInput = {
   action: Exclude<AdminUserMutationAction, 'create_user'>;
   user_id: string;
-  role: 'patient' | 'doctor' | 'admin';
+  role: AdminUserRole;
   full_name?: string;
   email?: string;
   phone_number?: string;
@@ -41,7 +42,7 @@ type MutateAdminUserInput = {
 };
 
 type CreateAdminUserInput = {
-  role: 'patient' | 'doctor';
+  role: Exclude<AdminUserRole, 'admin'>;
   full_name: string;
   email: string;
   password: string;
@@ -50,8 +51,8 @@ type CreateAdminUserInput = {
 
 const EMPTY_SUMMARY: UsersState['summary'] = {
   all: 0,
-  patient: 0,
-  doctor: 0,
+  healie: 0,
+  healer: 0,
   admin: 0,
   active: 0,
   suspended: 0,

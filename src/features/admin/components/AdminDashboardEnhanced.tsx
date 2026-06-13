@@ -207,7 +207,7 @@ function getSystemHealthStatusLabel(status: "healthy" | "watch" | "degraded") {
 type DashboardWorkspaceTabId = "overview" | "analytics" | "revenue" | "system";
 
 type DashboardMetricConfig = {
-  icon: "users" | "doctor" | "calendar" | "rupee";
+  icon: "users" | "healer" | "calendar" | "rupee";
   label: string;
   value: number;
   trend: number;
@@ -496,7 +496,7 @@ function DashboardAppointmentSkeletonList() {
   );
 }
 
-function DashboardDoctorsSkeletonList() {
+function DashboardHealersSkeletonList() {
   return (
     <>
       {Array.from({ length: 4 }, (_, index) => (
@@ -599,7 +599,7 @@ export default function AdminDashboardEnhanced({
   const {
     metrics,
     appointments,
-    topDoctors,
+    topHealers,
     activityLog,
     statusItems,
     consultationTrend,
@@ -617,7 +617,7 @@ export default function AdminDashboardEnhanced({
   const hasDashboardData =
     metrics !== null ||
     appointments.length > 0 ||
-    topDoctors.length > 0 ||
+    topHealers.length > 0 ||
     activityLog.length > 0 ||
     statusItems.length > 0 ||
     consultationTrend.length > 0 ||
@@ -639,21 +639,21 @@ export default function AdminDashboardEnhanced({
     () => [
       {
         icon: "users",
-        label: "Total Patients",
-        value: metrics?.totalPatients ?? 0,
-        trend: metrics?.totalPatientsChange ?? 0,
+        label: "Total Healies",
+        value: metrics?.totalHealies ?? 0,
+        trend: metrics?.totalHealiesChange ?? 0,
         color: "blue",
         format: "number",
-        description: `All patient profiles on SheHealy. Trend compares new signups in ${periodReference}.`,
+        description: `All healie profiles on SheHealy. Trend compares new signups in ${periodReference}.`,
       },
       {
-        icon: "doctor",
-        label: "Active Doctors",
-        value: metrics?.activeDoctors ?? 0,
-        trend: metrics?.activeDoctorsChange ?? 0,
+        icon: "healer",
+        label: "Active Healers",
+        value: metrics?.activeHealers ?? 0,
+        trend: metrics?.activeHealersChange ?? 0,
         color: "purple",
         format: "number",
-        description: `All doctor profiles on the platform. Trend compares doctor additions in ${periodReference}.`,
+        description: `All healer profiles on the platform. Trend compares healer additions in ${periodReference}.`,
       },
       {
         icon: "calendar",
@@ -706,7 +706,7 @@ export default function AdminDashboardEnhanced({
       generatedAt,
       metrics,
       appointments,
-      topDoctors,
+      topHealers,
       activityLog,
       statusItems,
       consultationTrend,
@@ -829,7 +829,7 @@ export default function AdminDashboardEnhanced({
                             />
                           </>
                         ) : null}
-                        {metric.icon === "doctor" ? (
+                        {metric.icon === "healer" ? (
                           <>
                             <circle cx="12" cy="7.5" r="3.25" strokeWidth="2" />
                             <path
@@ -935,7 +935,7 @@ export default function AdminDashboardEnhanced({
             {
               id: "analytics" as const,
               label: "Analytics",
-              description: "Review doctor and activity breakdowns",
+              description: "Review healer and activity breakdowns",
             },
             {
               id: "revenue" as const,
@@ -1091,7 +1091,7 @@ export default function AdminDashboardEnhanced({
                                 <p
                                   className={styles.overviewAppointmentSubline}
                                 >
-                                  With {appointment.doctorName}
+                                  With {appointment.healerName}
                                 </p>
                               </div>
                               <span
@@ -1126,7 +1126,7 @@ export default function AdminDashboardEnhanced({
                     Detailed operational analytics
                   </h3>
                   <p className={styles.workspaceDescription}>
-                    Dive into consultation performance, doctor rankings, and
+                    Dive into consultation performance, healer rankings, and
                     recent activity.
                   </p>
                 </div>
@@ -1158,7 +1158,7 @@ export default function AdminDashboardEnhanced({
                 <section className={styles.card}>
                   <div className={styles.cardHeader}>
                     <div>
-                      <h4 className={styles.cardTitle}>Top doctors</h4>
+                      <h4 className={styles.cardTitle}>Top healers</h4>
                       <p className={styles.cardSubtitle}>
                         Ranked by consultations in the selected period
                       </p>
@@ -1166,32 +1166,32 @@ export default function AdminDashboardEnhanced({
                   </div>
                   <div className={styles.performanceList}>
                     {showDashboardSkeleton ? (
-                      <DashboardDoctorsSkeletonList />
-                    ) : topDoctors.length > 0 ? (
-                      topDoctors.map((doctor) => (
-                        <div key={doctor.id} className={styles.performanceItem}>
+                      <DashboardHealersSkeletonList />
+                    ) : topHealers.length > 0 ? (
+                      topHealers.map((healer) => (
+                        <div key={healer.id} className={styles.performanceItem}>
                           <div className={styles.performanceAvatar}>
-                            {getInitials(doctor.name)}
+                            {getInitials(healer.name)}
                           </div>
                           <div className={styles.performanceInfo}>
                             <p className={styles.performanceName}>
-                              {doctor.name}
+                              {healer.name}
                             </p>
                             <p className={styles.performanceSpecialty}>
-                              {doctor.specialty}
+                              {healer.specialty}
                             </p>
                           </div>
                           <div className={styles.performanceStats}>
                             <div className={styles.performanceStat}>
                               <span className={styles.performanceNumber}>
-                                {doctor.consultations}
+                                {healer.consultations}
                               </span>
                               <span className={styles.performanceLabel}>
                                 consultations
                               </span>
                             </div>
                             <div className={styles.performanceStat}>
-                              {doctor.rating === null ? (
+                              {healer.rating === null ? (
                                 <span className={styles.ratingText}>
                                   No ratings yet
                                 </span>
@@ -1202,7 +1202,7 @@ export default function AdminDashboardEnhanced({
                                       <svg
                                         key={index}
                                         className={`${styles.starIcon} ${
-                                          index < Math.round(doctor.rating ?? 0)
+                                          index < Math.round(healer.rating ?? 0)
                                             ? styles.starFilled
                                             : ""
                                         }`}
@@ -1213,7 +1213,7 @@ export default function AdminDashboardEnhanced({
                                     ))}
                                   </div>
                                   <span className={styles.ratingText}>
-                                    {doctor.rating.toFixed(1)}
+                                    {healer.rating.toFixed(1)}
                                   </span>
                                 </>
                               )}
@@ -1223,7 +1223,7 @@ export default function AdminDashboardEnhanced({
                       ))
                     ) : (
                       <div className={styles.loadingText}>
-                        No doctors found for this period
+                        No healers found for this period
                       </div>
                     )}
                   </div>

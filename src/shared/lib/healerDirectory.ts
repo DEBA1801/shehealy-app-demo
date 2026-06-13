@@ -1,0 +1,1028 @@
+import { revalidateTag, unstable_cache } from "next/cache";
+
+import { supabaseServer } from "@/lib/supabase-server";
+import { withTimeout } from "@/lib/withTimeout";
+import type { HealerConsultationMode } from "@/src/features/healer/lib/healerConsultationModes";
+import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
+import { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
+import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
+import { formatHealerDisplayName } from "@/src/shared/lib/healerName";
+import {
+  getBookableSlotWindow,
+  isWithinBookableSlotWindow,
+} from "@/src/shared/lib/healerSlotWindow";
+import { expirePendingPaymentHolds } from "@/src/shared/lib/payments/appointmentPayments";
+
+export { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
+
+export type HealerLanguage = string;
+export type { HealerConsultationMode } from "@/src/features/healer/lib/healerConsultationModes";
+export type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
+
+export type HealerSlotRecord = {
+  id: string;
+  label: string;
+  startsAt: string;
+  endsAt: string;
+  mode: HealerConsultationMode;
+  locationLabel: string | null;
+  meetingProvider: string | null;
+};
+
+export type HealerRecord = {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  photoUrl: string | null;
+  title: string;
+  specialization: string;
+  focusAreas: string[];
+  experienceYears: number;
+  languages: HealerLanguage[];
+  education: HealerEducationEntry[];
+  consultationModes: HealerConsultationMode[];
+  availabilityLabel: string;
+  nextAvailable: string;
+  city: string;
+  bio: string;
+  credentials: string[];
+  careStyle: string[];
+  idealFor: string[];
+  sessionOverview: string;
+  slots: HealerSlotRecord[];
+  feeAmount: number | null;
+  feeCurrency: string | null;
+};
+
+export type HealerAppointmentDetailRecord = {
+  userId: string;
+  slug: string;
+  name: string;
+  title: string;
+  specialization: string;
+  experienceYears: number;
+  languages: HealerLanguage[];
+  education: HealerEducationEntry[];
+  consultationModes: HealerConsultationMode[];
+  city: string;
+  bio: string;
+  feeAmount: number | null;
+  feeCurrency: string | null;
+};
+
+type HealerProfileRecord = {
+  user_id: string;
+  slug: string;
+  photo_path: string | null;
+  license_number: string | null;
+  years_experience: number | null;
+  bio: string | null;
+  languages: string[] | null;
+  education: HealerEducationEntry[] | null;
+  consultation_modes: HealerConsultationMode[] | null;
+  is_accepting_healies: boolean | null;
+  fee_amount: number | null;
+  fee_currency: string | null;
+};
+
+type ProfileRecord = {
+  id: string;
+  full_name: string | null;
+};
+
+type SlotRecord = {
+  id: string;
+  healer_user_id: string;
+  starts_at: string;
+  ends_at: string;
+  mode: HealerConsultationMode;
+  status: string | null;
+  location_label: string | null;
+  meeting_provider: string | null;
+};
+
+const CONSULTATION_SLOT_DURATION_MINUTES = 60;
+
+type HealerSpecializationAssignmentRecord = {
+  healer_user_id: string;
+  specialization_id: number;
+  is_primary: boolean | null;
+};
+
+type MedicalSpecializationRecord = {
+  id: number;
+  name: string;
+  code: string | null;
+  is_active: boolean | null;
+};
+
+type HealerContent = {
+  specialization: string;
+  focusAreas: string[];
+  city: string;
+  credentials: string[];
+  careStyle: string[];
+  idealFor: string[];
+  sessionOverview: string;
+  title?: string;
+};
+
+const FALLBACK_HEALER_CONTENT: Record<string, HealerContent> = {
+  "ananya-sen": {
+    title: "Consultant Psychiatrist",
+    specialization: "Emotional health and anxiety support",
+    focusAreas: ["Anxiety", "Burnout", "Mood support", "Work stress"],
+    city: "Kolkata",
+    credentials: [
+      "Women-focused emotional health practice",
+      "Structured out-of-session support for stress and overwhelm",
+    ],
+    careStyle: ["Structured", "Calm", "Supportive", "Practical"],
+    idealFor: [
+      "Anxiety affecting daily routines",
+      "Burnout and emotional exhaustion",
+      "Healies seeking clear next steps",
+    ],
+    sessionOverview:
+      "Sessions with Dr. Sen are a good fit when someone wants a grounded conversation that still leads toward practical next actions.",
+  },
+  "meera-iyer": {
+    title: "Clinical Psychologist",
+    specialization: "Therapy-led support for life transitions",
+    focusAreas: ["Postpartum stress", "Relationship strain", "Identity shifts"],
+    city: "Bengaluru",
+    credentials: [
+      "Therapy-focused care for life transitions",
+      "Support for motherhood, self-worth, and emotional regulation",
+    ],
+    careStyle: ["Reflective", "Therapy-led", "Gentle", "Healie"],
+    idealFor: [
+      "Postpartum emotional shifts",
+      "Relationship and identity changes",
+      "Healies wanting deeper reflective support",
+    ],
+    sessionOverview:
+      "Dr. Iyer tends to work well for women who want space to process life changes with warmth, depth, and emotional clarity.",
+  },
+  "rhea-kapoor": {
+    title: "Women’s Mental Health Specialist",
+    specialization: "High-intensity emotional distress follow-up",
+    focusAreas: [
+      "Panic",
+      "Sleep disruption",
+      "Persistent sadness",
+      "Escalation support",
+    ],
+    city: "Delhi",
+    credentials: [
+      "Crisis-sensitive women’s mental health support",
+      "Higher-acuity emotional follow-up care",
+    ],
+    careStyle: [
+      "Direct",
+      "Stabilizing",
+      "Urgent-support oriented",
+      "Compassionate",
+    ],
+    idealFor: [
+      "Elevated Eiva concern signals",
+      "Sleep disruption and panic symptoms",
+      "When faster follow-up feels important",
+    ],
+    sessionOverview:
+      "Dr. Kapoor is best when the next step needs to feel both compassionate and clinically steady after a difficult assessment or escalating conversation.",
+  },
+};
+
+const HEALER_DIRECTORY_CACHE_TAG = "healer-directory";
+const HEALER_DIRECTORY_REVALIDATE_SECONDS = 60;
+
+type LoadHealerSlotsOptions = {
+  refreshAvailability?: boolean;
+  normalizeLegacySlots?: boolean;
+};
+
+function isMissingHealerPhotoColumnError(
+  error: { message?: string } | null | undefined,
+): boolean {
+  const message = error?.message?.toLowerCase() ?? "";
+
+  return (
+    message.includes("photo_path") &&
+    (message.includes("column") || message.includes("schema cache"))
+  );
+}
+
+function formatDateTime(dateString: string): string {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Time unavailable";
+  }
+
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatSlotLabel(startsAt: string, endsAt: string): string {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return formatDateTime(startsAt);
+  }
+
+  const startLabel = new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(start);
+  const endLabel = new Intl.DateTimeFormat("en-IN", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(end);
+
+  return `${startLabel} - ${endLabel}`;
+}
+
+function getSlotDurationMinutes(
+  slot: Pick<SlotRecord, "starts_at" | "ends_at">,
+): number | null {
+  const startsAtMs = Date.parse(slot.starts_at);
+  const endsAtMs = Date.parse(slot.ends_at);
+
+  if (
+    !Number.isFinite(startsAtMs) ||
+    !Number.isFinite(endsAtMs) ||
+    endsAtMs <= startsAtMs
+  ) {
+    return null;
+  }
+
+  return Math.round((endsAtMs - startsAtMs) / 60_000);
+}
+
+function addMinutesToIso(isoString: string, minutes: number): string {
+  return new Date(
+    new Date(isoString).getTime() + minutes * 60_000,
+  ).toISOString();
+}
+
+export async function normalizeLegacyAvailableSlots(
+  slots: SlotRecord[],
+): Promise<{ slots: SlotRecord[]; didNormalize: boolean }> {
+  const legacySlots = slots.filter((slot) => {
+    if (slot.status !== "available") {
+      return false;
+    }
+
+    const durationMinutes = getSlotDurationMinutes(slot);
+    return (
+      durationMinutes !== null &&
+      durationMinutes > CONSULTATION_SLOT_DURATION_MINUTES &&
+      durationMinutes % CONSULTATION_SLOT_DURATION_MINUTES === 0
+    );
+  });
+
+  if (legacySlots.length === 0) {
+    return { slots, didNormalize: false };
+  }
+
+  const normalizedSlots = [...slots];
+
+  for (const legacySlot of legacySlots) {
+    const durationMinutes = getSlotDurationMinutes(legacySlot);
+
+    if (!durationMinutes) {
+      continue;
+    }
+
+    const replacementPayload: Array<{
+      healer_user_id: string;
+      starts_at: string;
+      ends_at: string;
+      mode: HealerConsultationMode;
+      status: string | null;
+      location_label: string | null;
+      meeting_provider: string | null;
+      metadata: Record<string, never>;
+    }> = [];
+
+    let slotStart = legacySlot.starts_at;
+
+    while (
+      Date.parse(
+        addMinutesToIso(slotStart, CONSULTATION_SLOT_DURATION_MINUTES),
+      ) <= Date.parse(legacySlot.ends_at)
+    ) {
+      const slotEnd = addMinutesToIso(
+        slotStart,
+        CONSULTATION_SLOT_DURATION_MINUTES,
+      );
+      replacementPayload.push({
+        healer_user_id: legacySlot.healer_user_id,
+        starts_at: slotStart,
+        ends_at: slotEnd,
+        mode: legacySlot.mode,
+        status: legacySlot.status,
+        location_label: legacySlot.location_label,
+        meeting_provider: legacySlot.meeting_provider,
+        metadata: {},
+      });
+      slotStart = slotEnd;
+    }
+
+    if (replacementPayload.length === 0) {
+      continue;
+    }
+
+    const { error: deleteError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("healer_availability_slots")
+          .delete()
+          .eq("id", legacySlot.id)
+          .eq("healer_user_id", legacySlot.healer_user_id))(),
+      8000,
+    );
+
+    if (deleteError) {
+      continue;
+    }
+
+    const { data: insertedSlots, error: insertError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("healer_availability_slots")
+          .insert(replacementPayload)
+          .select(
+            "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          ))(),
+      8000,
+    );
+
+    if (insertError) {
+      continue;
+    }
+
+    const withoutLegacy = normalizedSlots.filter(
+      (slot) => slot.id !== legacySlot.id,
+    );
+    withoutLegacy.push(...((insertedSlots ?? []) as SlotRecord[]));
+    normalizedSlots.splice(0, normalizedSlots.length, ...withoutLegacy);
+  }
+
+  normalizedSlots.sort((left, right) =>
+    left.starts_at.localeCompare(right.starts_at),
+  );
+  // NOTE: revalidateTag was removed from here because this function runs inside
+  // unstable_cache callbacks. Callers invalidate the cache outside the cached boundary.
+  return { slots: normalizedSlots, didNormalize: true };
+}
+
+function formatModeLabel(mode: HealerConsultationMode): string {
+  switch (mode) {
+    case "voice":
+      return "Voice";
+    case "video":
+      return "Video";
+    case "chat":
+      return "Chat";
+    case "in_person":
+      return "In person";
+    default:
+      return mode;
+  }
+}
+
+async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select(
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+        )
+        .eq("verification_status", "verified")
+        .eq("is_accepting_healies", true)
+        .order("years_experience", { ascending: false }))(),
+    8000,
+  );
+
+  if (error) {
+    if (isMissingHealerPhotoColumnError(error)) {
+      const fallbackResponse = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healer_profiles")
+            .select(
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+            )
+            .eq("verification_status", "verified")
+            .eq("is_accepting_healies", true)
+            .order("years_experience", { ascending: false }))(),
+        8000,
+      );
+
+      if (fallbackResponse.error) {
+        throw new Error(
+          fallbackResponse.error.message || "Failed to load healer profiles.",
+        );
+      }
+
+      return (
+        (fallbackResponse.data ?? []) as Omit<
+          HealerProfileRecord,
+          "photo_path"
+        >[]
+      ).map((entry) => ({
+        ...entry,
+        photo_path: null,
+      }));
+    }
+
+    throw new Error(error.message || "Failed to load healer profiles.");
+  }
+
+  return (data ?? []) as HealerProfileRecord[];
+}
+
+async function loadHealerProfileById(
+  healerId: string,
+): Promise<HealerProfileRecord | null> {
+  const { data: profileBySlug, error: slugError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select(
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+        )
+        .eq("verification_status", "verified")
+        .eq("is_accepting_healies", true)
+        .eq("slug", healerId)
+        .maybeSingle<HealerProfileRecord>())(),
+    8000,
+  );
+
+  if (slugError) {
+    if (isMissingHealerPhotoColumnError(slugError)) {
+      const fallbackBySlug = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healer_profiles")
+            .select(
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+            )
+            .eq("verification_status", "verified")
+            .eq("is_accepting_healies", true)
+            .eq("slug", healerId)
+            .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
+        8000,
+      );
+
+      if (fallbackBySlug.error) {
+        throw new Error(
+          fallbackBySlug.error.message || "Failed to load the healer profile.",
+        );
+      }
+
+      if (fallbackBySlug.data) {
+        return {
+          ...fallbackBySlug.data,
+          photo_path: null,
+        };
+      }
+    } else {
+      throw new Error(
+        slugError.message || "Failed to load the healer profile.",
+      );
+    }
+  }
+
+  if (profileBySlug) {
+    return profileBySlug;
+  }
+
+  const { data: profileByUserId, error: userIdError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select(
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+        )
+        .eq("verification_status", "verified")
+        .eq("is_accepting_healies", true)
+        .eq("user_id", healerId)
+        .maybeSingle<HealerProfileRecord>())(),
+    8000,
+  );
+
+  if (userIdError) {
+    if (isMissingHealerPhotoColumnError(userIdError)) {
+      const fallbackByUserId = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healer_profiles")
+            .select(
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+            )
+            .eq("verification_status", "verified")
+            .eq("is_accepting_healies", true)
+            .eq("user_id", healerId)
+            .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
+        8000,
+      );
+
+      if (fallbackByUserId.error) {
+        throw new Error(
+          fallbackByUserId.error.message ||
+            "Failed to load the healer profile.",
+        );
+      }
+
+      return fallbackByUserId.data
+        ? {
+            ...fallbackByUserId.data,
+            photo_path: null,
+          }
+        : null;
+    }
+
+    throw new Error(
+      userIdError.message || "Failed to load the healer profile.",
+    );
+  }
+
+  return profileByUserId ?? null;
+}
+
+async function loadHealerProfileByUserId(
+  healerUserId: string,
+): Promise<HealerProfileRecord | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select(
+          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+        )
+        .eq("verification_status", "verified")
+        .eq("is_accepting_healies", true)
+        .eq("user_id", healerUserId)
+        .maybeSingle<HealerProfileRecord>())(),
+    8000,
+  );
+
+  if (error) {
+    if (isMissingHealerPhotoColumnError(error)) {
+      const fallbackByUserId = await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healer_profiles")
+            .select(
+              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
+            )
+            .eq("verification_status", "verified")
+            .eq("is_accepting_healies", true)
+            .eq("user_id", healerUserId)
+            .maybeSingle<Omit<HealerProfileRecord, "photo_path">>())(),
+        8000,
+      );
+
+      if (fallbackByUserId.error) {
+        throw new Error(
+          fallbackByUserId.error.message ||
+            "Failed to load the healer profile.",
+        );
+      }
+
+      return fallbackByUserId.data
+        ? {
+            ...fallbackByUserId.data,
+            photo_path: null,
+          }
+        : null;
+    }
+
+    throw new Error(error.message || "Failed to load the healer profile.");
+  }
+
+  return data ?? null;
+}
+
+async function loadProfiles(
+  profileIds: string[],
+): Promise<Map<string, ProfileRecord>> {
+  const uniqueProfileIds = [...new Set(profileIds)];
+
+  if (uniqueProfileIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", uniqueProfileIds))(),
+    8000,
+  );
+
+  if (error) {
+    throw new Error(error.message || "Failed to load profile records.");
+  }
+
+  return new Map(
+    ((data ?? []) as ProfileRecord[]).map((entry) => [entry.id, entry]),
+  );
+}
+
+async function loadHealerSlots(
+  healerUserIds: string[],
+  options: LoadHealerSlotsOptions = {},
+): Promise<Map<string, SlotRecord[]>> {
+  const uniqueHealerUserIds = [...new Set(healerUserIds)];
+
+  if (uniqueHealerUserIds.length === 0) {
+    return new Map();
+  }
+
+  if (options.refreshAvailability) {
+    const [expiredPaymentHolds] = await Promise.all([
+      expirePendingPaymentHolds(),
+      ensureRecurringAvailabilitySlots(uniqueHealerUserIds),
+    ]);
+
+    if (expiredPaymentHolds.releasedHealerUserIds.length > 0) {
+      invalidateHealerDirectoryCache();
+    }
+  }
+
+  const slotWindow = getBookableSlotWindow();
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_availability_slots")
+        .select(
+          "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+        )
+        .in("healer_user_id", uniqueHealerUserIds)
+        .eq("status", "available")
+        .gte("starts_at", slotWindow.startsAtIso)
+        .lte("starts_at", slotWindow.endsAtIso)
+        .order("starts_at", { ascending: true }))(),
+    8000,
+  );
+
+  if (error) {
+    throw new Error(
+      error.message || "Failed to load healer availability slots.",
+    );
+  }
+
+  const slots = (data ?? []) as SlotRecord[];
+  const normalizedSlots = options.normalizeLegacySlots
+    ? (await normalizeLegacyAvailableSlots(slots)).slots
+    : slots;
+  const grouped = new Map<string, SlotRecord[]>();
+
+  for (const slot of normalizedSlots) {
+    if (!isWithinBookableSlotWindow(slot.starts_at, slotWindow)) {
+      continue;
+    }
+
+    const current = grouped.get(slot.healer_user_id) ?? [];
+    current.push(slot);
+    grouped.set(slot.healer_user_id, current);
+  }
+
+  return grouped;
+}
+
+async function loadHealerSpecializations(
+  healerUserIds: string[],
+): Promise<Map<string, MedicalSpecializationRecord[]>> {
+  const uniqueHealerUserIds = [...new Set(healerUserIds)];
+
+  if (uniqueHealerUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data: assignmentData, error: assignmentError } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_specialization_assignments")
+        .select("healer_user_id, specialization_id, is_primary")
+        .in("healer_user_id", uniqueHealerUserIds))(),
+    8000,
+  );
+
+  if (assignmentError) {
+    throw new Error(
+      assignmentError.message ||
+        "Failed to load healer specialization assignments.",
+    );
+  }
+
+  const assignments = (assignmentData ??
+    []) as HealerSpecializationAssignmentRecord[];
+  const specializationIds = [
+    ...new Set(assignments.map((entry) => entry.specialization_id)),
+  ];
+
+  if (specializationIds.length === 0) {
+    return new Map();
+  }
+
+  const { data: specializationData, error: specializationError } =
+    await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("medical_specializations")
+          .select("id, name, code, is_active")
+          .in("id", specializationIds)
+          .eq("is_active", true))(),
+      8000,
+    );
+
+  if (specializationError) {
+    throw new Error(
+      specializationError.message || "Failed to load medical specializations.",
+    );
+  }
+
+  const specializationsById = new Map(
+    ((specializationData ?? []) as MedicalSpecializationRecord[]).map(
+      (entry) => [entry.id, entry],
+    ),
+  );
+
+  const grouped = new Map<string, MedicalSpecializationRecord[]>();
+  const assignmentsByHealerId = new Map<
+    string,
+    HealerSpecializationAssignmentRecord[]
+  >();
+
+  for (const assignment of assignments) {
+    const current = assignmentsByHealerId.get(assignment.healer_user_id) ?? [];
+    current.push(assignment);
+    assignmentsByHealerId.set(assignment.healer_user_id, current);
+  }
+
+  for (const healerUserId of uniqueHealerUserIds) {
+    const healerAssignments = (
+      assignmentsByHealerId.get(healerUserId) ?? []
+    ).sort(
+      (left, right) =>
+        Number(Boolean(right.is_primary)) - Number(Boolean(left.is_primary)),
+    );
+
+    const seen = new Set<number>();
+    const healerSpecializations: MedicalSpecializationRecord[] = [];
+
+    for (const assignment of healerAssignments) {
+      if (seen.has(assignment.specialization_id)) {
+        continue;
+      }
+
+      const specialization = specializationsById.get(
+        assignment.specialization_id,
+      );
+
+      if (!specialization) {
+        continue;
+      }
+
+      seen.add(assignment.specialization_id);
+      healerSpecializations.push(specialization);
+    }
+
+    if (healerSpecializations.length > 0) {
+      grouped.set(healerUserId, healerSpecializations);
+    }
+  }
+
+  return grouped;
+}
+
+async function hydrateHealerRecords(
+  healerProfiles: HealerProfileRecord[],
+  options?: {
+    refreshAvailability?: boolean;
+    normalizeLegacySlots?: boolean;
+  },
+): Promise<HealerRecord[]> {
+  const healerUserIds = healerProfiles.map((entry) => entry.user_id);
+  const [profilesById, slotsByHealerId, specializationsByHealerId] =
+    await Promise.all([
+      loadProfiles(healerUserIds),
+      loadHealerSlots(healerUserIds, options),
+      loadHealerSpecializations(healerUserIds),
+    ]);
+
+  return Promise.all(
+    healerProfiles.map((entry) =>
+      buildHealerRecord(
+        entry,
+        profilesById.get(entry.user_id),
+        slotsByHealerId.get(entry.user_id) ?? [],
+        specializationsByHealerId.get(entry.user_id) ?? [],
+      ),
+    ),
+  );
+}
+
+export function invalidateHealerDirectoryCache(): void {
+  revalidateTag(HEALER_DIRECTORY_CACHE_TAG, "max");
+}
+
+async function buildHealerDirectory(): Promise<HealerRecord[]> {
+  const healerProfiles = await loadHealerProfiles();
+  return hydrateHealerRecords(healerProfiles);
+}
+
+async function buildHealerById(
+  healerId: string,
+  options?: {
+    refreshAvailability?: boolean;
+    normalizeLegacySlots?: boolean;
+  },
+): Promise<HealerRecord | null> {
+  const healerProfile = await loadHealerProfileById(healerId);
+
+  if (!healerProfile) {
+    return null;
+  }
+
+  const [healer] = await hydrateHealerRecords([healerProfile], options);
+  return healer ?? null;
+}
+
+const getCachedHealerDirectory = unstable_cache(
+  async () => buildHealerDirectory(),
+  ["healer-directory"],
+  {
+    revalidate: HEALER_DIRECTORY_REVALIDATE_SECONDS,
+    tags: [HEALER_DIRECTORY_CACHE_TAG],
+  },
+);
+
+async function buildHealerRecord(
+  profile: HealerProfileRecord,
+  person: ProfileRecord | undefined,
+  slots: SlotRecord[],
+  specializations: MedicalSpecializationRecord[],
+): Promise<HealerRecord> {
+  const content = FALLBACK_HEALER_CONTENT[profile.slug] ?? {
+    specialization: "Verified SheHealy healer",
+    focusAreas: ["Emotional support"],
+    city: "Online",
+    credentials: ["Verified healer on SheHealy"],
+    careStyle: ["Supportive"],
+    idealFor: ["Healies looking for guided follow-up care"],
+    sessionOverview:
+      "This healer profile is available for consultation and follow-up care through SheHealy.",
+  };
+
+  const specializationNames = specializations
+    .map((entry) => entry.name.trim())
+    .filter(Boolean);
+  const specializationLabel = specializationNames[0] ?? content.specialization;
+  const focusAreas =
+    specializationNames.length > 0 ? specializationNames : content.focusAreas;
+
+  const mappedSlots = slots.map<HealerSlotRecord>((slot) => ({
+    id: slot.id,
+    label: formatSlotLabel(slot.starts_at, slot.ends_at),
+    startsAt: slot.starts_at,
+    endsAt: slot.ends_at,
+    mode: slot.mode,
+    locationLabel: slot.location_label,
+    meetingProvider: slot.meeting_provider,
+  }));
+
+  const firstSlot = mappedSlots[0];
+  const photoUrl = createHealerProfilePhotoProxyUrl(
+    profile.slug,
+    profile.photo_path,
+  );
+
+  return {
+    id: profile.slug,
+    userId: profile.user_id,
+    name: formatHealerDisplayName(person?.full_name, profile.slug),
+    slug: profile.slug,
+    photoUrl,
+    title: content.title ?? "SheHealy healer",
+    specialization: specializationLabel,
+    focusAreas,
+    experienceYears: profile.years_experience ?? 0,
+    languages: profile.languages ?? [],
+    education: profile.education ?? [],
+    consultationModes: profile.consultation_modes ?? [],
+    availabilityLabel: firstSlot
+      ? "Accepting bookings"
+      : "No open slots right now",
+    nextAvailable: firstSlot ? firstSlot.label : "No open slots right now",
+    city: content.city,
+    bio: profile.bio?.trim() || "No bio available yet.",
+    credentials: [
+      ...(profile.license_number ? [`License: ${profile.license_number}`] : []),
+      ...content.credentials,
+    ],
+    careStyle: content.careStyle,
+    idealFor: content.idealFor,
+    sessionOverview: content.sessionOverview,
+    slots: mappedSlots,
+    feeAmount: profile.fee_amount,
+    feeCurrency: profile.fee_currency,
+  };
+}
+
+export async function listHealers(): Promise<HealerRecord[]> {
+  return getCachedHealerDirectory();
+}
+
+export async function getHealerById(
+  healerId: string,
+): Promise<HealerRecord | null> {
+  return buildHealerById(healerId, {
+    refreshAvailability: true,
+    normalizeLegacySlots: true,
+  });
+}
+
+export async function getVerifiedHealerProfilePhotoPath(
+  healerId: string,
+): Promise<string | null> {
+  const healerProfile = await loadHealerProfileById(healerId);
+
+  return healerProfile?.photo_path ?? null;
+}
+
+export async function getHealerAppointmentDetailByUserId(
+  healerUserId: string,
+): Promise<HealerAppointmentDetailRecord | null> {
+  const healerProfile = await loadHealerProfileByUserId(healerUserId);
+
+  if (!healerProfile) {
+    return null;
+  }
+
+  const [profilesById, specializationsByHealerId] = await Promise.all([
+    loadProfiles([healerProfile.user_id]),
+    loadHealerSpecializations([healerProfile.user_id]),
+  ]);
+  const content = FALLBACK_HEALER_CONTENT[healerProfile.slug] ?? {
+    specialization: "Verified SheHealy healer",
+    focusAreas: ["Emotional support"],
+    city: "Online",
+    credentials: ["Verified healer on SheHealy"],
+    careStyle: ["Supportive"],
+    idealFor: ["Healies looking for guided follow-up care"],
+    sessionOverview:
+      "This healer profile is available for consultation and follow-up care through SheHealy.",
+  };
+  const specializationNames = (
+    specializationsByHealerId.get(healerProfile.user_id) ?? []
+  )
+    .map((entry) => entry.name.trim())
+    .filter(Boolean);
+
+  return {
+    userId: healerProfile.user_id,
+    slug: healerProfile.slug,
+    name: formatHealerDisplayName(
+      profilesById.get(healerProfile.user_id)?.full_name,
+      healerProfile.slug,
+    ),
+    title: content.title ?? "SheHealy healer",
+    specialization: specializationNames[0] ?? content.specialization,
+    experienceYears: healerProfile.years_experience ?? 0,
+    languages: healerProfile.languages ?? [],
+    education: healerProfile.education ?? [],
+    consultationModes: healerProfile.consultation_modes ?? [],
+    city: content.city,
+    bio: healerProfile.bio?.trim() || "No bio available yet.",
+    feeAmount: healerProfile.fee_amount,
+    feeCurrency: healerProfile.fee_currency,
+  };
+}
+
+export function getHealerSlotById(
+  healer: HealerRecord,
+  slotId: string,
+): HealerSlotRecord | null {
+  return healer.slots.find((slot) => slot.id === slotId) ?? null;
+}
+
+export function formatHealerMode(mode: HealerConsultationMode): string {
+  return formatModeLabel(mode);
+}

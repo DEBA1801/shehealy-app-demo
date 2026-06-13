@@ -1,0 +1,426 @@
+.layout {
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 12px 0 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-shehealy-line);
+  padding-bottom: 20px;
+}
+
+.headerInfo h1 {
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  letter-spacing: -0.03em;
+  margin: 0 0 6px 0;
+}
+
+.headerInfo p {
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.filterWrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filterLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-shehealy-lilac-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.filterSelect {
+  padding: 8px 16px;
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 8px;
+  background: var(--color-shehealy-surface-card, #1c1527);
+  color: var(--color-shehealy-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.filterSelect:focus {
+  border-color: var(--color-shehealy-lilac-500);
+  box-shadow: 0 0 0 2px rgba(200, 164, 255, 0.15);
+}
+
+/* Two Column Layout */
+.topSection {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1024px) {
+  .topSection {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* General Card Wrapper */
+.card {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
+  box-shadow: 0 16px 40px var(--color-shehealy-shadow-soft);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.cardTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+  margin: 0;
+}
+
+.cardSubtitle {
+  font-size: 0.8rem;
+  color: var(--color-shehealy-muted);
+  margin-top: 4px;
+}
+
+/* Chart Card Styles */
+.chartContainer {
+  height: 280px;
+  width: 100%;
+}
+
+.chartCard {
+  min-height: 380px;
+}
+
+/* Bank Account Card Styles */
+.bankCard {
+  justify-content: space-between;
+}
+
+.payoutBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(200, 164, 255, 0.1);
+  color: var(--color-shehealy-lilac-500);
+  border: 1px solid rgba(200, 164, 255, 0.2);
+}
+
+.payoutNotSetupBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(244, 63, 94, 0.1);
+  color: var(--color-shehealy-rose-border, #f43f5e);
+  border: 1px solid rgba(244, 63, 94, 0.2);
+}
+
+.bankDetailsBox {
+  border: 1px dashed var(--color-shehealy-line);
+  border-radius: 8px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  margin: 16px 0;
+}
+
+.bankName {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-shehealy-lilac-500);
+  margin: 0 0 6px 0;
+  font-weight: 600;
+}
+
+.accountNumber {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  margin: 0 0 12px 0;
+  font-family: monospace;
+}
+
+.bankMeta {
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+  margin: 0 0 6px 0;
+  line-height: 1.4;
+}
+
+.lastUpdated {
+  font-size: 0.75rem;
+  color: var(--color-shehealy-muted);
+  opacity: 0.7;
+  margin: 0;
+}
+
+.bankButtonWrap {
+  margin-top: auto;
+}
+
+.primaryAction, .secondaryAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.primaryAction {
+  background: var(--color-shehealy-lilac-500);
+  color: #120b1f;
+  border: none;
+}
+
+.primaryAction:hover {
+  background: #d4b8ff;
+  transform: translateY(-1px);
+}
+
+.secondaryAction {
+  background: transparent;
+  color: var(--color-shehealy-ink);
+  border: 1px solid var(--color-shehealy-line);
+}
+
+.secondaryAction:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--color-shehealy-ink);
+}
+
+/* KPI Summary Cards Grid */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 1024px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpiCard {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 12px;
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.kpiCard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(200, 164, 255, 0.4);
+}
+
+.kpiIconWrapper {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.kpiLabel {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-shehealy-muted);
+  margin: 0 0 6px 0;
+}
+
+.kpiValue {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  margin: 0 0 4px 0;
+}
+
+.kpiDesc {
+  font-size: 0.75rem;
+  color: var(--color-shehealy-muted);
+  opacity: 0.8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Table Card Section */
+.reconciliationCard {
+  margin-top: 12px;
+}
+
+.tableHeader {
+  margin-bottom: 16px;
+}
+
+.tableTitle {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+  margin: 0 0 4px 0;
+}
+
+.tableSubtitle {
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+  margin: 0;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--color-shehealy-line);
+}
+
+.earningsTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.88rem;
+}
+
+.earningsTable th {
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--color-shehealy-lilac-500);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-shehealy-line);
+}
+
+.earningsTable td {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-shehealy-line);
+  color: var(--color-shehealy-ink);
+  vertical-align: middle;
+}
+
+.earningsTable tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+.earningsTable tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.earningsTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.emptyCell {
+  text-align: center;
+  color: var(--color-shehealy-muted);
+  padding: 36px !important;
+  font-style: italic;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.statusText {
+  color: var(--color-shehealy-ink);
+  font-weight: 500;
+}
+
+.moneyText {
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+}
+
+.serviceChargeText {
+  color: var(--color-shehealy-muted);
+}
+
+.healerShareText {
+  color: var(--color-shehealy-lilac-500);
+  font-weight: 700;
+}
+
+/* Notice styles */
+.noticeCard {
+  border-left: 4px solid var(--color-shehealy-rose-border, #f43f5e);
+  background: var(--color-shehealy-rose-soft);
+  padding: 16px 20px;
+  border-radius: 8px;
+}
+
+.noticeTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+  margin: 0 0 4px 0;
+}
+
+.noticeBody {
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+  margin: 0;
+  line-height: 1.5;
+}

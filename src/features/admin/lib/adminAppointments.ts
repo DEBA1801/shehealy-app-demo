@@ -2,7 +2,7 @@ import type {
   AppointmentPaymentStatus,
   AppointmentPaymentSummary,
 } from "@/src/shared/lib/payments/appointmentPayments";
-import type { DoctorConsultationMode } from "@/src/shared/lib/doctors";
+import type { HealerConsultationMode } from "@/src/shared/lib/healers";
 
 export type AdminAppointmentStatus =
   | "payment_pending"
@@ -30,13 +30,13 @@ export type AdminAppointmentParty = {
 
 export type AdminAppointmentListItem = {
   id: string;
-  patient: AdminAppointmentParty;
-  doctor: AdminAppointmentParty & {
+  healie: AdminAppointmentParty;
+  healer: AdminAppointmentParty & {
     slug: string | null;
   };
   starts_at: string;
   ends_at: string | null;
-  consultation_mode: DoctorConsultationMode;
+  consultation_mode: HealerConsultationMode;
   status: AdminAppointmentStatus;
   healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
@@ -56,8 +56,8 @@ export type AdminAppointmentCancellationRequestStatus =
   | "withdrawn";
 
 export type AdminAppointmentCancellationActor =
-  | "patient"
-  | "doctor"
+  | "healie"
+  | "healer"
   | "admin"
   | "system";
 
@@ -121,13 +121,13 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
   discount_type: "percentage" | "flat" | null;
   discount_value: number | null;
   payment: AppointmentPaymentSummary | null;
-  patient: AdminAppointmentParty & {
+  healie: AdminAppointmentParty & {
     created_at: string | null;
     phone_number: string | null;
     gender: string | null;
     date_of_birth: string | null;
   };
-  doctor: AdminAppointmentParty & {
+  healer: AdminAppointmentParty & {
     slug: string | null;
     title: string | null;
     specialization: string | null;

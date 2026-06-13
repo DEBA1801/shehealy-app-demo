@@ -11,7 +11,7 @@ import {
   getEmailReplyToAddress,
   getResendWebhookSecret,
 } from '@/src/shared/lib/notifications/config';
-import { formatDoctorDisplayName } from '@/src/shared/lib/doctorName';
+import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import {
   buildPrescriptionPdfBuffer,
   buildPrescriptionPdfFilename,
@@ -92,7 +92,7 @@ type UserDirectoryContact = {
 type AppointmentLookup = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   starts_at: string;
   mode: string;
   status: string;
@@ -100,7 +100,7 @@ type AppointmentLookup = {
 
 type FollowUpTaskLookup = {
   id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   healie_user_id: string;
   appointment_id: string | null;
   title: string;
@@ -250,7 +250,7 @@ function buildAppointmentConsultationUrl(params: {
       appointment: {
         id: params.appointmentId,
         healie_user_id: '',
-        doctor_user_id: '',
+        healer_user_id: '',
         mode: params.consultationMode as AppointmentVideoMode,
         status: params.appointmentStatus as AppointmentVideoStatus,
         starts_at: params.startsAt ?? '',
@@ -396,7 +396,7 @@ async function getAppointmentLookup(appointmentId: string): Promise<AppointmentL
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, healer_user_id:healer_user_id, starts_at, mode, status')
         .eq('id', appointmentId)
         .maybeSingle<AppointmentLookup>())(),
     8000
@@ -415,7 +415,7 @@ async function listUpcomingAppointmentsForReminderScan(): Promise<AppointmentLoo
     (async () =>
       supabaseServer
         .from('appointments')
-        .select('id, healie_user_id, doctor_user_id, starts_at, mode, status')
+        .select('id, healie_user_id, healer_user_id:healer_user_id, starts_at, mode, status')
         .in('status', ['requested', 'confirmed'])
         .gte('starts_at', new Date().toISOString())
         .lte('starts_at', upperBound)
@@ -435,8 +435,10 @@ async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskL
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_follow_up_tasks')
-        .select('id, doctor_user_id, healie_user_id, appointment_id, title, notes, due_at, status')
+        .from('healer_follow_up_tasks')
+        .select(
+          'id, healer_user_id:healer_user_id, healie_user_id, appointment_id, title, notes, due_at, status'
+        )
         .eq('status', 'open')
         .gte('due_at', new Date().toISOString())
         .lte('due_at', upperBound)
@@ -445,11 +447,6 @@ async function listUpcomingFollowUpTasksForReminderScan(): Promise<FollowUpTaskL
   );
 
   if (error) {
-    const message = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
-    if (message.includes("could not find the table 'public.doctor_follow_up_tasks'")) {
-      return [];
-    }
-
     throw new Error(error.message || 'Failed to load follow-up reminders.');
   }
 
@@ -1448,237 +1445,244 @@ export async function ingestResendWebhook(params: {
   };
 }
 
-export async function queueDoctorReviewSubmittedNotifications(params: {
-  doctorUserId: string;
-  doctorName: string;
+export async function queueHealerReviewSubmittedNotifications(params: {
+  healerUserId?: string;
+  healerName?: string;
 }): Promise<void> {
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healerUserId = params.healerUserId;
+  const healerName = params.healerName;
+
+  if (!healerUserId || !healerName) {
+    throw new Error('healerUserId and healerName are required.');
+  }
+
+  const healer = await getAuthUserContact(healerUserId);
 
   await persistUserNotificationEvent({
-    key: 'doctor_review_submitted',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    notificationId: `doctor_review_submitted:${params.doctorUserId}:pending_submission`,
+    key: 'healer_review_submitted',
+    recipientRole: 'healer',
+    recipientUserId: healerUserId,
+    notificationId: `healer_review_submitted:${healerUserId}:pending_submission`,
     timestamp: new Date().toISOString(),
-    href: '/doctor',
+    href: '/healer',
   });
 
   await persistAdminNotificationEvent({
-    key: 'doctor_review_required',
-    notificationId: `doctor_review_required:${params.doctorUserId}:pending_submission`,
+    key: 'healer_review_required',
+    notificationId: `healer_review_required:${healerUserId}:pending_submission`,
     timestamp: new Date().toISOString(),
-    href: `/admin/doctors/${params.doctorUserId}`,
-    actorName: params.doctorName,
+    href: `/admin/healers/${healerUserId}`,
+    actorName: healerName,
     summary: 'New profile submitted for review.',
   });
 
   const adminEmails = getAdminAlertEmails();
 
-  if (doctor?.email) {
+  if (healer?.email) {
     await queueEmailNotification({
-      templateKey: 'doctor_review_submitted',
-      recipientRole: 'doctor',
-      recipientUserId: params.doctorUserId,
-      toEmail: doctor.email,
+      templateKey: 'healer_review_submitted',
+      recipientRole: 'healer',
+      recipientUserId: healerUserId,
+      toEmail: healer.email,
       payload: {
-        doctor_name: params.doctorName,
-        doctor_dashboard_url: buildAppUrl('/doctor'),
+        healer_name: healerName,
+        healer_dashboard_url: buildAppUrl('/healer'),
       },
-      idempotencyKey: `doctor_review_submitted:${params.doctorUserId}:pending_submission`,
+      idempotencyKey: `healer_review_submitted:${healerUserId}:pending_submission`,
     });
   }
 
   for (const adminEmail of adminEmails) {
     await queueEmailNotification({
-      templateKey: 'doctor_review_required',
+      templateKey: 'healer_review_required',
       recipientRole: 'admin',
       toEmail: adminEmail,
       payload: {
-        doctor_name: params.doctorName,
-        doctor_email: doctor?.email ?? null,
-        admin_doctor_url: buildAppUrl(`/admin/doctors/${params.doctorUserId}`),
+        healer_name: healerName,
+        healer_email: healer?.email ?? null,
+        admin_healer_url: buildAppUrl(`/admin/healers/${healerUserId}`),
       },
-      idempotencyKey: `doctor_review_required:${params.doctorUserId}:${adminEmail}:pending_submission`,
+      idempotencyKey: `healer_review_required:${healerUserId}:${adminEmail}:pending_submission`,
     });
   }
 }
 
-export async function queueDoctorReviewOutcomeNotification(params: {
+export async function queueHealerReviewOutcomeNotification(params: {
   templateKey:
-    | 'doctor_review_approved'
-    | 'doctor_profile_reminder'
-    | 'doctor_review_changes_requested'
-    | 'doctor_access_restored'
-    | 'doctor_access_terminated';
-  doctorUserId: string;
-  doctorName: string;
+    | 'healer_review_approved'
+    | 'healer_profile_reminder'
+    | 'healer_review_changes_requested'
+    | 'healer_access_restored'
+    | 'healer_access_terminated';
+  healerUserId: string;
+  healerName: string;
   reason?: string | null;
   reviewTimestamp: string;
 }): Promise<void> {
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healer = await getAuthUserContact(params.healerUserId);
 
-  if (!doctor?.email) {
-    await persistDoctorReviewOutcomeInAppNotification(params);
-    logEmailEvent('warn', 'Skipped doctor email notification because no email exists.', {
-      doctorUserId: params.doctorUserId,
+  if (!healer?.email) {
+    await persistHealerReviewOutcomeInAppNotification(params);
+    logEmailEvent('warn', 'Skipped healer email notification because no email exists.', {
+      healerUserId: params.healerUserId,
       templateKey: params.templateKey,
     });
     return;
   }
 
-  await persistDoctorReviewOutcomeInAppNotification(params);
+  await persistHealerReviewOutcomeInAppNotification(params);
 
   switch (params.templateKey) {
-    case 'doctor_review_approved':
+    case 'healer_review_approved':
       await queueEmailNotification({
         templateKey: params.templateKey,
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          doctor_name: params.doctorName,
-          doctor_dashboard_url: buildAppUrl('/doctor'),
+          healer_name: params.healerName,
+          healer_dashboard_url: buildAppUrl('/healer'),
         },
-        idempotencyKey: `doctor_review_approved:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `healer_review_approved:${params.healerUserId}:${params.reviewTimestamp}`,
       });
       return;
-    case 'doctor_profile_reminder':
+    case 'healer_profile_reminder':
       await queueEmailNotification({
         templateKey: params.templateKey,
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          doctor_name: params.doctorName,
+          healer_name: params.healerName,
           reminder_message:
-            params.reason?.trim() || 'Please review your doctor profile details and update any missing information.',
-          doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+            params.reason?.trim() || 'Please review your healer profile details and update any missing information.',
+          healer_onboarding_url: buildAppUrl('/healer/onboarding'),
         },
-        idempotencyKey: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `${params.templateKey}:${params.healerUserId}:${params.reviewTimestamp}`,
       });
       return;
-    case 'doctor_review_changes_requested':
+    case 'healer_review_changes_requested':
       await queueEmailNotification({
         templateKey: params.templateKey,
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          doctor_name: params.doctorName,
+          healer_name: params.healerName,
           reason: params.reason?.trim() || 'Please review your profile details and try again.',
-          doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+          healer_onboarding_url: buildAppUrl('/healer/onboarding'),
         },
-        idempotencyKey: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `${params.templateKey}:${params.healerUserId}:${params.reviewTimestamp}`,
       });
       return;
-    case 'doctor_access_restored':
+    case 'healer_access_restored':
       await queueEmailNotification({
         templateKey: params.templateKey,
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          doctor_name: params.doctorName,
-          doctor_dashboard_url: buildAppUrl('/doctor'),
+          healer_name: params.healerName,
+          healer_dashboard_url: buildAppUrl('/healer'),
         },
-        idempotencyKey: `doctor_access_restored:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `healer_access_restored:${params.healerUserId}:${params.reviewTimestamp}`,
       });
       return;
-    case 'doctor_access_terminated':
+    case 'healer_access_terminated':
       await queueEmailNotification({
         templateKey: params.templateKey,
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          doctor_name: params.doctorName,
+          healer_name: params.healerName,
           reason: params.reason?.trim() || 'Please contact the SheHealy team for more details.',
         },
-        idempotencyKey: `doctor_access_terminated:${params.doctorUserId}:${params.reviewTimestamp}`,
+        idempotencyKey: `healer_access_terminated:${params.healerUserId}:${params.reviewTimestamp}`,
       });
       return;
     default: {
       const exhaustiveCheck: never = params.templateKey;
-      throw new Error(`Unsupported doctor review outcome template: ${exhaustiveCheck}`);
+      throw new Error(`Unsupported healer review outcome template: ${exhaustiveCheck}`);
     }
   }
 }
 
-export async function queueDoctorPayoutProcessedNotification(params: {
-  doctorUserId: string;
-  doctorName: string;
+export async function queueHealerPayoutProcessedNotification(params: {
+  healerUserId: string;
+  healerName: string;
   payoutId: string;
   paidAt: string;
   transferReference: string;
-  doctorPayoutSubunits: number;
+  healerPayoutSubunits: number;
   currency: string;
   paymentCount: number;
   periodFrom: string | null;
   periodTo: string | null;
 }): Promise<QueueEmailNotificationResult | null> {
   await persistUserNotificationEvent({
-    key: 'doctor_payout_processed',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    notificationId: `doctor_payout_processed:${params.payoutId}`,
+    key: 'healer_payout_processed',
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    notificationId: `healer_payout_processed:${params.payoutId}`,
     timestamp: params.paidAt,
-    href: '/doctor/earnings',
+    href: '/healer/earnings',
   });
 
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healer = await getAuthUserContact(params.healerUserId);
 
-  if (!doctor?.email) {
-    logEmailEvent('warn', 'Skipped doctor payout processed email because no email exists.', {
-      doctorUserId: params.doctorUserId,
+  if (!healer?.email) {
+    logEmailEvent('warn', 'Skipped healer payout processed email because no email exists.', {
+      healerUserId: params.healerUserId,
       payoutId: params.payoutId,
     });
     return null;
   }
 
   return queueEmailNotification({
-    templateKey: 'doctor_payout_processed',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    toEmail: doctor.email,
+    templateKey: 'healer_payout_processed',
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    toEmail: healer.email,
     payload: {
-      doctor_name: params.doctorName,
+      healer_name: params.healerName,
       payout_id: params.payoutId,
       paid_at: params.paidAt,
       transfer_reference: params.transferReference,
-      doctor_payout_subunits: params.doctorPayoutSubunits,
+      healer_payout_subunits: params.healerPayoutSubunits,
       currency: params.currency,
       payment_count: params.paymentCount,
       period_from: params.periodFrom,
       period_to: params.periodTo,
-      doctor_earnings_url: buildAppUrl('/doctor/earnings'),
+      healer_earnings_url: buildAppUrl('/healer/earnings'),
     },
-    idempotencyKey: `doctor_payout_processed:${params.payoutId}`,
+    idempotencyKey: `healer_payout_processed:${params.payoutId}`,
   });
 }
 
-async function persistDoctorReviewOutcomeInAppNotification(params: {
+async function persistHealerReviewOutcomeInAppNotification(params: {
   templateKey:
-    | 'doctor_review_approved'
-    | 'doctor_profile_reminder'
-    | 'doctor_review_changes_requested'
-    | 'doctor_access_restored'
-    | 'doctor_access_terminated';
-  doctorUserId: string;
-  doctorName: string;
+    | 'healer_review_approved'
+    | 'healer_profile_reminder'
+    | 'healer_review_changes_requested'
+    | 'healer_access_restored'
+    | 'healer_access_terminated';
+  healerUserId: string;
+  healerName: string;
   reason?: string | null;
   reviewTimestamp: string;
 }): Promise<void> {
   await persistUserNotificationEvent({
     key: params.templateKey,
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    notificationId: `${params.templateKey}:${params.doctorUserId}:${params.reviewTimestamp}`,
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    notificationId: `${params.templateKey}:${params.healerUserId}:${params.reviewTimestamp}`,
     timestamp: params.reviewTimestamp,
     href:
-      params.templateKey === 'doctor_review_changes_requested' ||
-      params.templateKey === 'doctor_profile_reminder'
-        ? '/doctor/onboarding'
-        : '/doctor',
+      params.templateKey === 'healer_review_changes_requested' ||
+      params.templateKey === 'healer_profile_reminder'
+        ? '/healer/onboarding'
+        : '/healer',
     reason: params.reason ?? null,
   });
 }
@@ -1686,63 +1690,63 @@ async function persistDoctorReviewOutcomeInAppNotification(params: {
 export async function queueAppointmentRequestedNotification(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId?: string;
-  doctorName?: string | null;
+  healerUserId?: string;
+  healerName?: string | null;
   startsAt: string;
   consultationMode: string;
   appointmentStatus?: string;
   consultationUrlPath?: string;
   idempotencyKey?: string;
 }): Promise<void> {
-  const patient = await getAuthUserContact(params.healieUserId);
+  const healie = await getAuthUserContact(params.healieUserId);
   const consultationUrlPath =
     params.consultationUrlPath ??
     getConsultationUrlPathForAppointment({
       appointment: {
         id: params.appointmentId,
         healie_user_id: params.healieUserId,
-        doctor_user_id: params.doctorUserId ?? '',
+        healer_user_id: params.healerUserId ?? '',
         mode: params.consultationMode as AppointmentVideoMode,
         status: (params.appointmentStatus ?? 'requested') as AppointmentVideoStatus,
         starts_at: params.startsAt,
         ends_at: null,
       },
-      role: 'patient',
+      role: 'healie',
     });
   const consultationUrl = buildAppUrl(consultationUrlPath);
 
   await persistUserNotificationEvent({
     key: 'appointment_requested',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
     notificationId: `appointment_requested:${params.appointmentId}`,
     timestamp: params.startsAt,
     href: consultationUrlPath,
     counterpartName:
-      params.doctorName?.trim() ||
-      (params.doctorUserId
-        ? await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')
-        : 'SheHealy doctor'),
+      params.healerName?.trim() ||
+      (params.healerUserId
+        ? await getDisplayNameForUser(params.healerUserId, 'SheHealy healer')
+        : 'SheHealy healer'),
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
   });
 
-  if (!patient?.email) {
+  if (!healie?.email) {
     return;
   }
 
   await queueEmailNotification({
     templateKey: 'appointment_requested',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
-    toEmail: patient.email,
+    toEmail: healie.email,
     payload: {
-      healie_name: patient.full_name ?? 'SheHealy patient',
-      doctor_name:
-        params.doctorName?.trim() ||
-        (params.doctorUserId
-          ? await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')
-          : 'SheHealy doctor'),
+      healie_name: healie.full_name ?? 'SheHealy healie',
+      healer_name:
+        params.healerName?.trim() ||
+        (params.healerUserId
+          ? await getDisplayNameForUser(params.healerUserId, 'SheHealy healer')
+          : 'SheHealy healer'),
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       consultation_url: consultationUrl,
@@ -1752,11 +1756,11 @@ export async function queueAppointmentRequestedNotification(params: {
   });
 }
 
-export async function queueDoctorAppointmentRequestedNotification(params: {
+export async function queueHealerAppointmentRequestedNotification(params: {
   appointmentId: string;
-  doctorUserId: string;
+  healerUserId: string;
   healieUserId: string;
-  doctorName?: string | null;
+  healerName?: string | null;
   healieName?: string | null;
   startsAt: string;
   consultationMode: string;
@@ -1764,31 +1768,31 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
   consultationUrlPath?: string;
   idempotencyKey?: string;
 }): Promise<void> {
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healer = await getAuthUserContact(params.healerUserId);
   const consultationUrlPath =
     params.consultationUrlPath ??
     getConsultationUrlPathForAppointment({
       appointment: {
         id: params.appointmentId,
         healie_user_id: params.healieUserId,
-        doctor_user_id: params.doctorUserId,
+        healer_user_id: params.healerUserId,
         mode: params.consultationMode as AppointmentVideoMode,
         status: (params.appointmentStatus ?? 'requested') as AppointmentVideoStatus,
         starts_at: params.startsAt,
         ends_at: null,
       },
-      role: 'doctor',
+      role: 'healer',
     });
   const consultationUrl = buildAppUrl(consultationUrlPath);
   const healieName =
     params.healieName?.trim() ||
-    (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient'));
+    (await getDisplayNameForUser(params.healieUserId, 'SheHealy healie'));
 
   await persistUserNotificationEvent({
     key: 'appointment_requested',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    notificationId: `doctor_appointment_requested:${params.appointmentId}`,
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    notificationId: `healer_appointment_requested:${params.appointmentId}`,
     timestamp: params.startsAt,
     href: consultationUrlPath,
     counterpartName: healieName,
@@ -1796,19 +1800,19 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
     startsAt: params.startsAt,
   });
 
-  if (!doctor?.email) {
+  if (!healer?.email) {
     return;
   }
 
   await queueEmailNotification({
-    templateKey: 'doctor_appointment_requested',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    toEmail: doctor.email,
+    templateKey: 'healer_appointment_requested',
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    toEmail: healer.email,
     payload: {
-      doctor_name:
-        params.doctorName?.trim() ||
-        (await getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor')),
+      healer_name:
+        params.healerName?.trim() ||
+        (await getDisplayNameForUser(params.healerUserId, 'SheHealy healer')),
       healie_name: healieName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
@@ -1816,14 +1820,14 @@ export async function queueDoctorAppointmentRequestedNotification(params: {
     },
     idempotencyKey:
       params.idempotencyKey ??
-      `doctor_appointment_requested:${params.appointmentId}`,
+      `healer_appointment_requested:${params.appointmentId}`,
   });
 }
 
 export async function queueAppointmentStatusChangedNotification(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorName: string;
+  healerName: string;
   startsAt: string;
   consultationMode: string;
   previousStatus: string;
@@ -1837,12 +1841,12 @@ export async function queueAppointmentStatusChangedNotification(params: {
     params.nextStatus === 'completed' ? 'appointment_completed' : 'appointment_status_changed';
   await persistUserNotificationEvent({
     key: notificationKey,
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
     notificationId: `${notificationKey}:${params.appointmentId}:${params.nextStatus}`,
     timestamp: params.startsAt,
     href: `/healie/consultations/${params.appointmentId}`,
-    counterpartName: params.doctorName,
+    counterpartName: params.healerName,
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
     status:
@@ -1858,26 +1862,26 @@ export async function queueAppointmentStatusChangedNotification(params: {
     return;
   }
 
-  const patient = await getAuthUserContact(params.healieUserId);
+  const healie = await getAuthUserContact(params.healieUserId);
 
-  if (!patient?.email) {
+  if (!healie?.email) {
     return;
   }
 
   await queueEmailNotification({
     templateKey: 'appointment_status_changed',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
-    toEmail: patient.email,
+    toEmail: healie.email,
     payload: {
-      healie_name: patient.full_name ?? 'SheHealy patient',
-      doctor_name: params.doctorName,
+      healie_name: healie.full_name ?? 'SheHealy healie',
+      healer_name: params.healerName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       status: params.nextStatus as AppointmentStatusEmailValue,
       consultation_url: buildAppointmentConsultationUrl({
         appointmentId: params.appointmentId,
-        role: 'patient',
+        role: 'healie',
         consultationMode: params.consultationMode,
         appointmentStatus: params.nextStatus,
         startsAt: params.startsAt,
@@ -1887,31 +1891,38 @@ export async function queueAppointmentStatusChangedNotification(params: {
   });
 }
 
-export async function queueDoctorAppointmentStatusChangedNotification(params: {
+export async function queueHealerAppointmentStatusChangedNotification(params: {
   appointmentId: string;
-  doctorUserId: string;
+  healerUserId?: string;
   healieUserId: string;
-  doctorName: string;
+  healerName?: string;
   healieName?: string | null;
   startsAt: string;
   consultationMode: string;
   previousStatus: string;
   nextStatus: string;
 }): Promise<void> {
+  const healerUserId = params.healerUserId;
+  const healerName = params.healerName;
+
+  if (!healerUserId || !healerName) {
+    throw new Error('healerUserId and healerName are required.');
+  }
+
   if (params.previousStatus === params.nextStatus) {
     return;
   }
 
   await persistUserNotificationEvent({
     key: 'appointment_status_changed',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    notificationId: `doctor_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
+    recipientRole: 'healer',
+    recipientUserId: healerUserId,
+    notificationId: `healer_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
     timestamp: params.startsAt,
-    href: `/doctor/consultations/${params.appointmentId}`,
+    href: `/healer/consultations/${params.appointmentId}`,
     counterpartName:
       params.healieName?.trim() ||
-      (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient')),
+      (await getDisplayNameForUser(params.healieUserId, 'SheHealy healie')),
     consultationMode: params.consultationMode,
     startsAt: params.startsAt,
     status:
@@ -1926,78 +1937,78 @@ export async function queueDoctorAppointmentStatusChangedNotification(params: {
     return;
   }
 
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healer = await getAuthUserContact(healerUserId);
 
-  if (!doctor?.email) {
+  if (!healer?.email) {
     return;
   }
 
   await queueEmailNotification({
-    templateKey: 'doctor_appointment_status_changed',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    toEmail: doctor.email,
+    templateKey: 'healer_appointment_status_changed',
+    recipientRole: 'healer',
+    recipientUserId: healerUserId,
+    toEmail: healer.email,
     payload: {
-      doctor_name: params.doctorName,
+      healer_name: healerName,
       healie_name:
         params.healieName?.trim() ||
-        (await getDisplayNameForUser(params.healieUserId, 'SheHealy patient')),
+        (await getDisplayNameForUser(params.healieUserId, 'SheHealy healie')),
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       status: params.nextStatus as AppointmentStatusEmailValue,
       consultation_url: buildAppointmentConsultationUrl({
         appointmentId: params.appointmentId,
-        role: 'doctor',
+        role: 'healer',
         consultationMode: params.consultationMode,
         appointmentStatus: params.nextStatus,
         startsAt: params.startsAt,
       }),
     },
-    idempotencyKey: `doctor_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
+    idempotencyKey: `healer_appointment_status_changed:${params.appointmentId}:${params.nextStatus}`,
   });
 }
 
 export async function queueAppointmentRescheduledNotifications(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   healieName: string;
-  doctorName: string;
+  healerName: string;
   previousStartsAt: string;
   nextStartsAt: string;
   consultationMode: string;
-  notifyPatient?: boolean;
-  notifyDoctor?: boolean;
+  notifyHealie?: boolean;
+  notifyHealer?: boolean;
 }): Promise<QueueEmailNotificationResult[]> {
-  const [patient, doctor] = await Promise.all([
+  const [healie, healer] = await Promise.all([
     getAuthUserContact(params.healieUserId),
-    getAuthUserContact(params.doctorUserId),
+    getAuthUserContact(params.healerUserId),
   ]);
   const results: QueueEmailNotificationResult[] = [];
 
-  if (params.notifyPatient ?? true) {
+  if (params.notifyHealie ?? true) {
     await persistUserNotificationEvent({
       key: 'appointment_rescheduled',
-      recipientRole: 'patient',
+      recipientRole: 'healie',
       recipientUserId: params.healieUserId,
-      notificationId: `appointment_rescheduled:${params.appointmentId}:patient:${params.nextStartsAt}`,
+      notificationId: `appointment_rescheduled:${params.appointmentId}:healie:${params.nextStartsAt}`,
       timestamp: params.nextStartsAt,
       href: `/healie/consultations/${params.appointmentId}`,
-      counterpartName: params.doctorName,
+      counterpartName: params.healerName,
       consultationMode: params.consultationMode,
       previousStartsAt: params.previousStartsAt,
       nextStartsAt: params.nextStartsAt,
     });
   }
 
-  if (params.notifyDoctor ?? true) {
+  if (params.notifyHealer ?? true) {
     await persistUserNotificationEvent({
       key: 'appointment_rescheduled',
-      recipientRole: 'doctor',
-      recipientUserId: params.doctorUserId,
-      notificationId: `appointment_rescheduled:${params.appointmentId}:doctor:${params.nextStartsAt}`,
+      recipientRole: 'healer',
+      recipientUserId: params.healerUserId,
+      notificationId: `appointment_rescheduled:${params.appointmentId}:healer:${params.nextStartsAt}`,
       timestamp: params.nextStartsAt,
-      href: `/doctor/consultations/${params.appointmentId}`,
+      href: `/healer/consultations/${params.appointmentId}`,
       counterpartName: params.healieName,
       consultationMode: params.consultationMode,
       previousStartsAt: params.previousStartsAt,
@@ -2005,56 +2016,56 @@ export async function queueAppointmentRescheduledNotifications(params: {
     });
   }
 
-  if ((params.notifyPatient ?? true) && patient?.email) {
+  if ((params.notifyHealie ?? true) && healie?.email) {
     results.push(
       await queueEmailNotification({
         templateKey: 'appointment_rescheduled',
-        recipientRole: 'patient',
+        recipientRole: 'healie',
         recipientUserId: params.healieUserId,
-        toEmail: patient.email,
+        toEmail: healie.email,
         payload: {
-          audience: 'patient',
-          recipient_name: patient.full_name ?? params.healieName,
-          counterpart_name: params.doctorName,
+          audience: 'healie',
+          recipient_name: healie.full_name ?? params.healieName,
+          counterpart_name: params.healerName,
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
           consultation_mode: params.consultationMode,
           consultation_url: buildAppointmentConsultationUrl({
             appointmentId: params.appointmentId,
-            role: 'patient',
+            role: 'healie',
             consultationMode: params.consultationMode,
             appointmentStatus: 'confirmed',
             startsAt: params.nextStartsAt,
           }),
         },
-        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:patient:${params.doctorUserId}:${params.nextStartsAt}`,
+        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:healie:${params.healerUserId}:${params.nextStartsAt}`,
       })
     );
   }
 
-  if ((params.notifyDoctor ?? true) && doctor?.email) {
+  if ((params.notifyHealer ?? true) && healer?.email) {
     results.push(
       await queueEmailNotification({
         templateKey: 'appointment_rescheduled',
-        recipientRole: 'doctor',
-        recipientUserId: params.doctorUserId,
-        toEmail: doctor.email,
+        recipientRole: 'healer',
+        recipientUserId: params.healerUserId,
+        toEmail: healer.email,
         payload: {
-          audience: 'doctor',
-          recipient_name: params.doctorName,
+          audience: 'healer',
+          recipient_name: params.healerName,
           counterpart_name: params.healieName,
           previous_starts_at: params.previousStartsAt,
           next_starts_at: params.nextStartsAt,
           consultation_mode: params.consultationMode,
           consultation_url: buildAppointmentConsultationUrl({
             appointmentId: params.appointmentId,
-            role: 'doctor',
+            role: 'healer',
             consultationMode: params.consultationMode,
             appointmentStatus: 'confirmed',
             startsAt: params.nextStartsAt,
           }),
         },
-        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:doctor:${params.doctorUserId}:${params.nextStartsAt}`,
+        idempotencyKey: `appointment_rescheduled:${params.appointmentId}:healer:${params.healerUserId}:${params.nextStartsAt}`,
       })
     );
   }
@@ -2065,7 +2076,7 @@ export async function queueAppointmentRescheduledNotifications(params: {
 export async function queueAppointmentRefundInitiatedNotification(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   startsAt: string;
   consultationMode: string;
   refundAmountSubunits: number;
@@ -2073,7 +2084,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
   refundStatus: 'initiated' | 'completed';
   providerRefundId: string;
 }): Promise<QueueEmailNotificationResult | null> {
-  const patient = await getAuthUserContact(params.healieUserId);
+  const healie = await getAuthUserContact(params.healieUserId);
   const refundAmountText = new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: params.currency || 'INR',
@@ -2082,7 +2093,7 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
 
   await persistUserNotificationEvent({
     key: 'appointment_refund_initiated',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
     notificationId: `appointment_refund_initiated:${params.appointmentId}:${params.providerRefundId}:${params.refundStatus}`,
     timestamp: new Date().toISOString(),
@@ -2090,17 +2101,17 @@ export async function queueAppointmentRefundInitiatedNotification(params: {
     refundAmountText,
   });
 
-  if (!patient?.email) {
+  if (!healie?.email) {
     return null;
   }
 
   return queueEmailNotification({
     templateKey: 'appointment_refund_initiated',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
-    toEmail: patient.email,
+    toEmail: healie.email,
     payload: {
-      healie_name: patient.full_name ?? 'SheHealy patient',
+      healie_name: healie.full_name ?? 'SheHealy healie',
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       refund_amount_subunits: params.refundAmountSubunits,
@@ -2118,22 +2129,22 @@ export async function queueConsultationNoteAvailableNotification(params: {
   healieUserId: string;
   healieName?: string | null;
   healieEmail?: string | null;
-  doctorName: string;
+  healerName: string;
   startsAt: string;
   followUpPlan?: string | null;
   noteUpdatedAt: string;
 }): Promise<QueueEmailNotificationResult | null> {
   await persistUserNotificationEvent({
     key: 'consultation_note_available',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
     notificationId: `consultation_note_available:${params.appointmentId}:${params.noteUpdatedAt}`,
     timestamp: params.noteUpdatedAt,
     href: `/healie/consultations/${params.appointmentId}`,
-    counterpartName: params.doctorName,
+    counterpartName: params.healerName,
   });
 
-  const patient = params.healieEmail
+  const healie = params.healieEmail
     ? {
         id: params.healieUserId,
         email: params.healieEmail,
@@ -2141,18 +2152,18 @@ export async function queueConsultationNoteAvailableNotification(params: {
       }
     : await getAuthUserContact(params.healieUserId);
 
-  if (!patient?.email) {
+  if (!healie?.email) {
     return null;
   }
 
   return queueEmailNotification({
     templateKey: 'consultation_note_available',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
-    toEmail: patient.email,
+    toEmail: healie.email,
     payload: {
-      healie_name: params.healieName ?? patient.full_name ?? 'SheHealy patient',
-      doctor_name: params.doctorName,
+      healie_name: params.healieName ?? healie.full_name ?? 'SheHealy healie',
+      healer_name: params.healerName,
       starts_at: params.startsAt,
       consultation_url: buildAppUrl(`/healie/consultations/${params.appointmentId}`),
       follow_up_plan: params.followUpPlan?.trim() || null,
@@ -2161,13 +2172,13 @@ export async function queueConsultationNoteAvailableNotification(params: {
   });
 }
 
-export async function queuePatientPrescriptionPdfNotification(params: {
+export async function queueHealiePrescriptionPdfNotification(params: {
   appointmentId: string;
-  doctorUserId?: string | null;
+  healerUserId?: string | null;
   healieUserId: string;
   healieEmail: string;
   healieName: string;
-  doctorName: string;
+  healerName: string;
   prescriptionEvent: PrescriptionEmailEvent;
   prescriptionUpdatedAt: string;
   appointmentType: string;
@@ -2186,32 +2197,32 @@ export async function queuePatientPrescriptionPdfNotification(params: {
   await Promise.all([
     persistUserNotificationEvent({
       key: 'healie_prescription_pdf',
-      recipientRole: 'patient',
+      recipientRole: 'healie',
       recipientUserId: params.healieUserId,
       notificationId: `healie_prescription_pdf:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
       timestamp: params.prescriptionUpdatedAt,
       href: `/healie/consultations/${params.appointmentId}`,
-      counterpartName: params.doctorName,
+      counterpartName: params.healerName,
     }),
     persistUserNotificationEvent({
       key: 'prescription_sent_confirmation',
-      recipientRole: 'doctor',
-      recipientUserId: params.doctorUserId,
+      recipientRole: 'healer',
+      recipientUserId: params.healerUserId,
       notificationId: `prescription_sent_confirmation:${params.appointmentId}:${params.prescriptionUpdatedAt}`,
       timestamp: params.prescriptionUpdatedAt,
-      href: `/doctor/consultations/${params.appointmentId}`,
+      href: `/healer/consultations/${params.appointmentId}`,
       counterpartName: params.healieName,
     }),
   ]);
 
   return queueEmailNotification({
     templateKey: 'healie_prescription_pdf',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
     toEmail: params.healieEmail,
     payload: {
       healie_name: params.healieName,
-      doctor_name: params.doctorName,
+      healer_name: params.healerName,
       prescription_event: params.prescriptionEvent,
       appointment_id: params.appointmentId,
       appointment_type: params.appointmentType,
@@ -2232,42 +2243,42 @@ export async function queuePatientPrescriptionPdfNotification(params: {
   });
 }
 
-export async function queueDoctorPatientCancellationRequestedNotification(params: {
+export async function queueHealerHealieCancellationRequestedNotification(params: {
   appointmentId: string;
-  doctorUserId: string;
+  healerUserId: string;
   healieName: string;
   startsAt: string;
   consultationMode: string;
   requestedAt: string;
 }): Promise<void> {
-  const doctor = await getAuthUserContact(params.doctorUserId);
+  const healer = await getAuthUserContact(params.healerUserId);
 
   await persistUserNotificationEvent({
     key: 'healie_cancellation_requested',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
     notificationId: `healie_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
     timestamp: params.requestedAt,
-    href: `/doctor/consultations/${params.appointmentId}`,
+    href: `/healer/consultations/${params.appointmentId}`,
     counterpartName: params.healieName,
     startsAt: params.startsAt,
     consultationMode: params.consultationMode,
   });
 
-  if (!doctor?.email) {
+  if (!healer?.email) {
     return;
   }
 
   await queueEmailNotification({
     templateKey: 'healie_cancellation_requested',
-    recipientRole: 'doctor',
-    recipientUserId: params.doctorUserId,
-    toEmail: doctor.email,
+    recipientRole: 'healer',
+    recipientUserId: params.healerUserId,
+    toEmail: healer.email,
     payload: {
       healie_name: params.healieName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
-      consultation_url: buildAppUrl(`/doctor/consultations/${params.appointmentId}`),
+      consultation_url: buildAppUrl(`/healer/consultations/${params.appointmentId}`),
     },
     idempotencyKey: `healie_cancellation_requested:${params.appointmentId}:${params.requestedAt}`,
   });
@@ -2276,29 +2287,29 @@ export async function queueDoctorPatientCancellationRequestedNotification(params
 export async function queueAppointmentCancellationRequestDeclinedNotification(params: {
   appointmentId: string;
   healieUserId: string;
-  doctorUserId: string;
+  healerUserId: string;
   startsAt: string;
   consultationMode: string;
   reason: string;
   reviewedAt: string;
 }): Promise<QueueEmailNotificationResult | null> {
-  const [patient, doctorName] = await Promise.all([
+  const [healie, healerName] = await Promise.all([
     getAuthUserContact(params.healieUserId),
-    getDisplayNameForUser(params.doctorUserId, 'SheHealy doctor'),
+    getDisplayNameForUser(params.healerUserId, 'SheHealy healer'),
   ]);
 
-  if (!patient?.email) {
+  if (!healie?.email) {
     return null;
   }
 
   return queueEmailNotification({
     templateKey: 'appointment_cancellation_request_declined',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     recipientUserId: params.healieUserId,
-    toEmail: patient.email,
+    toEmail: healie.email,
     payload: {
-      healie_name: patient.full_name ?? 'SheHealy patient',
-      doctor_name: doctorName,
+      healie_name: healie.full_name ?? 'SheHealy healie',
+      healer_name: healerName,
       starts_at: params.startsAt,
       consultation_mode: params.consultationMode,
       reason: params.reason.trim() || 'The consultation will continue as scheduled.',
@@ -2308,7 +2319,7 @@ export async function queueAppointmentCancellationRequestDeclinedNotification(pa
   });
 }
 
-export async function queueUrgentPatientCaseOpenedNotification(params: {
+export async function queueUrgentHealieCaseOpenedNotification(params: {
   healieUserId: string;
   summary: string;
   caseUpdatedAt: string;
@@ -2319,13 +2330,13 @@ export async function queueUrgentPatientCaseOpenedNotification(params: {
     return;
   }
 
-  const healieName = await getDisplayNameForUser(params.healieUserId, 'SheHealy patient');
+  const healieName = await getDisplayNameForUser(params.healieUserId, 'SheHealy healie');
 
   await persistAdminNotificationEvent({
     key: 'urgent_healie_case_opened',
     notificationId: `urgent_healie_case_opened:${params.healieUserId}:${params.caseUpdatedAt}`,
     timestamp: params.caseUpdatedAt,
-    href: `/admin/patients/${params.healieUserId}`,
+    href: `/admin/healies/${params.healieUserId}`,
     actorName: healieName,
     summary: params.summary,
   });
@@ -2337,7 +2348,7 @@ export async function queueUrgentPatientCaseOpenedNotification(params: {
       toEmail: adminEmail,
       payload: {
         healie_name: healieName,
-        admin_healie_url: buildAppUrl(`/admin/patients/${params.healieUserId}`),
+        admin_healie_url: buildAppUrl(`/admin/healies/${params.healieUserId}`),
         summary: params.summary,
       },
       idempotencyKey: `urgent_healie_case_opened:${params.healieUserId}:${adminEmail}:${params.caseUpdatedAt}`,
@@ -2364,11 +2375,11 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
 
   const healieName = await getDisplayNameForUser(
     appointment.healie_user_id,
-    'SheHealy patient'
+    'SheHealy healie'
   );
-  const doctorName = await getDisplayNameForUser(
-    appointment.doctor_user_id,
-    'SheHealy doctor'
+  const healerName = await getDisplayNameForUser(
+    appointment.healer_user_id,
+    'SheHealy healer'
   );
 
   await persistAdminNotificationEvent({
@@ -2376,7 +2387,7 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
     notificationId: `appointment_exception_opened:${params.appointmentId}:${params.caseUpdatedAt}`,
     timestamp: params.caseUpdatedAt,
     href: `/admin/appointments/${params.appointmentId}`,
-    actorName: `${healieName} / ${doctorName}`,
+    actorName: `${healieName} / ${healerName}`,
     summary: params.summary,
   });
 
@@ -2387,7 +2398,7 @@ export async function queueAppointmentExceptionOpenedNotification(params: {
       toEmail: adminEmail,
       payload: {
         healie_name: healieName,
-        doctor_name: doctorName,
+        healer_name: healerName,
         admin_appointment_url: buildAppUrl(`/admin/appointments/${params.appointmentId}`),
         summary: params.summary,
       },
@@ -2411,26 +2422,26 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
         continue;
       }
 
-      const [patient, doctor] = await Promise.all([
+      const [healie, healer] = await Promise.all([
         getAuthUserContact(appointment.healie_user_id),
-        getAuthUserContact(appointment.doctor_user_id),
+        getAuthUserContact(appointment.healer_user_id),
       ]);
-      const doctorName = await getDisplayNameForUser(
-        appointment.doctor_user_id,
-        'SheHealy doctor'
+      const healerName = await getDisplayNameForUser(
+        appointment.healer_user_id,
+        'SheHealy healer'
       );
       const healieName =
-        patient?.full_name ??
-        (await getDisplayNameForUser(appointment.healie_user_id, 'SheHealy patient'));
+        healie?.full_name ??
+        (await getDisplayNameForUser(appointment.healie_user_id, 'SheHealy healie'));
 
       await persistUserNotificationEvent({
         key: 'appointment_reminder',
-        recipientRole: 'patient',
+        recipientRole: 'healie',
         recipientUserId: appointment.healie_user_id,
-        notificationId: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
+        notificationId: `appointment_reminder:${appointment.id}:healie:${window.key}:${appointment.starts_at}`,
         timestamp: appointment.starts_at,
         href: `/healie/consultations/${appointment.id}`,
-        counterpartName: doctorName,
+        counterpartName: healerName,
         consultationMode: appointment.mode,
         startsAt: appointment.starts_at,
         reminderWindow: window.key,
@@ -2438,64 +2449,64 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
 
       await persistUserNotificationEvent({
         key: 'appointment_reminder',
-        recipientRole: 'doctor',
-        recipientUserId: appointment.doctor_user_id,
-        notificationId: `appointment_reminder:${appointment.id}:doctor:${window.key}:${appointment.starts_at}`,
+        recipientRole: 'healer',
+        recipientUserId: appointment.healer_user_id,
+        notificationId: `appointment_reminder:${appointment.id}:healer:${window.key}:${appointment.starts_at}`,
         timestamp: appointment.starts_at,
-        href: `/doctor/consultations/${appointment.id}`,
+        href: `/healer/consultations/${appointment.id}`,
         counterpartName: healieName,
         consultationMode: appointment.mode,
         startsAt: appointment.starts_at,
         reminderWindow: window.key,
       });
 
-      if (patient?.email) {
+      if (healie?.email) {
         await queueEmailNotification({
           templateKey: 'appointment_reminder',
-          recipientRole: 'patient',
+          recipientRole: 'healie',
           recipientUserId: appointment.healie_user_id,
-          toEmail: patient.email,
+          toEmail: healie.email,
           payload: {
-            audience: 'patient',
-            recipient_name: patient.full_name ?? healieName,
-            counterpart_name: doctorName,
+            audience: 'healie',
+            recipient_name: healie.full_name ?? healieName,
+            counterpart_name: healerName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
             reminder_window: window.key,
             consultation_url: buildAppointmentConsultationUrl({
               appointmentId: appointment.id,
-              role: 'patient',
+              role: 'healie',
               consultationMode: appointment.mode,
               appointmentStatus: appointment.status,
               startsAt: appointment.starts_at,
             }),
           },
-          idempotencyKey: `appointment_reminder:${appointment.id}:patient:${window.key}:${appointment.starts_at}`,
+          idempotencyKey: `appointment_reminder:${appointment.id}:healie:${window.key}:${appointment.starts_at}`,
         });
       }
 
-      if (doctor?.email) {
+      if (healer?.email) {
         await queueEmailNotification({
           templateKey: 'appointment_reminder',
-          recipientRole: 'doctor',
-          recipientUserId: appointment.doctor_user_id,
-          toEmail: doctor.email,
+          recipientRole: 'healer',
+          recipientUserId: appointment.healer_user_id,
+          toEmail: healer.email,
           payload: {
-            audience: 'doctor',
-            recipient_name: formatDoctorDisplayName(doctor.full_name ?? doctorName),
+            audience: 'healer',
+            recipient_name: formatHealerDisplayName(healer.full_name ?? healerName),
             counterpart_name: healieName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,
             reminder_window: window.key,
             consultation_url: buildAppointmentConsultationUrl({
               appointmentId: appointment.id,
-              role: 'doctor',
+              role: 'healer',
               consultationMode: appointment.mode,
               appointmentStatus: appointment.status,
               startsAt: appointment.starts_at,
             }),
           },
-          idempotencyKey: `appointment_reminder:${appointment.id}:doctor:${window.key}:${appointment.starts_at}`,
+          idempotencyKey: `appointment_reminder:${appointment.id}:healer:${window.key}:${appointment.starts_at}`,
         });
       }
     }
@@ -2513,34 +2524,34 @@ async function queueDueFollowUpReminderNotifications(): Promise<void> {
         continue;
       }
 
-      const patient = await getAuthUserContact(task.healie_user_id);
-      const doctorName = await getDisplayNameForUser(task.doctor_user_id, 'SheHealy doctor');
+      const healie = await getAuthUserContact(task.healie_user_id);
+      const healerName = await getDisplayNameForUser(task.healer_user_id, 'SheHealy healer');
 
       await persistUserNotificationEvent({
         key: 'follow_up_reminder',
-        recipientRole: 'patient',
+        recipientRole: 'healie',
         recipientUserId: task.healie_user_id,
         notificationId: `follow_up_reminder:${task.id}:${window.key}:${task.due_at}`,
         timestamp: task.due_at,
         href: task.appointment_id
           ? `/healie/consultations/${task.appointment_id}`
           : '/healie/consultations',
-        counterpartName: doctorName,
+        counterpartName: healerName,
         followUpTitle: task.title,
       });
 
-      if (!patient?.email) {
+      if (!healie?.email) {
         continue;
       }
 
       await queueEmailNotification({
         templateKey: 'follow_up_reminder',
-        recipientRole: 'patient',
+        recipientRole: 'healie',
         recipientUserId: task.healie_user_id,
-        toEmail: patient.email,
+        toEmail: healie.email,
         payload: {
-          healie_name: patient.full_name ?? 'SheHealy patient',
-          doctor_name: doctorName,
+          healie_name: healie.full_name ?? 'SheHealy healie',
+          healer_name: healerName,
           due_at: task.due_at,
           follow_up_title: task.title,
           follow_up_notes: task.notes?.trim() || null,
@@ -2583,93 +2594,93 @@ export const emailTemplatePreviewExamples: {
   payload: EmailNotificationPayloadMap[EmailTemplateKey];
 }[] = [
   {
-    templateKey: 'doctor_review_submitted',
-    recipientRole: 'doctor',
+    templateKey: 'healer_review_submitted',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
-      doctor_dashboard_url: buildAppUrl('/doctor'),
+      healer_name: 'Dr. Maya Kapoor',
+      healer_dashboard_url: buildAppUrl('/healer'),
     },
   },
   {
-    templateKey: 'doctor_review_approved',
-    recipientRole: 'doctor',
+    templateKey: 'healer_review_approved',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
-      doctor_dashboard_url: buildAppUrl('/doctor'),
+      healer_name: 'Dr. Maya Kapoor',
+      healer_dashboard_url: buildAppUrl('/healer'),
     },
   },
   {
-    templateKey: 'doctor_profile_reminder',
-    recipientRole: 'doctor',
+    templateKey: 'healer_profile_reminder',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       reminder_message:
         'Please complete your consultation fee, specializations, and recurring availability details.',
-      doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+      healer_onboarding_url: buildAppUrl('/healer/onboarding'),
     },
   },
   {
-    templateKey: 'doctor_review_required',
+    templateKey: 'healer_review_required',
     recipientRole: 'admin',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
-      doctor_email: 'maya@example.com',
-      admin_doctor_url: buildAppUrl('/admin/doctors/demo'),
+      healer_name: 'Dr. Maya Kapoor',
+      healer_email: 'maya@example.com',
+      admin_healer_url: buildAppUrl('/admin/healers/demo'),
     },
   },
   {
-    templateKey: 'doctor_review_changes_requested',
-    recipientRole: 'doctor',
+    templateKey: 'healer_review_changes_requested',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       reason: 'Please add your license number and expand your clinical bio before resubmitting.',
-      doctor_onboarding_url: buildAppUrl('/doctor/onboarding'),
+      healer_onboarding_url: buildAppUrl('/healer/onboarding'),
     },
   },
   {
-    templateKey: 'doctor_access_restored',
-    recipientRole: 'doctor',
+    templateKey: 'healer_access_restored',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
-      doctor_dashboard_url: buildAppUrl('/doctor'),
+      healer_name: 'Dr. Maya Kapoor',
+      healer_dashboard_url: buildAppUrl('/healer'),
     },
   },
   {
-    templateKey: 'doctor_access_terminated',
-    recipientRole: 'doctor',
+    templateKey: 'healer_access_terminated',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       reason: 'Please contact the SheHealy team for clarification on your account status.',
     },
   },
   {
     templateKey: 'appointment_requested',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       consultation_url: buildAppUrl('/healie/consultations/demo'),
     },
   },
   {
-    templateKey: 'doctor_appointment_requested',
-    recipientRole: 'doctor',
+    templateKey: 'healer_appointment_requested',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
-      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+      consultation_url: buildAppUrl('/healer/consultations/demo'),
     },
   },
   {
     templateKey: 'appointment_status_changed',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       status: 'confirmed',
@@ -2677,22 +2688,22 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
-    templateKey: 'doctor_appointment_status_changed',
-    recipientRole: 'doctor',
+    templateKey: 'healer_appointment_status_changed',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
       consultation_mode: 'video',
       status: 'confirmed',
-      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+      consultation_url: buildAppUrl('/healer/consultations/demo'),
     },
   },
   {
     templateKey: 'appointment_rescheduled',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
-      audience: 'patient',
+      audience: 'healie',
       recipient_name: 'Aanya',
       counterpart_name: 'Dr. Maya Kapoor',
       previous_starts_at: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
@@ -2703,9 +2714,9 @@ export const emailTemplatePreviewExamples: {
   },
   {
     templateKey: 'appointment_reminder',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
-      audience: 'patient',
+      audience: 'healie',
       recipient_name: 'Aanya',
       counterpart_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
@@ -2716,7 +2727,7 @@ export const emailTemplatePreviewExamples: {
   },
   {
     templateKey: 'appointment_refund_initiated',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
       starts_at: new Date().toISOString(),
@@ -2730,10 +2741,10 @@ export const emailTemplatePreviewExamples: {
   },
   {
     templateKey: 'consultation_note_available',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       starts_at: new Date().toISOString(),
       consultation_url: buildAppUrl('/healie/consultations/demo'),
       follow_up_plan: 'Follow the care plan and check back in one week.',
@@ -2741,17 +2752,17 @@ export const emailTemplatePreviewExamples: {
   },
   {
     templateKey: 'healie_prescription_pdf',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       appointment_id: 'demo-appointment',
       appointment_type: 'Follow-up',
       starts_at: new Date().toISOString(),
       ends_at: new Date(Date.now() + 30 * 60_000).toISOString(),
       consultation_mode: 'video',
       location_label: 'Online',
-      booking_note: 'Patient asked for a medication review.',
+      booking_note: 'Healie asked for a medication review.',
       presenting_concern: 'Persistent sleep disruption and mild restlessness.',
       clinical_observations: 'Symptoms are improving overall with mild evening anxiety.',
       care_plan: 'Continue the current plan and monitor sleep quality over the next two weeks.',
@@ -2770,10 +2781,10 @@ export const emailTemplatePreviewExamples: {
   },
   {
     templateKey: 'follow_up_reminder',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       due_at: new Date().toISOString(),
       follow_up_title: 'One-week emotional check-in',
       follow_up_notes: 'Please review your care plan and come prepared with any symptom changes.',
@@ -2781,37 +2792,37 @@ export const emailTemplatePreviewExamples: {
     },
   },
   {
-    templateKey: 'doctor_payout_processed',
-    recipientRole: 'doctor',
+    templateKey: 'healer_payout_processed',
+    recipientRole: 'healer',
     payload: {
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       payout_id: 'payout-demo',
       paid_at: new Date().toISOString(),
       transfer_reference: 'UTR123456789',
-      doctor_payout_subunits: 84000,
+      healer_payout_subunits: 84000,
       currency: 'INR',
       payment_count: 3,
       period_from: new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString(),
       period_to: new Date().toISOString(),
-      doctor_earnings_url: buildAppUrl('/doctor/earnings'),
+      healer_earnings_url: buildAppUrl('/healer/earnings'),
     },
   },
   {
     templateKey: 'healie_cancellation_requested',
-    recipientRole: 'doctor',
+    recipientRole: 'healer',
     payload: {
       healie_name: 'Aanya',
       starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
       consultation_mode: 'video',
-      consultation_url: buildAppUrl('/doctor/consultations/demo'),
+      consultation_url: buildAppUrl('/healer/consultations/demo'),
     },
   },
   {
     templateKey: 'appointment_cancellation_request_declined',
-    recipientRole: 'patient',
+    recipientRole: 'healie',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       starts_at: new Date(Date.now() + 36 * 60 * 60_000).toISOString(),
       consultation_mode: 'video',
       reason:
@@ -2824,8 +2835,8 @@ export const emailTemplatePreviewExamples: {
     recipientRole: 'admin',
     payload: {
       healie_name: 'Aanya',
-      admin_healie_url: buildAppUrl('/admin/patients/demo'),
-      summary: 'Patient was flagged for urgent manual follow-up after a high-risk assessment signal.',
+      admin_healie_url: buildAppUrl('/admin/healies/demo'),
+      summary: 'Healie was flagged for urgent manual follow-up after a high-risk assessment signal.',
     },
   },
   {
@@ -2833,9 +2844,9 @@ export const emailTemplatePreviewExamples: {
     recipientRole: 'admin',
     payload: {
       healie_name: 'Aanya',
-      doctor_name: 'Dr. Maya Kapoor',
+      healer_name: 'Dr. Maya Kapoor',
       admin_appointment_url: buildAppUrl('/admin/appointments/demo'),
-      summary: 'Patient requested cancellation. Review payment handling before cancelling the consultation.',
+      summary: 'Healie requested cancellation. Review payment handling before cancelling the consultation.',
     },
   },
 ];

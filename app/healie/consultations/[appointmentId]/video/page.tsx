@@ -1,5 +1,5 @@
 import ConsultationVideoPage from '@/src/shared/components/video/ConsultationVideoPage';
-import { requirePatientPageSession } from '@/src/features/healie/lib/healieServerSession';
+import { requireHealiePageSession } from '@/src/features/healie/lib/healieServerSession';
 import { getAppointmentById } from '@/src/shared/lib/appointments';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
@@ -15,7 +15,7 @@ export default async function HealieConsultationVideoRoute({
   const resolvedParams = await params;
   const appointmentId = resolvedParams.appointmentId.trim();
   const nextPath = `/healie/consultations/${appointmentId}/video`;
-  const { user } = await requirePatientPageSession(nextPath);
+  const { user } = await requireHealiePageSession(nextPath);
   const consultation = await getAppointmentById({
     userId: user.id,
     appointmentId,
@@ -25,11 +25,11 @@ export default async function HealieConsultationVideoRoute({
     <>
       <ScrollToTopOnMount />
       <ConsultationVideoPage
-        role="patient"
+        role="healie"
         appointmentId={appointmentId}
         access={consultation.video_access}
-        counterpartLabel="Doctor"
-        counterpartName={consultation.doctor.name}
+        counterpartLabel="Healer"
+        counterpartName={consultation.healer.name}
         startsAt={consultation.appointment.starts_at}
         status={consultation.appointment.status}
         mode={consultation.appointment.consultation_mode}

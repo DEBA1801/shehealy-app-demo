@@ -7,13 +7,13 @@ function readSource(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), 'utf8');
 }
 
-test('patient cancellation request queues a doctor email and admin decline queues a patient email', () => {
+test('healie cancellation request queues a healer email and admin decline queues a healie email', () => {
   const notificationsSource = readSource('src/shared/lib/notifications/index.ts');
   const adminAppointmentsSource = readSource('src/features/admin/lib/adminAppointmentsData.ts');
 
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPatientCancellationRequestedNotification[\s\S]*templateKey: 'healie_cancellation_requested'/
+    /export async function queueHealerHealieCancellationRequestedNotification[\s\S]*templateKey: 'healie_cancellation_requested'/
   );
   assert.match(
     notificationsSource,
@@ -25,11 +25,11 @@ test('patient cancellation request queues a doctor email and admin decline queue
   );
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPayoutProcessedNotification[\s\S]*persistUserNotificationEvent\({[\s\S]*key: 'doctor_payout_processed'/
+    /export async function queueHealerPayoutProcessedNotification[\s\S]*persistUserNotificationEvent\({[\s\S]*key: 'healer_payout_processed'/
   );
   assert.match(
     notificationsSource,
-    /export async function queueDoctorPayoutProcessedNotification[\s\S]*templateKey: 'doctor_payout_processed'/
+    /export async function queueHealerPayoutProcessedNotification[\s\S]*templateKey: 'healer_payout_processed'/
   );
 });
 
@@ -39,7 +39,7 @@ test('email inventory documentation covers auth ownership and active template ke
 
   assert.match(inventorySource, /healie_cancellation_requested/);
   assert.match(inventorySource, /appointment_cancellation_request_declined/);
-  assert.match(inventorySource, /doctor_review_required/);
+  assert.match(inventorySource, /healer_review_required/);
   assert.match(authAuditSource, /Supabase/);
   assert.match(authAuditSource, /OTP/);
   assert.match(authAuditSource, /reset-password/i);

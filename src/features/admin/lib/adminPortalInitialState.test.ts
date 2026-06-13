@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {
   hasInitialAdminAppointmentRoster,
   hasInitialAdminDashboard,
-  hasInitialAdminDoctorRoster,
-  hasInitialAdminPatientRoster,
+  hasInitialAdminHealerRoster,
+  hasInitialAdminHealieRoster,
   hasInitialAdminSystemHealthIssues,
 } from './adminPortalInitialState.ts';
 
@@ -17,7 +17,7 @@ test('dashboard guard accepts a generated dashboard payload', () => {
       generatedAt: new Date().toISOString(),
       metrics: {},
       appointments: [],
-      topDoctors: [],
+      topHealers: [],
       activityLog: [],
       statusItems: [],
       consultationTrend: [],
@@ -35,7 +35,7 @@ test('dashboard guard rejects payloads without revenue trend data', () => {
       generatedAt: new Date().toISOString(),
       metrics: {},
       appointments: [],
-      topDoctors: [],
+      topHealers: [],
       activityLog: [],
       statusItems: [],
       consultationTrend: [],
@@ -45,10 +45,10 @@ test('dashboard guard rejects payloads without revenue trend data', () => {
   );
 });
 
-test('doctor roster guard accepts empty valid roster responses', () => {
-  assert.equal(hasInitialAdminDoctorRoster(null), false);
+test('healer roster guard accepts empty valid roster responses', () => {
+  assert.equal(hasInitialAdminHealerRoster(null), false);
   assert.equal(
-    hasInitialAdminDoctorRoster({
+    hasInitialAdminHealerRoster({
       items: [],
       summary: {},
       page: 1,
@@ -62,10 +62,10 @@ test('doctor roster guard accepts empty valid roster responses', () => {
   );
 });
 
-test('patient roster guard accepts empty valid roster responses', () => {
-  assert.equal(hasInitialAdminPatientRoster(null), false);
+test('healie roster guard accepts empty valid roster responses', () => {
+  assert.equal(hasInitialAdminHealieRoster(null), false);
   assert.equal(
-    hasInitialAdminPatientRoster({
+    hasInitialAdminHealieRoster({
       items: [],
       summary: {},
       page: 1,

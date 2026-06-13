@@ -6,12 +6,12 @@ const toastSource = readFileSync(
   new URL('./toast.ts', import.meta.url),
   'utf8'
 );
-const doctorProfileSource = readFileSync(
-  new URL('../../features/doctor/components/DoctorProfilePage.tsx', import.meta.url),
+const healerProfileSource = readFileSync(
+  new URL('../../features/healer/components/HealerProfilePage.tsx', import.meta.url),
   'utf8'
 );
-const doctorAvailabilitySource = readFileSync(
-  new URL('../../features/doctor/components/DoctorAvailabilityPage.tsx', import.meta.url),
+const healerAvailabilitySource = readFileSync(
+  new URL('../../features/healer/components/HealerAvailabilityPage.tsx', import.meta.url),
   'utf8'
 );
 
@@ -22,28 +22,28 @@ test('shared success toast duration is fixed at five seconds', () => {
   );
 });
 
-test('doctor profile success toasts use the shared five-second duration', () => {
+test('healer profile success toasts use the shared five-second duration', () => {
   assert.match(
-    doctorProfileSource,
+    healerProfileSource,
     /import \{ SUCCESS_TOAST_AUTO_DISMISS_MS \} from ['"]@\/src\/shared\/lib\/toast['"];/
   );
   assert.match(
-    doctorProfileSource,
+    healerProfileSource,
     /const PROFILE_SAVE_SUCCESS_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;/
   );
   assert.match(
-    doctorProfileSource,
+    healerProfileSource,
     /const CALENDAR_TOAST_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;/
   );
 });
 
-test('doctor availability success toast uses the shared five-second duration', () => {
+test('healer availability success toast uses the shared five-second duration', () => {
   assert.match(
-    doctorAvailabilitySource,
+    healerAvailabilitySource,
     /import \{ SUCCESS_TOAST_AUTO_DISMISS_MS \} from ['"]@\/src\/shared\/lib\/toast['"];/
   );
   assert.match(
-    doctorAvailabilitySource,
+    healerAvailabilitySource,
     /const SAVE_SUCCESS_VISIBLE_MS = SUCCESS_TOAST_AUTO_DISMISS_MS;/
   );
 });

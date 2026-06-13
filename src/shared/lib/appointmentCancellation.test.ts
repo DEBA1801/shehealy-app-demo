@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  canPatientRequestAppointmentCancellation,
-  getPatientCancellationNotificationMessage,
+  canHealieRequestAppointmentCancellation,
+  getHealieCancellationNotificationMessage,
 } from "./appointmentCancellation.ts";
 
-test("patient cancellation requests are blocked once a request is already pending", () => {
+test("healie cancellation requests are blocked once a request is already pending", () => {
   assert.equal(
-    canPatientRequestAppointmentCancellation({
+    canHealieRequestAppointmentCancellation({
       status: "confirmed",
       starts_at: "2099-06-01T10:00:00.000Z",
       healie_cancellation_requested_at: "2099-05-30T09:00:00.000Z",
@@ -17,9 +17,9 @@ test("patient cancellation requests are blocked once a request is already pendin
   );
 });
 
-test("patient cancellation requests are allowed only for future active consultations", () => {
+test("healie cancellation requests are allowed only for future active consultations", () => {
   assert.equal(
-    canPatientRequestAppointmentCancellation({
+    canHealieRequestAppointmentCancellation({
       status: "confirmed",
       starts_at: "2099-06-01T10:00:00.000Z",
       healie_cancellation_requested_at: null,
@@ -27,7 +27,7 @@ test("patient cancellation requests are allowed only for future active consultat
     true,
   );
   assert.equal(
-    canPatientRequestAppointmentCancellation({
+    canHealieRequestAppointmentCancellation({
       status: "completed",
       starts_at: "2099-06-01T10:00:00.000Z",
       healie_cancellation_requested_at: null,
@@ -36,26 +36,26 @@ test("patient cancellation requests are allowed only for future active consultat
   );
 });
 
-test("doctor-triggered cancellations keep the doctor-specific patient notification copy", () => {
+test("healer-triggered cancellations now use healer-specific healie notification copy", () => {
   assert.equal(
-    getPatientCancellationNotificationMessage({
-      cancelledByRole: "doctor",
+    getHealieCancellationNotificationMessage({
+      cancelledByRole: "healer",
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),
-    "Dr. Sharma on 1 Jun 2099, 3:30 pm was cancelled by your doctor.",
+    "Dr. Sharma on 1 Jun 2099, 3:30 pm was cancelled by your healer.",
   );
 });
 
-test("non-doctor cancellations use neutral patient notification copy", () => {
+test("non-healer cancellations use neutral healie notification copy", () => {
   assert.equal(
-    getPatientCancellationNotificationMessage({
-      cancelledByRole: "patient",
+    getHealieCancellationNotificationMessage({
+      cancelledByRole: "healie",
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),
     "Dr. Sharma on 1 Jun 2099, 3:30 pm has been cancelled.",
   );
   assert.equal(
-    getPatientCancellationNotificationMessage({
+    getHealieCancellationNotificationMessage({
       cancelledByRole: null,
       consultationLabel: "Dr. Sharma on 1 Jun 2099, 3:30 pm",
     }),

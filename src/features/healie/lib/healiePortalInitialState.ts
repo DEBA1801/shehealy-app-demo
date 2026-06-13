@@ -1,13 +1,13 @@
 import type {
-  PatientConsultationsIndexData,
-  PatientDashboardData,
-  PatientPaginatedCollection,
+  HealieConsultationsIndexData,
+  HealieDashboardData,
+  HealiePaginatedCollection,
 } from "./healiePortal.ts";
 import type { AppointmentDetail } from "../../../shared/lib/appointments.ts";
 import type { MentalFlowQuestion } from "./mentalFlow.ts";
-import type { PatientConsultationGender } from "./healieProfile.ts";
+import type { HealieConsultationGender } from "./healieProfile.ts";
 
-export type InitialPatientMeData = {
+export type InitialHealieMeData = {
   authenticated: true;
   profile_complete: boolean;
   consultation_profile_complete?: boolean;
@@ -24,21 +24,21 @@ export type InitialPatientMeData = {
   } | null;
   consultation_profile?: {
     date_of_birth: string | null;
-    gender: PatientConsultationGender | null;
+    gender: HealieConsultationGender | null;
     gender_self_describe: string | null;
     phone_number: string | null;
   } | null;
 };
 
-export function hasInitialPatientDashboardData(
-  input: PatientDashboardData | null | undefined,
-): input is PatientDashboardData {
+export function hasInitialHealieDashboardData(
+  input: HealieDashboardData | null | undefined,
+): input is HealieDashboardData {
   return Boolean(input?.profile_complete && input.user?.id && input.counts);
 }
 
-export function hasInitialPatientConsultationsData(
-  input: PatientConsultationsIndexData | null | undefined,
-): input is PatientConsultationsIndexData {
+export function hasInitialHealieConsultationsData(
+  input: HealieConsultationsIndexData | null | undefined,
+): input is HealieConsultationsIndexData {
   return Boolean(
     input &&
     Array.isArray(input.upcoming_appointments.items) &&
@@ -47,15 +47,15 @@ export function hasInitialPatientConsultationsData(
   );
 }
 
-export function hasInitialPatientMeData(
-  input: InitialPatientMeData | null | undefined,
-): input is InitialPatientMeData {
+export function hasInitialHealieMeData(
+  input: InitialHealieMeData | null | undefined,
+): input is InitialHealieMeData {
   return input?.authenticated === true;
 }
 
-export function hasInitialPatientCollectionData<T>(
-  input: PatientPaginatedCollection<T> | null | undefined,
-): input is PatientPaginatedCollection<T> {
+export function hasInitialHealieCollectionData<T>(
+  input: HealiePaginatedCollection<T> | null | undefined,
+): input is HealiePaginatedCollection<T> {
   return Boolean(
     input &&
     Array.isArray(input.items) &&
@@ -66,17 +66,17 @@ export function hasInitialPatientCollectionData<T>(
 }
 
 type PartialAppointmentDetailInput =
-  | (Partial<Omit<AppointmentDetail, "appointment" | "doctor">> & {
+  | (Partial<Omit<AppointmentDetail, "appointment" | "healer">> & {
       appointment?: Partial<AppointmentDetail["appointment"]>;
-      doctor?: Partial<AppointmentDetail["doctor"]>;
+      healer?: Partial<AppointmentDetail["healer"]>;
     })
   | null
   | undefined;
 
-export function hasInitialPatientConsultationDetailData(
+export function hasInitialHealieConsultationDetailData(
   input: PartialAppointmentDetailInput,
 ): input is AppointmentDetail {
-  return Boolean(input?.appointment?.id && input.doctor?.user_id);
+  return Boolean(input?.appointment?.id && input.healer?.user_id);
 }
 
 export type InitialEivaSessionData = {

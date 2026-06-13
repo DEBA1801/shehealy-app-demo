@@ -6,7 +6,7 @@ import {
   getGoogleCalendarSyncActionForAppointmentChange,
 } from "./googleCalendarSync.ts";
 
-test("google calendar event payload keeps patient details privacy-safe", () => {
+test("google calendar event payload keeps healie details privacy-safe", () => {
   const payload = buildGoogleCalendarEventPayload({
     appointmentId: "appointment-123",
     healieName: "Maya Sharma",
@@ -14,7 +14,7 @@ test("google calendar event payload keeps patient details privacy-safe", () => {
     endsAt: "2099-06-01T10:30:00.000Z",
     consultationMode: "video",
     locationLabel: "Private room 4",
-    doctorAppointmentUrl: "https://app.example.com/doctor/consultations/appointment-123",
+    healerAppointmentUrl: "https://app.example.com/healer/consultations/appointment-123",
   });
 
   assert.equal(payload.summary, "SheHealy: Maya - video");
@@ -23,7 +23,7 @@ test("google calendar event payload keeps patient details privacy-safe", () => {
   assert.equal(payload.location, undefined);
   assert.equal(payload.start.dateTime, "2099-06-01T10:00:00.000Z");
   assert.equal(payload.end.dateTime, "2099-06-01T10:30:00.000Z");
-  assert.match(payload.description, /https:\/\/app\.example\.com\/doctor\/consultations\/appointment-123/);
+  assert.match(payload.description, /https:\/\/app\.example\.com\/healer\/consultations\/appointment-123/);
   assert.doesNotMatch(JSON.stringify(payload), /Sharma/);
   assert.doesNotMatch(JSON.stringify(payload), /Private room 4/);
 });
@@ -36,7 +36,7 @@ test("google calendar event payload includes location only for in-person consult
     endsAt: null,
     consultationMode: "in_person",
     locationLabel: "Clinic 2",
-    doctorAppointmentUrl: "https://app.example.com/doctor/consultations/appointment-123",
+    healerAppointmentUrl: "https://app.example.com/healer/consultations/appointment-123",
   });
 
   assert.equal(payload.summary, "SheHealy: Asha - in_person");

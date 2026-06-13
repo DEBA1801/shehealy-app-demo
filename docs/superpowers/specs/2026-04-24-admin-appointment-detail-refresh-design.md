@@ -2,7 +2,7 @@
 
 ## Goal
 
-Refresh the admin appointment detail page so an operations admin can quickly understand the appointment state, patient and doctor context, schedule, pricing, and Razorpay payment identifiers.
+Refresh the admin appointment detail page so an operations admin can quickly understand the appointment state, healie and healer context, schedule, pricing, and Razorpay payment identifiers.
 
 ## Scope
 
@@ -15,9 +15,9 @@ Refresh the admin appointment detail page so an operations admin can quickly und
 
 Use the existing admin detail layout and styles as the foundation, then polish the hierarchy:
 
-- Header: present an "Appointment overview" with consultation mode, date/time, doctor, appointment status, payment status, and coupon badge when available.
-- Summary: keep fast-scan cards for patient, doctor, payment amount, and payment state.
-- Detail sections: organize content as "Patient contact", "Doctor assigned", "Schedule", "Payment and pricing", and "Clinical notes".
+- Header: present an "Appointment overview" with consultation mode, date/time, healer, appointment status, payment status, and coupon badge when available.
+- Summary: keep fast-scan cards for healie, healer, payment amount, and payment state.
+- Detail sections: organize content as "Healie contact", "Healer assigned", "Schedule", "Payment and pricing", and "Clinical notes".
 - Payment section: show base amount, discount, final amount, payment amount, payment source, Razorpay order ID, and Razorpay payment ID.
 - Copy: use plain operational labels and specific fallbacks such as "No Razorpay payment ID yet" for pending payments.
 
@@ -27,7 +27,7 @@ The page uses `useAdminAppointmentDetail`, which fetches `AdminAppointmentDetail
 
 ## Error And Empty States
 
-- Loading state should say the page is loading appointment, patient, doctor, and payment details.
+- Loading state should say the page is loading appointment, healie, healer, and payment details.
 - Error state should keep the current back-to-appointments action.
 - Missing payment record should be explicit: no payment has been created for the appointment.
 - Missing Razorpay payment ID should explain that it appears after checkout is verified or captured.

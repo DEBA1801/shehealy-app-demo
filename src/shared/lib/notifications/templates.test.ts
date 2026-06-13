@@ -8,24 +8,24 @@ function readSource(relativePath: string): string {
 }
 
 const ACTIVE_TEMPLATE_KEYS = [
-  'doctor_review_submitted',
-  'doctor_review_approved',
-  'doctor_profile_reminder',
-  'doctor_review_changes_requested',
-  'doctor_access_restored',
-  'doctor_access_terminated',
-  'doctor_review_required',
+  'healer_review_submitted',
+  'healer_review_approved',
+  'healer_profile_reminder',
+  'healer_review_changes_requested',
+  'healer_access_restored',
+  'healer_access_terminated',
+  'healer_review_required',
   'appointment_requested',
-  'doctor_appointment_requested',
+  'healer_appointment_requested',
   'appointment_status_changed',
-  'doctor_appointment_status_changed',
+  'healer_appointment_status_changed',
   'appointment_rescheduled',
   'appointment_refund_initiated',
   'appointment_reminder',
   'consultation_note_available',
   'healie_prescription_pdf',
   'follow_up_reminder',
-  'doctor_payout_processed',
+  'healer_payout_processed',
   'healie_cancellation_requested',
   'appointment_cancellation_request_declined',
   'urgent_healie_case_opened',
@@ -57,24 +57,24 @@ test('cancellation request email templates include the expected payload fields',
   assert.match(templatesSource, /reason/);
 });
 
-test('dormant doctor review rejected email template is removed from the email system', () => {
+test('dormant healer review rejected email template is removed from the email system', () => {
   const typesSource = readSource('src/shared/lib/notifications/types.ts');
   const templatesSource = readSource('src/shared/lib/notifications/templates.tsx');
   const notificationIndexSource = readSource('src/shared/lib/notifications/index.ts');
 
-  assert.doesNotMatch(typesSource, /'doctor_review_rejected'/);
-  assert.doesNotMatch(templatesSource, /case 'doctor_review_rejected'/);
-  assert.doesNotMatch(notificationIndexSource, /doctor_review_rejected/);
+  assert.doesNotMatch(typesSource, /'healer_review_rejected'/);
+  assert.doesNotMatch(templatesSource, /case 'healer_review_rejected'/);
+  assert.doesNotMatch(notificationIndexSource, /healer_review_rejected/);
 });
 
-test('doctor profile reminder email template includes reminder-specific payload fields', () => {
+test('healer profile reminder email template includes reminder-specific payload fields', () => {
   const typesSource = readSource('src/shared/lib/notifications/types.ts');
   const templatesSource = readSource('src/shared/lib/notifications/templates.tsx');
 
-  assert.match(typesSource, /doctor_profile_reminder:\s*\{/);
+  assert.match(typesSource, /healer_profile_reminder:\s*\{/);
   assert.match(typesSource, /reminder_message:\s*string;/);
-  assert.match(typesSource, /doctor_onboarding_url:\s*string;/);
-  assert.match(templatesSource, /case 'doctor_profile_reminder'/);
+  assert.match(typesSource, /healer_onboarding_url:\s*string;/);
+  assert.match(templatesSource, /case 'healer_profile_reminder'/);
   assert.match(templatesSource, /reminder_message/);
-  assert.match(templatesSource, /doctor_onboarding_url/);
+  assert.match(templatesSource, /healer_onboarding_url/);
 });

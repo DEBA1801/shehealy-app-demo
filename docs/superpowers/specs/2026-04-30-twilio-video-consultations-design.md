@@ -2,7 +2,7 @@
 
 ## Goal
 
-Add doctor-patient video consultations to SheHealy using Twilio Programmable Video. Video access should be created from the appointment lifecycle, visible from both patient and doctor portals, and included in appointment emails when the appointment is eligible for video access.
+Add healer-healie video consultations to SheHealy using Twilio Programmable Video. Video access should be created from the appointment lifecycle, visible from both healie and healer portals, and included in appointment emails when the appointment is eligible for video access.
 
 ## Scope
 
@@ -10,9 +10,9 @@ Add doctor-patient video consultations to SheHealy using Twilio Programmable Vid
 - Create an appointment-owned Twilio Video room for every eligible video appointment.
 - Enable video room access immediately for free video appointments.
 - Enable video room access for paid video appointments only after Razorpay payment verification moves the appointment out of `payment_pending`.
-- Add authenticated video pages for patients and doctors.
+- Add authenticated video pages for healies and healers.
 - Add role-scoped Twilio token endpoints.
-- Update patient and doctor appointment detail pages with video join actions.
+- Update healie and healer appointment detail pages with video join actions.
 - Update appointment emails so video-eligible consultations point users toward the video experience.
 - Keep recording out of scope for this version.
 
@@ -22,7 +22,7 @@ Add doctor-patient video consultations to SheHealy using Twilio Programmable Vid
 - Admin video-room diagnostics beyond stored room metadata.
 - Twilio webhook ingestion for participant lifecycle events.
 - Public or unauthenticated video links.
-- Group sessions beyond the appointment patient and assigned doctor.
+- Group sessions beyond the appointment healie and assigned healer.
 
 ## Twilio Model
 
@@ -42,8 +42,8 @@ Add `public.appointment_video_rooms`:
 
 - `id uuid primary key default gen_random_uuid()`
 - `appointment_id uuid not null unique references public.appointments (id) on delete cascade`
-- `patient_user_id uuid not null references auth.users (id) on delete cascade`
-- `doctor_user_id uuid not null references auth.users (id) on delete cascade`
+- `healie_user_id uuid not null references auth.users (id) on delete cascade`
+- `healer_user_id uuid not null references auth.users (id) on delete cascade`
 - `provider text not null default 'twilio'`
 - `room_name text not null unique`
 - `room_sid text unique`
@@ -59,13 +59,13 @@ Indexes:
 
 - Unique index on `appointment_id`
 - Unique index on `room_name`
-- Index on `(patient_user_id, created_at desc)`
-- Index on `(doctor_user_id, created_at desc)`
+- Index on `(healie_user_id, created_at desc)`
+- Index on `(healer_user_id, created_at desc)`
 
 RLS:
 
-- Patients can select rows where `auth.uid() = patient_user_id`.
-- Doctors can select rows where `auth.uid() = doctor_user_id`.
+- Healies can select rows where `auth.uid() = healie_user_id`.
+- Healers can select rows where `auth.uid() = healer_user_id`.
 - Service role can insert and update.
 - No authenticated insert/update/delete policies.
 
@@ -79,7 +79,7 @@ Core functions:
 - `getVideoAccessState({ appointment, role })`: returns whether video is available, blocked reason, and role-specific join URL.
 - `buildAppointmentVideoRoomName(appointmentId)`: returns a deterministic room name such as `shehealy-appt-${appointmentId}`.
 - `ensureAppointmentVideoRoom(appointmentId)`: loads the appointment, validates eligibility, returns an existing room row or creates the Twilio room and stores metadata.
-- `createAppointmentVideoToken({ appointmentId, userId, role })`: verifies patient/doctor ownership, ensures a room exists, and returns a Twilio JWT scoped to that room.
+- `createAppointmentVideoToken({ appointmentId, userId, role })`: verifies healie/healer ownership, ensures a room exists, and returns a Twilio JWT scoped to that room.
 
 The Twilio module will read server-only env vars:
 
@@ -95,7 +95,7 @@ Free video appointments:
 
 - `createAppointment` inserts the appointment as `requested`.
 - After the appointment exists, the backend attempts `ensureAppointmentVideoRoom`.
-- Patient and doctor appointment requested emails can link directly to the video page.
+- Healie and healer appointment requested emails can link directly to the video page.
 
 Paid video appointments:
 
@@ -104,7 +104,7 @@ Paid video appointments:
 - Booking/payment pending UI and email continue linking to the appointment detail page.
 - `verifyAppointmentCheckoutPayment` updates the appointment to `requested`.
 - After payment verification succeeds, the backend attempts `ensureAppointmentVideoRoom`.
-- Payment verification queues patient and doctor appointment-requested emails if the current paid booking flow has not already queued them.
+- Payment verification queues healie and healer appointment-requested emails if the current paid booking flow has not already queued them.
 - Subsequent portal views and emails can link directly to the video page.
 
 Status changes:
@@ -118,45 +118,45 @@ Room creation failure:
 - Booking and payment verification must not roll back if Twilio is unavailable.
 - Store `room_status = 'failed'` and `last_error`.
 - The video page retries room creation through the token endpoint when an eligible participant opens it.
-- Logs should include appointment ID and provider status, not patient clinical notes.
+- Logs should include appointment ID and provider status, not healie clinical notes.
 
 ## API Routes
 
-Add patient route:
+Add healie route:
 
-- `GET /api/patient/appointments/[appointmentId]/video`
-- Auth: existing patient bearer auth.
+- `GET /api/healie/appointments/[appointmentId]/video`
+- Auth: existing healie bearer auth.
 - Behavior: verifies appointment ownership, returns video access state and room metadata when available.
 
-- `POST /api/patient/appointments/[appointmentId]/video/token`
-- Auth: existing patient bearer auth.
+- `POST /api/healie/appointments/[appointmentId]/video/token`
+- Auth: existing healie bearer auth.
 - Behavior: verifies appointment ownership, creates/ensures the room if eligible, returns `{ token, room_name, expires_at }`.
 
-Add doctor route:
+Add healer route:
 
-- `GET /api/doctor/appointments/[appointmentId]/video`
-- Auth: existing doctor bearer auth.
-- Behavior: verifies assigned doctor ownership, returns video access state and room metadata when available.
+- `GET /api/healer/appointments/[appointmentId]/video`
+- Auth: existing healer bearer auth.
+- Behavior: verifies assigned healer ownership, returns video access state and room metadata when available.
 
-- `POST /api/doctor/appointments/[appointmentId]/video/token`
-- Auth: existing doctor bearer auth.
-- Behavior: verifies assigned doctor ownership, creates/ensures the room if eligible, returns `{ token, room_name, expires_at }`.
+- `POST /api/healer/appointments/[appointmentId]/video/token`
+- Auth: existing healer bearer auth.
+- Behavior: verifies assigned healer ownership, creates/ensures the room if eligible, returns `{ token, room_name, expires_at }`.
 
-Token identity should include role and user ID, for example `patient:${userId}` or `doctor:${userId}`. The token grant must be limited to the appointment room name. Token TTL should cover the remaining appointment window plus 30 minutes of reconnect tolerance, and must never exceed Twilio's 24-hour maximum.
+Token identity should include role and user ID, for example `healie:${userId}` or `healer:${userId}`. The token grant must be limited to the appointment room name. Token TTL should cover the remaining appointment window plus 30 minutes of reconnect tolerance, and must never exceed Twilio's 24-hour maximum.
 
 ## Frontend Pages
 
-Add patient page:
+Add healie page:
 
-- `app/patient/consultations/[appointmentId]/video/page.tsx`
-- Requires patient page session.
+- `app/healie/consultations/[appointmentId]/video/page.tsx`
+- Requires healie page session.
 - Loads the same appointment context and renders the video experience.
 
-Add doctor page:
+Add healer page:
 
-- `app/doctor/consultations/[appointmentId]/video/page.tsx`
-- Requires doctor page session.
-- Loads the same doctor consultation context and renders the video experience.
+- `app/healer/consultations/[appointmentId]/video/page.tsx`
+- Requires healer page session.
+- Loads the same healer consultation context and renders the video experience.
 
 Add reusable component:
 
@@ -190,14 +190,14 @@ The component will dynamically import `twilio-video` on the client, attach local
 
 ## Portal Integration
 
-Patient appointment detail:
+Healie appointment detail:
 
 - Show a “Join video consultation” action when the appointment mode is `video`.
 - Enable it only when the video access state is joinable.
 - For paid pending appointments, show a payment-pending explanation instead of an enabled video action.
-- Keep cancellation and doctor profile actions unchanged.
+- Keep cancellation and healer profile actions unchanged.
 
-Doctor appointment detail:
+Healer appointment detail:
 
 - Show a “Join video consultation” action in the header or status action area for video appointments.
 - Enable it for `requested` and `confirmed` appointments.
@@ -207,19 +207,19 @@ Doctor appointment detail:
 
 Appointment emails will use the role-specific consultation URL based on video eligibility.
 
-Patient emails:
+Healie emails:
 
-- Free video appointment requested: link to `/patient/consultations/[appointmentId]/video`.
-- Paid appointment before verification: link to `/patient/consultations/[appointmentId]`.
-- Paid appointment after verification: send or reuse the appointment-requested email with `/patient/consultations/[appointmentId]/video`.
-- Status/reminder emails for eligible video appointments: link to `/patient/consultations/[appointmentId]/video`.
+- Free video appointment requested: link to `/healie/consultations/[appointmentId]/video`.
+- Paid appointment before verification: link to `/healie/consultations/[appointmentId]`.
+- Paid appointment after verification: send or reuse the appointment-requested email with `/healie/consultations/[appointmentId]/video`.
+- Status/reminder emails for eligible video appointments: link to `/healie/consultations/[appointmentId]/video`.
 
-Doctor emails:
+Healer emails:
 
-- Free video appointment requested: link to `/doctor/consultations/[appointmentId]/video`.
-- Paid appointment before verification: link to `/doctor/consultations/[appointmentId]`.
-- Paid appointment after verification: send or reuse the doctor appointment-requested email with `/doctor/consultations/[appointmentId]/video`.
-- Status/reminder emails for eligible video appointments: link to `/doctor/consultations/[appointmentId]/video`.
+- Free video appointment requested: link to `/healer/consultations/[appointmentId]/video`.
+- Paid appointment before verification: link to `/healer/consultations/[appointmentId]`.
+- Paid appointment after verification: send or reuse the healer appointment-requested email with `/healer/consultations/[appointmentId]/video`.
+- Status/reminder emails for eligible video appointments: link to `/healer/consultations/[appointmentId]/video`.
 
 Email copy should continue saying “Open consultation” or “View consultation” rather than exposing raw Twilio wording.
 
@@ -231,7 +231,7 @@ Email copy should continue saying “Open consultation” or “View consultatio
 - Raw Twilio room links are never emailed or rendered.
 - Room creation errors are logged and surfaced as a retryable provider issue.
 - Non-eligible statuses return a non-joinable access state, not a token.
-- Patient and doctor endpoints must not allow cross-role or cross-appointment token issuance.
+- Healie and healer endpoints must not allow cross-role or cross-appointment token issuance.
 - No recording is enabled in room creation.
 
 ## Testing
@@ -250,14 +250,14 @@ Integration-style tests with local seams:
 - Free appointment creation attempts room creation after insert.
 - Paid appointment creation does not attempt room creation before payment.
 - Payment verification attempts room creation after status update.
-- Patient token route rejects non-owner appointments.
-- Doctor token route rejects non-assigned appointments.
+- Healie token route rejects non-owner appointments.
+- Healer token route rejects non-assigned appointments.
 
 Verification:
 
 - `npm test src/**/*.test.ts` or targeted tests during development.
 - `npm run typecheck`.
-- Manual browser check for patient and doctor video pages with Twilio env vars configured.
+- Manual browser check for healie and healer video pages with Twilio env vars configured.
 - Manual browser check without Twilio env vars to confirm the configuration error state is clear.
 
 ## Rollout Notes

@@ -6,19 +6,19 @@ import {
   buildPaymentRevenueTrend,
 } from './dashboardAnalytics.ts';
 import {
-  countDashboardPatientsCreatedInRange,
-  filterDashboardPatientProfiles,
-} from './dashboardPatientMetrics.ts';
+  countDashboardHealiesCreatedInRange,
+  filterDashboardHealieProfiles,
+} from './dashboardHealieMetrics.ts';
 
-test('dashboard patient profile filtering excludes doctor and admin accounts', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
-    patients: [
+test('dashboard healie profile filtering excludes healer and admin accounts', () => {
+  const filteredProfiles = filterDashboardHealieProfiles({
+    healies: [
       {
-        user_id: 'patient-user-id',
+        user_id: 'healie-user-id',
         created_at: '2026-04-24T10:00:00.000Z',
       },
       {
-        user_id: 'doctor-user-id',
+        user_id: 'healer-user-id',
         created_at: '2026-04-24T11:00:00.000Z',
       },
       {
@@ -27,47 +27,47 @@ test('dashboard patient profile filtering excludes doctor and admin accounts', (
       },
     ],
     userDirectory: new Map([
-      ['patient-user-id', { email: 'patient@example.com', account_type: 'patient' }],
-      ['doctor-user-id', { email: 'doctor@example.com', account_type: 'doctor' }],
+      ['healie-user-id', { email: 'healie@example.com', account_type: 'healie' }],
+      ['healer-user-id', { email: 'healer@example.com', account_type: 'healer' }],
       ['admin-user-id', { email: 'admin@example.com', account_type: 'admin' }],
     ]),
-    doctorUserIds: new Set(['doctor-user-id']),
+    healerUserIds: new Set(['healer-user-id']),
     adminEmails: new Set(['admin@example.com']),
   });
 
   assert.deepEqual(
     filteredProfiles.map((profile) => profile.user_id),
-    ['patient-user-id']
+    ['healie-user-id']
   );
 });
 
-test('dashboard patient range counting uses filtered patient profiles only', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
-    patients: [
+test('dashboard healie range counting uses filtered healie profiles only', () => {
+  const filteredProfiles = filterDashboardHealieProfiles({
+    healies: [
       {
-        user_id: 'patient-in-range',
+        user_id: 'healie-in-range',
         created_at: '2026-04-24T10:00:00.000Z',
       },
       {
-        user_id: 'patient-out-of-range',
+        user_id: 'healie-out-of-range',
         created_at: '2026-04-20T10:00:00.000Z',
       },
       {
-        user_id: 'doctor-in-range',
+        user_id: 'healer-in-range',
         created_at: '2026-04-24T11:00:00.000Z',
       },
     ],
     userDirectory: new Map([
-      ['patient-in-range', { email: 'patient@example.com', account_type: 'patient' }],
-      ['patient-out-of-range', { email: 'old-patient@example.com', account_type: 'patient' }],
-      ['doctor-in-range', { email: 'doctor@example.com', account_type: 'doctor' }],
+      ['healie-in-range', { email: 'healie@example.com', account_type: 'healie' }],
+      ['healie-out-of-range', { email: 'old-healie@example.com', account_type: 'healie' }],
+      ['healer-in-range', { email: 'healer@example.com', account_type: 'healer' }],
     ]),
-    doctorUserIds: new Set(['doctor-in-range']),
+    healerUserIds: new Set(['healer-in-range']),
     adminEmails: new Set(),
   });
 
   assert.equal(
-    countDashboardPatientsCreatedInRange(filteredProfiles, {
+    countDashboardHealiesCreatedInRange(filteredProfiles, {
       start: new Date('2026-04-24T00:00:00.000Z'),
       end: new Date('2026-04-24T23:59:59.999Z'),
     }),
@@ -75,11 +75,11 @@ test('dashboard patient range counting uses filtered patient profiles only', () 
   );
 });
 
-test('dashboard patient profile filtering requires true patient account type', () => {
-  const filteredProfiles = filterDashboardPatientProfiles({
-    patients: [
+test('dashboard healie profile filtering requires true healie account type', () => {
+  const filteredProfiles = filterDashboardHealieProfiles({
+    healies: [
       {
-        user_id: 'typed-patient',
+        user_id: 'typed-healie',
         created_at: '2026-04-24T10:00:00.000Z',
       },
       {
@@ -88,16 +88,16 @@ test('dashboard patient profile filtering requires true patient account type', (
       },
     ],
     userDirectory: new Map([
-      ['typed-patient', { email: 'patient@example.com', account_type: 'patient' }],
+      ['typed-healie', { email: 'healie@example.com', account_type: 'healie' }],
       ['legacy-profile-only', { email: 'legacy@example.com', account_type: null }],
     ]),
-    doctorUserIds: new Set(),
+    healerUserIds: new Set(),
     adminEmails: new Set(),
   });
 
   assert.deepEqual(
     filteredProfiles.map((profile) => profile.user_id),
-    ['typed-patient']
+    ['typed-healie']
   );
 });
 

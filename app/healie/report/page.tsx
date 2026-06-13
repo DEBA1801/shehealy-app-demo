@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 
 import { DetailScreenLoadingState } from '@/src/shared/components/AppLoadingStates';
-import HealieReportPage from '@/src/features/healie/components/PatientReportPage';
+import HealieReportPage from '@/src/features/healie/components/HealieReportPage';
 import RequireAuthenticatedSession from '@/src/shared/components/RequireAuthenticatedSession';
 
 export const dynamic = 'force-dynamic';

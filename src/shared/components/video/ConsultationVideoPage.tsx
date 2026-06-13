@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
-import DoctorVideoPrescriptionDrawer from '@/src/shared/components/video/DoctorVideoPrescriptionDrawer';
+import HealerVideoPrescriptionDrawer from '@/src/shared/components/video/HealerVideoPrescriptionDrawer';
 import TwilioVideoRoom from '@/src/shared/components/video/TwilioVideoRoom';
 import styles from '@/src/shared/components/video/ConsultationVideoPage.module.css';
-import type { DoctorConsultationDetail } from '@/src/features/doctor/lib/doctorPortal';
+import type { HealerConsultationDetail } from '@/src/features/healer/lib/healerPortal';
 import type {
   AppointmentVideoAccessState,
   AppointmentVideoBlockedReason,
@@ -21,7 +21,7 @@ type ConsultationVideoPageProps = {
   mode: string;
   backHref: string;
   tokenEndpoint: string;
-  doctorPrescriptionDetail?: DoctorConsultationDetail | null;
+  healerPrescriptionDetail?: HealerConsultationDetail | null;
 };
 
 function formatDateTime(dateString: string | null): string {
@@ -112,10 +112,10 @@ export default function ConsultationVideoPage({
   mode,
   backHref,
   tokenEndpoint,
-  doctorPrescriptionDetail = null,
+  healerPrescriptionDetail = null,
 }: ConsultationVideoPageProps) {
   const canJoin = access.can_join;
-  const pageAudience = role === 'doctor' ? 'Doctor consultation room' : 'Patient consultation room';
+  const pageAudience = role === 'healer' ? 'Healer consultation room' : 'Healie consultation room';
 
   return (
     <main className={styles.page}>
@@ -159,10 +159,10 @@ export default function ConsultationVideoPage({
               tokenEndpoint={tokenEndpoint}
               expectedRoomName={access.room_name}
               sidePanelContent={
-                role === "doctor" && doctorPrescriptionDetail ? (
-                  <DoctorVideoPrescriptionDrawer
+                role === "healer" && healerPrescriptionDetail ? (
+                  <HealerVideoPrescriptionDrawer
                     appointmentId={appointmentId}
-                    initialDetail={doctorPrescriptionDetail}
+                    initialDetail={healerPrescriptionDetail}
                     triggerInSidebar
                   />
                 ) : null

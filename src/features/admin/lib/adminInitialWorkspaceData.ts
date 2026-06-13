@@ -1,11 +1,11 @@
 import type { AdminAppointmentsResponse } from './adminAppointments.ts';
-import type { AdminDoctorsResponse } from './adminDoctors.ts';
-import type { AdminPatientsResponse } from './adminPatients.ts';
+import type { AdminHealersResponse } from './adminHealers.ts';
+import type { AdminHealiesResponse } from './adminHealies.ts';
 import type { AdminUsersListResponse } from './adminUsers.ts';
 import type {
-  AdminDoctorPayoutListResponse,
-  AdminDoctorPayoutListStatus,
-} from './adminDoctorPayouts.ts';
+  AdminHealerPayoutListResponse,
+  AdminHealerPayoutListStatus,
+} from './adminHealerPayouts.ts';
 import type {
   AdminDashboardData,
   PaginatedSystemHealthIssueResponse,
@@ -19,13 +19,13 @@ export type AdminInitialWorkspaceData =
       error: string | null;
     }
   | {
-      workspace: 'doctors';
-      doctors: Extract<AdminDoctorsResponse, { items: unknown[] }> | null;
+      workspace: 'healers';
+      healers: Extract<AdminHealersResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
-      workspace: 'patients';
-      patients: Extract<AdminPatientsResponse, { items: unknown[] }> | null;
+      workspace: 'healies';
+      healies: Extract<AdminHealiesResponse, { items: unknown[] }> | null;
       error: string | null;
     }
   | {
@@ -40,7 +40,7 @@ export type AdminInitialWorkspaceData =
     }
   | {
       workspace: 'payments';
-      payments: AdminDoctorPayoutListResponse | null;
+      payments: AdminHealerPayoutListResponse | null;
       error: string | null;
     }
   | {
@@ -78,11 +78,11 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'doctors') {
-      const { listAdminDoctorList } = await import('./adminPortal.ts');
+    if (route.workspace === 'healers') {
+      const { listAdminHealerList } = await import('./adminPortal.ts');
       return {
-        workspace: 'doctors',
-        doctors: await listAdminDoctorList({
+        workspace: 'healers',
+        healers: await listAdminHealerList({
           status: 'all',
           search: '',
           page: 1,
@@ -92,11 +92,11 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'patients') {
-      const { listAdminPatientList } = await import('./adminPatientsData.ts');
+    if (route.workspace === 'healies') {
+      const { listAdminHealieList } = await import('./adminHealiesData.ts');
       return {
-        workspace: 'patients',
-        patients: await listAdminPatientList({
+        workspace: 'healies',
+        healies: await listAdminHealieList({
           status: 'all',
           search: '',
           page: 1,
@@ -134,12 +134,12 @@ export async function loadAdminInitialWorkspaceData(
     }
 
     if (route.workspace === 'payments') {
-      const { listAdminDoctorPayouts } = await import('./adminDoctorPayouts.ts');
+      const { listAdminHealerPayouts } = await import('./adminHealerPayouts.ts');
       return {
         workspace: 'payments',
-        payments: await listAdminDoctorPayouts({
-          status: 'all' as AdminDoctorPayoutListStatus,
-          doctorUserId: null,
+        payments: await listAdminHealerPayouts({
+          status: 'all' as AdminHealerPayoutListStatus,
+          healerUserId: null,
           from: null,
           to: null,
           page: 1,
@@ -167,19 +167,19 @@ export async function loadAdminInitialWorkspaceData(
       };
     }
 
-    if (route.workspace === 'doctors') {
+    if (route.workspace === 'healers') {
       return {
-        workspace: 'doctors',
-        doctors: null,
-        error: getErrorMessage(error, 'Failed to load the admin doctor directory.'),
+        workspace: 'healers',
+        healers: null,
+        error: getErrorMessage(error, 'Failed to load the admin healer directory.'),
       };
     }
 
-    if (route.workspace === 'patients') {
+    if (route.workspace === 'healies') {
       return {
-        workspace: 'patients',
-        patients: null,
-        error: getErrorMessage(error, 'Failed to load the admin patient workspace.'),
+        workspace: 'healies',
+        healies: null,
+        error: getErrorMessage(error, 'Failed to load the admin healie workspace.'),
       };
     }
 

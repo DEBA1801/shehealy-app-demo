@@ -15,8 +15,8 @@ import {
   updateAssessmentSessionProgress,
 } from '@/src/features/healie/lib/assessmentFlow';
 import {
-  PatientAuthError,
-  requirePatientFeatureAccess,
+  HealieAuthError,
+  requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import { saveAnswer } from '@/src/features/healie/lib/saveAnswer';
@@ -189,7 +189,7 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
-    await requirePatientFeatureAccess({
+    await requireHealieFeatureAccess({
       userId: user.id,
       feature: 'chat',
     });
@@ -213,7 +213,7 @@ export async function POST(
   } catch (error) {
     console.error('Unexpected error while verifying session:', error);
 
-    if (error instanceof PatientAuthError) {
+    if (error instanceof HealieAuthError) {
       return NextResponse.json(
         { error: error.message },
         { status: error.statusCode }

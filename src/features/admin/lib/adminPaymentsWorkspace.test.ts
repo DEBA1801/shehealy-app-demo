@@ -58,10 +58,10 @@ test('admin payments page is wired to payout operations', () => {
   assert.match(source, /selectedMonth/);
   assert.match(source, /Mark as paid/);
   assert.match(source, /Cancel payout/);
-  assert.match(source, /\/api\/admin\/doctor-payouts/);
-  assert.match(source, /\/api\/admin\/doctor-payouts\/monthly/);
-  assert.match(source, /getDoctorInitials\(payout\.doctor_name\)/);
-  assert.match(source, /<strong>\{payout\.doctor_name\}<\/strong>/);
+  assert.match(source, /\/api\/admin\/healer-payouts/);
+  assert.match(source, /\/api\/admin\/healer-payouts\/monthly/);
+  assert.match(source, /getHealerInitials\(payout\.healer_name\)/);
+  assert.match(source, /<strong>\{payout\.healer_name\}<\/strong>/);
 });
 
 test('admin payments page makes manual payout completion visible after order creation', () => {
@@ -121,10 +121,10 @@ test('admin payout review drawer closes outside and highlights mark paid action'
 });
 
 test('admin monthly payments route requires admin auth and returns monthly earnings', () => {
-  const source = readSource('app/api/admin/doctor-payouts/monthly/route.ts');
+  const source = readSource('app/api/admin/healer-payouts/monthly/route.ts');
 
   assert.match(source, /requireAdminUserFromRequest/);
   assert.match(source, /searchParams\.get\('month'\)/);
-  assert.match(source, /listAdminDoctorMonthlyEarnings/);
+  assert.match(source, /listAdminHealerMonthlyEarnings/);
   assert.match(source, /NextResponse\.json/);
 });

@@ -21,7 +21,7 @@ export function HumanConnectionSection() {
           <div className="mt-8 max-w-2xl space-y-4 text-base leading-8 text-shehealy-muted sm:text-lg">
             <p>Healing doesn’t happen through advice alone.</p>
             <p>It happens when someone truly listens.</p>
-            <p>Our doctors don’t just treat symptoms, they understand stories. Your story.</p>
+            <p>Our healers don’t just treat symptoms, they understand stories. Your story.</p>
             <p>And they’re here to walk with you, step by step.</p>
           </div>
         </div>

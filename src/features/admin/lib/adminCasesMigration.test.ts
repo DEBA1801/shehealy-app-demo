@@ -15,7 +15,7 @@ function readAdminCasesMigrationSql(): string {
     .toLowerCase();
 }
 
-test('admin cases migrations preserve the doctor review upsert constraint', () => {
+test('admin cases migrations preserve the healer review upsert constraint', () => {
   const sql = readAdminCasesMigrationSql();
 
   assert.match(sql, /admin_cases/);

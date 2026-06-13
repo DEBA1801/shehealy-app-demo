@@ -9,9 +9,9 @@ import {
 
 const entryLinks = [
   {
-    label: "Talk to a Doctor",
+    label: "Talk to a Healer",
     detail: "Meet the right expert and continue with guided care.",
-    href: "/auth?next=/healie/doctors&type=healie",
+    href: "/auth?next=/healie/healers&type=healie",
   },
   {
     label: "Start Your Healing Journey",
@@ -19,9 +19,9 @@ const entryLinks = [
     href: "/eiva-session",
   },
   {
-    label: "Doctor Sign In",
-    detail: "For professionals managing consultations and patient care.",
-    href: "/doctor/auth",
+    label: "Healer Sign In",
+    detail: "For professionals managing consultations and healie care.",
+    href: "/healer/auth",
   },
 ];
 
@@ -117,10 +117,10 @@ export function HeroSection() {
             >
               <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
                 <Link
-                  href="/auth?next=/healie/doctors&type=healie"
+                  href="/auth?next=/healie/healers&type=healie"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
-                  Talk to a Doctor
+                  Talk to a Healer
                 </Link>
               </motion.div>
               <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>

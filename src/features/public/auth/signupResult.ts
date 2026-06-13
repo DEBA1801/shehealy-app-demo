@@ -18,7 +18,7 @@ export function getSignupNoSessionMessage(params: {
     return 'An account already exists for this email. Please sign in with the account type you originally created.';
   }
 
-  return params.userType === 'doctor'
-    ? 'Your doctor account was created. Please confirm your email, then sign in to continue to doctor onboarding.'
+  return params.userType === 'healer'
+    ? 'Your healer account was created. Please confirm your email, then sign in to continue to healer onboarding.'
     : 'Your account was created. Please confirm your email, then sign in to continue to Healie onboarding.';
 }

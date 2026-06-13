@@ -67,7 +67,7 @@ test('calculateCouponPricing clamps flat coupons at zero', () => {
   );
 });
 
-test('couponFailureMessage maps already redeemed errors to patient copy', () => {
+test('couponFailureMessage maps already redeemed errors to healie copy', () => {
   assert.equal(
     couponFailureMessage('already_redeemed'),
     'You have already used this coupon.'

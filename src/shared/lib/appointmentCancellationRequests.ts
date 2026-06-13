@@ -13,7 +13,7 @@ export type AppointmentCancellationRequestRecord = {
   id: string;
   appointment_id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
   requested_by_role: Exclude<AdminAppointmentCancellationActor, 'system'>;
   requested_by_user_id: string | null;
   request_reason: string | null;
@@ -30,7 +30,7 @@ export type AppointmentCancellationRequestRecord = {
 type AppointmentCancellationRequestInput = {
   id: string;
   healie_user_id: string;
-  doctor_user_id: string;
+  healer_user_id: string;
 };
 
 type CancellationRequestEventType =
@@ -47,10 +47,10 @@ type CancellationRequestEventType =
   | 'refund_failed'
   | 'appointment_cancelled'
   | 'healie_notified'
-  | 'doctor_notified';
+  | 'healer_notified';
 
 const CANCELLATION_REQUEST_SELECT =
-  'id, appointment_id, healie_user_id, doctor_user_id, requested_by_role, requested_by_user_id, request_reason, status, admin_decision_reason, admin_notes, reviewed_by_admin_user_id, reviewed_at, requested_at, created_at, updated_at';
+  'id, appointment_id, healie_user_id, healer_user_id, requested_by_role, requested_by_user_id, request_reason, status, admin_decision_reason, admin_notes, reviewed_by_admin_user_id, reviewed_at, requested_at, created_at, updated_at';
 
 const CANCELLATION_EVENT_SELECT =
   'id, request_id, appointment_id, actor_user_id, actor_role, event_type, event_note, metadata, created_at';
@@ -256,7 +256,7 @@ export async function countPendingAppointmentCancellationRequests(): Promise<num
   return count ?? 0;
 }
 
-export async function createPatientAppointmentCancellationRequest(params: {
+export async function createHealieAppointmentCancellationRequest(params: {
   appointment: AppointmentCancellationRequestInput;
   requestedAt: string;
   reason?: string | null;
@@ -268,8 +268,8 @@ export async function createPatientAppointmentCancellationRequest(params: {
         .insert({
           appointment_id: params.appointment.id,
           healie_user_id: params.appointment.healie_user_id,
-          doctor_user_id: params.appointment.doctor_user_id,
-          requested_by_role: 'patient',
+          healer_user_id: params.appointment.healer_user_id,
+          requested_by_role: 'healie',
           requested_by_user_id: params.appointment.healie_user_id,
           request_reason: params.reason?.trim() || null,
           status: 'pending_review',
@@ -297,9 +297,9 @@ export async function createPatientAppointmentCancellationRequest(params: {
     requestId: request.id,
     appointmentId: request.appointment_id,
     actorUserId: params.appointment.healie_user_id,
-    actorRole: 'patient',
+    actorRole: 'healie',
     eventType: 'request_created',
-    eventNote: params.reason?.trim() || 'Patient requested appointment cancellation.',
+    eventNote: params.reason?.trim() || 'Healie requested appointment cancellation.',
     metadata: {
       requested_at: params.requestedAt,
     },

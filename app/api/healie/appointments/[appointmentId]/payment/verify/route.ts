@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
 } from '@/src/features/healie/lib/healieAuth';
 import { verifyAppointmentCheckoutPayment } from '@/src/shared/lib/payments/appointmentPayments';
@@ -74,7 +74,7 @@ export const POST = withRouteMonitoring(
     } catch (error) {
       console.error('Unexpected error while verifying Razorpay payment:', error);
 
-      if (error instanceof PatientAuthError) {
+      if (error instanceof HealieAuthError) {
         return NextResponse.json({ error: error.message }, { status: error.statusCode });
       }
 

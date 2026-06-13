@@ -3,12 +3,12 @@ import {
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
 import {
-  getPatientConsultationProfileStatus,
-  getPatientFullNameFromUser,
-  getPatientOnboardingStatus,
+  getHealieConsultationProfileStatus,
+  getHealieFullNameFromUser,
+  getHealieOnboardingStatus,
 } from "@/src/features/healie/lib/healieAuth";
-import { getPatientProfileByUserId } from "@/src/features/healie/lib/healieAuth";
-import { getDoctorProfileByUserId } from "@/src/features/doctor/lib/doctorAuth";
+import { getHealieProfileByUserId } from "@/src/features/healie/lib/healieAuth";
+import { getHealerProfileByUserId } from "@/src/features/healer/lib/healerAuth";
 import type { User } from "@supabase/supabase-js";
 
 import {
@@ -58,17 +58,17 @@ function resolveSignedInDestination(
   nextPath: string | undefined,
   profileComplete: boolean,
 ): string {
-  const normalizedRole = role === "doctor" ? "doctor" : "healie";
+  const normalizedRole = role === "healer" ? "healer" : "healie";
 
   if (!profileComplete) {
     return buildOnboardingHref(normalizedRole, nextPath);
   }
 
   const allowedPrefixes =
-    normalizedRole === "doctor"
-      ? ["/doctor"]
+    normalizedRole === "healer"
+      ? ["/healer"]
       : ["/healie", "/chat", "/eiva-session"];
-  const defaultPath = normalizedRole === "doctor" ? "/doctor" : "/healie";
+  const defaultPath = normalizedRole === "healer" ? "/healer" : "/healie";
 
   if (
     isSafeNextPath(nextPath) &&
@@ -143,8 +143,8 @@ export async function prepareOtpRequest(params: {
 
   if (accounts.length === 0) {
     throw new Error(
-      params.role === "doctor"
-        ? "We could not find a doctor account for that identifier."
+      params.role === "healer"
+        ? "We could not find a healer account for that identifier."
         : "We could not find a Healie account for that identifier.",
     );
   }
@@ -209,8 +209,8 @@ export async function ensureOtpSignupIsAllowed(params: {
 
     if (existingAccounts.length > 0) {
       throw new Error(
-        params.role === "doctor"
-          ? "A doctor account already exists for that email or phone number. Try signing in instead."
+        params.role === "healer"
+          ? "A healer account already exists for that email or phone number. Try signing in instead."
           : "A Healie account already exists for that email or phone number. Try signing in instead.",
       );
     }
@@ -244,18 +244,18 @@ export async function resolveOtpAuthenticatedDestination(params: {
   role: AuthOtpRole;
   nextPath?: string;
 }): Promise<string> {
-  if (params.role === "doctor") {
-    const profile = await getDoctorProfileByUserId(params.user.id);
+  if (params.role === "healer") {
+    const profile = await getHealerProfileByUserId(params.user.id);
     return resolveSignedInDestination(
-      "doctor",
+      "healer",
       params.nextPath,
       Boolean(profile),
     );
   }
 
-  const profile = await getPatientProfileByUserId(params.user.id);
-  const fullName = getPatientFullNameFromUser(params.user);
-  const onboardingStatus = getPatientOnboardingStatus({
+  const profile = await getHealieProfileByUserId(params.user.id);
+  const fullName = getHealieFullNameFromUser(params.user);
+  const onboardingStatus = getHealieOnboardingStatus({
     fullName,
     profile,
   });
@@ -264,7 +264,7 @@ export async function resolveOtpAuthenticatedDestination(params: {
     return buildOnboardingHref("healie", params.nextPath);
   }
 
-  const consultationStatus = getPatientConsultationProfileStatus({
+  const consultationStatus = getHealieConsultationProfileStatus({
     fullName,
     profile,
   });

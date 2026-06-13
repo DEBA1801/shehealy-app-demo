@@ -13,9 +13,9 @@ test('parseSupabaseSessionCookie returns null for missing cookie values', () => 
 test('getAccessTokenFromSerializedSupabaseSession returns the access token', () => {
   assert.equal(
     getAccessTokenFromSerializedSupabaseSession(
-      '{"access_token":"doctor-access","refresh_token":"doctor-refresh"}'
+      '{"access_token":"healer-access","refresh_token":"healer-refresh"}'
     ),
-    'doctor-access'
+    'healer-access'
   );
 });
 

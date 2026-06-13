@@ -1,9 +1,10 @@
-export type AdminUserRoleFilter = 'all' | 'patient' | 'doctor' | 'admin';
+export type AdminUserRole = 'healie' | 'healer' | 'admin';
+export type AdminUserRoleFilter = 'all' | AdminUserRole;
 export type AdminUserAccountStatus = 'active' | 'suspended' | 'restricted';
 export type AdminUserSummaryKey =
   | 'all'
-  | 'patient'
-  | 'doctor'
+  | 'healie'
+  | 'healer'
   | 'admin'
   | 'active'
   | 'suspended'
@@ -15,7 +16,7 @@ export type AdminUserListItem = {
   full_name: string;
   email: string | null;
   phone_number: string | null;
-  role: 'patient' | 'doctor' | 'admin';
+  role: AdminUserRole;
   account_status: AdminUserAccountStatus;
   email_verified: boolean;
   created_at: string | null;
@@ -52,8 +53,12 @@ export function normalizeAdminUserRoleFilter(
   value: string | null | undefined
 ): AdminUserRoleFilter {
   switch (value) {
-    case 'patient':
-    case 'doctor':
+    case 'healie':
+    case 'healie':
+      return 'healie';
+    case 'healer':
+    case 'healer':
+      return 'healer';
     case 'admin':
       return value;
     default:

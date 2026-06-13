@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add admin-managed discount coupons that patients can apply before booking a paid appointment, with accurate discounted checkout totals, one successful redemption per patient, and admin create and retire controls.
+**Goal:** Add admin-managed discount coupons that healies can apply before booking a paid appointment, with accurate discounted checkout totals, one successful redemption per healie, and admin create and retire controls.
 
-**Architecture:** Introduce a shared coupon domain module that owns code normalization, validation, and discount math. Wire that module into patient booking preview, appointment creation, Razorpay payment verification, and a new admin coupons surface backed by dedicated coupon and redemption tables.
+**Architecture:** Introduce a shared coupon domain module that owns code normalization, validation, and discount math. Wire that module into healie booking preview, appointment creation, Razorpay payment verification, and a new admin coupons surface backed by dedicated coupon and redemption tables.
 
 **Tech Stack:** Next.js App Router, TypeScript, Supabase/Postgres migrations, node:test, Razorpay checkout flow
 
@@ -17,7 +17,7 @@
 - `supabase/migrations/20260423143000_add_discount_coupons_and_booking_snapshots.sql`
 - `src/shared/lib/discountCoupons.ts`
 - `src/shared/lib/discountCoupons.test.ts`
-- `app/api/patient/appointments/coupon-preview/route.ts`
+- `app/api/healie/appointments/coupon-preview/route.ts`
 - `src/features/admin/lib/adminCoupons.ts`
 - `src/features/admin/lib/adminCouponsData.ts`
 - `src/features/admin/lib/adminCoupons.test.ts`
@@ -29,8 +29,8 @@
 
 - `src/shared/lib/appointments.ts`
 - `src/shared/lib/payments/appointmentPayments.ts`
-- `app/api/patient/appointments/route.ts`
-- `src/features/patient/components/DoctorBookingCard.tsx`
+- `app/api/healie/appointments/route.ts`
+- `src/features/healie/components/HealerBookingCard.tsx`
 - `src/features/admin/lib/adminNav.ts`
 - `src/features/admin/components/AdminShell.tsx`
 
@@ -297,7 +297,7 @@ create table if not exists public.discount_coupons (
 create table if not exists public.discount_coupon_redemptions (
   id uuid primary key default gen_random_uuid(),
   coupon_id uuid not null references public.discount_coupons (id) on delete restrict,
-  patient_user_id uuid not null references auth.users (id) on delete cascade,
+  healie_user_id uuid not null references auth.users (id) on delete cascade,
   appointment_id uuid not null references public.appointments (id) on delete cascade,
   coupon_code text not null,
   discount_type text not null,
@@ -309,8 +309,8 @@ create table if not exists public.discount_coupon_redemptions (
   redeemed_at timestamptz not null default now()
 );
 
-create unique index if not exists discount_coupon_redemptions_coupon_patient_unique
-  on public.discount_coupon_redemptions (coupon_id, patient_user_id);
+create unique index if not exists discount_coupon_redemptions_coupon_healie_unique
+  on public.discount_coupon_redemptions (coupon_id, healie_user_id);
 
 create unique index if not exists discount_coupon_redemptions_appointment_unique
   on public.discount_coupon_redemptions (appointment_id);
@@ -338,14 +338,14 @@ In `src/shared/lib/appointments.ts`:
 ```ts
 export type AppointmentRecord = {
   id: string;
-  patient_user_id: string;
-  doctor_user_id: string;
-  doctor_slug: string | null;
-  doctor_name: string;
-  doctor_photo_url: string | null;
-  doctor_title: string;
+  healie_user_id: string;
+  healer_user_id: string;
+  healer_slug: string | null;
+  healer_name: string;
+  healer_photo_url: string | null;
+  healer_title: string;
   slot_id: string | null;
-  consultation_mode: DoctorConsultationMode;
+  consultation_mode: HealerConsultationMode;
   price_amount: number | null;
   base_price_amount: number | null;
   discount_coupon_code: string | null;
@@ -400,10 +400,10 @@ git add supabase/migrations/20260423143000_add_discount_coupons_and_booking_snap
 git commit -m "feat: add coupon schema and booking snapshots"
 ```
 
-## Task 3: Add Patient Coupon Preview Validation Endpoint
+## Task 3: Add Healie Coupon Preview Validation Endpoint
 
 **Files:**
-- Create: `app/api/patient/appointments/coupon-preview/route.ts`
+- Create: `app/api/healie/appointments/coupon-preview/route.ts`
 - Modify: `src/shared/lib/discountCoupons.ts`
 - Test: `src/shared/lib/discountCoupons.test.ts`
 
@@ -414,7 +414,7 @@ Add to `src/shared/lib/discountCoupons.test.ts`:
 ```ts
 import { couponFailureMessage } from './discountCoupons.ts';
 
-test('couponFailureMessage maps already redeemed errors to patient copy', () => {
+test('couponFailureMessage maps already redeemed errors to healie copy', () => {
   assert.equal(couponFailureMessage('already_redeemed'), 'You have already used this coupon.');
 });
 ```
@@ -425,7 +425,7 @@ Run: `node --experimental-strip-types --experimental-specifier-resolution=node -
 
 Expected: FAIL with missing export `couponFailureMessage`.
 
-- [ ] **Step 3: Add patient-safe coupon messaging and lookup entry point**
+- [ ] **Step 3: Add healie-safe coupon messaging and lookup entry point**
 
 In `src/shared/lib/discountCoupons.ts`:
 
@@ -450,15 +450,15 @@ export function couponFailureMessage(code: CouponValidationFailureCode): string 
 }
 ```
 
-In `app/api/patient/appointments/coupon-preview/route.ts`:
+In `app/api/healie/appointments/coupon-preview/route.ts`:
 
 ```ts
 import { NextRequest, NextResponse } from 'next/server';
 
 import {
-  PatientAuthError,
+  HealieAuthError,
   requireAuthenticatedUserFromRequest,
-} from '@/src/features/patient/lib/patientAuth';
+} from '@/src/features/healie/lib/healieAuth';
 import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
@@ -467,14 +467,14 @@ export const POST = withRouteMonitoring(
   async (request: NextRequest) => {
     const user = await requireAuthenticatedUserFromRequest(request);
     const body = (await request.json()) as {
-      doctor_user_id?: string;
+      healer_user_id?: string;
       slot_id?: string;
       coupon_code?: string;
     };
 
     const preview = await previewAppointmentCoupon({
-      patientUserId: user.id,
-      doctorUserId: body.doctor_user_id?.trim() ?? '',
+      healieUserId: user.id,
+      healerUserId: body.healer_user_id?.trim() ?? '',
       slotId: body.slot_id?.trim() ?? '',
       couponCode: body.coupon_code?.trim() ?? '',
     });
@@ -509,10 +509,10 @@ export type CouponPreviewResult =
 ```
 
 Implement `previewAppointmentCoupon` to:
-- load the slot and doctor fee
+- load the slot and healer fee
 - load the coupon by normalized code
 - count redemptions
-- check patient redemption existence
+- check healie redemption existence
 - run `validateCouponRecord`
 - return `calculateCouponPricing(...)`
 
@@ -527,14 +527,14 @@ Expected: PASS with preview types and message helper compiled.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add app/api/patient/appointments/coupon-preview/route.ts src/shared/lib/discountCoupons.ts src/shared/lib/discountCoupons.test.ts
-git commit -m "feat: add patient coupon preview endpoint"
+git add app/api/healie/appointments/coupon-preview/route.ts src/shared/lib/discountCoupons.ts src/shared/lib/discountCoupons.test.ts
+git commit -m "feat: add healie coupon preview endpoint"
 ```
 
 ## Task 4: Apply Coupons During Appointment Creation
 
 **Files:**
-- Modify: `app/api/patient/appointments/route.ts`
+- Modify: `app/api/healie/appointments/route.ts`
 - Modify: `src/shared/lib/appointments.ts`
 - Modify: `src/shared/lib/discountCoupons.ts`
 - Test: `src/shared/lib/discountCoupons.test.ts`
@@ -579,16 +579,16 @@ Run: `node --experimental-strip-types --experimental-specifier-resolution=node -
 
 Expected: FAIL with missing export `applyCouponToBaseAmount`.
 
-- [ ] **Step 3: Extend the patient booking API request**
+- [ ] **Step 3: Extend the healie booking API request**
 
-In `app/api/patient/appointments/route.ts`:
+In `app/api/healie/appointments/route.ts`:
 
 ```ts
 type CreateAppointmentRequestBody = {
-  doctor_user_id?: unknown;
+  healer_user_id?: unknown;
   slot_id?: unknown;
   booking_notes?: unknown;
-  doctor_profile_path?: unknown;
+  healer_profile_path?: unknown;
   coupon_code?: unknown;
 };
 ```
@@ -598,13 +598,13 @@ And pass it into `createAppointment`:
 ```ts
 const booking = await createAppointment({
   userId: user.id,
-  doctorUserId: body.doctor_user_id.trim(),
+  healerUserId: body.healer_user_id.trim(),
   slotId: body.slot_id.trim(),
   bookingNotes: typeof body.booking_notes === 'string' ? body.booking_notes : null,
   couponCode: typeof body.coupon_code === 'string' ? body.coupon_code : null,
-  patientName: getPatientFullNameFromUser(user) ?? 'SheHealy patient',
-  patientEmail: user.email ?? null,
-  patientPhone: user.phone ?? null,
+  healieName: getHealieFullNameFromUser(user) ?? 'SheHealy healie',
+  healieEmail: user.email ?? null,
+  healiePhone: user.phone ?? null,
 });
 ```
 
@@ -613,14 +613,14 @@ const booking = await createAppointment({
 In `src/shared/lib/appointments.ts`:
 
 ```ts
-const basePriceAmount = doctorProfile?.fee_amount ?? null;
-const normalizedCurrency = doctorProfile?.fee_currency?.trim() || null;
+const basePriceAmount = healerProfile?.fee_amount ?? null;
+const normalizedCurrency = healerProfile?.fee_currency?.trim() || null;
 
 const couponPreview =
   params.couponCode && basePriceAmount && basePriceAmount > 0
     ? await previewAppointmentCoupon({
-        patientUserId: params.userId,
-        doctorUserId: params.doctorUserId,
+        healieUserId: params.userId,
+        healerUserId: params.healerUserId,
         slotId: params.slotId,
         couponCode: params.couponCode,
       })
@@ -636,8 +636,8 @@ const finalPriceAmount = couponPreview?.valid
 
 const insertPayload = {
   slot_id: slot.id,
-  doctor_user_id: slot.doctor_user_id,
-  patient_user_id: params.userId,
+  healer_user_id: slot.healer_user_id,
+  healie_user_id: params.userId,
   starts_at: slot.starts_at,
   ends_at: slot.ends_at,
   mode: slot.mode,
@@ -669,7 +669,7 @@ if (
     (async () =>
       supabaseServer.from('discount_coupon_redemptions').insert({
         coupon_id: couponPreview.couponId,
-        patient_user_id: params.userId,
+        healie_user_id: params.userId,
         appointment_id: createdAppointment.id,
         coupon_code: couponPreview.couponCode,
         discount_type: couponPreview.discountType,
@@ -684,8 +684,8 @@ if (
 
   await queueAppointmentRequestedNotification({
     appointmentId: createdAppointment.id,
-    patientUserId: createdAppointment.patient_user_id,
-    doctorName: createdAppointment.doctor_name,
+    healieUserId: createdAppointment.healie_user_id,
+    healerName: createdAppointment.healer_name,
     startsAt: createdAppointment.starts_at,
     consultationMode: createdAppointment.consultation_mode,
   });
@@ -708,7 +708,7 @@ Expected: PASS with coupon input accepted by the route and the appointment snaps
 - [ ] **Step 6: Commit**
 
 ```bash
-git add app/api/patient/appointments/route.ts src/shared/lib/appointments.ts src/shared/lib/discountCoupons.ts src/shared/lib/discountCoupons.test.ts
+git add app/api/healie/appointments/route.ts src/shared/lib/appointments.ts src/shared/lib/discountCoupons.ts src/shared/lib/discountCoupons.test.ts
 git commit -m "feat: apply coupons during appointment creation"
 ```
 
@@ -716,7 +716,7 @@ git commit -m "feat: apply coupons during appointment creation"
 
 **Files:**
 - Modify: `src/shared/lib/payments/appointmentPayments.ts`
-- Modify: `app/api/patient/appointments/[appointmentId]/payment/verify/route.ts`
+- Modify: `app/api/healie/appointments/[appointmentId]/payment/verify/route.ts`
 - Modify: `src/shared/lib/appointments.ts`
 - Test: `src/shared/lib/discountCoupons.test.ts`
 
@@ -747,12 +747,12 @@ In `src/shared/lib/payments/appointmentPayments.ts`:
 ```ts
 export async function createAppointmentPayment(params: {
   appointmentId: string;
-  patientUserId: string;
-  doctorUserId: string;
-  patientName: string;
-  patientEmail: string | null;
-  patientPhone: string | null;
-  doctorName: string;
+  healieUserId: string;
+  healerUserId: string;
+  healieName: string;
+  healieEmail: string | null;
+  healiePhone: string | null;
+  healerName: string;
   amount: number;
   baseAmount?: number | null;
   discountAmount?: number | null;
@@ -770,8 +770,8 @@ export async function createAppointmentPayment(params: {
 
   await supabaseServer.from('appointment_payments').insert({
     appointment_id: params.appointmentId,
-    patient_user_id: params.patientUserId,
-    doctor_user_id: params.doctorUserId,
+    healie_user_id: params.healieUserId,
+    healer_user_id: params.healerUserId,
     provider: 'razorpay',
     status: 'order_created',
     amount_subunits: amountSubunits,
@@ -797,7 +797,7 @@ if (appointment.discount_coupon_id && appointment.discount_coupon_code) {
     (async () =>
       supabaseServer.from('discount_coupon_redemptions').insert({
         coupon_id: appointment.discount_coupon_id,
-        patient_user_id: appointment.patient_user_id,
+        healie_user_id: appointment.healie_user_id,
         appointment_id: appointment.id,
         coupon_code: appointment.discount_coupon_code,
         discount_type: appointment.discount_type,
@@ -827,16 +827,16 @@ Expected: PASS with payment creation using discounted totals and verification co
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/shared/lib/payments/appointmentPayments.ts app/api/patient/appointments/[appointmentId]/payment/verify/route.ts src/shared/lib/appointments.ts src/shared/lib/discountCoupons.test.ts
+git add src/shared/lib/payments/appointmentPayments.ts app/api/healie/appointments/[appointmentId]/payment/verify/route.ts src/shared/lib/appointments.ts src/shared/lib/discountCoupons.test.ts
 git commit -m "feat: record coupon redemptions after payment success"
 ```
 
-## Task 6: Add Coupon UX To The Patient Booking Card
+## Task 6: Add Coupon UX To The Healie Booking Card
 
 **Files:**
-- Modify: `src/features/patient/components/DoctorBookingCard.tsx`
-- Modify: `app/api/patient/appointments/route.ts`
-- Modify: `app/api/patient/appointments/coupon-preview/route.ts`
+- Modify: `src/features/healie/components/HealerBookingCard.tsx`
+- Modify: `app/api/healie/appointments/route.ts`
+- Modify: `app/api/healie/appointments/coupon-preview/route.ts`
 
 - [ ] **Step 1: Write the failing UI state test as a pure helper assertion**
 
@@ -861,7 +861,7 @@ Expected: PASS, confirming the UI can reuse stable copy.
 
 - [ ] **Step 3: Add coupon state and preview fetch in the booking card**
 
-In `src/features/patient/components/DoctorBookingCard.tsx` add:
+In `src/features/healie/components/HealerBookingCard.tsx` add:
 
 ```tsx
 const [couponCode, setCouponCode] = useState('');
@@ -889,14 +889,14 @@ async function handleApplyCoupon() {
       throw new Error('Your session is missing or expired.');
     }
 
-    const response = await fetch('/api/patient/appointments/coupon-preview', {
+    const response = await fetch('/api/healie/appointments/coupon-preview', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
-        doctor_user_id: doctor.userId,
+        healer_user_id: healer.userId,
         slot_id: selectedSlotId,
         coupon_code: couponCode.trim(),
       }),
@@ -954,11 +954,11 @@ And include the code in the booking request:
 
 ```ts
 body: JSON.stringify({
-  doctor_user_id: doctor.userId,
+  healer_user_id: healer.userId,
   slot_id: selectedSlotId,
   booking_notes: bookingNotes.trim(),
   coupon_code: couponPreview?.valid ? couponPreview.couponCode : couponCode.trim(),
-  doctor_profile_path: `/patient/doctors/${doctor.id}?slot=${encodeURIComponent(selectedSlotId)}`,
+  healer_profile_path: `/healie/healers/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`,
 }),
 ```
 
@@ -970,15 +970,15 @@ Run:
 Expected: PASS with booking card state, preview response handling, and booking request payload compiled.
 
 Manual check:
-- open a paid doctor booking card
+- open a paid healer booking card
 - apply a valid coupon
 - confirm fee, discount, and final total render before checkout
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/features/patient/components/DoctorBookingCard.tsx app/api/patient/appointments/route.ts app/api/patient/appointments/coupon-preview/route.ts
-git commit -m "feat: add coupon UX to patient booking"
+git add src/features/healie/components/HealerBookingCard.tsx app/api/healie/appointments/route.ts app/api/healie/appointments/coupon-preview/route.ts
+git commit -m "feat: add coupon UX to healie booking"
 ```
 
 ## Task 7: Add Admin Coupon Data Services And API
@@ -1312,13 +1312,13 @@ In `src/features/admin/lib/adminNav.ts`:
 export type AdminNavItem = {
   href: string;
   label: string;
-  icon: 'dashboard' | 'doctors' | 'patients' | 'coupons';
+  icon: 'dashboard' | 'healers' | 'healies' | 'coupons';
 };
 
 export const adminPrimaryNavItems: AdminNavItem[] = [
   { href: '/admin', label: 'Dashboard', icon: 'dashboard' },
-  { href: '/admin?workspace=doctors', label: 'Doctors', icon: 'doctors' },
-  { href: '/admin?workspace=patients', label: 'Patients', icon: 'patients' },
+  { href: '/admin?workspace=healers', label: 'Healers', icon: 'healers' },
+  { href: '/admin?workspace=healies', label: 'Healies', icon: 'healies' },
   { href: '/admin/coupons', label: 'Coupons', icon: 'coupons' },
 ];
 ```
@@ -1371,8 +1371,8 @@ Check:
 - a valid percentage coupon lowers the Razorpay checkout amount
 - a valid flat coupon lowers the Razorpay checkout amount
 - a zero-total coupon booking skips Razorpay and still records a redemption
-- an expired or retired coupon shows a clear patient message
-- a second successful booking attempt with the same coupon by the same patient is rejected
+- an expired or retired coupon shows a clear healie message
+- a second successful booking attempt with the same coupon by the same healie is rejected
 - a retired coupon stays visible in admin history
 
 - [ ] **Step 4: Review changed SQL and API contracts**

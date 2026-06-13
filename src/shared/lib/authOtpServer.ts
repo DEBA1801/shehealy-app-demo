@@ -23,20 +23,20 @@ type PhoneLookupRow = {
   phone_number: string | null;
 };
 
-let doctorProfilesSupportPhoneNumber = true;
+let healerProfilesSupportPhoneNumber = true;
 
-function normalizeOtpRole(role: AuthOtpRole): 'healie' | 'doctor' {
-  return role === 'doctor' ? 'doctor' : 'healie';
+function normalizeOtpRole(role: AuthOtpRole): 'healie' | 'healer' {
+  return role === 'healer' ? 'healer' : 'healie';
 }
 
-function isMissingDoctorPhoneColumnError(error: {
+function isMissingHealerPhoneColumnError(error: {
   message?: string | null;
   details?: string | null;
 } | null): boolean {
   const combinedMessage = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
 
   return (
-    combinedMessage.includes('doctor_profiles.phone_number') ||
+    combinedMessage.includes('healer_profiles.phone_number') ||
     combinedMessage.includes('column phone_number does not exist')
   );
 }
@@ -58,27 +58,27 @@ async function lookupHealieUserIdsByPhone(phoneNumber: string): Promise<string[]
   return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
 }
 
-async function lookupDoctorUserIdsByPhone(phoneNumber: string): Promise<string[]> {
-  if (!doctorProfilesSupportPhoneNumber) {
+async function lookupHealerUserIdsByPhone(phoneNumber: string): Promise<string[]> {
+  if (!healerProfilesSupportPhoneNumber) {
     return [];
   }
 
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
-        .from('doctor_profiles')
+        .from('healer_profiles')
         .select('user_id, phone_number')
         .eq('phone_number', phoneNumber))(),
     8000
   );
 
   if (error) {
-    if (isMissingDoctorPhoneColumnError(error)) {
-      doctorProfilesSupportPhoneNumber = false;
+    if (isMissingHealerPhoneColumnError(error)) {
+      healerProfilesSupportPhoneNumber = false;
       return [];
     }
 
-    throw new Error(error.message || 'Failed to load doctor phone identities.');
+    throw new Error(error.message || 'Failed to load healer phone identities.');
   }
 
   return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
@@ -136,7 +136,7 @@ async function getPhoneNumbersByRole(
   }
 
   const tableName =
-    normalizeOtpRole(role) === 'doctor' ? 'doctor_profiles' : 'healie_profiles';
+    normalizeOtpRole(role) === 'healer' ? 'healer_profiles' : 'healie_profiles';
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer
@@ -147,8 +147,8 @@ async function getPhoneNumbersByRole(
   );
 
   if (error) {
-    if (role === 'doctor' && isMissingDoctorPhoneColumnError(error)) {
-      doctorProfilesSupportPhoneNumber = false;
+    if (role === 'healer' && isMissingHealerPhoneColumnError(error)) {
+      healerProfilesSupportPhoneNumber = false;
       return new Map(uniqueUserIds.map((userId) => [userId, null]));
     }
 
@@ -183,8 +183,8 @@ export async function lookupOtpAccountsByIdentifier(params: {
   }
 
   const userIds =
-    normalizeOtpRole(params.role) === 'doctor'
-      ? await lookupDoctorUserIdsByPhone(normalizedPhone)
+    normalizeOtpRole(params.role) === 'healer'
+      ? await lookupHealerUserIdsByPhone(normalizedPhone)
       : await lookupHealieUserIdsByPhone(normalizedPhone);
   const directoryEntries = await getUserDirectoryEntries(userIds);
   const accounts: AuthOtpAccountLookup[] = [];

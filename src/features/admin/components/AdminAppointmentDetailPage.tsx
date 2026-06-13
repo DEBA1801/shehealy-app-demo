@@ -15,12 +15,12 @@ import {
   formatAdminPaymentStatus,
   getRazorpayPaymentIdFallback,
 } from "@/src/features/admin/lib/adminAppointmentDetailCopy";
-import { formatAdminDateTime } from "@/src/features/admin/lib/adminDoctors";
+import { formatAdminDateTime } from "@/src/features/admin/lib/adminHealers";
 import {
   getPrescriptionPreviewText,
   parsePrescriptionMedicationRows,
-} from "@/src/features/doctor/lib/prescriptions";
-import { hasPendingPatientCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
+} from "@/src/features/healer/lib/prescriptions";
+import { hasPendingHealieCancellationRequest } from "@/src/shared/lib/appointmentCancellation";
 
 function getAppointmentToneClass(status: AdminAppointmentStatus): string {
   switch (status) {
@@ -125,7 +125,7 @@ function getCancellationStatusCopy(status: string): string {
     case "declined":
       return "Cancellation declined";
     case "withdrawn":
-      return "Patient withdrew the request";
+      return "Healie withdrew the request";
     default:
       return formatCancellationStatus(status);
   }
@@ -138,7 +138,7 @@ function getAdminCancellationActionLabel(status: string): string {
     case "declined":
       return "Admin declined cancellation";
     case "withdrawn":
-      return "Patient withdrew cancellation";
+      return "Healie withdrew cancellation";
     case "pending_review":
     default:
       return "Admin reviewed cancellation";
@@ -148,7 +148,7 @@ function getAdminCancellationActionLabel(status: string): string {
 function getCancellationEventCopy(eventType: string): string {
   switch (eventType) {
     case "request_created":
-      return "Patient asked to cancel this appointment.";
+      return "Healie asked to cancel this appointment.";
     case "request_updated":
       return "Cancellation details were updated.";
     case "admin_viewed":
@@ -160,21 +160,21 @@ function getCancellationEventCopy(eventType: string): string {
     case "request_declined":
       return "Admin declined the cancellation.";
     case "request_withdrawn":
-      return "Patient withdrew the cancellation request.";
+      return "Healie withdrew the cancellation request.";
     case "refund_marked_not_required":
       return "Admin marked that a refund is not needed.";
     case "refund_initiated":
       return "Admin started the refund.";
     case "refund_completed":
-      return "Refund completed for the patient.";
+      return "Refund completed for the healie.";
     case "refund_failed":
       return "Refund could not be completed.";
     case "appointment_cancelled":
       return "Appointment was cancelled.";
     case "healie_notified":
-      return "Patient was notified.";
-    case "doctor_notified":
-      return "Doctor was notified.";
+      return "Healie was notified.";
+    case "healer_notified":
+      return "Healer was notified.";
     default:
       return formatCancellationStatus(eventType);
   }
@@ -384,7 +384,7 @@ export default function AdminAppointmentDetailPage({
           <p className={styles.sectionEyebrow}>Appointment overview</p>
           <h2 className={styles.sectionTitle}>Loading appointment</h2>
           <p className={styles.sectionBody}>
-            Loading appointment, patient, doctor, and payment details for admin
+            Loading appointment, healie, healer, and payment details for admin
             review.
           </p>
         </section>
@@ -464,7 +464,7 @@ export default function AdminAppointmentDetailPage({
           "refund_failed",
         ].includes(event.event_type),
     ) ?? [];
-  const hasPendingCancellationRequest = hasPendingPatientCancellationRequest({
+  const hasPendingCancellationRequest = hasPendingHealieCancellationRequest({
     status: detail.status,
     healie_cancellation_requested_at:
       detail.healie_cancellation_requested_at,
@@ -473,8 +473,8 @@ export default function AdminAppointmentDetailPage({
     detail.cancellation_requests.length > 0 || hasPendingCancellationRequest;
   const cancellationActionRows: CancellationActionRow[] = [
     {
-      id: `${cancellationCaseRequest?.id ?? detail.id}:patient-requested`,
-      label: "Patient requested cancellation",
+      id: `${cancellationCaseRequest?.id ?? detail.id}:healie-requested`,
+      label: "Healie requested cancellation",
       occurredAt: cancellationRequestedAt,
       reason: cancellationCaseRequest?.request_reason?.trim() || null,
     },
@@ -536,7 +536,7 @@ export default function AdminAppointmentDetailPage({
               </h2>
               <p className={styles.detailSubmeta}>
                 {formatAdminDateTime(detail.starts_at)} with{" "}
-                {detail.doctor.full_name}
+                {detail.healer.full_name}
               </p>
             </div>
           </div>
@@ -561,12 +561,12 @@ export default function AdminAppointmentDetailPage({
           aria-label="Appointment summary"
         >
           <div className={styles.appointmentMetric}>
-            <span>Patient</span>
-            <strong>{detail.patient.full_name}</strong>
+            <span>Healie</span>
+            <strong>{detail.healie.full_name}</strong>
           </div>
           <div className={styles.appointmentMetric}>
-            <span>Doctor</span>
-            <strong>{detail.doctor.full_name}</strong>
+            <span>Healer</span>
+            <strong>{detail.healer.full_name}</strong>
           </div>
           <div className={styles.appointmentMetric}>
             <span>Starts</span>
@@ -586,7 +586,7 @@ export default function AdminAppointmentDetailPage({
               <div className={styles.cancellationCaseHeader}>
                 <div>
                   <p className={styles.sectionEyebrow}>Cancellation case</p>
-                  <h2 className={styles.sectionTitle}>Patient asked to cancel</h2>
+                  <h2 className={styles.sectionTitle}>Healie asked to cancel</h2>
                   <p className={styles.cancellationCaseSummary}>
                     {cancellationCaseRequest
                       ? getCancellationStatusCopy(cancellationCaseRequest.status)
@@ -663,7 +663,7 @@ export default function AdminAppointmentDetailPage({
                   <div>
                     <p className={styles.manualPaymentTitle}>Admin next step</p>
                     <p className={styles.manualPaymentBody}>
-                      Review the patient message and payment status before
+                      Review the healie message and payment status before
                       confirming what happens next.
                     </p>
                   </div>
@@ -701,36 +701,36 @@ export default function AdminAppointmentDetailPage({
               <section className={styles.appointmentPersonBlock}>
                 <div className={styles.appointmentPersonHeader}>
                   <span className={styles.appointmentAvatar}>
-                    {getInitials(detail.patient.full_name)}
+                    {getInitials(detail.healie.full_name)}
                   </span>
                   <div>
-                    <p className={styles.summaryLabel}>Patient Details</p>
-                    <h3>{detail.patient.full_name}</h3>
+                    <p className={styles.summaryLabel}>Healie Details</p>
+                    <h3>{detail.healie.full_name}</h3>
                   </div>
                 </div>
                 <div className={styles.appointmentCompactGrid}>
                   <DetailItem
                     label="Email"
-                    value={detail.patient.email}
+                    value={detail.healie.email}
                     fallback="No email on file"
                   />
                   <DetailItem
                     label="Phone"
-                    value={detail.patient.phone_number}
+                    value={detail.healie.phone_number}
                     fallback="No phone number on file"
                   />
-                  <DetailItem label="Gender" value={detail.patient.gender} />
+                  <DetailItem label="Gender" value={detail.healie.gender} />
                   <DetailItem
                     label="Date of birth"
-                    value={detail.patient.date_of_birth}
+                    value={detail.healie.date_of_birth}
                   />
                   <DetailItem
-                    label="Patient since"
-                    value={formatAdminDateTime(detail.patient.created_at)}
+                    label="Healie since"
+                    value={formatAdminDateTime(detail.healie.created_at)}
                   />
                   <DetailItem
-                    label="Patient ID"
-                    value={detail.patient.user_id}
+                    label="Healie ID"
+                    value={detail.healie.user_id}
                   />
                 </div>
               </section>
@@ -738,38 +738,38 @@ export default function AdminAppointmentDetailPage({
               <section className={styles.appointmentPersonBlock}>
                 <div className={styles.appointmentPersonHeader}>
                   <span className={styles.appointmentAvatar}>
-                    {getInitials(detail.doctor.full_name)}
+                    {getInitials(detail.healer.full_name)}
                   </span>
                   <div>
-                    <p className={styles.summaryLabel}>Doctor Details</p>
-                    <h3>{detail.doctor.full_name}</h3>
+                    <p className={styles.summaryLabel}>Healer Details</p>
+                    <h3>{detail.healer.full_name}</h3>
                   </div>
                 </div>
                 <div className={styles.appointmentCompactGrid}>
                   <DetailItem
                     label="Email"
-                    value={detail.doctor.email}
+                    value={detail.healer.email}
                     fallback="No email on file"
                   />
-                  <DetailItem label="Title" value={detail.doctor.title} />
+                  <DetailItem label="Title" value={detail.healer.title} />
                   <DetailItem
                     label="Specialization"
-                    value={detail.doctor.specialization}
+                    value={detail.healer.specialization}
                   />
-                  <DetailItem label="City" value={detail.doctor.city} />
+                  <DetailItem label="City" value={detail.healer.city} />
                   <DetailItem
                     label="Experience"
                     value={
-                      detail.doctor.experience_years !== null
-                        ? `${detail.doctor.experience_years} years`
+                      detail.healer.experience_years !== null
+                        ? `${detail.healer.experience_years} years`
                         : null
                     }
                   />
                   <DetailItem
                     label="Fee"
                     value={formatMoney(
-                      detail.doctor.fee_amount,
-                      detail.doctor.fee_currency,
+                      detail.healer.fee_amount,
+                      detail.healer.fee_currency,
                     )}
                   />
                 </div>
@@ -933,10 +933,10 @@ export default function AdminAppointmentDetailPage({
                 </h3>
                 <p className={styles.sectionBody}>
                   {cancellationModalMode === "approve"
-                    ? "The patient will see that the cancellation was approved."
+                    ? "The healie will see that the cancellation was approved."
                     : cancellationModalMode === "decline"
-                      ? "The patient will see why the appointment is staying active."
-                      : "Add the refund details that should be shared with the patient once email sending is connected."}
+                      ? "The healie will see why the appointment is staying active."
+                      : "Add the refund details that should be shared with the healie once email sending is connected."}
                 </p>
               </div>
             </div>
@@ -1010,7 +1010,7 @@ export default function AdminAppointmentDetailPage({
                     ? "Cancellation approved after reviewing the appointment and payment."
                     : cancellationModalMode === "decline"
                       ? "Appointment remains active because..."
-                      : "Refund amount, provider reference, and note for the patient."
+                      : "Refund amount, provider reference, and note for the healie."
                 }
                 required
               />
