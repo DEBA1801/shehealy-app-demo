@@ -586,3 +586,51 @@
   border-color: var(--color-shehealy-ink, #0f172a);
 }
 
+.phoneInputContainer {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.countrySelectWrapper {
+  position: relative;
+  flex: 0 0 180px;
+}
+
+.countrySelect {
+  width: 100%;
+  height: 48px;
+  padding: 0 32px 0 16px;
+  border: 1px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: white;
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.92rem;
+  appearance: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.countrySelect:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-400);
+  box-shadow: 0 0 0 4px var(--color-shehealy-accent-soft);
+}
+
+.countrySelectArrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--color-shehealy-muted);
+  width: 16px;
+  height: 16px;
+}
+
+.phoneInput {
+  flex: 1;
+}
+
+
