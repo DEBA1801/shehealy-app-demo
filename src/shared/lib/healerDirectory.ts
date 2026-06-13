@@ -3,7 +3,7 @@ import { revalidateTag, unstable_cache } from "next/cache";
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import type { HealerConsultationMode } from "@/src/features/healer/lib/healerConsultationModes";
-import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
+import { parseHealerEducation, type HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
 import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
 import { formatHealerDisplayName } from "@/src/shared/lib/healerName";
@@ -925,7 +925,7 @@ async function buildHealerRecord(
     focusAreas,
     experienceYears: profile.years_experience ?? 0,
     languages: profile.languages ?? [],
-    education: profile.education ?? [],
+    education: parseHealerEducation(profile.education),
     consultationModes: profile.consultation_modes ?? [],
     availabilityLabel: firstSlot
       ? "Accepting bookings"
@@ -1007,7 +1007,7 @@ export async function getHealerAppointmentDetailByUserId(
     specialization: specializationNames[0] ?? content.specialization,
     experienceYears: healerProfile.years_experience ?? 0,
     languages: healerProfile.languages ?? [],
-    education: healerProfile.education ?? [],
+    education: parseHealerEducation(healerProfile.education),
     consultationModes: healerProfile.consultation_modes ?? [],
     city: content.city,
     bio: healerProfile.bio?.trim() || "No bio available yet.",

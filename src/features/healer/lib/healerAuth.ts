@@ -660,3 +660,31 @@ export async function upsertHealerProfile(params: {
 
   return savedProfile;
 }
+
+export function parseHealerEducation(education: unknown): HealerEducationEntry[] {
+  if (!Array.isArray(education)) {
+    return [];
+  }
+  return education
+    .map((entry) => {
+      if (typeof entry === 'string') {
+        try {
+          return JSON.parse(entry) as Record<string, unknown>;
+        } catch {
+          return null;
+        }
+      }
+      if (entry && typeof entry === 'object') {
+        return entry as Record<string, unknown>;
+      }
+      return null;
+    })
+    .filter((entry): entry is Record<string, unknown> => entry !== null)
+    .map((entry): HealerEducationEntry => ({
+      school_college: typeof entry.school_college === 'string' ? entry.school_college : '',
+      degree: typeof entry.degree === 'string' ? entry.degree : '',
+      passing_year: typeof entry.passing_year === 'string' || typeof entry.passing_year === 'number' ? String(entry.passing_year) : '',
+    }))
+    .filter((entry) => entry.school_college || entry.degree || entry.passing_year);
+}
+
