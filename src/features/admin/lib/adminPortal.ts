@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
+import { parseHealerEducation } from '@/src/features/healer/lib/healerAuth';
 import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 import { invalidateHealerDirectoryCache } from '@/src/shared/lib/healers';
 import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
@@ -230,7 +231,7 @@ function normalizeHealerRecord(params: {
     years_experience: profile.years_experience ?? 0,
     bio: profile.bio?.trim() || '',
     languages: profile.languages ?? [],
-    education: profile.education ?? [],
+    education: parseHealerEducation(profile.education),
     consultation_modes: profile.consultation_modes ?? [],
     verification_status: profile.verification_status,
     verified_at: profile.verified_at,
