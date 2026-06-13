@@ -9,6 +9,6 @@ test('client session lookup has a timeout so auth pages do not stay loading fore
     'utf8',
   );
 
-  assert.match(source, /withTimeout\(supabase\.auth\.getSession\(\), 5000\)/);
+  assert.match(source, /withTimeout\(supabase\.auth\.getSession\(\), 15000\)/);
   assert.match(source, /setCachedSession\(null\)/);
 });

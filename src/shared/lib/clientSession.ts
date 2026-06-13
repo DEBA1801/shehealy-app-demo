@@ -36,14 +36,22 @@ export async function getClientSession(options?: {
   ensureAuthSubscription();
 
   if (!options?.forceRefresh && cachedSessionExpiresAt > Date.now()) {
-    return cachedSession;
+    if (cachedSession) {
+      const expiresAt = cachedSession.expires_at ?? 0;
+      const isTokenExpired = expiresAt * 1000 - Date.now() < 10000; // 10s buffer
+      if (!isTokenExpired) {
+        return cachedSession;
+      }
+    } else {
+      return null;
+    }
   }
 
   if (inFlightSessionPromise) {
     return inFlightSessionPromise;
   }
 
-  inFlightSessionPromise = withTimeout(supabase.auth.getSession(), 5000)
+  inFlightSessionPromise = withTimeout(supabase.auth.getSession(), 15000)
     .then(({ data: { session } }) => {
       setCachedSession(session);
       return session;
