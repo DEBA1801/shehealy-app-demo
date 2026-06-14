@@ -356,7 +356,9 @@ export async function resolveAuthenticatedDestination(params: {
     return getAdminDestination(params.nextPath);
   }
 
-  if (accountType === null) {
+  const trustedType = params.trustTypeHint ? params.typeHint : undefined;
+
+  if (accountType === null && !trustedType) {
     const [healieProfileComplete, healerProfileComplete] = await Promise.all([
       fetchProfileCompletion("healie", params.accessToken),
       fetchProfileCompletion("healer", params.accessToken),
@@ -372,13 +374,14 @@ export async function resolveAuthenticatedDestination(params: {
   }
 
   const resolvedType: AuthUserType =
-    accountType === "healer"
+    trustedType ??
+    (accountType === "healer"
       ? "healer"
       : accountType === "healie"
         ? "healie"
         : params.typeHint === "healer"
           ? "healer"
-          : "healie";
+          : "healie");
   const profileComplete = await fetchProfileCompletion(
     resolvedType,
     params.accessToken,

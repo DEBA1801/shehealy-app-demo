@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 import { supabase } from "@/lib/supabase";
+import { performGlobalSignOut } from "@/src/shared/lib/clientSignOut";
 import {
   resolveAdminDestination,
   verifyAdminSession,
@@ -236,7 +237,7 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
       );
 
       if (!hasAdminAccess) {
-        await supabase.auth.signOut();
+        await performGlobalSignOut();
         throw new Error("This account does not have admin access.");
       }
 

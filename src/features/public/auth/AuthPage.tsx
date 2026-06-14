@@ -22,6 +22,7 @@ import {
   publicHomepageNavLinks,
 } from "@/src/features/public/homepage/PublicSiteHeader";
 import { MinimalFooter } from "@/src/features/public/homepage/MinimalFooter";
+import { performGlobalSignOut } from "@/src/shared/lib/clientSignOut";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 import {
   buildAdminAuthHref,
@@ -634,6 +635,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           userEmail: session.user.email,
           nextPath: resolvedNextPath,
           typeHint: userType,
+          trustTypeHint: hasExplicitTypeHint,
         });
 
         router.replace(destination);
@@ -680,6 +682,28 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       email: mode === "signup" ? identifier.trim() || null : null,
       phone_number: phoneNumber.trim() || null,
     };
+  }
+
+  async function syncSelectedAuthRole(
+    accessToken: string,
+    role: AuthUserType,
+  ) {
+    const response = await fetch("/api/auth/role", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ role }),
+    });
+    const data = (await response.json()) as { error?: string };
+
+    if (!response.ok) {
+      throw new Error(data.error ?? "Unable to prepare your account role.");
+    }
+
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    return refreshed.session;
   }
 
   async function requestOtp(channelOverride?: AuthOtpChannel) {
@@ -923,10 +947,19 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         );
 
         if (hasAdminAccess) {
-          await supabase.auth.signOut();
+          await performGlobalSignOut();
           router.replace(buildAdminAuthHref());
           return;
         }
+
+        const refreshedSession = await syncSelectedAuthRole(
+          data.session.access_token,
+          userType,
+        );
+        const resolvedAccessToken =
+          refreshedSession?.access_token ?? data.session.access_token;
+        const resolvedUserRole =
+          refreshedSession?.user.user_metadata?.role ?? userType;
 
         const fallbackDestination =
           resolvedNextPath ??
@@ -936,11 +969,12 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
         try {
           const destination = await resolveAuthenticatedDestination({
-            accessToken: data.session.access_token,
-            userRole: data.user?.user_metadata?.role,
-            userEmail: data.user?.email,
+            accessToken: resolvedAccessToken,
+            userRole: resolvedUserRole,
+            userEmail: refreshedSession?.user.email ?? data.user?.email,
             nextPath: resolvedNextPath,
             typeHint: userType,
+            trustTypeHint: true,
           });
 
           router.replace(destination);

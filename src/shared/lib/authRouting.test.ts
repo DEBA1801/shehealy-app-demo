@@ -45,6 +45,28 @@ test('metadata role wins over the selected sign-in tab', async () => {
   }
 });
 
+test('trusted healie auth context overrides stale healer metadata during sign-in', async () => {
+  const fetchMock = mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    assert.equal(String(input), '/api/healie/me?view=route');
+    return jsonResponse({ authenticated: true, profile_complete: true });
+  });
+
+  try {
+    const destination = await resolveAuthenticatedDestination({
+      accessToken: 'trusted-healie-access-token',
+      userRole: 'healer',
+      nextPath: '/healer/onboarding',
+      typeHint: 'healie',
+      trustTypeHint: true,
+    });
+
+    assert.equal(destination, '/healie');
+    assert.equal(fetchMock.mock.callCount(), 1);
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
 test('healer auth links serialize the healer query alias', () => {
   assert.equal(
     buildAuthHref({ nextPath: '/healer', type: 'healer' }),

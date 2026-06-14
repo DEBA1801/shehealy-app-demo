@@ -18,6 +18,13 @@ function setCachedSession(session: Session | null): void {
   cachedSessionExpiresAt = Date.now() + CLIENT_SESSION_CACHE_TTL_MS;
 }
 
+export function clearClientSessionCache(): void {
+  cachedSession = null;
+  cachedSessionExpiresAt = 0;
+  inFlightSessionPromise = null;
+  inFlightAuthedJsonRequests.clear();
+}
+
 function ensureAuthSubscription(): void {
   if (isSubscribedToAuthChanges) {
     return;

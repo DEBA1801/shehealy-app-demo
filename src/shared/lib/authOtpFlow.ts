@@ -264,15 +264,10 @@ export async function resolveOtpAuthenticatedDestination(params: {
     return buildOnboardingHref("healie", params.nextPath);
   }
 
-  const consultationStatus = getHealieConsultationProfileStatus({
-    fullName,
-    profile,
-  });
-
   return resolveSignedInDestination(
     "healie",
     params.nextPath,
-    consultationStatus.complete,
+    onboardingStatus.complete,
   );
 }
 

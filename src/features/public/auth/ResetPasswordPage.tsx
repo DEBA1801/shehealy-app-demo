@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import styles from "@/src/features/public/auth/AuthPage.module.css";
 import { MinimalFooter } from "@/src/features/public/homepage/MinimalFooter";
+import { performGlobalSignOut } from "@/src/shared/lib/clientSignOut";
 import { getClientSession } from "@/src/shared/lib/clientSession";
 
 export default function ResetPasswordPage() {
@@ -76,7 +77,7 @@ export default function ResetPasswordPage() {
 
       // Sign out to clear the recovery session, then redirect to login
       setTimeout(async () => {
-        await supabase.auth.signOut();
+        await performGlobalSignOut();
         router.replace("/auth");
       }, 2000);
     } catch (caughtError) {

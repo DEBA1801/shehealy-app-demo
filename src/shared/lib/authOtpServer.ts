@@ -261,3 +261,39 @@ export async function syncAuthUserPhoneNumber(params: {
     throw new Error(updateError.message || 'Failed to update the auth phone number.');
   }
 }
+
+export async function syncAuthUserRole(params: {
+  userId: string;
+  role: AuthOtpRole;
+  fullName?: string | null;
+}): Promise<void> {
+  const { data: currentUser, error: currentUserError } = await withTimeout(
+    supabaseServer.auth.admin.getUserById(params.userId),
+    8000
+  );
+
+  if (currentUserError) {
+    throw new Error(currentUserError.message || 'Failed to load the auth user.');
+  }
+
+  const existingMetadata =
+    currentUser.user?.user_metadata && typeof currentUser.user.user_metadata === 'object'
+      ? currentUser.user.user_metadata
+      : {};
+  const normalizedFullName = params.fullName?.trim();
+
+  const { error: updateError } = await withTimeout(
+    supabaseServer.auth.admin.updateUserById(params.userId, {
+      user_metadata: {
+        ...existingMetadata,
+        ...(normalizedFullName ? { full_name: normalizedFullName } : {}),
+        role: normalizeOtpRole(params.role),
+      },
+    }),
+    8000
+  );
+
+  if (updateError) {
+    throw new Error(updateError.message || 'Failed to update the auth role.');
+  }
+}

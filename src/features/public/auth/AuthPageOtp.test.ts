@@ -21,7 +21,17 @@ test('public auth page exposes identifier-first OTP flow with password fallback'
   assert.match(source, /Use password/);
   assert.match(source, /\/api\/auth\/otp\/request/);
   assert.match(source, /\/api\/auth\/otp\/verify/);
+  assert.match(source, /\/api\/auth\/role/);
   assert.match(source, /mode === "signup" && availableChannels\.length > 1/);
+});
+
+test('public auth page syncs selected role before password redirect resolution', () => {
+  const source = readSource('src/features/public/auth/AuthPage.tsx');
+
+  assert.match(source, /async function syncSelectedAuthRole/);
+  assert.match(source, /await syncSelectedAuthRole\(/);
+  assert.match(source, /supabase\.auth\.refreshSession\(\)/);
+  assert.match(source, /trustTypeHint: true/);
 });
 
 test('public auth page defaults to sign-in and shows updated auth copy', () => {

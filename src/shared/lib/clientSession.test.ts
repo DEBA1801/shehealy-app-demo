@@ -11,4 +11,6 @@ test('client session lookup has a timeout so auth pages do not stay loading fore
 
   assert.match(source, /withTimeout\(supabase\.auth\.getSession\(\), 15000\)/);
   assert.match(source, /setCachedSession\(null\)/);
+  assert.match(source, /export function clearClientSessionCache\(\): void/);
+  assert.match(source, /inFlightAuthedJsonRequests\.clear\(\)/);
 });

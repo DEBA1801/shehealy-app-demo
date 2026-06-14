@@ -13,7 +13,10 @@ import {
   type AuthOtpMode,
   type AuthOtpRole,
 } from '@/src/shared/lib/authOtp';
-import { syncAuthUserPhoneNumber } from '@/src/shared/lib/authOtpServer';
+import {
+  syncAuthUserPhoneNumber,
+  syncAuthUserRole,
+} from '@/src/shared/lib/authOtpServer';
 
 type AuthOtpVerifyBody = {
   role?: unknown;
@@ -182,6 +185,15 @@ export async function POST(
       await syncAuthUserPhoneNumber({
         userId: data.user.id,
         phoneNumber: optionalContacts.phoneNumber ?? verifiedPhoneNumber,
+      });
+    } else {
+      await syncAuthUserRole({
+        userId: data.user.id,
+        role,
+        fullName:
+          typeof data.user.user_metadata?.full_name === 'string'
+            ? data.user.user_metadata.full_name
+            : null,
       });
     }
 
