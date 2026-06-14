@@ -986,7 +986,7 @@ export default function HealerProfileEditor({
         <div className={styles.selectionColumns}>
           <div className={styles.field}>
             <span className={styles.label}>Mental health specializations</span>
-            <div className={styles.optionGrid}>
+            <div className={styles.specializationsGrid}>
               {specializationOptions.map((option) => {
                 const selected = value.specializationIds.includes(option.id);
 

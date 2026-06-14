@@ -294,6 +294,12 @@
   gap: 12px;
 }
 
+.specializationsGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .selectionColumns {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
