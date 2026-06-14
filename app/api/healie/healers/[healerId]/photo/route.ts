@@ -1,7 +1,13 @@
 import { NextResponse } from 'next/server';
 
 import { createHealerProfilePhotoSignedUrl } from '@/src/features/healer/lib/healerPhotos';
-import { getVerifiedHealerProfilePhotoPath } from '@/src/shared/lib/healers';
+import {
+  getVerifiedHealerProfilePhotoPath,
+  getHealerProfilePhotoPathBySlug,
+} from '@/src/shared/lib/healers';
+import { getAccessTokenFromRequestCookies } from '@/src/shared/lib/serverSupabaseSession';
+import { getAuthAccountType } from '@/src/shared/lib/authAccountType';
+import { supabaseServer } from '@/lib/supabase-server';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -33,7 +39,38 @@ export async function GET(_request: Request, context: RouteContext): Promise<Nex
       );
     }
 
-    const photoPath = await getVerifiedHealerProfilePhotoPath(trimmedHealerId);
+    let photoPath = await getVerifiedHealerProfilePhotoPath(trimmedHealerId);
+
+    if (!photoPath) {
+      let hasAccess = false;
+      try {
+        const accessToken = await getAccessTokenFromRequestCookies();
+        if (accessToken) {
+          const { data } = await supabaseServer.auth.getUser(accessToken);
+          if (data?.user) {
+            const accountType = getAuthAccountType(data.user);
+            if (accountType === 'admin') {
+              hasAccess = true;
+            } else if (accountType === 'healer') {
+              const { data: profile } = await supabaseServer
+                .from('healer_profiles')
+                .select('user_id')
+                .eq('slug', trimmedHealerId)
+                .maybeSingle();
+              if (profile && profile.user_id === data.user.id) {
+                hasAccess = true;
+              }
+            }
+          }
+        }
+      } catch (authError) {
+        console.error('Error during fallback photo auth check:', authError);
+      }
+
+      if (hasAccess) {
+        photoPath = await getHealerProfilePhotoPathBySlug(trimmedHealerId);
+      }
+    }
 
     if (!photoPath) {
       return withNoStoreHeaders(

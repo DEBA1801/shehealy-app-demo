@@ -194,8 +194,10 @@ function deriveHealerReadiness(
     missingFields.push('Availability');
   }
 
+  const mandatoryFields = missingFields.filter((field) => field !== 'Photo');
+
   return {
-    ready_for_directory: missingFields.length === 0,
+    ready_for_directory: mandatoryFields.length === 0,
     missing_fields: missingFields,
   };
 }

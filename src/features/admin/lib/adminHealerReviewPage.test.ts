@@ -43,3 +43,23 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
   assert.equal(audit.checks[6]?.passed, false);
   assert.match(audit.checks[6]?.detail ?? "", /Availability hours must be set up/);
 });
+
+test("buildHealerReadinessAudit handles missing photo as optional reminder", () => {
+  const audit = buildHealerReadinessAudit({
+    terminated: false,
+    verification_status: "pending",
+    is_accepting_healies: true,
+    consultation_modes: ["video"],
+    fee_amount: 100,
+    specialization_names: ["Anxiety"],
+    readiness: {
+      ready_for_directory: true, // photo is not in mandatory list
+      missing_fields: ["Photo"],
+    },
+  });
+
+  assert.equal(audit.missingCount, 1);
+  assert.equal(audit.statusLabel, "Profile ready");
+  assert.equal(audit.missingFieldLabels[0], "Photo (optional)");
+});
+

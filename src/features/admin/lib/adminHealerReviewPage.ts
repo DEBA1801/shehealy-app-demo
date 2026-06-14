@@ -132,9 +132,13 @@ export function buildHealerReadinessAudit(
 
   const passedChecks = checks.filter((check) => check.passed).length;
   const completionPercent = Math.round((passedChecks / checks.length) * 100);
-  const missingFieldLabels = healer.readiness.missing_fields.map(
-    formatAdminHealerMissingFieldLabel,
-  );
+  const missingFieldLabels = healer.readiness.missing_fields.map((field) => {
+    const label = formatAdminHealerMissingFieldLabel(field);
+    if (field === "Photo" || field === "photo" || label === "Photo") {
+      return "Photo (optional)";
+    }
+    return label;
+  });
   const missingCount = missingFieldLabels.length;
 
   return {

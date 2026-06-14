@@ -967,6 +967,28 @@ export async function getVerifiedHealerProfilePhotoPath(
   return healerProfile?.photo_path ?? null;
 }
 
+export async function getHealerProfilePhotoPathBySlug(
+  healerId: string,
+): Promise<string | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select("photo_path")
+        .eq("slug", healerId)
+        .maybeSingle<{ photo_path: string | null }>())(),
+    8000,
+  );
+
+  if (error) {
+    console.error("Failed to load healer profile photo path:", error);
+    return null;
+  }
+
+  return data?.photo_path ?? null;
+}
+
+
 export async function getHealerAppointmentDetailByUserId(
   healerUserId: string,
 ): Promise<HealerAppointmentDetailRecord | null> {

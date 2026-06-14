@@ -1258,16 +1258,22 @@ export default function AdminHealerReviewPage({
                       <span className={styles.neutralBadge}>
                         {readinessAudit.completionPercent}% complete
                       </span>
-                      {readinessAudit.missingCount > 0 ? (
+                      {healerDetail.readiness.ready_for_directory ? (
+                        <span className={styles.neutralBadge}>
+                          No blocking profile gaps
+                        </span>
+                      ) : (
                         <span className={styles.neutralBadge}>
                           {readinessAudit.missingCount} item
                           {readinessAudit.missingCount === 1 ? "" : "s"} missing
                         </span>
-                      ) : (
-                        <span className={styles.neutralBadge}>
-                          No blocking profile gaps
-                        </span>
                       )}
+                      {healerDetail.readiness.ready_for_directory &&
+                      healerDetail.readiness.missing_fields.includes("Photo") ? (
+                        <span className={styles.warningPill} style={{ minHeight: "28px", fontSize: "0.62rem" }}>
+                          Photo missing (optional reminder)
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 

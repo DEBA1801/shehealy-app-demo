@@ -11,6 +11,7 @@ export {
   getHealerAppointmentDetailByUserId,
   getHealerById,
   getVerifiedHealerProfilePhotoPath,
+  getHealerProfilePhotoPathBySlug,
   invalidateHealerDirectoryCache,
   listHealers,
   normalizeLegacyAvailableSlots,
