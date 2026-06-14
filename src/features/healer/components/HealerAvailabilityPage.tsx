@@ -972,7 +972,7 @@ export default function HealerAvailabilityPage({
                           </span>
                         ) : (
                           <>
-                            <span>{variant === "onboarding" ? "Save and complete onboarding" : "Save recurring availability"}</span>
+                            <span>{variant === "onboarding" ? "Complete onboarding" : "Save recurring availability"}</span>
                             <Check size={16} />
                           </>
                         )}
