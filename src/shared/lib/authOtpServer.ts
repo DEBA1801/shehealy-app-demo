@@ -233,6 +233,23 @@ export async function syncAuthUserPhoneNumber(params: {
     return;
   }
 
+  if (normalizedPhone) {
+    const { data: existingUser, error: checkError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('user_directory')
+          .select('user_id')
+          .eq('phone_number', normalizedPhone)
+          .neq('user_id', params.userId)
+          .maybeSingle())(),
+      8000
+    );
+
+    if (existingUser) {
+      throw new Error('This phone number is already registered with another account.');
+    }
+  }
+
   const { error: updateError } = await withTimeout(
     supabaseServer.auth.admin.updateUserById(params.userId, {
       phone: normalizedPhone ?? undefined,
