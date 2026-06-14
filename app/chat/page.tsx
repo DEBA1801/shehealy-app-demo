@@ -14,6 +14,8 @@ type ChatRouteProps = {
   }>;
 };
 
+import { getAccessTokenFromRequestCookies } from "@/src/shared/lib/serverSupabaseSession";
+
 async function ChatPageContent({ searchParams }: ChatRouteProps) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const search = new URLSearchParams();
@@ -31,6 +33,25 @@ async function ChatPageContent({ searchParams }: ChatRouteProps) {
 
   const query = search.toString();
   const nextPath = query ? `/chat?${query}` : "/chat";
+
+  const accessToken = await getAccessTokenFromRequestCookies();
+  const isGuestMode =
+    !accessToken &&
+    (resolvedSearchParams?.assessment_session_id === "guest-session" ||
+      resolvedSearchParams?.chat_session_id === "guest-session" ||
+      searchParams !== undefined); // Wait, searchParams guest=true check is cleaner:
+      // resolvedSearchParams?.assessment_session_id === "guest-session" || resolvedSearchParams?.chat_session_id === "guest-session" || resolvedSearchParams?.assessment_session_id?.includes("guest")
+
+  const isGuest =
+    !accessToken &&
+    (resolvedSearchParams?.assessment_session_id === "guest-session" ||
+      resolvedSearchParams?.chat_session_id === "guest-session" ||
+      resolvedSearchParams?.assessment_session_id?.includes("guest") ||
+      resolvedSearchParams?.chat_session_id?.includes("guest"));
+
+  if (isGuest) {
+    return <EivaChatPage guestMode={true} />;
+  }
 
   return (
     <RequireAuthenticatedSession

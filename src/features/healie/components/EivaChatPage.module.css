@@ -972,3 +972,145 @@
     padding: 0 12px;
   }
 }
+
+/* Guest preview and limits styling */
+.guestCounterBadge {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #f3effa;
+  color: #5e4d9b;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid #e2d7ff;
+}
+
+.syncingScreen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+  width: 100%;
+}
+
+.syncingBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 440px;
+  padding: 32px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 20px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px rgba(143, 116, 197, 0.08);
+}
+
+.syncingTitle {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #2d2645;
+}
+
+.syncingBody {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #736b8e;
+}
+
+.limitOverlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  background: linear-gradient(135deg, rgba(246, 243, 250, 0.95), rgba(238, 233, 245, 0.95));
+  border: 1px dashed #c8b9e6;
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.limitBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  max-width: 500px;
+}
+
+.limitTitle {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #2d2645;
+  letter-spacing: -0.02em;
+}
+
+.limitBody {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #736b8e;
+}
+
+.limitActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.limitLoginButton {
+  padding: 10px 20px;
+  background: #5e4d9b;
+  color: white;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(94, 77, 155, 0.3);
+  transition: all 0.2s ease;
+}
+
+.limitLoginButton:hover {
+  background: #4b3d80;
+  transform: translateY(-1px);
+}
+
+.limitResetButton {
+  padding: 10px 20px;
+  background: white;
+  color: #5e4d9b;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid #e2d7ff;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.limitResetButton:hover {
+  background: #fbfaff;
+  border-color: #c8b9e6;
+}
+
+@media (max-width: 600px) {
+  .limitActions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .limitLoginButton, .limitResetButton {
+    width: 100%;
+  }
+}
+

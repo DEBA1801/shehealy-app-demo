@@ -93,6 +93,8 @@ async function getInitialEivaSessionData(
   };
 }
 
+import { getAccessTokenFromRequestCookies } from "@/src/shared/lib/serverSupabaseSession";
+
 async function EivaSessionRouteContent({
   searchParams,
 }: EivaSessionRouteProps) {
@@ -101,6 +103,12 @@ async function EivaSessionRouteContent({
   const nextPath = sessionId
     ? `/eiva-session?session_id=${encodeURIComponent(sessionId)}`
     : "/eiva-session";
+
+  const accessToken = await getAccessTokenFromRequestCookies();
+  if (!accessToken) {
+    return <EivaSessionPage guestMode={true} />;
+  }
+
   const { user } = await requireHealiePageSession(nextPath);
   const initialSessionDetail = sessionId
     ? await getInitialEivaSessionData(user.id, sessionId)

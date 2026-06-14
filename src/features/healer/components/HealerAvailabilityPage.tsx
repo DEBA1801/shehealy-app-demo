@@ -47,6 +47,8 @@ type HealerAvailabilityPageProps = {
     slots: HealerAvailabilitySlot[];
     recurring_rule: HealerRecurringAvailabilityRule | null;
   } | null;
+  variant?: "default" | "onboarding";
+  onSaveSuccess?: () => void;
 };
 
 const WEEKDAY_OPTIONS: WeekdayOption[] = [
@@ -230,6 +232,8 @@ function getMonthReferenceCalendar(
 
 export default function HealerAvailabilityPage({
   initialAvailability = null,
+  variant = "default",
+  onSaveSuccess,
 }: HealerAvailabilityPageProps) {
   const [loading, setLoading] = useState(
     !hasInitialAvailabilityData(initialAvailability),
@@ -615,6 +619,9 @@ export default function HealerAvailabilityPage({
       setSlots(data.slots);
       setPendingDateAction(null);
       setSaveSucceeded(true);
+      if (onSaveSuccess) {
+        onSaveSuccess();
+      }
       saveSucceededTimeoutRef.current = setTimeout(() => {
         setSaveSucceeded(false);
         saveSucceededTimeoutRef.current = null;
@@ -750,6 +757,459 @@ export default function HealerAvailabilityPage({
     } finally {
       setBlockingDates(false);
     }
+  }
+
+  if (variant === "onboarding") {
+    return (
+      <>
+        {initialized && !loading && !error && (
+          <div className={styles.stepperContainer}>
+            <div className={`${styles.stepperItem} ${scheduleStep === "days" ? styles.stepperItemActive : ""}`}>
+              <span className={styles.stepperNumber}>1</span>
+              <span>Choose Days</span>
+            </div>
+            <div className={styles.stepperLine} />
+            <div className={`${styles.stepperItem} ${scheduleStep === "time" ? styles.stepperItemActive : ""}`}>
+              <span className={styles.stepperNumber}>2</span>
+              <span>Set Hours</span>
+            </div>
+          </div>
+        )}
+
+        {!initialized || loading ? (
+          <HealerPortalLoadingState
+            metricCount={0}
+            panelCount={3}
+            title="Loading availability"
+            body="Pulling together your consultation schedule."
+          />
+        ) : null}
+
+        {!loading && error ? (
+          <section className={`${styles.infoCard} ${styles.errorCard}`}>
+            <div className="flex items-start gap-3">
+              <AlertCircle className="text-red-600 mt-0.5" size={20} />
+              <div>
+                <h2 className={styles.sectionTitle}>Availability issue</h2>
+                <p className={styles.sectionBody}>{error}</p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {initialized && !loading && !error ? (
+          <div className={styles.availabilityColumns}>
+            <div className={styles.availabilityMain}>
+              {scheduleStep === "days" ? (
+                <section className={styles.panel}>
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <p className={styles.kicker}>Step 1</p>
+                      <h2 className={styles.sectionTitle}>
+                        Choose available days
+                      </h2>
+                    </div>
+                  </div>
+
+                  <p className={styles.sectionBody}>
+                    Pick the weekdays when you usually want to accept
+                    consultations.
+                  </p>
+
+                  <div className={styles.calendarCard}>
+                    <div className={styles.weekdayPillGrid}>
+                      {WEEKDAY_OPTIONS.map((option) => {
+                        const isActive = selectedWeekdays.includes(option.value);
+                        return (
+                          <button
+                            key={option.value}
+                            className={`${styles.weekdaySelectPill} ${
+                              isActive ? styles.weekdaySelectPillActive : ""
+                            }`.trim()}
+                            type="button"
+                            onClick={() => toggleWeekday(option.value)}
+                            aria-pressed={isActive}
+                          >
+                            <span className={styles.weekdayPillText}>{option.label}</span>
+                            <span className={`${styles.weekdayPillIndicator} ${
+                              isActive ? styles.weekdayPillIndicatorActive : ""
+                            }`} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className={styles.inlineActions}>
+                    <button
+                      className={styles.primaryButton}
+                      type="button"
+                      disabled={selectedWeekdays.length === 0}
+                      onClick={() => setScheduleStep("time")}
+                    >
+                      <span>Continue to hours</span>
+                      <ChevronRight size={16} />
+                    </button>
+                  </div>
+                </section>
+              ) : (
+                <section className={styles.panel}>
+                  <div className={styles.panelHeader}>
+                    <div>
+                      <p className={styles.kicker}>Step 2</p>
+                      <h2 className={styles.sectionTitle}>
+                        Choose daily availability window
+                      </h2>
+                    </div>
+                  </div>
+
+                  <form
+                    className={styles.formStack}
+                    onSubmit={handleAvailabilitySubmit}
+                  >
+                    <div className={styles.selectionSummary}>
+                      <span className={styles.summaryChipLabel}>
+                        Selected Days
+                      </span>
+                      <div className={styles.tagRow}>
+                        {selectedWeekdayLabels.map((label) => (
+                          <span key={label} className={styles.tag}>
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={styles.formGrid}>
+                      <label className={styles.fieldStack}>
+                        <span className={styles.inputLabel}>Start time</span>
+                        <div className="relative">
+                          <input
+                            className={styles.input}
+                            type="time"
+                            value={startTime}
+                            onChange={(event) => setStartTime(event.target.value)}
+                          />
+                        </div>
+                      </label>
+                      <label className={styles.fieldStack}>
+                        <span className={styles.inputLabel}>End time</span>
+                        <div className="relative">
+                          <input
+                            className={styles.input}
+                            type="time"
+                            value={endTime}
+                            onChange={(event) => setEndTime(event.target.value)}
+                          />
+                        </div>
+                      </label>
+                    </div>
+
+                    <div className={styles.selectionSummary}>
+                      <span className={styles.summaryChipLabel}>
+                        60-minute consultation slots to be created
+                      </span>
+                      {consultationSlotPreview.length > 0 ? (
+                        <div className={styles.tagRow}>
+                          {consultationSlotPreview.map((slot) => (
+                            <span key={slot.key} className={styles.tag}>
+                              <Clock size={12} className="inline mr-1 text-purple-400" />
+                              {slot.label}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className={styles.sectionBody}>
+                          Pick a valid daily window with at least one full
+                          60-minute consultation.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={styles.infoBanner}>
+                      <Info size={16} className="shrink-0 mt-0.5 text-purple-500" />
+                      <div>
+                        Consultations will be online through SheHealy. Meeting
+                        details will be handled by the platform when Google Meet
+                        or Zoom is finalized. Your weekly availability will repeat
+                        automatically, with bookable 60-minute slots kept open on
+                        a rolling schedule.
+                      </div>
+                    </div>
+
+                    <div className={styles.inlineActions}>
+                      <button
+                        className={styles.secondaryButton}
+                        type="button"
+                        onClick={() => setScheduleStep("days")}
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Back to days</span>
+                      </button>
+                      <button
+                        className={styles.primaryButton}
+                        type="submit"
+                        disabled={savingAvailability || saveSucceeded}
+                      >
+                        {savingAvailability ? (
+                          <span
+                            className={styles.buttonContent}
+                            aria-live="polite"
+                          >
+                            <span
+                              className={styles.loadingSpinner}
+                              aria-hidden="true"
+                            />
+                            <span>Saving schedule...</span>
+                          </span>
+                        ) : saveSucceeded ? (
+                          <span
+                            className={styles.buttonContent}
+                            aria-live="polite"
+                          >
+                            <Check size={16} className="text-green-400" />
+                            <span>Saved Successfully</span>
+                          </span>
+                        ) : (
+                          <>
+                            <span>{variant === "onboarding" ? "Save and complete onboarding" : "Save recurring availability"}</span>
+                            <Check size={16} />
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Block Dates</p>
+                    <h2 className={styles.sectionTitle}>
+                      Blocked dates chosen
+                    </h2>
+                  </div>
+                </div>
+
+                {blockedDateLabels.length > 0 ? (
+                  <div className={styles.tagRow}>
+                    {blockedDateLabels.map((dateValue) => (
+                      <span key={dateValue} className={styles.tag}>
+                        <CalendarOff size={12} className="inline mr-1 text-red-400" />
+                        {formatDateOnly(dateValue)}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.sectionBody}>
+                    Click a date in the month reference calendar to block it.
+                    Click a red blocked date again to unblock it.
+                  </p>
+                )}
+              </section>
+            </div>
+
+            <div className={styles.availabilitySide}>
+              <section className={styles.panel}>
+                <div className={styles.panelHeader}>
+                  <div>
+                    <p className={styles.kicker}>Upcoming availability</p>
+                    <h2 className={styles.sectionTitle}>
+                      Monthly reference schedule
+                    </h2>
+                  </div>
+                </div>
+
+                {selectedWeekdays.length > 0 ? (
+                  <div className={styles.calendarCard}>
+                    <div className={styles.monthHeaderRow}>
+                      <p className={styles.itemTitle}>{monthTitle}</p>
+                      <p className={styles.itemMeta}>
+                        Click a date to block it. Click a red date again to
+                        unblock it.
+                      </p>
+                    </div>
+                    <div className={styles.monthWeekHeader}>
+                      {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map(
+                        (label) => (
+                          <span
+                            key={label}
+                            className={styles.monthWeekHeaderCell}
+                          >
+                            {label}
+                          </span>
+                        ),
+                      )}
+                    </div>
+                    <div className={styles.monthGrid}>
+                      {monthCalendarCells.map((cell) =>
+                        cell.kind === "empty" ? (
+                          <div
+                            key={cell.key}
+                            className={styles.monthDayEmpty}
+                          />
+                        ) : (
+                          <div
+                            key={cell.key}
+                            className={`${styles.monthDayCell} ${
+                              cell.isBlocked ? styles.monthDayCellBlocked : ""
+                            } ${
+                              cell.isAvailable ? styles.monthDayCellActive : ""
+                            }`.trim()}
+                            onClick={() => {
+                              if (blockingDates) {
+                                return;
+                              }
+
+                              setDatePopup(null);
+
+                              if (cell.isBlocked) {
+                                setPendingDateAction((current) =>
+                                  current?.dateValue === cell.dateValue &&
+                                  current.action === "unblock"
+                                    ? null
+                                    : {
+                                        dateValue: cell.dateValue,
+                                        action: "unblock",
+                                      },
+                                );
+                                return;
+                              }
+
+                              setPendingDateAction((current) =>
+                                current?.dateValue === cell.dateValue &&
+                                current.action === "block"
+                                  ? null
+                                  : {
+                                      dateValue: cell.dateValue,
+                                      action: "block",
+                                    },
+                              );
+                            }}
+                          >
+                            {cell.dayNumber}
+                            {pendingDateAction?.dateValue === cell.dateValue ? (
+                              <div
+                                className={styles.inlineConfirm}
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <p className={styles.inlineConfirmText}>
+                                  {pendingDateAction.action === "unblock"
+                                    ? "Unblock?"
+                                    : "Block?"}
+                                </p>
+                                <div className={styles.inlineConfirmActions}>
+                                  <button
+                                    className={styles.inlineConfirmButton}
+                                    type="button"
+                                    onClick={() =>
+                                      void (pendingDateAction.action ===
+                                      "unblock"
+                                        ? unblockDate(cell.dateValue)
+                                        : blockDate(cell.dateValue))
+                                    }
+                                  >
+                                    Yes
+                                  </button>
+                                  <button
+                                    className={styles.inlineConfirmButtonMuted}
+                                    type="button"
+                                    onClick={() => setPendingDateAction(null)}
+                                  >
+                                    No
+                                  </button>
+                                </div>
+                              </div>
+                            ) : null}
+                            {datePopup?.dateValue === cell.dateValue ? (
+                              <div
+                                className={styles.dateWarningPopup}
+                                role="alertdialog"
+                                aria-live="polite"
+                                aria-label="Unable to block date"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                <div className={styles.dateWarningPopupHeader}>
+                                  <div className="flex items-start gap-1.5">
+                                    <Lock size={12} className="text-red-500 mt-0.5" />
+                                    <div>
+                                      <p className={styles.kicker}>
+                                        Unable to block
+                                      </p>
+                                      <p className={styles.dateWarningPopupTitle}>
+                                        Reschedule first
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <button
+                                    className={styles.dateWarningPopupClose}
+                                    type="button"
+                                    aria-label="Dismiss blocked date message"
+                                    onClick={() => setDatePopup(null)}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                                <p className={styles.dateWarningPopupBody}>
+                                  {datePopup.message}
+                                </p>
+                              </div>
+                            ) : null}
+                          </div>
+                        ),
+                      )}
+                    </div>
+                    <div className={styles.monthNavRow}>
+                      <button
+                        className={styles.monthNavButton}
+                        type="button"
+                        disabled={!canGoPrevMonth}
+                        onClick={() => {
+                          if (!monthReferenceDate) {
+                            return;
+                          }
+
+                          setViewedMonth(
+                            getMonthKey(addMonths(monthReferenceDate, -1)),
+                          );
+                        }}
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        className={styles.monthNavButton}
+                        type="button"
+                        disabled={!canGoNextMonth}
+                        onClick={() => {
+                          if (!monthReferenceDate) {
+                            return;
+                          }
+
+                          setViewedMonth(
+                            getMonthKey(addMonths(monthReferenceDate, 1)),
+                          );
+                        }}
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <article className={styles.itemCard}>
+                    <p className={styles.itemTitle}>No weekdays selected yet</p>
+                    <p className={styles.itemBody}>
+                      Choose your working days on the left to preview the month
+                      pattern here.
+                    </p>
+                  </article>
+                )}
+              </section>
+            </div>
+          </div>
+        ) : null}
+      </>
+    );
   }
 
   return (

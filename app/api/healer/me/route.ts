@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getHealerRecurringAvailabilityRule } from "@/src/shared/lib/healerRecurringAvailability";
 
 import {
   HealerAuthError,
@@ -47,6 +48,14 @@ type HealerMeResponse =
         name: string;
         code: string;
       }>;
+      recurring_availability?: {
+        weekdays: number[];
+        start_time: string;
+        end_time: string;
+        timezone: string;
+        mode: string;
+        location_label: string | null;
+      } | null;
     }
   | {
       authenticated: false;
@@ -62,12 +71,15 @@ export async function GET(
     const isDashboardView =
       request.nextUrl.searchParams.get("view") === "dashboard";
     const healerProfile = await getHealerProfileByUserId(user.id);
+    const recurringAvailability = healerProfile
+      ? await getHealerRecurringAvailabilityRule(user.id)
+      : null;
 
     if (isRouteView) {
       return NextResponse.json(
         {
           authenticated: true,
-          profile_complete: Boolean(healerProfile),
+          profile_complete: Boolean(healerProfile) && Boolean(recurringAvailability),
         },
         { status: 200 },
       );
@@ -89,7 +101,7 @@ export async function GET(
                 ? user.user_metadata.full_name
                 : null,
           },
-          profile_complete: Boolean(healerProfile),
+          profile_complete: Boolean(healerProfile) && Boolean(recurringAvailability),
           profile: healerProfile
             ? {
                 slug: healerProfile.slug,
@@ -144,7 +156,7 @@ export async function GET(
               ? user.user_metadata.full_name
               : null,
         },
-        profile_complete: Boolean(profile),
+        profile_complete: Boolean(profile) && Boolean(recurringAvailability),
         profile: profile
           ? {
               slug: profile.slug,
@@ -180,6 +192,16 @@ export async function GET(
           name: entry.name,
           code: entry.code,
         })),
+        recurring_availability: recurringAvailability
+          ? {
+              weekdays: recurringAvailability.weekdays,
+              start_time: recurringAvailability.start_time,
+              end_time: recurringAvailability.end_time,
+              timezone: recurringAvailability.timezone,
+              mode: recurringAvailability.mode,
+              location_label: recurringAvailability.location_label,
+            }
+          : null,
       },
       { status: 200 },
     );

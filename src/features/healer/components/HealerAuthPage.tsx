@@ -8,6 +8,7 @@ import HealerProfileEditor, {
   createEmptyHealerProfileFormValue,
   type HealerProfileFormValue,
 } from './HealerProfileEditor.tsx';
+import HealerAvailabilityPage from './HealerAvailabilityPage';
 import {
   buildAuthHref,
   buildOnboardingHref,
@@ -59,6 +60,14 @@ type HealerMeResponse =
         name: string;
         code: string;
       }>;
+      recurring_availability?: {
+        weekdays: number[];
+        start_time: string;
+        end_time: string;
+        timezone: string;
+        mode: string;
+        location_label: string | null;
+      } | null;
     }
   | {
       authenticated: false;
@@ -130,6 +139,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
   const router = useRouter();
   const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
 
+  const [step, setStep] = useState<'profile' | 'availability'>('profile');
   const [loading, setLoading] = useState(true);
   const [profilePending, setProfilePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,10 +191,21 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
           throw new Error('Unable to load your healer onboarding state.');
         }
 
-        setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
+        if (data.profile) {
+          setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
+          if (!data.recurring_availability) {
+            setStep('availability');
+            setInfo('Set up your weekly availability hours so admin can review and approve your listing.');
+          } else {
+            setStep('profile');
+            setInfo('Complete your healer profile so you can list your services on SheHealy.');
+          }
+        } else {
+          setStep('profile');
+          setInfo('Complete your healer profile so you can list your services on SheHealy.');
+        }
         setRegisteredEmail(data.user.email ?? null);
         setSpecializationOptions(data.available_specializations);
-        setInfo('Complete your healer profile so you can list your services on SheHealy.');
       } catch (caughtError) {
         if (!active) {
           return;
@@ -256,7 +277,8 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
         );
       }
 
-      router.replace(resolvedNextPath);
+      setStep('availability');
+      setInfo('Set up your weekly availability hours so admin can review and approve your listing.');
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -352,11 +374,11 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
           </section>
         ) : null}
 
-        {!loading ? (
+        {!loading && step === 'profile' ? (
           <section className={styles.profileCard}>
             <div className={styles.cardHeader}>
               <div>
-                <p className={styles.kicker}>Onboarding</p>
+                <p className={styles.kicker}>Onboarding - Step 1 of 2</p>
                 <h2 className={styles.sectionTitle}>Profile and services listing</h2>
               </div>
             </div>
@@ -368,6 +390,27 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
               onPhotoUpload={handlePhotoUpload}
               onSubmit={handleProfileSubmit}
             />
+          </section>
+        ) : null}
+
+        {!loading && step === 'availability' ? (
+          <section className={styles.profileCard}>
+            <div className={styles.cardHeader}>
+              <div>
+                <p className={styles.kicker}>Onboarding - Step 2 of 2</p>
+                <h2 className={styles.sectionTitle}>Set up availability schedule</h2>
+              </div>
+            </div>
+            <div style={{ marginTop: '1.5rem' }}>
+              <HealerAvailabilityPage
+                variant="onboarding"
+                onSaveSuccess={() => {
+                  setTimeout(() => {
+                    router.replace(resolvedNextPath);
+                  }, 1500);
+                }}
+              />
+            </div>
           </section>
         ) : null}
       </div>

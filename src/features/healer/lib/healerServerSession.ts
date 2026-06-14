@@ -44,9 +44,14 @@ export async function requireHealerPageSession(nextPath: string): Promise<{
     throw new Error('Redirecting to healer sign-in.');
   }
 
-  const [{ supabaseServer }, { getHealerProfileByUserId }] = await Promise.all([
+  const [
+    { supabaseServer },
+    { getHealerProfileByUserId },
+    { getHealerRecurringAvailabilityRule },
+  ] = await Promise.all([
     import('../../../../lib/supabase-server.ts'),
     import('./healerAuth.ts'),
+    import('../../../shared/lib/healerRecurringAvailability.ts'),
   ]);
   const { data, error } = await supabaseServer.auth.getUser(accessToken);
 
@@ -59,10 +64,13 @@ export async function requireHealerPageSession(nextPath: string): Promise<{
   const role =
     typeof user.user_metadata?.role === 'string' ? user.user_metadata.role : null;
   const profile = await getHealerProfileByUserId(user.id);
+  const recurringAvailability = profile
+    ? await getHealerRecurringAvailabilityRule(user.id)
+    : null;
   const redirectTarget = getHealerPortalRedirectTarget({
     nextPath,
     userRole: role,
-    profileComplete: hasCompletedHealerProfile(profile),
+    profileComplete: Boolean(profile) && Boolean(recurringAvailability),
   });
 
   if (redirectTarget) {

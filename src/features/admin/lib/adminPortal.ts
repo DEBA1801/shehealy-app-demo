@@ -157,7 +157,8 @@ function hasStructuredConsultationNote(
 
 function deriveHealerReadiness(
   healer: RawHealerProfile,
-  specializationNames: string[]
+  specializationNames: string[],
+  hasAvailability: boolean
 ): AdminHealerReadiness {
   const missingFields: string[] = [];
 
@@ -189,6 +190,10 @@ function deriveHealerReadiness(
     missingFields.push('Specialization');
   }
 
+  if (!hasAvailability) {
+    missingFields.push('Availability');
+  }
+
   return {
     ready_for_directory: missingFields.length === 0,
     missing_fields: missingFields,
@@ -215,11 +220,12 @@ function normalizeHealerRecord(params: {
   email?: string | null;
   specializationNames: string[];
   performance?: AdminHealerPerformanceSummary;
+  hasAvailability?: boolean;
 }): AdminHealerRecord {
-  const { profile, fullName, specializationNames } = params;
+  const { profile, fullName, specializationNames, hasAvailability = false } = params;
   const performance =
     params.performance ?? buildEmptyHealerPerformanceSummary();
-  const readiness = deriveHealerReadiness(profile, specializationNames);
+  const readiness = deriveHealerReadiness(profile, specializationNames, hasAvailability);
 
   return {
     user_id: profile.user_id,
@@ -253,6 +259,7 @@ function toAdminHealerListItem(params: {
   fullName: string;
   specializationNames: string[];
   performance?: AdminHealerPerformanceSummary;
+  hasAvailability?: boolean;
 }): AdminHealerListItem {
   const healer = normalizeHealerRecord(params);
 
@@ -821,11 +828,20 @@ async function buildAdminHealerRecords(
   healerProfiles: RawHealerProfile[]
 ): Promise<AdminHealerRecord[]> {
   const healerUserIds = healerProfiles.map((entry) => entry.user_id);
-  const [profiles, specializationsByHealer, performanceMap] = await Promise.all([
+  const [profiles, specializationsByHealer, performanceMap, availabilityRules] = await Promise.all([
     getUserLookups(healerUserIds),
     getHealerSpecializationNames(healerUserIds),
     buildHealerPerformanceMap(healerUserIds),
+    healerUserIds.length > 0
+      ? supabaseServer
+          .from('healer_recurring_availability_rules')
+          .select('healer_user_id')
+          .in('healer_user_id', healerUserIds)
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  const healersWithAvailability = new Set(
+    (availabilityRules?.data ?? []).map((entry) => entry.healer_user_id)
+  );
 
   return healerProfiles.map((entry) =>
     normalizeHealerRecord({
@@ -837,6 +853,7 @@ async function buildAdminHealerRecords(
       email: profiles.get(entry.user_id)?.email ?? null,
       specializationNames: specializationsByHealer.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
+      hasAvailability: healersWithAvailability.has(entry.user_id),
     })
   );
 }
@@ -845,11 +862,20 @@ async function buildAdminHealerListItems(
   healerProfiles: RawHealerProfile[]
 ): Promise<AdminHealerListItem[]> {
   const healerUserIds = healerProfiles.map((entry) => entry.user_id);
-  const [profiles, specializationsByHealer, performanceMap] = await Promise.all([
+  const [profiles, specializationsByHealer, performanceMap, availabilityRules] = await Promise.all([
     getUserLookups(healerUserIds),
     getHealerSpecializationNames(healerUserIds),
     buildHealerPerformanceMap(healerUserIds),
+    healerUserIds.length > 0
+      ? supabaseServer
+          .from('healer_recurring_availability_rules')
+          .select('healer_user_id')
+          .in('healer_user_id', healerUserIds)
+      : Promise.resolve({ data: null, error: null }),
   ]);
+  const healersWithAvailability = new Set(
+    (availabilityRules?.data ?? []).map((entry) => entry.healer_user_id)
+  );
 
   return healerProfiles.map((entry) =>
     toAdminHealerListItem({
@@ -860,6 +886,7 @@ async function buildAdminHealerListItems(
       ),
       specializationNames: specializationsByHealer.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
+      hasAvailability: healersWithAvailability.has(entry.user_id),
     })
   );
 }
@@ -1044,9 +1071,10 @@ async function restoreHealerProfile(params: {
 }
 
 async function ensureHealerReadyForDirectory(healerUserId: string): Promise<void> {
-  const [healerProfiles, specializationsByHealer] = await Promise.all([
+  const [healerProfiles, specializationsByHealer, recurringAvailability] = await Promise.all([
     getHealerProfiles({ healerUserIds: [healerUserId] }),
     getHealerSpecializationNames([healerUserId]),
+    getHealerRecurringAvailabilityRule(healerUserId),
   ]);
   const healerProfile = healerProfiles[0];
 
@@ -1056,7 +1084,8 @@ async function ensureHealerReadyForDirectory(healerUserId: string): Promise<void
 
   const readiness = deriveHealerReadiness(
     healerProfile,
-    specializationsByHealer.get(healerUserId) ?? []
+    specializationsByHealer.get(healerUserId) ?? [],
+    Boolean(recurringAvailability)
   );
 
   if (!readiness.ready_for_directory) {
@@ -1193,9 +1222,10 @@ export async function mutateAdminHealer(params: {
 
   if (params.action === 'send_reminder') {
     const reviewTimestamp = new Date().toISOString();
-    const [healerProfiles, specializationsByHealer] = await Promise.all([
+    const [healerProfiles, specializationsByHealer, recurringAvailability] = await Promise.all([
       getHealerProfiles({ healerUserIds: [params.healerUserId] }),
       getHealerSpecializationNames([params.healerUserId]),
+      getHealerRecurringAvailabilityRule(params.healerUserId),
     ]);
     const healerProfile = healerProfiles[0];
 
@@ -1205,7 +1235,8 @@ export async function mutateAdminHealer(params: {
 
     const readiness = deriveHealerReadiness(
       healerProfile,
-      specializationsByHealer.get(params.healerUserId) ?? []
+      specializationsByHealer.get(params.healerUserId) ?? [],
+      Boolean(recurringAvailability)
     );
     const reminderReason = buildHealerProfileReminderReason(readiness);
 

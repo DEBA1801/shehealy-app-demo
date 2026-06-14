@@ -31,12 +31,15 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
     specialization_names: [],
     readiness: {
       ready_for_directory: false,
-      missing_fields: ["bio", "fee_amount"],
+      missing_fields: ["bio", "fee_amount", "Availability"],
     },
   });
 
-  assert.equal(audit.missingCount, 2);
+  assert.equal(audit.missingCount, 3);
   assert.equal(audit.statusLabel, "Needs attention");
   assert.equal(audit.missingFieldLabels[0], "Bio");
+  assert.equal(audit.missingFieldLabels[2], "Availability");
   assert.match(audit.checks[5]?.detail ?? "", /discover and book this healer/);
+  assert.equal(audit.checks[6]?.passed, false);
+  assert.match(audit.checks[6]?.detail ?? "", /Availability hours must be set up/);
 });

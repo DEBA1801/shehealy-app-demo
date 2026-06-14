@@ -13,6 +13,7 @@ import {
   getEivaSessionStepForQuestion,
   mentalFlow,
   parseMentalFlowMultiSelectAnswer,
+  shouldUseHigherNeedBranch,
   type MentalFlowQuestion,
 } from "@/src/features/healie/lib/mentalFlow";
 import {
@@ -32,6 +33,7 @@ type FlowNextResponse =
 type EivaSessionPageProps = {
   initialAuthReady?: boolean;
   initialSessionDetail?: InitialEivaSessionData | null;
+  guestMode?: boolean;
 };
 
 type AnsweredEntry = {
@@ -264,6 +266,7 @@ function AnswerEntryRow({
 export default function EivaSessionPage({
   initialAuthReady = false,
   initialSessionDetail = null,
+  guestMode = false,
 }: EivaSessionPageProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -349,6 +352,13 @@ export default function EivaSessionPage({
       : { duration, repeat: Infinity, ease: "easeInOut" as const };
 
   useEffect(() => {
+    if (guestMode) {
+      setAuthLoading(false);
+      setLoading(false);
+      setError(null);
+      return;
+    }
+
     let active = true;
 
     async function ensureHealieAccess() {
@@ -550,6 +560,22 @@ export default function EivaSessionPage({
     setAnsweredEntries([]);
     setMultiSelectAnswer([]);
 
+    if (guestMode) {
+      setSessionId("guest-session");
+      const firstQuestion = mentalFlow.questions[mentalFlow.start];
+      setCurrentQuestion(firstQuestion);
+      setDone(false);
+      setTextAnswer("");
+      setLoading(false);
+      try {
+        localStorage.removeItem("guest_assessment_answers");
+        localStorage.removeItem("guest_assessment_completed");
+      } catch (e) {
+        console.error(e);
+      }
+      return;
+    }
+
     try {
       const data: { session_id: string; question: MentalFlowQuestion } =
         await clientAuthedFetchJson("/api/session/start", {
@@ -586,6 +612,94 @@ export default function EivaSessionPage({
     setLoading(true);
     setError(null);
     setCurrentQuestion(null);
+
+    if (guestMode) {
+      try {
+        const stored = localStorage.getItem("guest_assessment_answers");
+        const answers: Record<string, string> = stored ? JSON.parse(stored) : {};
+        answers[submittedQuestion.id] = submittedRaw;
+        localStorage.setItem("guest_assessment_answers", JSON.stringify(answers));
+
+        let nextQuestionId: string | null = null;
+        if (submittedQuestion.id !== "q4") {
+          if (submittedQuestion.type === "multi_select") {
+            nextQuestionId = submittedQuestion.next ?? null;
+          } else if (submittedQuestion.type === "mcq") {
+            const selectedOption = submittedQuestion.options?.find(
+              (option) => option.value === submittedRaw
+            );
+            nextQuestionId = selectedOption?.next ?? submittedQuestion.next ?? null;
+          } else {
+            nextQuestionId = submittedQuestion.next ?? null;
+          }
+        } else {
+          const selectedFeelings = parseMentalFlowMultiSelectAnswer(answers.q1 ?? "") ?? [];
+          const impactLevel = Number(answers.q3);
+          const safeImpactLevel = Number.isNaN(impactLevel) ? null : impactLevel;
+          nextQuestionId = shouldUseHigherNeedBranch({
+            selectedFeelings,
+            impactLevel: safeImpactLevel,
+            supportStateValue: submittedRaw,
+          })
+            ? "q6a"
+            : "q10";
+        }
+
+        const displayAnswer = resolveAnswerLabel(submittedQuestion, submittedRaw);
+        setAnsweredEntries((prev) => [
+          {
+            id: submittedQuestion.id,
+            question: submittedQuestion.text,
+            answer: submittedRaw,
+            displayAnswer,
+            type: submittedQuestion.type,
+          },
+          ...prev,
+        ]);
+
+        if (!nextQuestionId) {
+          setDone(true);
+          setCurrentQuestion(null);
+          setTextAnswer("");
+          setProgressShowUpTo(false);
+          localStorage.setItem("guest_assessment_completed", "true");
+        } else {
+          const nextQuestion = mentalFlow.questions[nextQuestionId];
+          setCurrentQuestion(nextQuestion);
+          setDone(false);
+          setTextAnswer("");
+          
+          const nextStepIndex = getEivaSessionStepForQuestion(nextQuestion.id) ?? stepIndex;
+          setStepIndex(nextStepIndex);
+          setProgressShowUpTo(nextStepIndex <= EIVA_PROGRESS_BRANCHING_STEP);
+          setProgressTotal(
+            nextQuestion.id === "q10"
+              ? EIVA_PROGRESS_LOWER_TOTAL
+              : nextQuestion.id === "q6a" || nextQuestion.id === "q9"
+                ? EIVA_PROGRESS_HIGHER_TOTAL
+                : EIVA_PROGRESS_MAX_STEPS
+          );
+        }
+
+        if (submittedQuestion.id === "q10") {
+          setStepIndex(EIVA_PROGRESS_LOWER_TOTAL);
+          setProgressTotal(EIVA_PROGRESS_LOWER_TOTAL);
+          setProgressShowUpTo(false);
+        }
+
+        if (submittedQuestion.id === "q9") {
+          setStepIndex(EIVA_PROGRESS_HIGHER_TOTAL);
+          setProgressTotal(EIVA_PROGRESS_HIGHER_TOTAL);
+          setProgressShowUpTo(false);
+        }
+      } catch (err) {
+        console.error("Guest answer submit error:", err);
+        setError("Failed to save answer in guest session.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       await fetchNextQuestion({

@@ -17,6 +17,8 @@ import EivaMascot from "@/src/features/healie/components/EivaMascot";
 import { getComposerEnterBehavior } from "@/src/features/healie/lib/eivaChatComposer";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
+import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
+import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
 type ChatSessionRecord = {
   id: string;
@@ -450,7 +452,15 @@ function renderAssistantMessageContent(content: string): ReactNode {
   );
 }
 
-export default function EivaChatPage() {
+export default function EivaChatPage({
+  initialAuthReady = false,
+  initialSessionDetail = null,
+  guestMode = false,
+}: {
+  initialAuthReady?: boolean;
+  initialSessionDetail?: any;
+  guestMode?: boolean;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -485,6 +495,7 @@ export default function EivaChatPage() {
   const [feedbackByMessageId, setFeedbackByMessageId] = useState<
     Record<string, FeedbackEntry>
   >({});
+  const [syncingGuest, setSyncingGuest] = useState(false);
 
   useEffect(() => {
     setHasMounted(true);
@@ -507,6 +518,150 @@ export default function EivaChatPage() {
 
       setLoading(true);
       setError(null);
+
+      if (guestMode) {
+        try {
+          const cachedMessagesRaw = localStorage.getItem("guest_chat_messages");
+          const cachedAnswersRaw = localStorage.getItem("guest_assessment_answers");
+
+          if (cachedMessagesRaw) {
+            setMessages(JSON.parse(cachedMessagesRaw));
+            setChatSession({
+              id: "guest-session",
+              title: "EIVA Guest Chat",
+              context_summary: "Guest check-in",
+              status: "active",
+              created_at: new Date().toISOString(),
+              last_message_at: new Date().toISOString(),
+            });
+            setLoading(false);
+            setAuthLoading(false);
+            return;
+          }
+
+          if (!cachedAnswersRaw) {
+            throw new Error("No check-in answers found. Please complete the assessment first.");
+          }
+
+          const rawAnswers = JSON.parse(cachedAnswersRaw);
+          const answersList = Object.entries(rawAnswers).map(([key, val]) => {
+            const question = mentalFlow.questions[key];
+            let label = val;
+            if (question) {
+              if (question.type === "mcq" && question.options) {
+                label = question.options.find((opt) => opt.value === val)?.label || val;
+              } else if (question.type === "multi_select" && question.options) {
+                try {
+                  const parsed = JSON.parse(val as string);
+                  if (Array.isArray(parsed)) {
+                    label = parsed
+                      .map((v) => question.options?.find((opt) => opt.value === v)?.label || v)
+                      .join(" • ");
+                  }
+                } catch (e) {}
+              }
+            }
+            return {
+              response_value: {
+                question_key: key,
+                value: val as string,
+                label: label as string,
+                input_type: question?.type,
+              },
+              answered_at: new Date().toISOString(),
+            };
+          });
+
+          const summary = buildAssessmentSummary(answersList);
+
+          const res = await fetch("/api/guest/chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ assessmentSummary: summary }),
+          });
+
+          const data = await res.json();
+          if (data.error) {
+            throw new Error(data.error);
+          }
+
+          const welcomeMsg: ChatMessageRecord = {
+            id: `guest-msg-welcome-${Date.now()}`,
+            sender_role: "assistant",
+            content: data.message,
+            created_at: new Date().toISOString(),
+            risk_level: data.result?.severity ?? "medium",
+            escalation_recommended: data.result?.recommend_healer ?? false,
+            content_json: data.result ?? null,
+          };
+
+          setMessages([welcomeMsg]);
+          localStorage.setItem("guest_chat_messages", JSON.stringify([welcomeMsg]));
+          setChatSession({
+            id: "guest-session",
+            title: "EIVA Guest Chat",
+            context_summary: summary,
+            status: "active",
+            created_at: new Date().toISOString(),
+            last_message_at: new Date().toISOString(),
+          });
+        } catch (caughtError) {
+          setError(
+            caughtError instanceof Error
+              ? caughtError.message
+              : "Something went wrong while preparing the guest chat.",
+          );
+        } finally {
+          setLoading(false);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
+      // Check for guest sync pending before fetching regular sessions
+      const syncPending = localStorage.getItem("guest_sync_pending") === "true";
+      if (syncPending && !guestMode) {
+        setSyncingGuest(true);
+        try {
+          const guestMessagesRaw = localStorage.getItem("guest_chat_messages");
+          const guestAnswersRaw = localStorage.getItem("guest_assessment_answers");
+
+          if (guestMessagesRaw && guestAnswersRaw) {
+            const guestMessages = JSON.parse(guestMessagesRaw);
+            const guestAnswers = JSON.parse(guestAnswersRaw);
+
+            const syncRes = await fetch("/api/chat/sync-guest", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                messages: guestMessages,
+                answers: guestAnswers,
+              }),
+            });
+
+            const syncData = await syncRes.json();
+            if (syncData.chat_session_id) {
+              localStorage.removeItem("guest_sync_pending");
+              localStorage.removeItem("guest_chat_messages");
+              localStorage.removeItem("guest_assessment_answers");
+              localStorage.removeItem("guest_assessment_completed");
+
+              setSyncingGuest(false);
+              router.replace(`/chat?chat_session_id=${syncData.chat_session_id}`);
+              return;
+            }
+          }
+        } catch (syncErr) {
+          console.error("Guest sync failed:", syncErr);
+        } finally {
+          localStorage.removeItem("guest_sync_pending");
+          setSyncingGuest(false);
+        }
+      }
 
       if (chatSessionId && hydratedChatSessionIdRef.current === chatSessionId) {
         if (active) {
@@ -594,6 +749,10 @@ export default function EivaChatPage() {
   }, [router, searchParams]);
 
   useEffect(() => {
+    if (guestMode) {
+      setHealerSummary(null);
+      return;
+    }
     let active = true;
 
     async function loadHealerSummary() {
@@ -635,6 +794,13 @@ export default function EivaChatPage() {
   }, [router]);
 
   useEffect(() => {
+    if (guestMode) {
+      setHealieProfile({
+        full_name: "Guest Explorer",
+        photo_url: null,
+      });
+      return;
+    }
     let active = true;
 
     async function loadHealieProfile() {
@@ -873,6 +1039,64 @@ export default function EivaChatPage() {
     setSending(true);
     setError(null);
 
+    if (guestMode) {
+      const guestUserMessageCount = messages.filter(m => m.sender_role === "healie").length;
+      if (guestUserMessageCount >= 3) {
+        setSending(false);
+        return;
+      }
+
+      try {
+        const formattedHistory = [...messages, pendingMessage].map((msg) => ({
+          role: msg.sender_role === "healie" ? ("user" as const) : ("assistant" as const),
+          content: msg.content.trim(),
+        }));
+
+        const res = await fetch("/api/guest/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            assessmentSummary: chatSession.context_summary || "",
+            chatHistory: formattedHistory,
+          }),
+        });
+
+        const data = await res.json();
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        const assistantMsg: ChatMessageRecord = {
+          id: `guest-msg-reply-${Date.now()}`,
+          sender_role: "assistant",
+          content: data.message,
+          created_at: new Date().toISOString(),
+          risk_level: data.result?.severity ?? "medium",
+          escalation_recommended: data.result?.recommend_healer ?? false,
+          content_json: data.result ?? null,
+        };
+
+        const updatedMessages = [...messages, pendingMessage, assistantMsg];
+        setMessages(updatedMessages);
+        localStorage.setItem("guest_chat_messages", JSON.stringify(updatedMessages));
+      } catch (caughtError) {
+        setMessages((current) =>
+          current.filter((entry) => entry.id !== pendingMessage.id),
+        );
+        setDraft(pendingMessage.content);
+        setError(
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Something went wrong while sending guest message.",
+        );
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+
     try {
       const data: { message: ChatMessageRecord } = await clientAuthedFetchJson(
         "/api/chat/message",
@@ -917,6 +1141,26 @@ export default function EivaChatPage() {
     }
   }
 
+  function handleGuestLogin() {
+    try {
+      localStorage.setItem("guest_sync_pending", "true");
+      router.push(`/auth?next=${encodeURIComponent("/chat?sync_guest=true")}`);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function handleResetGuestChat() {
+    try {
+      localStorage.removeItem("guest_chat_messages");
+      localStorage.removeItem("guest_assessment_answers");
+      localStorage.removeItem("guest_assessment_completed");
+      router.push("/eiva-session");
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
   const latestAssistantMessage = useMemo(
     () => getLastAssistantMessage(messages),
     [messages],
@@ -941,6 +1185,29 @@ export default function EivaChatPage() {
     healerSummary === null
       ? "Checking availability"
       : `${availableHealerCount} healer${availableHealerCount === 1 ? "" : "s"} available`;
+
+  const GUEST_MESSAGE_LIMIT = 3;
+  const guestUserMessageCount = useMemo(
+    () => messages.filter((m) => m.sender_role === "healie").length,
+    [messages]
+  );
+  const limitReached = guestMode && guestUserMessageCount >= GUEST_MESSAGE_LIMIT;
+
+  if (syncingGuest) {
+    return (
+      <main className={styles.shell}>
+        <div className={styles.syncingScreen}>
+          <div className={styles.syncingBox}>
+            <EivaMascot tone="steady" size="lg" />
+            <h2 className={styles.syncingTitle}>Saving your EIVA session...</h2>
+            <p className={styles.syncingBody}>
+              We are saving your guest check-in answers and messages to your SheHealy account. One moment...
+            </p>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!hasMounted) {
     return (
@@ -1026,37 +1293,51 @@ export default function EivaChatPage() {
           </div>
 
           <div className={styles.metaStack}>
-            <div className={`${styles.statusCard} ${statusCopy.toneClass}`}>
-              <h2 className={styles.statusTitle}>{statusCopy.title}</h2>
-              <p className={styles.statusText}>{statusCopy.body}</p>
-              {shouldShowHealerBookingCta ? (
+            {guestMode ? (
+              <div className={`${styles.statusCard} ${styles.statusNeutral}`}>
+                <h2 className={styles.statusTitle}>Guest Preview</h2>
+                <p className={styles.statusText}>
+                  You are previewing EIVA. Log in or sign up to save this session and unlock unlimited chat.
+                </p>
                 <div className={styles.statusActions}>
-                  <Link className={styles.healerCta} href={healerBookingHref}>
-                    <span className={styles.healerCtaCopy}>
-                      <span className={styles.healerCtaTitle}>
-                        Book a healer
-                      </span>
-                      <span className={styles.healerCtaCount}>
-                        {healerCountText}
-                      </span>
-                    </span>
-                    <span className={styles.healerCtaAvatar} aria-hidden="true">
-                      <ProfilePhoto
-                        src={healerSummary?.preview_healer?.photo_url ?? null}
-                        alt={
-                          healerSummary?.preview_healer?.name ??
-                          "Healer profile photo"
-                        }
-                        size="sm"
-                      />
-                    </span>
-                  </Link>
-                  <Link className={styles.statusLinkSecondary} href="/healie">
-                    Back to portal
-                  </Link>
+                  <button onClick={handleGuestLogin} className={styles.limitLoginButton} style={{ width: "100%" }}>
+                    Sign Up / Log In
+                  </button>
                 </div>
-              ) : null}
-            </div>
+              </div>
+            ) : (
+              <div className={`${styles.statusCard} ${statusCopy.toneClass}`}>
+                <h2 className={styles.statusTitle}>{statusCopy.title}</h2>
+                <p className={styles.statusText}>{statusCopy.body}</p>
+                {shouldShowHealerBookingCta ? (
+                  <div className={styles.statusActions}>
+                    <Link className={styles.healerCta} href={healerBookingHref}>
+                      <span className={styles.healerCtaCopy}>
+                        <span className={styles.healerCtaTitle}>
+                          Book a healer
+                        </span>
+                        <span className={styles.healerCtaCount}>
+                          {healerCountText}
+                        </span>
+                      </span>
+                      <span className={styles.healerCtaAvatar} aria-hidden="true">
+                        <ProfilePhoto
+                          src={healerSummary?.preview_healer?.photo_url ?? null}
+                          alt={
+                            healerSummary?.preview_healer?.name ??
+                            "Healer profile photo"
+                          }
+                          size="sm"
+                        />
+                      </span>
+                    </Link>
+                    <Link className={styles.statusLinkSecondary} href="/healie">
+                      Back to portal
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
         </aside>
 
@@ -1072,7 +1353,13 @@ export default function EivaChatPage() {
               </p>
             </div>
 
-            {latestAssistantMessage?.content_json?.severity ? (
+            {guestMode ? (
+              <span className={styles.guestCounterBadge}>
+                {limitReached
+                  ? "Preview Limit Reached"
+                  : `Preview: ${GUEST_MESSAGE_LIMIT - guestUserMessageCount} of ${GUEST_MESSAGE_LIMIT} free messages remaining`}
+              </span>
+            ) : latestAssistantMessage?.content_json?.severity ? (
               <span className={styles.pill}>
                 Severity: {latestAssistantMessage.content_json.severity}
               </span>
@@ -1286,62 +1573,81 @@ export default function EivaChatPage() {
           </div>
 
           <div className={styles.composer}>
-            <div className={styles.inputWrap}>
-              <textarea
-                className={styles.textArea}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={handleComposerKeyDown}
-                placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
-                disabled={
-                  loading ||
-                  authLoading ||
-                  Boolean(error) ||
-                  sending ||
-                  !chatSession
-                }
-              />
-
-              <div className={styles.actions}>
-                <p className={styles.helperText}>
-                  EIVA is only here to support, not diagnose. If the
-                  conversation sounds high concern, she will encourage
-                  professional care.
-                </p>
-
-                <div className={styles.buttonRow}>
-                  <button
-                    className={styles.secondaryButton}
-                    type="button"
-                    onClick={() => router.push("/eiva-session")}
-                    disabled={sending}
-                  >
-                    Start new session
-                  </button>
-                  <button
-                    className={styles.primaryButton}
-                    type="button"
-                    onClick={() => void handleSendMessage()}
-                    disabled={
-                      loading ||
-                      authLoading ||
-                      Boolean(error) ||
-                      sending ||
-                      !chatSession ||
-                      draft.trim().length === 0
-                    }
-                  >
-                    {sending ? (
-                      <span className={styles.buttonThinkingText}>
-                        EIVA is thinking
-                      </span>
-                    ) : (
-                      "Send message"
-                    )}
-                  </button>
+            {limitReached ? (
+              <div className={styles.limitOverlay}>
+                <div className={styles.limitBox}>
+                  <h3 className={styles.limitTitle}>Save your conversation with EIVA</h3>
+                  <p className={styles.limitBody}>
+                    You&apos;ve used all {GUEST_MESSAGE_LIMIT} preview messages. Sign up or log in now to save your conversation history and keep chatting with EIVA.
+                  </p>
+                  <div className={styles.limitActions}>
+                    <button onClick={handleGuestLogin} className={styles.limitLoginButton}>
+                      Log In / Sign Up to Continue
+                    </button>
+                    <button onClick={handleResetGuestChat} className={styles.limitResetButton}>
+                      Reset and start over
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className={styles.inputWrap}>
+                <textarea
+                  className={styles.textArea}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleComposerKeyDown}
+                  placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
+                  disabled={
+                    loading ||
+                    authLoading ||
+                    Boolean(error) ||
+                    sending ||
+                    !chatSession
+                  }
+                />
+
+                <div className={styles.actions}>
+                  <p className={styles.helperText}>
+                    EIVA is only here to support, not diagnose. If the
+                    conversation sounds high concern, she will encourage
+                    professional care.
+                  </p>
+
+                  <div className={styles.buttonRow}>
+                    <button
+                      className={styles.secondaryButton}
+                      type="button"
+                      onClick={() => router.push("/eiva-session")}
+                      disabled={sending}
+                    >
+                      Start new session
+                    </button>
+                    <button
+                      className={styles.primaryButton}
+                      type="button"
+                      onClick={() => void handleSendMessage()}
+                      disabled={
+                        loading ||
+                        authLoading ||
+                        Boolean(error) ||
+                        sending ||
+                        !chatSession ||
+                        draft.trim().length === 0
+                      }
+                    >
+                      {sending ? (
+                        <span className={styles.buttonThinkingText}>
+                          EIVA is thinking
+                        </span>
+                      ) : (
+                        "Send message"
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       </div>

@@ -121,6 +121,13 @@ export function buildHealerReadinessAudit(
           ? "New healies can discover and book this healer."
           : "Healie intake is currently hidden or access is disabled.",
     },
+    {
+      label: "Availability setup",
+      passed: !healer.readiness.missing_fields.includes("Availability"),
+      detail: !healer.readiness.missing_fields.includes("Availability")
+        ? "Weekly availability rules have been configured."
+        : "Availability hours must be set up before approval.",
+    },
   ];
 
   const passedChecks = checks.filter((check) => check.passed).length;
