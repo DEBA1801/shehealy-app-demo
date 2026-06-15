@@ -54,14 +54,15 @@ export default function ResetPasswordPage() {
       }
 
       if (password.length < 6) {
-        throw new Error("Password must be at least 6 characters long.");
+        throw new Error("Please enter a password that is at least 6 characters long.");
       }
 
       if (password !== confirmPassword) {
         throw new Error(
-          "Passwords do not match. Please make sure both fields are identical.",
+          "Passwords do not match. Please make sure both password fields are identical.",
         );
       }
+
 
       const { error: updateError } = await supabase.auth.updateUser({
         password,

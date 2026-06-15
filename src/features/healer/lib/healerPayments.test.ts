@@ -197,7 +197,7 @@ test('normalizeHealerBankAccountInput rejects invalid bank details', () => {
         bank_name: 'HDFC Bank',
         account_type: 'savings',
       }),
-    /account number must be 9 to 18 digits/i
+    /valid bank account number \(9 to 18 digits\)/i
   );
 });
 

@@ -167,9 +167,10 @@ export default function HealerAppointmentReschedulePage({
     event.preventDefault();
 
     if (!combinedStart || !combinedEnd || Number.isNaN(combinedStart.getTime()) || Number.isNaN(combinedEnd.getTime())) {
-      setError('Please choose a valid date and time range.');
+      setError('Please select a valid date and time slot for rescheduling.');
       return;
     }
+
 
     setSaving(true);
     setError(null);

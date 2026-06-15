@@ -312,7 +312,7 @@ export type HealerPrescriptionSendResult = {
 };
 
 export const HEALER_UNATTENDED_PRESCRIPTION_ERROR =
-  "Prescription generation is disabled for unattended appointments.";
+  "Prescription generation is only allowed for completed or attended consultations.";
 
 export type HealerDashboardActionItem = {
   id: string;
@@ -4419,7 +4419,7 @@ export async function rescheduleHealerAppointment(params: {
 
   if (conflictingBookedSlot) {
     throw new Error(
-      "The selected time overlaps with another booked appointment.",
+      "The selected time overlaps with another of your booked appointments.",
     );
   }
 

@@ -131,12 +131,12 @@ export async function PUT(
   const weekdays = normalizeWeekdays(body.weekdays);
 
   if (!weekdays) {
-    return NextResponse.json({ error: 'Select at least one weekday.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select at least one weekday.' }, { status: 400 });
   }
 
   if (!isValidTimeValue(body.start_time) || !isValidTimeValue(body.end_time)) {
     return NextResponse.json(
-      { error: 'A valid start_time and end_time are required.' },
+      { error: 'Please select a valid start and end time.' },
       { status: 400 }
     );
   }
@@ -150,20 +150,21 @@ export async function PUT(
     getTimeMinutes(startTime) >= getTimeMinutes(endTime)
   ) {
     return NextResponse.json(
-      { error: 'The end time must be after the start time.' },
+      { error: 'Please choose an end time that is after the start time.' },
       { status: 400 }
     );
   }
 
   if (typeof body.mode !== 'string' || !VALID_MODES.includes(body.mode as HealerConsultationMode)) {
-    return NextResponse.json({ error: 'A valid mode is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a valid consultation mode.' }, { status: 400 });
   }
 
   const timeZone = normalizeTimeZone(body.timezone);
 
   if (typeof body.timezone === 'string' && body.timezone.trim().length > 0 && !timeZone) {
-    return NextResponse.json({ error: 'A valid timezone is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a valid timezone.' }, { status: 400 });
   }
+
 
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);
@@ -215,21 +216,22 @@ export async function POST(
 
   if (typeof body.starts_at !== 'string' || typeof body.ends_at !== 'string') {
     return NextResponse.json(
-      { error: 'starts_at and ends_at are required.' },
+      { error: 'Please specify both a start date/time and an end date/time.' },
       { status: 400 }
     );
   }
 
   if (typeof body.mode !== 'string' || !VALID_MODES.includes(body.mode as HealerConsultationMode)) {
-    return NextResponse.json({ error: 'A valid mode is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a valid consultation mode.' }, { status: 400 });
   }
 
   if (
     body.status !== undefined &&
     (typeof body.status !== 'string' || !['available', 'blocked'].includes(body.status))
   ) {
-    return NextResponse.json({ error: 'A valid status is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a valid status.' }, { status: 400 });
   }
+
 
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);

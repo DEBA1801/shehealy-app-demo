@@ -89,10 +89,11 @@ export async function PATCH(
 
   if (typeof body.starts_at !== 'string' || typeof body.ends_at !== 'string') {
     return NextResponse.json(
-      { error: 'starts_at and ends_at are required.' },
+      { error: 'Please specify both start and end times.' },
       { status: 400 }
     );
   }
+
 
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);

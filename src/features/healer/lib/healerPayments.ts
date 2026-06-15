@@ -398,24 +398,25 @@ export function normalizeHealerBankAccountInput(
   const accountType = getTrimmedString(input.account_type).toLowerCase();
 
   if (!accountHolderName) {
-    throw new Error('Account holder name is required.');
+    throw new Error("Please enter the account holder's name.");
   }
 
   if (!/^\d{9,18}$/.test(accountNumber)) {
-    throw new Error('Bank account number must be 9 to 18 digits.');
+    throw new Error("Please enter a valid bank account number (9 to 18 digits).");
   }
 
   if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
-    throw new Error('IFSC code must use the Indian bank format, such as HDFC0001234.');
+    throw new Error("Please enter a valid 11-digit IFSC code (e.g., HDFC0001234).");
   }
 
   if (!bankName) {
-    throw new Error('Bank name is required.');
+    throw new Error("Please select or enter the bank name.");
   }
 
   if (accountType !== 'savings' && accountType !== 'current') {
-    throw new Error('Account type must be savings or current.');
+    throw new Error("Please select a valid account type (Savings or Current).");
   }
+
 
   return {
     account_holder_name: accountHolderName,

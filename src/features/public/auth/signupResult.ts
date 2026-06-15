@@ -15,10 +15,11 @@ export function getSignupNoSessionMessage(params: {
   duplicateSignup: boolean;
 }): string {
   if (params.duplicateSignup) {
-    return 'An account already exists for this email. Please sign in with the account type you originally created.';
+    return 'An account already exists for this email address. Please sign in with the account type you originally created.';
   }
 
   return params.userType === 'healer'
-    ? 'Your healer account was created. Please confirm your email, then sign in to continue to healer onboarding.'
-    : 'Your account was created. Please confirm your email, then sign in to continue to Healie onboarding.';
+    ? 'Your healer account has been created successfully! Please check your email to verify your account, then sign in to complete your onboarding.'
+    : 'Your account has been created successfully! Please check your email to verify your account, then sign in to complete your onboarding.';
 }
+

@@ -190,21 +190,22 @@ export function validateCouponRecord(params: {
 export function couponFailureMessage(code: CouponValidationFailureCode): string {
   switch (code) {
     case 'not_found':
-      return 'Coupon code not found.';
+      return 'This coupon code is invalid.';
     case 'retired':
-      return 'This coupon is no longer active.';
+      return 'This coupon is no longer valid.';
     case 'expired':
       return 'This coupon has expired.';
     case 'limit_reached':
-      return 'This coupon has reached its usage limit.';
+      return 'This coupon usage limit has been reached.';
     case 'already_redeemed':
-      return 'You have already used this coupon.';
+      return 'You have already redeemed this coupon.';
     case 'free_appointment':
-      return 'Coupons apply only to paid consultations.';
+      return 'This consultation is free, so coupons do not apply.';
     case 'currency_mismatch':
-      return 'This coupon is not valid for this consultation.';
+      return 'This coupon is not valid for this currency or consultation.';
   }
 }
+
 
 async function loadCouponByCode(
   normalizedCode: string

@@ -20,6 +20,8 @@ import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
+const GUEST_MESSAGE_LIMIT = 25;
+
 type ChatSessionRecord = {
   id: string;
   title: string | null;
@@ -1041,7 +1043,7 @@ export default function EivaChatPage({
 
     if (guestMode) {
       const guestUserMessageCount = messages.filter(m => m.sender_role === "healie").length;
-      if (guestUserMessageCount >= 3) {
+      if (guestUserMessageCount >= GUEST_MESSAGE_LIMIT) {
         setSending(false);
         return;
       }
@@ -1150,16 +1152,7 @@ export default function EivaChatPage({
     }
   }
 
-  function handleResetGuestChat() {
-    try {
-      localStorage.removeItem("guest_chat_messages");
-      localStorage.removeItem("guest_assessment_answers");
-      localStorage.removeItem("guest_assessment_completed");
-      router.push("/eiva-session");
-    } catch (e) {
-      console.error(e);
-    }
-  }
+
 
   const latestAssistantMessage = useMemo(
     () => getLastAssistantMessage(messages),
@@ -1186,7 +1179,6 @@ export default function EivaChatPage({
       ? "Checking availability"
       : `${availableHealerCount} healer${availableHealerCount === 1 ? "" : "s"} available`;
 
-  const GUEST_MESSAGE_LIMIT = 3;
   const guestUserMessageCount = useMemo(
     () => messages.filter((m) => m.sender_role === "healie").length,
     [messages]
@@ -1355,9 +1347,7 @@ export default function EivaChatPage({
 
             {guestMode ? (
               <span className={styles.guestCounterBadge}>
-                {limitReached
-                  ? "Preview Limit Reached"
-                  : `Preview: ${GUEST_MESSAGE_LIMIT - guestUserMessageCount} of ${GUEST_MESSAGE_LIMIT} free messages remaining`}
+                {limitReached ? "Preview Limit Reached" : "Guest Preview"}
               </span>
             ) : latestAssistantMessage?.content_json?.severity ? (
               <span className={styles.pill}>
@@ -1578,14 +1568,11 @@ export default function EivaChatPage({
                 <div className={styles.limitBox}>
                   <h3 className={styles.limitTitle}>Save your conversation with EIVA</h3>
                   <p className={styles.limitBody}>
-                    You&apos;ve used all {GUEST_MESSAGE_LIMIT} preview messages. Sign up or log in now to save your conversation history and keep chatting with EIVA.
+                    You&apos;ve reached the limit of your free messages. Sign up or log in now to save your conversation history and keep chatting with EIVA.
                   </p>
                   <div className={styles.limitActions}>
                     <button onClick={handleGuestLogin} className={styles.limitLoginButton}>
                       Log In / Sign Up to Continue
-                    </button>
-                    <button onClick={handleResetGuestChat} className={styles.limitResetButton}>
-                      Reset and start over
                     </button>
                   </div>
                 </div>

@@ -34,6 +34,7 @@ test('getSignupNoSessionMessage tells existing emails to sign in instead of conf
       userType: 'healie',
       duplicateSignup: true,
     }),
-    'An account already exists for this email. Please sign in with the account type you originally created.'
+    'An account already exists for this email address. Please sign in with the account type you originally created.'
   );
 });
+

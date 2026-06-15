@@ -881,7 +881,7 @@ async function insertAppointment(
 
     if (error && !isMissingAppointmentsPricingColumnError(error)) {
       if (error.code === '23505') {
-        throw new Error('That slot was just booked. Please choose another one.');
+        throw new Error('This slot has already been booked. Please choose another slot.');
       }
 
       throw new Error(error.message || 'Failed to create the appointment.');
@@ -915,7 +915,7 @@ async function insertAppointment(
 
   if (error) {
     if (error.code === '23505') {
-      throw new Error('That slot was just booked. Please choose another one.');
+      throw new Error('This slot has already been booked. Please choose another slot.');
     }
 
     throw new Error(error.message || 'Failed to create the appointment.');
@@ -1102,7 +1102,7 @@ export async function getAppointmentById(params: {
   const data = await selectAppointmentById(params);
 
   if (!data) {
-    throw new Error('appointment_id was not found.');
+    throw new Error('The requested appointment could not be found.');
   }
 
   const [appointment] = await enrichAppointments([data]);
@@ -1183,11 +1183,11 @@ export async function createAppointment(params: {
   }
 
   if (!slot) {
-    throw new Error('slot_id was not found for this healer.');
+    throw new Error('The selected slot was not found for this healer.');
   }
 
   if (slot.status !== 'available') {
-    throw new Error('That slot is no longer available.');
+    throw new Error('The selected slot is no longer available.');
   }
 
   const { data: conflictingHealieBooking, error: conflictingHealieBookingError } =
@@ -1211,7 +1211,7 @@ export async function createAppointment(params: {
   }
 
   if (conflictingHealieBooking?.id) {
-    throw new Error('You already have a consultation booked for this time.');
+    throw new Error('You already have a consultation booked at this time.');
   }
 
   const { data: healerProfile, error: healerProfileError } = await withTimeout(
@@ -1465,7 +1465,7 @@ export async function cancelAppointment(params: {
   });
 
   if (!appointment) {
-    throw new Error('appointment_id was not found.');
+    throw new Error('The requested appointment could not be found.');
   }
 
   if (!['payment_pending', 'requested', 'confirmed'].includes(appointment.status)) {
@@ -1473,7 +1473,7 @@ export async function cancelAppointment(params: {
   }
 
   if (new Date(appointment.starts_at).getTime() <= Date.now()) {
-    throw new Error('This consultation can no longer be cancelled because it has already started.');
+    throw new Error('This consultation cannot be cancelled because it has already started.');
   }
 
   const updatedAppointment = await updateAppointmentStatusRecord({
@@ -1569,7 +1569,7 @@ export async function requestAppointmentCancellation(params: {
   });
 
   if (!appointment) {
-    throw new Error('appointment_id was not found.');
+    throw new Error('The requested appointment could not be found.');
   }
 
   if (

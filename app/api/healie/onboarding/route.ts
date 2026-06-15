@@ -44,14 +44,14 @@ export async function POST(
 
   if (!fullName) {
     return NextResponse.json(
-      { error: 'full_name is required.' },
+      { error: 'Please enter your full name.' },
       { status: 400 }
     );
   }
 
   if (!isBoolean(body.consent_to_ai) || !body.consent_to_ai) {
     return NextResponse.json(
-      { error: 'consent_to_ai must be accepted.' },
+      { error: 'Please agree to the AI consent guidelines to proceed.' },
       { status: 400 }
     );
   }
@@ -61,10 +61,11 @@ export async function POST(
     !body.consent_to_data_processing
   ) {
     return NextResponse.json(
-      { error: 'consent_to_data_processing must be accepted.' },
+      { error: 'Please agree to the data processing policy to proceed.' },
       { status: 400 }
     );
   }
+
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);

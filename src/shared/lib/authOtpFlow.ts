@@ -90,7 +90,7 @@ export async function prepareOtpRequest(params: {
   const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
 
   if (!normalizedIdentifier) {
-    throw new Error("Enter a valid email address or phone number.");
+    throw new Error("Please enter a valid email address or phone number.");
   }
 
   if (params.mode === "signup") {
@@ -118,7 +118,7 @@ export async function prepareOtpRequest(params: {
 
     if (availableChannels.length === 0) {
       throw new Error(
-        "Add a valid email address or mobile number to continue.",
+        "Please enter a valid email address or mobile phone number to continue.",
       );
     }
 
@@ -144,8 +144,8 @@ export async function prepareOtpRequest(params: {
   if (accounts.length === 0) {
     throw new Error(
       params.role === "healer"
-        ? "We could not find a healer account for that identifier."
-        : "We could not find a Healie account for that identifier.",
+        ? "We couldn't find a healer account matching that email address or phone number."
+        : "We couldn't find a Healie account matching that email address or phone number.",
     );
   }
 
@@ -185,7 +185,7 @@ export async function ensureOtpSignupIsAllowed(params: {
   const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
 
   if (!normalizedIdentifier) {
-    throw new Error("Enter a valid email address or phone number.");
+    throw new Error("Please enter a valid email address or phone number.");
   }
 
   const optionalContacts = normalizeOtpOptionalContacts({
@@ -210,8 +210,8 @@ export async function ensureOtpSignupIsAllowed(params: {
     if (existingAccounts.length > 0) {
       throw new Error(
         params.role === "healer"
-          ? "A healer account already exists for that email or phone number. Try signing in instead."
-          : "A Healie account already exists for that email or phone number. Try signing in instead.",
+          ? "A healer account with this email address or phone number already exists. Please try signing in instead."
+          : "A Healie account with this email address or phone number already exists. Please try signing in instead.",
       );
     }
   }
@@ -231,8 +231,8 @@ export async function resolveOtpVerificationTarget(params: {
   if (!targetValue) {
     throw new Error(
       params.channel === "sms"
-        ? "SMS OTP is not available for this account yet."
-        : "Email OTP is not available for this account yet.",
+        ? "SMS verification is currently not available for this account."
+        : "Email verification is currently not available for this account.",
     );
   }
 

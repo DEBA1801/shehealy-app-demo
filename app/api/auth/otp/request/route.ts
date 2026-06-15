@@ -74,27 +74,27 @@ export async function POST(
   });
 
   if (!role) {
-    return NextResponse.json({ error: 'role is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'A valid user role is required.' }, { status: 400 });
   }
 
   if (!mode) {
-    return NextResponse.json({ error: 'mode is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'A valid authentication mode is required.' }, { status: 400 });
   }
 
   if (!identifier) {
-    return NextResponse.json({ error: 'identifier is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your email address or phone number.' }, { status: 400 });
   }
 
   if (mode === 'signup' && !fullName) {
-    return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
   }
 
   if (mode === 'signup' && !optionalContacts.email) {
-    return NextResponse.json({ error: 'email is required for signup.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your email address to sign up.' }, { status: 400 });
   }
 
   if (mode === 'signup' && !optionalContacts.phoneNumber) {
-    return NextResponse.json({ error: 'phone_number is required for signup.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your phone number to sign up.' }, { status: 400 });
   }
 
   try {
@@ -160,8 +160,8 @@ export async function POST(
         {
           error:
             selectedChannel === 'sms'
-              ? 'SMS OTP is not available for this account yet.'
-              : 'Email OTP is not available for this account yet.',
+              ? 'SMS verification is currently not available for this account.'
+              : 'Email verification is currently not available for this account.',
         },
         { status: 400 }
       );

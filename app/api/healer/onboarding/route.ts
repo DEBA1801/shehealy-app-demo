@@ -117,40 +117,40 @@ export async function POST(
   );
 
   if (!fullName) {
-    return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
   }
 
   if (!licenseNumber) {
-    return NextResponse.json({ error: 'license_number is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your medical license number.' }, { status: 400 });
   }
 
   if (!phoneNumber) {
-    return NextResponse.json({ error: 'phone_number is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your phone number.' }, { status: 400 });
   }
 
   if (!Number.isFinite(yearsExperience) || yearsExperience < 0) {
     return NextResponse.json(
-      { error: 'years_experience must be a valid number.' },
+      { error: 'Please enter a valid number of years of experience.' },
       { status: 400 }
     );
   }
 
   if (!bio || bio.length < 24) {
     return NextResponse.json(
-      { error: 'bio must be at least 24 characters.' },
+      { error: 'Please write a short bio about yourself (at least 24 characters).' },
       { status: 400 }
     );
   }
 
   if (languages.length === 0) {
     return NextResponse.json(
-      { error: 'At least one language is required.' },
+      { error: 'Please select at least one language you speak.' },
       { status: 400 }
     );
   }
   if (education.length === 0) {
     return NextResponse.json(
-      { error: 'At least one educational qualification is required.' },
+      { error: 'Please add at least one educational qualification.' },
       { status: 400 }
     );
   }
@@ -158,7 +158,7 @@ export async function POST(
   for (const entry of education) {
     if (!entry.school_college || !entry.degree || !entry.passing_year) {
       return NextResponse.json(
-        { error: 'All fields (School/College, Degree, and Passing Year) are required for each qualification.' },
+        { error: 'Please fill in all education fields (School/College, Degree, and Passing Year).' },
         { status: 400 }
       );
     }
@@ -166,7 +166,7 @@ export async function POST(
 
   if (specializationIds.length === 0) {
     return NextResponse.json(
-      { error: 'At least one specialization is required.' },
+      { error: 'Please select at least one specialization.' },
       { status: 400 }
     );
   }
@@ -176,14 +176,14 @@ export async function POST(
     !specializationIds.includes(primarySpecializationId)
   ) {
     return NextResponse.json(
-      { error: 'A valid primary specialization is required.' },
+      { error: 'Please select a primary specialization.' },
       { status: 400 }
     );
   }
 
   if (consultationModes.length === 0) {
     return NextResponse.json(
-      { error: 'At least one valid consultation mode is required.' },
+      { error: 'Please select at least one consultation mode (e.g. Chat, Video, In-Person).' },
       { status: 400 }
     );
   }
@@ -193,17 +193,18 @@ export async function POST(
     (!Number.isFinite(feeAmount) || feeAmount < 0)
   ) {
     return NextResponse.json(
-      { error: 'fee_amount must be a valid positive number when provided.' },
+      { error: 'Please enter a valid positive number for the consultation fee.' },
       { status: 400 }
     );
   }
 
   if (typeof body.is_accepting_healies !== 'boolean') {
     return NextResponse.json(
-      { error: 'is_accepting_healies must be provided.' },
+      { error: 'Please indicate whether you are currently accepting new patients.' },
       { status: 400 }
     );
   }
+
 
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);

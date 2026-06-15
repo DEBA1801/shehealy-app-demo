@@ -276,7 +276,7 @@ export default function HealerBookingCard({
               setAppointments([]);
             }
           },
-          defaultErrorMessage: 'Failed to load your appointments.',
+          defaultErrorMessage: 'We couldn\'t load your appointments. Please try reloading the page.',
         });
 
         if (!active) {
@@ -289,7 +289,7 @@ export default function HealerBookingCard({
           return;
         }
 
-        if (caughtError instanceof Error && caughtError.message === 'Your session is missing or expired.') {
+        if (caughtError instanceof Error && caughtError.message === 'Your session has expired. Please sign in again.') {
           if (active) {
             setAppointments([]);
           }
@@ -409,7 +409,7 @@ export default function HealerBookingCard({
     setSuccessMessage(null);
 
     if (!selectedSlotId || !couponCode.trim()) {
-      setError('Enter a coupon code after selecting a slot.');
+      setError('Please select an availability slot before applying a coupon.');
       return;
     }
 
@@ -419,7 +419,7 @@ export default function HealerBookingCard({
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
-        throw new Error('Your session is missing or expired.');
+        throw new Error('Your session has expired. Please sign in again.');
       }
 
       const response = await fetch('/api/healie/appointments/coupon-preview', {
@@ -475,7 +475,7 @@ export default function HealerBookingCard({
     setSuccessMessage(null);
 
     if (!selectedSlotId) {
-      setError('Please choose a slot to continue.');
+      setError('Please select an availability slot to book your appointment.');
       return;
     }
 

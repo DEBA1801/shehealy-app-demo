@@ -70,9 +70,10 @@ test('calculateCouponPricing clamps flat coupons at zero', () => {
 test('couponFailureMessage maps already redeemed errors to healie copy', () => {
   assert.equal(
     couponFailureMessage('already_redeemed'),
-    'You have already used this coupon.'
+    'You have already redeemed this coupon.'
   );
 });
+
 
 test('applyCouponToBaseAmount returns final booking snapshot values', () => {
   assert.deepEqual(
@@ -103,6 +104,6 @@ test('applyCouponToBaseAmount returns final booking snapshot values', () => {
 test('couponFailureMessage returns the free appointment message', () => {
   assert.equal(
     couponFailureMessage('free_appointment'),
-    'Coupons apply only to paid consultations.'
+    'This consultation is free, so coupons do not apply.'
   );
 });

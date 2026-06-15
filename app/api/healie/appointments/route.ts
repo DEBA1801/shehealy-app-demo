@@ -63,7 +63,7 @@ export async function GET(
     const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Please complete your healie profile.' }, { status: 403 });
+      return NextResponse.json({ error: 'Please complete your profile details before continuing.' }, { status: 403 });
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -136,11 +136,11 @@ export async function POST(
   }
 
   if (!isNonEmptyString(body.healer_user_id)) {
-    return NextResponse.json({ error: 'healer_user_id is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'A valid healer ID is required.' }, { status: 400 });
   }
 
   if (!isNonEmptyString(body.slot_id)) {
-    return NextResponse.json({ error: 'slot_id is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a time slot for your appointment.' }, { status: 400 });
   }
 
   try {
@@ -148,7 +148,7 @@ export async function POST(
     const profile = await getHealieProfileByUserId(user.id);
 
     if (!profile) {
-      return NextResponse.json({ error: 'Please complete your healie profile.' }, { status: 403 });
+      return NextResponse.json({ error: 'Please complete your profile details before continuing.' }, { status: 403 });
     }
 
     const consultationProfile = getHealieConsultationProfileStatus({
@@ -160,7 +160,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            'Please complete your consultation profile before booking a healer consultation.',
+            'Please complete your consultation profile before booking an appointment.',
           error_code: 'consultation_profile_incomplete',
           missing_fields: consultationProfile.missingFields,
           redirect_to: buildConsultationProfileRedirect({

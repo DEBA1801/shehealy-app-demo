@@ -17,7 +17,7 @@ test('public auth page exposes identifier-first OTP flow with password fallback'
   assert.match(source, /We&apos;ll text a one-time code to this number\./);
   assert.match(source, /We&apos;ll send a secure sign-in link to your email\./);
   assert.match(source, /getOtpIdentifierType/);
-  assert.match(source, /Enter the verification code/);
+  assert.match(source, /enter the verification code/i);
   assert.match(source, /Use password/);
   assert.match(source, /\/api\/auth\/otp\/request/);
   assert.match(source, /\/api\/auth\/otp\/verify/);

@@ -338,26 +338,26 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
   const errors: string[] = [];
 
   if (!value.fullName.trim()) {
-    errors.push("Full name is required.");
+    errors.push("Please enter your full name.");
   }
 
   if (!value.licenseNumber.trim()) {
-    errors.push("License number is required.");
+    errors.push("Please enter your medical license number.");
   }
 
   const normalizedPhone = normalizeOtpPhoneNumber(value.phoneNumber);
   if (!normalizedPhone) {
-    errors.push("Please enter a valid mobile number (e.g. 98765 43210).");
+    errors.push("Please enter a valid mobile phone number.");
   }
 
   const yearsExperience = Number(value.yearsExperience);
 
   if (!Number.isFinite(yearsExperience) || yearsExperience < 0) {
-    errors.push("Years of experience must be a valid number.");
+    errors.push("Please enter a valid number of years of experience.");
   }
 
   if (value.bio.trim().length < 24) {
-    errors.push("Bio and services summary must be at least 24 characters.");
+    errors.push("Please write a short bio about yourself (minimum 24 characters).");
   }
 
   if (
@@ -366,11 +366,11 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
       .map((entry) => entry.trim())
       .filter(Boolean).length === 0
   ) {
-    errors.push("At least one language is required.");
+    errors.push("Please enter at least one language.");
   }
 
   if (value.education.length === 0) {
-    errors.push("At least one educational qualification is required.");
+    errors.push("Please add at least one educational qualification.");
   } else {
     for (const entry of value.education) {
       if (
@@ -379,7 +379,7 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
         !entry.passing_year.trim()
       ) {
         errors.push(
-          "All educational qualifications must have a school/college, degree, and passing year.",
+          "Please fill in all education fields (School/College, Degree, and Passing Year).",
         );
         break;
       }
@@ -387,29 +387,30 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
   }
 
   if (value.specializationIds.length === 0) {
-    errors.push("Select at least one mental health specialization.");
+    errors.push("Please select at least one specialization.");
   }
 
   if (
     value.primarySpecializationId === null ||
     !value.specializationIds.includes(value.primarySpecializationId)
   ) {
-    errors.push("Choose a primary specialization.");
+    errors.push("Please select a primary specialization.");
   }
 
   if (value.consultationModes.length === 0) {
-    errors.push("Select at least one consultation mode.");
+    errors.push("Please select at least one consultation mode (e.g., Video, Chat).");
   }
 
   if (
     value.feeAmount.trim() &&
     (!Number.isFinite(Number(value.feeAmount)) || Number(value.feeAmount) < 0)
   ) {
-    errors.push("Consultation fee must be a valid positive number.");
+    errors.push("Please enter a valid positive number for your consultation fee.");
   }
 
   return errors;
 }
+
 
 export default function HealerProfileEditor({
   initialValue,

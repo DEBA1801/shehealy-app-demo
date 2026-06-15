@@ -560,20 +560,21 @@ export default function HealerAvailabilityPage({
 
     try {
       if (selectedWeekdays.length === 0) {
-        throw new Error("Select at least one day of the week.");
+        throw new Error("Please select at least one day of the week.");
       }
 
       if (!rangeStart || !rangeEnd) {
-        throw new Error("Choose both a start date and an end date.");
+        throw new Error("Please select both a start date and an end date.");
       }
 
       if (rangeStart > rangeEnd) {
-        throw new Error("The end date must be after the start date.");
+        throw new Error("Please select an end date that is after the start date.");
       }
 
       if (!startTime || !endTime || startTime >= endTime) {
-        throw new Error("Choose a valid time window.");
+        throw new Error("Please select a valid time window.");
       }
+
 
       if (consultationSlotPreview.length === 0) {
         throw new Error(

@@ -78,30 +78,30 @@ export async function PATCH(
         : undefined;
 
   if (!fullName) {
-    return NextResponse.json({ error: 'full_name is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
   }
 
   if (!dateOfBirth || !isValidPastDateOfBirth(dateOfBirth)) {
     return NextResponse.json(
-      { error: 'date_of_birth must be a valid past date.' },
+      { error: 'Please enter a valid date of birth in the past.' },
       { status: 400 }
     );
   }
 
   if (!gender) {
-    return NextResponse.json({ error: 'gender is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select your gender.' }, { status: 400 });
   }
 
   if (gender === 'self_describe' && !genderSelfDescribe) {
     return NextResponse.json(
-      { error: 'gender_self_describe is required when gender is self_describe.' },
+      { error: 'Please describe your gender in the text field.' },
       { status: 400 }
     );
   }
 
   if (!phoneNumber || !isValidHealiePhoneNumber(phoneNumber)) {
     return NextResponse.json(
-      { error: 'phone_number must be a valid phone number.' },
+      { error: 'Please enter a valid phone number.' },
       { status: 400 }
     );
   }
@@ -112,7 +112,7 @@ export async function PATCH(
 
     if (!existingProfile) {
       return NextResponse.json(
-        { error: 'Please complete your healie profile first.' },
+        { error: 'Please complete your profile details first.' },
         { status: 403 }
       );
     }

@@ -808,11 +808,11 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
     try {
       if (!selectedChannel) {
-        throw new Error("Choose where to send your code first.");
+        throw new Error("Please choose a verification channel to receive your code.");
       }
 
       if (!otpCode.trim()) {
-        throw new Error("Enter the verification code.");
+        throw new Error("Please enter the verification code sent to your device.");
       }
 
       const response = await fetch("/api/auth/otp/verify", {
@@ -907,7 +907,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
 
       if (mode === "signup" && !fullName.trim()) {
         throw new Error(
-          "Please add your full name before creating an account.",
+          "Please enter your full name to create an account.",
         );
       }
 
@@ -925,7 +925,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         const normalizedEmail = normalizeOtpEmail(identifier);
 
         if (!normalizedEmail || !password.trim()) {
-          throw new Error("Enter a valid email address and password.");
+          throw new Error("Please enter a valid email address and password.");
         }
 
         const { data, error: signInError } =
@@ -939,7 +939,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         }
 
         if (!data.session?.access_token) {
-          throw new Error("Unable to start your session. Please try again.");
+          throw new Error("We couldn't start your session. Please try signing in again.");
         }
 
         const hasAdminAccess = await verifyAdminSession(

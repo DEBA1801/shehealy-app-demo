@@ -34,8 +34,9 @@ export async function PATCH(
     typeof body.status !== 'string' ||
     !['available', 'blocked', 'cancelled'].includes(body.status)
   ) {
-    return NextResponse.json({ error: 'A valid status is required.' }, { status: 400 });
+    return NextResponse.json({ error: 'Please select a valid status.' }, { status: 400 });
   }
+
 
   try {
     const user = await requireAuthenticatedHealerFromRequest(request);
