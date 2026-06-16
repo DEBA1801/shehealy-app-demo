@@ -261,9 +261,6 @@ export function MinimalFooter() {
             <h2 className="font-display text-2xl font-semibold tracking-[-0.04em] text-shehealy-ink">
               Make an Appointment
             </h2>
-            <p className="text-lg font-semibold leading-8 tracking-[-0.03em] text-shehealy-ink">
-              Your Health, Your Schedule - Book Your Consultation Today!
-            </p>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
               Easily schedule an online appointment for physiotherapy,
               gynecology consultations, general physician care, or mental

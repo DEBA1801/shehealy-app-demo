@@ -623,13 +623,15 @@ function AnimatedChatSimulator() {
 interface WaitlistModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSuccess: (newCount: number, message: string) => void;
 }
 
-function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
+function WaitlistModal({ isOpen, onClose, onSuccess }: WaitlistModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Close modal on escape keypress
   useEffect(() => {
@@ -647,19 +649,41 @@ function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
     };
   }, [isOpen, onClose]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email || !city) return;
     setIsSubmitting(true);
-    // Placeholder submission action
-    setTimeout(() => {
-      alert(`Thank you, ${name}! You've been added to the waitlist.`);
-      setIsSubmitting(false);
+    setErrorMsg(null);
+
+    try {
+      const response = await fetch("/api/eiva/waitlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          city: city.trim(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Something went wrong. Please try again.");
+      }
+
       setName("");
       setEmail("");
       setCity("");
+      onSuccess(data.count, `Thank you, ${name}! You've been added to the waitlist.`);
       onClose();
-    }, 1000);
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to join waitlist. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -744,6 +768,12 @@ function WaitlistModal({ isOpen, onClose }: WaitlistModalProps) {
                 />
               </div>
 
+              {errorMsg && (
+                <div className="text-xs font-semibold text-red-500 bg-red-50/50 border border-red-100 rounded-[1.2rem] px-5 py-4 text-left">
+                  {errorMsg}
+                </div>
+              )}
+
               {/* CTAs */}
               <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
@@ -778,7 +808,35 @@ export function EivaPage() {
   >(null);
   const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [waitlistCount, setWaitlistCount] = useState(0);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    fetch("/api/eiva/waitlist")
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.count === "number") {
+          setWaitlistCount(data.count);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to fetch waitlist count:", err);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => {
+        setToast(null);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
+  const showNotification = (message: string, type: "success" | "error" = "success") => {
+    setToast({ message, type });
+  };
 
   useEffect(() => {
     if (videoRef.current) {
@@ -1281,6 +1339,19 @@ export function EivaPage() {
                     variant="secondary"
                   />
                 </div>
+
+                {/* Real-time Waitlist Counter */}
+                <div className="mt-5 flex justify-start">
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8dc887] opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8dc887]"></span>
+                    </span>
+                    <span>
+                      Join <span className="text-shehealy-ink font-semibold">{(10000 + waitlistCount).toLocaleString()}</span> others on the waitlist
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1290,9 +1361,35 @@ export function EivaPage() {
       <WaitlistModal
         isOpen={isWaitlistModalOpen}
         onClose={() => setIsWaitlistModalOpen(false)}
+        onSuccess={(newCount, message) => {
+          setWaitlistCount(newCount);
+          showNotification(message);
+        }}
       />
 
       <MinimalFooter />
+
+      {/* Apple-style Premium Notification Toast */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
+            exit={{ opacity: 0, y: 20, scale: 0.95, x: "-50%" }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed bottom-8 left-1/2 z-50 flex items-center gap-3.5 rounded-2xl border border-white/80 bg-white/75 px-5 py-4 shadow-[0_20px_50px_rgba(157,125,216,0.14)] backdrop-blur-xl min-w-[320px] max-w-md"
+          >
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8dc887,#78b871)] text-white shadow-sm shadow-emerald-200">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div className="flex-1 text-left">
+              <p className="text-sm font-semibold tracking-tight text-shehealy-ink">{toast.message}</p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 }
