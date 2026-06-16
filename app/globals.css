@@ -82,3 +82,11 @@ body {
 ::selection {
   background: rgba(174, 135, 239, 0.28);
 }
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
