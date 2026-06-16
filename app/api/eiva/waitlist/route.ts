@@ -190,9 +190,9 @@ export async function POST(request: NextRequest) {
     } else {
       throw new Error(data?.error || "Google Sheets script returned unsuccessful response");
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Error posting waitlist entry to Google Sheets:", error);
-    return NextResponse.json({ error: "Failed to join waitlist. Please try again later." }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to join waitlist. Please try again later." }, { status: 500 });
   }
 }
 
