@@ -82,7 +82,7 @@ async function sendWelcomeEmail(email: string, name: string) {
               <div class="logo">SheHealy / Eiva</div>
               <h1>Meet <span class="highlight">Eiva.</span></h1>
               <p>Hi ${name.trim()},</p>
-              <p>Thank you for joining the waitlist for Eiva, our emotionally intelligent virtual companion.</p>
+              <p>Thank you for joining the waitlist for Eiva, our emotionally intelligent virtual assistant.</p>
               <p>We are building Eiva carefully, responsibly, and with human wellbeing at the heart of everything we do. Your interest and feedback are incredibly valuable to us as we shape this experience.</p>
               <p>We'll keep you updated on our progress and let you know the moment Eiva is ready for you to try.</p>
               <div class="footer">
