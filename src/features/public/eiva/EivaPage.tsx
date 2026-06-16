@@ -834,7 +834,7 @@ export function EivaPage() {
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.85, ease: homepageEase }}
-              className="max-w-xl"
+              className="max-w-xl pb-12 lg:pb-20"
             >
               <p className="text-sm font-semibold uppercase tracking-[0.34em] text-[#9d77f2] text-wrap balance">
                 Introducing Eiva
