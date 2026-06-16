@@ -818,7 +818,8 @@ export function EivaPage() {
   >(null);
   const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
-  const [waitlistCount, setWaitlistCount] = useState(0);
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+  const [displayCount, setDisplayCount] = useState(10000);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -828,12 +829,50 @@ export function EivaPage() {
       .then((data) => {
         if (typeof data.count === "number") {
           setWaitlistCount(data.count);
+        } else {
+          setWaitlistCount(0);
         }
       })
       .catch((err) => {
         console.error("Failed to fetch waitlist count:", err);
+        setWaitlistCount(0);
       });
   }, []);
+
+  useEffect(() => {
+    if (waitlistCount === null) return;
+    
+    const target = 10000 + waitlistCount;
+    const start = 10000;
+    
+    if (target === start) {
+      setDisplayCount(start);
+      return;
+    }
+
+    const duration = 1200; // 1.2s counting duration
+    const startTime = performance.now();
+    let animationFrameId: number;
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      
+      // easeOutExpo
+      const easeProgress = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      const current = Math.floor(start + (target - start) * easeProgress);
+      
+      setDisplayCount(current);
+
+      if (progress < 1) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [waitlistCount]);
 
   useEffect(() => {
     if (toast) {
@@ -1352,15 +1391,22 @@ export function EivaPage() {
 
                 {/* Real-time Waitlist Counter */}
                 <div className="mt-5 flex justify-start">
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm">
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8dc887] opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8dc887]"></span>
-                    </span>
-                    <span>
-                      Join <span className="text-shehealy-ink font-semibold">{(10000 + waitlistCount).toLocaleString()}</span> others on the waitlist
-                    </span>
-                  </div>
+                  {waitlistCount === null ? (
+                    <div className="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm animate-pulse">
+                      <span className="h-1.5 w-1.5 rounded-full bg-shehealy-muted/40"></span>
+                      <span>Loading waitlist count...</span>
+                    </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-2.5 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8dc887] opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8dc887]"></span>
+                      </span>
+                      <span>
+                        Join <span className="text-shehealy-ink font-semibold">{displayCount.toLocaleString()}</span> others on the waitlist
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
