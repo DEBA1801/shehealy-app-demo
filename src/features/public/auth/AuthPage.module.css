@@ -823,3 +823,45 @@
     transition: none !important;
   }
 }
+
+.sessionBanner {
+  width: 100%;
+  max-width: 480px;
+  margin: 32px auto -12px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: rgba(174, 135, 239, 0.08);
+  border: 1px solid rgba(174, 135, 239, 0.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  animation: authFadeUp 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sessionBannerText {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--color-shehealy-ink);
+}
+
+.sessionBannerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-shehealy-lilac-600);
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.sessionBannerLink:hover {
+  opacity: 0.8;
+}
+
+.sessionBannerLink svg {
+  flex-shrink: 0;
+}
+

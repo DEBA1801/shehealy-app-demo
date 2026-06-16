@@ -508,6 +508,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     normalizeAuthTypeHint(typeHint),
   );
   const [loading, setLoading] = useState(true);
+  const [existingSessionDestination, setExistingSessionDestination] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -638,7 +639,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           trustTypeHint: hasExplicitTypeHint,
         });
 
-        router.replace(destination);
+        if (active) {
+          setExistingSessionDestination(destination);
+          setLoading(false);
+        }
       } catch (caughtError) {
         if (!active) {
           return;
@@ -1117,6 +1121,23 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
             navLinks={publicHomepageNavLinks.map((link) => ({ ...link }))}
             currentPath="/auth?type=healie"
           />
+
+          {existingSessionDestination ? (
+            <div className={styles.sessionBanner}>
+              <p className={styles.sessionBannerText}>
+                You're already signed in.
+              </p>
+              <Link
+                href={existingSessionDestination}
+                className={styles.sessionBannerLink}
+              >
+                Go to Dashboard
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M5.5 3L9.5 7l-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </Link>
+            </div>
+          ) : null}
           <section
             className={`${styles.formCard} ${
               authStep === "role" && !loading ? styles.formCardWide : ""

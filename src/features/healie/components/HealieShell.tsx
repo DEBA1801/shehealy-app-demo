@@ -123,6 +123,8 @@ function HealieNavIcon({ icon }: Pick<HealieNavItem, 'icon'>) {
   }
 }
 
+
+
 function HealieBrandIcon() {
   return (
     <svg className={styles.brandIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -148,6 +150,8 @@ function NavLink({ item, pathname }: { item: HealieNavItem; pathname: string }) 
     </Link>
   );
 }
+
+
 
 function NotificationBell(params: {
   containerRef: RefObject<HTMLDivElement | null>;
@@ -596,6 +600,15 @@ export default function HealieShell({ children }: { children: ReactNode }) {
             <span>Healie</span>
           </Link>
           <p className={styles.caption}>Care workspace</p>
+        </div>
+
+        <div className={styles.websiteLinkSection}>
+          <Link href="/" className={styles.websiteLink}>
+            <svg className={styles.websiteLinkIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M11 13.5L6.5 9 11 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Back to website</span>
+          </Link>
         </div>
 
         <section className={styles.navSection}>

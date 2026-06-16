@@ -33,3 +33,4 @@ export const healerEarningsNavItems: HealerSubnavItem[] = [
 export const healerUtilityNavItems: HealerNavItem[] = [
   { href: '/healer/profile', label: 'Profile settings', icon: 'profile' },
 ];
+

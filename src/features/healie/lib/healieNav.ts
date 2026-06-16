@@ -29,3 +29,4 @@ export const healieCheckInNavItems: HealieNavItem[] = [
   { href: "/healie/reports", label: "Reports", icon: "reports" },
   { href: "/healie/chats", label: "Chats", icon: "chats" },
 ];
+

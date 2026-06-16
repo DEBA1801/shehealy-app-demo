@@ -155,6 +155,10 @@ function NavLink({ item, pathname }: { item: HealerNavItem; pathname: string }) 
   );
 }
 
+
+
+
+
 function isSubnavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -626,6 +630,15 @@ export default function HealerShell({ children }: { children: ReactNode }) {
           <p className={styles.caption}>Clinical workspace</p>
         </div>
 
+        <div className={styles.websiteLinkSection}>
+          <Link href="/" className={styles.websiteLink}>
+            <svg className={styles.websiteLinkIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              <path d="M11 13.5L6.5 9 11 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>Back to website</span>
+          </Link>
+        </div>
+
         <section className={styles.navSection}>
           <p className={styles.navLabel}>Workspace</p>
           <div className={styles.navList}>
@@ -673,6 +686,8 @@ export default function HealerShell({ children }: { children: ReactNode }) {
               ))}
             </div>
           </section>
+
+
 
           <div className={styles.mobileOnlySignOut}>
             <GlobalSignOutButton

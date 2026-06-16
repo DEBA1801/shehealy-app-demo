@@ -1,59 +1,30 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-
-import { AuthLoadingState } from '@/src/shared/components/AppLoadingStates';
-import { resolveAuthenticatedDestination } from '@/src/shared/lib/authRouting';
-import { getClientSession } from '@/src/shared/lib/clientSession';
 
 type HomeSessionGateProps = {
   children: ReactNode;
 };
 
+/**
+ * Previously, this component checked for an active session on mount and
+ * redirected signed-in users to their portal. That behaviour locked
+ * authenticated users out of the public marketing homepage.
+ *
+ * It now always renders its children so that both signed-in and signed-out
+ * visitors can freely browse the homepage. Navigation to the portal is
+ * handled by the session-aware PublicSiteHeader instead.
+ */
 export function HomeSessionGate({ children }: HomeSessionGateProps) {
-  const router = useRouter();
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let active = true;
-
-    async function gateSignedInUsers() {
-      try {
-        const session = await getClientSession();
-
-        if (!session?.access_token) {
-          if (active) {
-            setCheckingSession(false);
-          }
-          return;
-        }
-
-        const destination = await resolveAuthenticatedDestination({
-          accessToken: session.access_token,
-          userRole: session.user.user_metadata?.role,
-          userEmail: session.user.email,
-          typeHint: session.user.user_metadata?.role === 'healer' ? 'healer' : 'healie',
-        });
-
-        router.replace(destination);
-      } catch {
-        if (active) {
-          setCheckingSession(false);
-        }
-      }
-    }
-
-    void gateSignedInUsers();
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
-    if (checkingSession || typeof window === 'undefined' || !window.location.hash) {
+    if (!ready || typeof window === 'undefined' || !window.location.hash) {
       return;
     }
 
@@ -84,16 +55,7 @@ export function HomeSessionGate({ children }: HomeSessionGateProps) {
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [checkingSession]);
-
-  if (checkingSession) {
-    return (
-      <AuthLoadingState
-        title="Checking your access"
-        body="Routing signed-in users to the right SheHealy experience."
-      />
-    );
-  }
+  }, [ready]);
 
   return <>{children}</>;
 }
