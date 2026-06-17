@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import type { ReactNode, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -124,20 +125,6 @@ function HealieNavIcon({ icon }: Pick<HealieNavItem, 'icon'>) {
 }
 
 
-
-function HealieBrandIcon() {
-  return (
-    <svg className={styles.brandIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 20.25s-6.75-4.2-6.75-9.18A3.82 3.82 0 0 1 9.07 7.25c1.18 0 2.3.55 2.93 1.48.63-.93 1.75-1.48 2.93-1.48a3.82 3.82 0 0 1 3.82 3.82c0 4.98-6.75 9.18-6.75 9.18Z"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-    </svg>
-  );
-}
 
 function NavLink({ item, pathname }: { item: HealieNavItem; pathname: string }) {
   return (
@@ -594,12 +581,15 @@ export default function HealieShell({ children }: { children: ReactNode }) {
       <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`.trim()}>
         <div className={styles.brandBlock}>
           <Link className={styles.brand} href="/healie">
-            <span className={styles.brandMark}>
-              <HealieBrandIcon />
-            </span>
-            <span>Healie</span>
+            <Image
+              src="/images/Logo/Shehealy-Logo.png"
+              alt="SheHealy"
+              width={1000}
+              height={300}
+              className={styles.brandLogo}
+            />
+            <span className={styles.brandLabel}>Healie portal</span>
           </Link>
-          <p className={styles.caption}>Care workspace</p>
         </div>
 
         <div className={styles.websiteLinkSection}>
@@ -644,10 +634,14 @@ export default function HealieShell({ children }: { children: ReactNode }) {
       <div className={styles.content}>
         <div className={styles.mobileBar}>
           <Link className={styles.brand} href="/healie">
-            <span className={styles.brandMark}>
-              <HealieBrandIcon />
-            </span>
-            <span>Healie</span>
+            <Image
+              src="/images/Logo/Shehealy-Logo.png"
+              alt="SheHealy"
+              width={1000}
+              height={300}
+              className={styles.brandLogo}
+            />
+            <span className={styles.brandLabel}>Healie portal</span>
           </Link>
           <div className={styles.mobileBarActions}>
             {notificationsAccessAllowed ? (

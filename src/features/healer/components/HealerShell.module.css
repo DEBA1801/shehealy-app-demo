@@ -33,17 +33,19 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  align-items: flex-start;
 }
 
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   color: var(--color-shehealy-ink);
   text-decoration: none;
-  font-size: 1.03rem;
   font-weight: 700;
   letter-spacing: -0.03em;
+  text-align: left;
 }
 
 .brandMark {
@@ -56,6 +58,22 @@
   background: rgba(174, 135, 239, 0.12);
   box-shadow: 0 0 0 6px rgba(174, 135, 239, 0.12);
   color: var(--color-shehealy-lilac-500);
+}
+
+.brandLogo {
+  display: block;
+  width: 132px;
+  height: auto;
+}
+
+.brandLabel {
+  padding-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-shehealy-muted);
+  text-align: left;
 }
 
 .brandIcon {

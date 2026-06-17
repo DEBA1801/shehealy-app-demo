@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -572,18 +573,28 @@ export default function HealiePortalHeader() {
       <div className={styles.inner}>
         <div className={styles.topRow}>
           <div className={styles.brandBlock}>
-            {showPortalBackLink ? (
-              <Link className={styles.backLink} scroll href="/healie">
-                <ChevronLeft className={styles.backLinkIcon} aria-hidden="true" />
-                <span>Back to Portal</span>
-              </Link>
-            ) : (
-              <Link className={styles.brand} scroll href="/healie">
-                Healie
-              </Link>
-            )}
+            <Link className={styles.brand} scroll href="/healie">
+              <Image
+                src="/images/Logo/Shehealy-Logo.png"
+                alt="SheHealy"
+                width={1000}
+                height={300}
+                className={styles.brandLogo}
+              />
+              <span className={styles.brandLabel}>Healie portal</span>
+            </Link>
           </div>
           <div className={styles.topActions}>
+            {showPortalBackLink ? (
+              <Link
+                className={styles.backLinkIconOnly}
+                scroll
+                href="/healie"
+                aria-label="Back to Portal"
+              >
+                <ChevronLeft className={styles.backLinkIcon} aria-hidden="true" />
+              </Link>
+            ) : null}
             <div className={styles.mobileNotificationOnly}>
               {mobileNotificationBell}
             </div>

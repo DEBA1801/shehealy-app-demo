@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const socialLinks = [
@@ -14,14 +15,6 @@ const quickLinks = [
   { label: "Our Healer", href: "#" },
   { label: "Contact", href: "#" },
 ] as const;
-
-function BrandMark() {
-  return (
-    <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(145deg,#f7dce7,#efe7ff)] text-lg font-semibold tracking-[-0.04em] text-shehealy-ink shadow-[0_16px_34px_rgba(68,49,86,0.12)]">
-      SH
-    </span>
-  );
-}
 
 function FacebookIcon() {
   return (
@@ -168,12 +161,16 @@ export function MinimalFooter() {
           <div className="space-y-5">
             <Link
               href="/"
-              className="inline-flex items-center gap-3 text-shehealy-ink transition hover:opacity-90"
+              aria-label="SheHealy home"
+              className="inline-flex items-center transition hover:opacity-90"
             >
-              <BrandMark />
-              <span className="font-display text-2xl font-semibold tracking-[-0.05em]">
-                SheHealy
-              </span>
+              <Image
+                src="/images/Logo/Shehealy-Logo.png"
+                alt="SheHealy"
+                width={1000}
+                height={300}
+                className="block h-auto w-[132px] sm:w-[156px]"
+              />
             </Link>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
               Founded in 2025 by Dr. Geetika and Dr. Devesh Rawat, our mission

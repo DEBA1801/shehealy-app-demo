@@ -1,8 +1,9 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import type { ReactNode, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
@@ -622,12 +623,15 @@ export default function HealerShell({ children }: { children: ReactNode }) {
       <aside className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ''}`.trim()}>
         <div className={styles.brandBlock}>
           <Link className={styles.brand} href="/healer">
-            <span className={styles.brandMark}>
-              <HealerBrandIcon />
-            </span>
-            <span>SheHealy Healer</span>
+            <Image
+              src="/images/Logo/Shehealy-Logo.png"
+              alt="SheHealy"
+              width={1000}
+              height={300}
+              className={styles.brandLogo}
+            />
+            <span className={styles.brandLabel}>Healer portal</span>
           </Link>
-          <p className={styles.caption}>Clinical workspace</p>
         </div>
 
         <div className={styles.websiteLinkSection}>
@@ -701,10 +705,14 @@ export default function HealerShell({ children }: { children: ReactNode }) {
       <div className={styles.content}>
         <div className={styles.mobileBar}>
           <Link className={styles.brand} href="/healer">
-            <span className={styles.brandMark}>
-              <HealerBrandIcon />
-            </span>
-            <span>SheHealy Healer</span>
+            <Image
+              src="/images/Logo/Shehealy-Logo.png"
+              alt="SheHealy"
+              width={1000}
+              height={300}
+              className={styles.brandLogo}
+            />
+            <span className={styles.brandLabel}>Healer portal</span>
           </Link>
           <div className={styles.mobileBarActions}>
             {notificationsAccessAllowed ? (

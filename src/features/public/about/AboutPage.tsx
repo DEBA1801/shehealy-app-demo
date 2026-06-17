@@ -12,20 +12,10 @@ import {
 } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
-import { MinimalFooter } from "@/src/features/public/homepage";
+import { MinimalFooter, PublicSiteHeader, publicMarketingNavLinks } from "@/src/features/public/homepage";
 import { homepageEase } from "@/src/features/public/homepage/motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 
-const navLinks = [
-  { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Healie Access", href: "/auth?type=healie" },
-  {
-    label: "Talk to a Healer",
-    href: "/auth?next=/healie/healers&type=healie",
-  },
-  { label: "Healer Sign In", href: "/healer/auth" },
-];
 
 type SupportTheme = {
   title: string;
@@ -274,39 +264,15 @@ export function AboutPage() {
           <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.24)_40%,rgba(255,255,255,0)_100%)] opacity-70" />
 
           <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
-            <header className="mb-10 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <Link
-                  href="/"
-                  className="font-display text-sm font-bold uppercase tracking-[0.32em] text-shehealy-ink"
-                >
-                  SheHealy
-                </Link>
-
-                <nav
-                  aria-label="Public"
-                  className="flex flex-wrap items-center gap-2 text-sm font-medium text-shehealy-muted"
-                >
-                  {navLinks.map((link) => {
-                    const active = link.href === "/about";
-
-                    return (
-                      <Link
-                        key={link.label}
-                        href={link.href}
-                        className={`rounded-full px-4 py-2 transition ${
-                          active
-                            ? "bg-white text-shehealy-ink shadow-[0_10px_24px_rgba(109,87,146,0.1)]"
-                            : "hover:bg-white/70 hover:text-shehealy-ink"
-                        }`}
-                      >
-                        {link.label}
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-            </header>
+            <PublicSiteHeader
+              navLinks={
+                publicMarketingNavLinks as unknown as {
+                  label: string;
+                  href: string;
+                }[]
+              }
+              currentPath="/about"
+            />
 
             <div className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
               <SectionReveal className="relative z-10">
