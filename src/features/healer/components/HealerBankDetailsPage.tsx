@@ -18,16 +18,11 @@ import {
   CreditCard,
   CheckCircle2,
   Trash2,
-  Plus,
   AlertCircle,
   Check,
   Edit,
   X,
   ShieldCheck,
-  Info,
-  ChevronRight,
-  ArrowRight,
-  Globe
 } from 'lucide-react';
 
 type HealerBankDetailsPageProps = {

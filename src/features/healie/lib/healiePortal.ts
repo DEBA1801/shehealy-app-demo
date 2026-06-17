@@ -7,7 +7,6 @@ import {
   normalizeOverdueAppointmentsStatus,
   type AppointmentRecord,
 } from "@/src/shared/lib/appointments";
-import { getHealieCancellationNotificationMessage } from "@/src/shared/lib/appointmentCancellation";
 import {
   buildAssessmentSummary,
   fetchAssessmentAnswers,
@@ -16,7 +15,6 @@ import {
 import {
   listPersistedUserNotifications,
   type PersistedUserNotification,
-  type UserNotificationDraft,
 } from "@/src/shared/lib/userNotifications";
 import { getAssessmentSession } from "@/src/features/healie/lib/assessmentFlow";
 import {
@@ -54,13 +52,6 @@ type ChatMessageListRecord = {
   created_at: string;
   risk_level: string | null;
   escalation_recommended: boolean | null;
-};
-
-type HealieConsultationNotificationNote = {
-  appointment_id: string;
-  prescription_text: string | null;
-  follow_up_plan: string | null;
-  updated_at: string;
 };
 
 export type HealieDashboardAssessment = {
@@ -102,9 +93,6 @@ export type HealieDashboardTimelineEvent = {
 
 export type HealieNotification = PersistedUserNotification & {
   kind: string;
-};
-type HealieNotificationDraft = UserNotificationDraft & {
-  kind: HealieNotification["kind"];
 };
 
 export type HealieDashboardAppointment = {
@@ -209,20 +197,6 @@ function truncateText(value: string | null, maxLength: number): string | null {
   }
 
   return `${trimmed.slice(0, maxLength - 1).trimEnd()}...`;
-}
-
-function isMissingConsultationNotesTableError(
-  error: {
-    message?: string | null;
-    details?: string | null;
-  } | null,
-): boolean {
-  const combinedMessage =
-    `${error?.message ?? ""} ${error?.details ?? ""}`.toLowerCase();
-
-  return combinedMessage.includes(
-    "could not find the table 'public.healer_consultation_notes'",
-  );
 }
 
 async function mapChatSessionIdsByJourneyId(
@@ -638,133 +612,6 @@ function buildAppointmentTimelineEvent(
     title: `Booked ${appointment.consultation_mode.toLowerCase()} support with ${appointment.healer_name}`,
     timestamp: getAppointmentActivityTimestamp(appointment),
     href: `/healie/consultations/${appointment.id}`,
-  };
-}
-
-function buildConsultationStatusNotification(
-  appointment: HealieDashboardAppointment,
-): HealieNotificationDraft | null {
-  if (
-    !["confirmed", "completed", "cancelled", "no_show"].includes(
-      appointment.status,
-    )
-  ) {
-    return null;
-  }
-
-  const consultationTime = new Date(appointment.starts_at);
-  const consultationLabel = Number.isNaN(consultationTime.getTime())
-    ? appointment.healer_name
-    : `${appointment.healer_name} on ${new Intl.DateTimeFormat("en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(consultationTime)}`;
-
-  switch (appointment.status) {
-    case "confirmed":
-      return {
-        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Consultation confirmed",
-        message: `${consultationLabel} has been confirmed by your healer.`,
-        timestamp: appointment.updated_at,
-        href: `/healie/consultations/${appointment.id}`,
-      };
-    case "completed":
-      return {
-        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Consultation completed",
-        message: `${consultationLabel} was marked complete and is now part of your care history.`,
-        timestamp: appointment.updated_at,
-        href: `/healie/consultations/${appointment.id}`,
-      };
-    case "cancelled":
-      return {
-        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Consultation updated",
-        message: getHealieCancellationNotificationMessage({
-          cancelledByRole: appointment.cancelled_by_role,
-          consultationLabel,
-        }),
-        timestamp: appointment.updated_at,
-        href: `/healie/consultations/${appointment.id}`,
-      };
-    case "no_show":
-      return {
-        id: `consultation-status-${appointment.id}-${appointment.updated_at}`,
-        kind: "consultation_status",
-        title: "Consultation updated",
-        message: `${consultationLabel} was marked as missed.`,
-        timestamp: appointment.updated_at,
-        href: `/healie/consultations/${appointment.id}`,
-      };
-    default:
-      return null;
-  }
-}
-
-async function listHealieConsultationNotificationNotes(
-  userId: string,
-  limit: number,
-): Promise<HealieConsultationNotificationNote[]> {
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("healer_consultation_notes")
-        .select("appointment_id, prescription_text, follow_up_plan, updated_at")
-        .eq("healie_user_id", userId)
-        .order("updated_at", { ascending: false })
-        .limit(limit))(),
-    8000,
-  );
-
-  if (error) {
-    if (isMissingConsultationNotesTableError(error)) {
-      return [];
-    }
-
-    throw new Error(
-      error.message || "Failed to load healer note notifications.",
-    );
-  }
-
-  return (data ?? []) as HealieConsultationNotificationNote[];
-}
-
-function buildHealerNoteNotification(params: {
-  appointment: HealieDashboardAppointment;
-  note: HealieConsultationNotificationNote;
-}): HealieNotificationDraft | null {
-  const hasPrescription = Boolean(params.note.prescription_text?.trim());
-  const hasFollowUpPlan = Boolean(params.note.follow_up_plan?.trim());
-
-  if (!hasPrescription && !hasFollowUpPlan) {
-    return null;
-  }
-
-  let title = "Healer updated your consultation";
-  let message = `${params.appointment.healer_name} added an update to your consultation notes.`;
-
-  if (hasPrescription && hasFollowUpPlan) {
-    title = "Prescription and follow-up added";
-    message = `${params.appointment.healer_name} added your prescription and follow-up guidance.`;
-  } else if (hasPrescription) {
-    title = "Prescription added";
-    message = `${params.appointment.healer_name} added a prescription to your consultation.`;
-  } else if (hasFollowUpPlan) {
-    title = "Follow-up plan added";
-    message = `${params.appointment.healer_name} added follow-up guidance for your consultation.`;
-  }
-
-  return {
-    id: `healer-note-${params.appointment.id}-${params.note.updated_at}`,
-    kind: "healer_note",
-    title,
-    message,
-    timestamp: params.note.updated_at,
-    href: `/healie/consultations/${params.appointment.id}`,
   };
 }
 

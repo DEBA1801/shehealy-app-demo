@@ -3,7 +3,6 @@ import {
   type AuthUserType,
 } from "@/src/shared/lib/authRouting";
 import {
-  getHealieConsultationProfileStatus,
   getHealieFullNameFromUser,
   getHealieOnboardingStatus,
 } from "@/src/features/healie/lib/healieAuth";

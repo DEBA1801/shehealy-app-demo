@@ -13,10 +13,7 @@ import {
   type FollowUpPresetId,
   type MedicationRow,
 } from "@/src/features/healer/lib/healerConsultationDetailHelpers";
-import type {
-  HealerCareStatus,
-  HealerConsultationDetail,
-} from "@/src/features/healer/lib/healerPortal";
+import type { HealerConsultationDetail } from "@/src/features/healer/lib/healerPortal";
 import {
   buildVideoPrescriptionSavePayload,
   shouldShowVideoPrescriptionDrawer,
@@ -51,9 +48,7 @@ export default function HealerVideoPrescriptionDrawer({
     initialDetail.note?.clinical_observations ?? "",
   );
   const [carePlan, setCarePlan] = useState(initialDetail.note?.care_plan ?? "");
-  const [careStatus, setCareStatus] = useState<HealerCareStatus>(
-    initialDetail.care_status?.status ?? "ongoing_care",
-  );
+  const careStatus = initialDetail.care_status?.status ?? "ongoing_care";
   const [careStatusNote, setCareStatusNote] = useState(
     initialDetail.care_status?.notes ?? "",
   );

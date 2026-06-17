@@ -23,7 +23,6 @@ import type {
 import { formatAdminDateTime } from '@/src/features/admin/lib/adminHealers';
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from '@/src/shared/lib/toast';
 
-const USERS_API_ENDPOINT = '/api/admin/users';
 const ACTION_MENU_WIDTH = 220;
 const ACTION_MENU_ESTIMATED_HEIGHT = 176;
 const ACTION_MENU_GAP = 8;

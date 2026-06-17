@@ -872,53 +872,6 @@ export default function AdminPaymentsPage({
     }
   }
 
-  async function createPayoutBatch() {
-    const trimmedHealerUserId = healerUserId.trim();
-
-    if (!trimmedHealerUserId) {
-      setActionError("Enter a healer user ID before creating a payout batch.");
-      return;
-    }
-
-    setCreateLoading(true);
-    setActionError(null);
-
-    try {
-      const data = await adminFetchJson<PayoutCreateResponse>(
-        "/api/admin/healer-payouts",
-        {
-          method: "POST",
-          nextPath,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            healer_user_id: trimmedHealerUserId,
-            from: toOptionalIsoDate(fromDate),
-            to: toOptionalIsoDate(toDate),
-            admin_notes: adminNotes.trim() || null,
-          }),
-        },
-      );
-
-      if ("error" in data) {
-        throw new Error(data.error || "Failed to create payout batch.");
-      }
-
-      setSelectedPayout(data.payout);
-      setEligiblePreview(null);
-      setAdminNotes("");
-      await refreshPayouts();
-      await refreshMonthlyEarnings();
-    } catch (nextError) {
-      setActionError(
-        nextError instanceof Error
-          ? nextError.message
-          : "Failed to create payout batch.",
-      );
-    } finally {
-      setCreateLoading(false);
-    }
-  }
-
   async function createPaymentOrderRequest(
     row: AdminHealerMonthlyEarningsRow,
   ): Promise<AdminHealerPayoutBatchDetail> {

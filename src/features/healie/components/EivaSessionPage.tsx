@@ -107,7 +107,7 @@ function EivaMascotCard() {
         transition={floatTransition}
       >
         <Image
-          src="/images/eiva/eiva-mascot.png"
+          src="/images/eiva/eiva.png"
           alt=""
           width={78}
           height={78}

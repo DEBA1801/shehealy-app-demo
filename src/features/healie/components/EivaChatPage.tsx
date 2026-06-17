@@ -455,12 +455,8 @@ function renderAssistantMessageContent(content: string): ReactNode {
 }
 
 export default function EivaChatPage({
-  initialAuthReady = false,
-  initialSessionDetail = null,
   guestMode = false,
 }: {
-  initialAuthReady?: boolean;
-  initialSessionDetail?: any;
   guestMode?: boolean;
 }) {
   const router = useRouter();

@@ -1,4 +1,5 @@
 import { render } from '@react-email/render';
+import { notFound } from 'next/navigation';
 
 import {
   emailTemplatePreviewExamples,
@@ -6,6 +7,10 @@ import {
 } from '@/src/shared/lib/notifications';
 
 export default async function EmailPreviewPage() {
+  if (process.env.NODE_ENV === 'production') {
+    notFound();
+  }
+
   const previews = await Promise.all(
     emailTemplatePreviewExamples.map(async (example) => {
       const rendered = renderEmailTemplate(example.templateKey, example.payload);

@@ -479,8 +479,6 @@ export default function AdminHealerReviewPage({
     actionPending,
     addNote,
     updateVerification,
-    terminateHealer: terminateHealerFromDetail,
-    restoreHealer,
     sendReminder,
   } = useAdminHealerDetail(selectedHealerUserId ?? null);
 

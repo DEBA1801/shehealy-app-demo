@@ -48,18 +48,6 @@
   text-align: left;
 }
 
-.brandMark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-  background: rgba(174, 135, 239, 0.12);
-  box-shadow: 0 0 0 6px rgba(174, 135, 239, 0.12);
-  color: var(--color-shehealy-lilac-500);
-}
-
 .brandLogo {
   display: block;
   width: 132px;
@@ -74,19 +62,6 @@
   text-transform: uppercase;
   color: var(--color-shehealy-muted);
   text-align: left;
-}
-
-.brandIcon {
-  width: 18px;
-  height: 18px;
-}
-
-.caption {
-  margin: 0;
-  color: var(--color-shehealy-muted);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .navSection {

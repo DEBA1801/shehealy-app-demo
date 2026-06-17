@@ -24,7 +24,7 @@ const MASCOT_IMAGE_BY_TONE: Record<EivaMascotTone, string> = {
   steady: "/images/eiva/moods/steady.png",
   good: "/images/eiva/moods/good.png",
   bright: "/images/eiva/moods/bright.png",
-  default: "/images/eiva/eiva-mascot.png",
+  default: "/images/eiva/eiva.png",
 };
 
 function buildClassName(parts: Array<string | false | null | undefined>) {

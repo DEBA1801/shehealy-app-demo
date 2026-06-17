@@ -4,15 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import styles from "./HealerAvailabilityPage.module.css";
 import { 
-  Calendar, 
   Clock, 
   Check, 
-  X, 
   ChevronLeft, 
   ChevronRight, 
   AlertCircle, 
   Lock, 
-  CalendarDays,
   Sparkles,
   Info,
   CalendarOff

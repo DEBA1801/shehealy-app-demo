@@ -245,6 +245,10 @@ export async function syncAuthUserPhoneNumber(params: {
       8000
     );
 
+    if (checkError) {
+      throw new Error(checkError.message || 'Failed to check existing phone registrations.');
+    }
+
     if (existingUser) {
       throw new Error('This phone number is already registered with another account.');
     }

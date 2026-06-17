@@ -122,28 +122,6 @@ function HealerNavIcon({ icon }: Pick<HealerNavItem, 'icon'>) {
   }
 }
 
-function HealerBrandIcon() {
-  return (
-    <svg className={styles.brandIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M9 5v5a3 3 0 0 0 6 0V5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-      <path
-        d="M12 13v2.5a3.5 3.5 0 1 0 7 0V14"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-      />
-      <circle cx="19" cy="14" r="1.75" stroke="currentColor" strokeWidth="1.7" />
-    </svg>
-  );
-}
-
 function NavLink({ item, pathname }: { item: HealerNavItem; pathname: string }) {
   return (
     <Link

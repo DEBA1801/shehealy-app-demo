@@ -20,13 +20,6 @@ const feelingBullets = [
   "The feelings you can't quite explain.",
 ] as const;
 
-const conversationOptions = [
-  "Anxious",
-  "Lonely",
-  "Overwhelmed",
-  "Just Curious",
-] as const;
-
 const featureCards = [
   {
     title: "Listens First",
@@ -347,51 +340,6 @@ function ButtonLink({ href, label, variant = "primary", onClick }: ButtonLinkPro
         </button>
       )}
     </motion.div>
-  );
-}
-
-function MascotCard({
-  className,
-  imageClassName,
-  alt,
-  src = "/images/eiva/eiva_hero.png",
-  clean = false,
-}: {
-  className?: string;
-  imageClassName?: string;
-  alt: string;
-  src?: string;
-  clean?: boolean;
-}) {
-  const containerClasses = [
-    "relative overflow-hidden rounded-[2.5rem]",
-    clean
-      ? "bg-transparent border-none shadow-none"
-      : "border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.7),rgba(244,232,255,0.6))] backdrop-blur-md shadow-[0_28px_80px_rgba(148,121,196,0.14)]",
-    className ?? "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
-  return (
-    <div className={containerClasses}>
-      {!clean && (
-        <>
-          <div className="absolute inset-x-[12%] top-[8%] h-[74%] rounded-full bg-[radial-gradient(circle,rgba(203,171,255,0.58)_0%,rgba(203,171,255,0.16)_50%,rgba(203,171,255,0)_76%)] blur-3xl" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.85),transparent_34%)]" />
-        </>
-      )}
-      <div className="relative aspect-square w-full">
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          sizes="(max-width: 768px) 90vw, 34rem"
-          className={`object-contain p-2 ${imageClassName ?? ""}`.trim()}
-          priority
-        />
-      </div>
-    </div>
   );
 }
 

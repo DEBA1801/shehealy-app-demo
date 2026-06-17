@@ -206,6 +206,7 @@ export function TherapyHealingPage() {
     chordFrequencies[chordIdx].forEach((freq) => {
       const osc = ctx.createOscillator();
       osc.type = 'triangle'; // triangle has a warmer, flute-like tone than sine
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
       
       const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';

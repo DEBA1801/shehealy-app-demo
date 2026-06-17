@@ -35,13 +35,6 @@ async function ChatPageContent({ searchParams }: ChatRouteProps) {
   const nextPath = query ? `/chat?${query}` : "/chat";
 
   const accessToken = await getAccessTokenFromRequestCookies();
-  const isGuestMode =
-    !accessToken &&
-    (resolvedSearchParams?.assessment_session_id === "guest-session" ||
-      resolvedSearchParams?.chat_session_id === "guest-session" ||
-      searchParams !== undefined); // Wait, searchParams guest=true check is cleaner:
-      // resolvedSearchParams?.assessment_session_id === "guest-session" || resolvedSearchParams?.chat_session_id === "guest-session" || resolvedSearchParams?.assessment_session_id?.includes("guest")
-
   const isGuest =
     !accessToken &&
     (resolvedSearchParams?.assessment_session_id === "guest-session" ||

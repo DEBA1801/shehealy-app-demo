@@ -40,6 +40,7 @@ test('admin reset page renders the users workspace component', () => {
 
 test('admin users page exposes roster and account actions', () => {
   const source = readSource('src/features/admin/components/AdminUsersPage.tsx');
+  const hookSource = readSource('src/features/admin/hooks/useAdminUsers.ts');
 
   assert.match(source, /Users List/);
   assert.match(source, /All users/);
@@ -55,6 +56,6 @@ test('admin users page exposes roster and account actions', () => {
     source,
     /This action cannot be undone\. The healie's data will be permanently removed\./
   );
-  assert.match(source, /\/api\/admin\/users/);
+  assert.match(hookSource, /\/api\/admin\/users/);
   assert.doesNotMatch(source, /metricsGrid/);
 });
