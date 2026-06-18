@@ -13,6 +13,7 @@ const quickLinks = [
   { label: "About Us", href: "/about" },
   { label: "Services", href: "#" },
   { label: "Our Healer", href: "#" },
+  { label: "Support Our Cause", href: "/donate" },
   { label: "Contact", href: "#" },
 ] as const;
 

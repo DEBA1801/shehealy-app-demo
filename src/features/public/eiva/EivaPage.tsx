@@ -12,6 +12,7 @@ import {
   PublicSiteHeader,
   publicMarketingNavLinks,
 } from "@/src/features/public/homepage/PublicSiteHeader";
+import EivaConceptModal from "@/src/features/public/eiva/EivaConceptModal";
 
 const feelingBullets = [
   "The overthinking.",
@@ -765,6 +766,7 @@ export function EivaPage() {
     (typeof placementOptions)[number] | null
   >(null);
   const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
+  const [isConceptModalOpen, setIsConceptModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
   const [displayCount, setDisplayCount] = useState(10000);
@@ -1216,6 +1218,22 @@ export function EivaPage() {
                 Our goal is to explore how emotionally intelligent AI companions can help people feel more supported, more understood, and less alone in their daily lives.
               </p>
             </div>
+
+            <div className="mt-8">
+              <button
+                type="button"
+                onClick={() => setIsConceptModalOpen(true)}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide text-[#8a5f7c] hover:text-shehealy-ink transition-colors duration-200 group cursor-pointer focus:outline-none focus:underline"
+              >
+                <span>Explore Eiva Concept</span>
+                <span className="inline-block transform group-hover:translate-x-1 transition-transform duration-200">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                    <polyline points="12 5 19 12 12 19" />
+                  </svg>
+                </span>
+              </button>
+            </div>
           </div>
 
           <div className="relative h-[20rem] w-full max-w-md mx-auto overflow-hidden rounded-[2rem] border border-white/60 bg-white/40 shadow-inner group hover:border-[#eee3ff] transition duration-500">
@@ -1368,6 +1386,15 @@ export function EivaPage() {
         onSuccess={(newCount, message) => {
           setWaitlistCount(newCount);
           showNotification(message);
+        }}
+      />
+
+      <EivaConceptModal
+        isOpen={isConceptModalOpen}
+        onClose={() => setIsConceptModalOpen(false)}
+        onJoinJourney={() => {
+          setIsConceptModalOpen(false);
+          setIsWaitlistModalOpen(true);
         }}
       />
 
