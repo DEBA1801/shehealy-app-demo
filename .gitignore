@@ -37,3 +37,4 @@ public/file.svg
 public/next.svg
 public/vercel.svg
 .gitignore
+.vercel
