@@ -23,12 +23,13 @@ export const GET = withRouteMonitoring(
       const user = await requireAuthenticatedHealerFromRequest(request);
       const dashboard = await getHealerDashboardData(user.id);
 
-      return NextResponse.json(dashboard, {
-        status: 200,
-        headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=300",
-        },
-      });
+          return NextResponse.json(dashboard, {
+            status: 200,
+            headers: {
+              "Cache-Control": "private, no-store",
+              Vary: "Authorization",
+            },
+          });
     } catch (error) {
       console.error("Unexpected error while loading healer dashboard:", error);
 
