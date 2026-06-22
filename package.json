@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "dev:turbo": "next dev --turbo",
-    "build": "next build --webpack",
+    "build": "rm -rf .next/cache && next build --webpack",
     "start": "next start",
     "storage:terminology-cutover": "node --env-file=.env.local scripts/complete-healer-healie-storage-cutover.mjs",
     "typecheck": "tsc --noEmit",

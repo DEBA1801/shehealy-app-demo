@@ -44,6 +44,9 @@ alter index if exists public.doctor_google_calendar_connections_enabled_idx
 drop trigger if exists doctor_google_calendar_connections_set_updated_at 
   on public.healer_google_calendar_connections;
 
+drop trigger if exists healer_google_calendar_connections_set_updated_at 
+  on public.healer_google_calendar_connections;
+
 create trigger healer_google_calendar_connections_set_updated_at
 before update on public.healer_google_calendar_connections
 for each row
