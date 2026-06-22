@@ -31,7 +31,6 @@ eslint.config.mjs
 .gitignore
 README.md
 shehealy-product-spec.md
-postcss.config.mjs
 public/file.svg
 .gitignore
 public/next.svg
