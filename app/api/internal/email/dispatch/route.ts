@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { getCronSecret, getEmailDispatchSecret } from '@/src/shared/lib/notifications/config';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
+import { recordOperationalAlert } from '@/src/shared/lib/operationalAlerts';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,6 +77,12 @@ async function dispatchEmailQueue(
     );
   } catch (error) {
     console.error('Unexpected error while dispatching email notifications:', error);
+    void recordOperationalAlert({
+      category: 'email_dispatch',
+      fingerprint: 'dispatch_failure',
+      message: 'Email notification dispatch failed.',
+      severity: 'critical',
+    });
 
     if (error instanceof Error && error.message === 'Supabase request timed out.') {
       return NextResponse.json(

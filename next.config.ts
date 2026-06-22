@@ -1,6 +1,18 @@
 import type { NextConfig } from 'next';
 
+import { buildSecurityHeaders } from './src/shared/lib/securityHeaders';
+
 const nextConfig: NextConfig = {
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: buildSecurityHeaders({
+          enforceCsp: process.env.CSP_ENFORCE === 'true',
+        }),
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/internal/email/dispatch",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/internal/calendar/google/dispatch",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { ingestResendWebhook } from '@/src/shared/lib/notifications';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
+import { recordOperationalAlert } from '@/src/shared/lib/operationalAlerts';
 
 type ResendWebhookResponse =
   | {
@@ -53,6 +54,12 @@ export const POST = withRouteMonitoring(
       );
     } catch (error) {
       console.error('Unexpected error while ingesting Resend webhook:', error);
+      void recordOperationalAlert({
+        category: 'email_webhook',
+        fingerprint: 'ingestion_failure',
+        message: 'Resend webhook ingestion failed.',
+        severity: 'warning',
+      });
 
       if (error instanceof Error && error.message === 'Supabase request timed out.') {
         return NextResponse.json(

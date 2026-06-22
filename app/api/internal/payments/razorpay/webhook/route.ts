@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { handleRazorpayWebhook } from '@/src/shared/lib/payments/appointmentPayments';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
+import { recordOperationalAlert } from '@/src/shared/lib/operationalAlerts';
 
 type RazorpayWebhookResponse =
   | { success: true; duplicate: boolean }
@@ -32,6 +33,13 @@ export const POST = withRouteMonitoring(
       console.error('Unexpected error while processing Razorpay webhook:', error);
 
       const message = error instanceof Error ? error.message : 'Internal server error.';
+      void recordOperationalAlert({
+        category: 'payment_webhook',
+        fingerprint: message.includes('signature') ? 'invalid_signature' : 'processing_failure',
+        message: 'Razorpay webhook processing failed.',
+        metadata: { has_event_id: Boolean(eventId) },
+        severity: message.includes('signature') ? 'warning' : 'critical',
+      });
       const status =
         message === 'Supabase request timed out.'
           ? 504

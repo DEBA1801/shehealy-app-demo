@@ -6,6 +6,7 @@ import {
 } from "@/src/shared/lib/googleCalendarSync";
 import { getCronSecret } from "@/src/shared/lib/notifications/config";
 import { withRouteMonitoring } from "@/src/shared/lib/technicalMonitoring";
+import { recordOperationalAlert } from "@/src/shared/lib/operationalAlerts";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,12 @@ async function dispatchGoogleCalendarQueue(
     return NextResponse.json({ success: true, result }, { status: 200 });
   } catch (error) {
     console.error("Unexpected error while dispatching Google Calendar sync jobs.", error);
+    void recordOperationalAlert({
+      category: "google_calendar_dispatch",
+      fingerprint: "dispatch_failure",
+      message: "Google Calendar sync dispatch failed.",
+      severity: "warning",
+    });
     return NextResponse.json(
       {
         success: false,

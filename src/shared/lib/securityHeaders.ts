@@ -1,0 +1,47 @@
+export type SecurityHeader = {
+  key: string;
+  value: string;
+};
+
+function buildContentSecurityPolicy(): string {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "object-src 'none'",
+    "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://images.pexels.com https://*.supabase.co",
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://*.twilio.com wss://*.twilio.com",
+    "frame-src 'self' https://api.razorpay.com https://*.razorpay.com",
+    "media-src 'self' blob: https://*.twilio.com",
+    'upgrade-insecure-requests',
+  ].join('; ');
+}
+
+export function buildSecurityHeaders(params: {
+  enforceCsp: boolean;
+}): SecurityHeader[] {
+  return [
+    {
+      key: params.enforceCsp
+        ? 'Content-Security-Policy'
+        : 'Content-Security-Policy-Report-Only',
+      value: buildContentSecurityPolicy(),
+    },
+    {
+      key: 'Strict-Transport-Security',
+      value: 'max-age=31536000; includeSubDomains; preload',
+    },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'X-Frame-Options', value: 'DENY' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    {
+      key: 'Permissions-Policy',
+      value:
+        'camera=(self), microphone=(self), geolocation=(), payment=(self), usb=()',
+    },
+  ];
+}
