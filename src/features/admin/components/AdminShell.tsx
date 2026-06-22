@@ -355,6 +355,19 @@ function AdminNavIcon({ icon }: Pick<AdminNavItem, "icon">) {
           />
         </svg>
       );
+    case "donations":
+      return (
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path
+            d="M12 21s-7-4.6-7-10.2A4.8 4.8 0 0 1 13.2 7.4 4.8 4.8 0 0 1 21 10.8C21 16.4 12 21 12 21Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+          />
+        </svg>
+      );
     case "appointments":
       return (
         <svg

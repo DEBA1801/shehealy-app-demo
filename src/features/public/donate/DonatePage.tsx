@@ -91,7 +91,7 @@ const impactGoals = [
     title: "Subsidized Consultations",
     shortDescription: "We cover consultation and session fees for women facing financial crisis, ensuring expert care is never denied.",
     longDescription: "Many women in underserved communities or facing economic hardship choose to ignore critical symptoms because consultation fees are out of reach. By sponsoring this goal, you directly finance appointments with certified Gynecologists, Psychiatrists, and Physiotherapists. We work with an auditing board to allocate these funds where the need is most urgent.",
-    stats: "1,450+ consultations sponsored this year",
+    stats: "Program reporting is shared as verified results become available",
     recommendedPreset: 1000,
     icon: Users,
     bgClass: "bg-shehealy-lilac-100",
@@ -102,8 +102,8 @@ const impactGoals = [
     id: "eiva",
     title: "Keeping Eiva Free",
     shortDescription: "Keeping our guided wellness companion open, free, and privacy-protected for all women around the globe.",
-    longDescription: "Eiva is our 24/7 AI companion built using specialized empathetic models. She offers immediate guidance, symptom checks, and mental health support. For many women, Eiva is their first step before consulting a doctor. Your support offsets the heavy inference and computation costs, ensuring Eiva remains 100% free and completely private.",
-    stats: "89,000+ chats powered globally",
+    longDescription: "Eiva is an AI-assisted emotional support feature designed to provide non-diagnostic guidance and encourage appropriate professional care. Contributions help cover responsible operation, safety testing, and computation costs.",
+    stats: "Usage and safety reporting will be published after verification",
     recommendedPreset: 300,
     icon: Globe,
     bgClass: "bg-shehealy-rose-100",
@@ -115,7 +115,7 @@ const impactGoals = [
     title: "Outreach Workshops",
     shortDescription: "Funding local health education seminars and breaking age-old taboos surrounding reproductive and mental health.",
     longDescription: "Taboos around menstruation, intimacy, and psychiatric wellness keep women suffering in silence. SheHealy conducts grassroot-level workshops in schools, community halls, and rural clinics, distributing hygiene supplies and conducting screening camps. Your contribution funds the travel, resources, and clinical staff for these camps.",
-    stats: "42 outreach camps conducted",
+    stats: "Outreach results will be reported after each verified program",
     recommendedPreset: 5000,
     icon: Gift,
     bgClass: "bg-emerald-50",
@@ -126,8 +126,8 @@ const impactGoals = [
     id: "security",
     title: "Safe Infrastructure",
     shortDescription: "Maintaining state-of-the-art secure chats and private call rooms that protect absolute patient privacy and data.",
-    longDescription: "We utilize end-to-end encrypted databases and anonymous routing for patient-doctor interactions to protect women from exposure or safety issues. We require constant architectural updates to uphold absolute privacy. Sponsoring this goal keeps our secure video rooms and anonymous chat pathways operational.",
-    stats: "100% E2E Encrypted Data Compliance",
+    longDescription: "We invest in access controls, encrypted transport and storage, private video rooms, monitoring, and ongoing security reviews. No online service can promise absolute privacy, so infrastructure and safeguards are continuously improved.",
+    stats: "Security controls are reviewed continuously",
     recommendedPreset: 2500,
     icon: ShieldCheck,
     bgClass: "bg-amber-50",
@@ -136,26 +136,26 @@ const impactGoals = [
   }
 ];
 
-// Real Stories of Change
+// Illustrative journeys used until verified testimonials are approved.
 const stories = [
   {
     quote: "I spent two years quiet about chronic pelvic pain because clinical fees in my city are astronomical and I felt ashamed. Through a subsidized consultation at SheHealy, I spoke to a compassionate gynecologist who diagnosed my endometriosis and walked me through treatment. I finally feel seen.",
-    name: "Priya",
-    location: "Bangalore",
+    name: "Illustrative journey",
+    location: "Example scenario",
     tag: "Subsidized Consultation",
     image: "/images/story_priya.png"
   },
   {
     quote: "As a new mother feeling incredibly isolated at midnight, Eiva was my only companion. The immediate, warm response helped calm my postpartum panic. Knowing Eiva is free and private is a lifeline for so many women. I donate monthly to keep her online.",
-    name: "Anjali",
-    location: "Delhi",
+    name: "Illustrative journey",
+    location: "Example scenario",
     tag: "Eiva Companion",
     image: "/images/story_anjali.png"
   },
   {
     quote: "SheHealy came to our college to run a menstrual health workshop. They distributed clinical hygiene kits and broke down decades of taboos in two hours. Many girls spoke to a therapist for the first time. The team is doing beautiful work.",
-    name: "Divya",
-    location: "Pune",
+    name: "Illustrative journey",
+    location: "Example scenario",
     tag: "Outreach Workshop",
     image: "/images/story_divya.png"
   }
@@ -165,11 +165,11 @@ const stories = [
 const faqs = [
   {
     question: "How are my donations used?",
-    answer: "100% of your contributions (excluding payment gateway transaction fees) are split between subsidized clinical appointments for women in economic distress and maintaining the computational server resources required to keep Eiva free and secure."
+    answer: "Contributions support SheHealy programs and operating costs described on this page. Payment gateway fees and program allocations are reconciled through our financial records."
   },
   {
     question: "Are donations to SheHealy tax-exempt?",
-    answer: "Yes. We are registered in India, and we will send an 80G tax exemption certificate directly to the email address you provide within 7-10 business days of signature verification."
+    answer: "Tax treatment depends on SheHealy's current eligibility and the donor information required for documentation. Please contact us before relying on a contribution for a tax deduction."
   },
   {
     question: "Is my transaction secure?",
@@ -829,10 +829,10 @@ export function DonatePage() {
                   Real Impact
                 </div>
                 <h2 className="font-display text-3xl font-bold tracking-tight text-shehealy-ink sm:text-4xl">
-                  Stories of Whispers Turned Into Healing
+                  Illustrative Care Journeys
                 </h2>
                 <p className="text-base leading-8 text-shehealy-muted">
-                  Your support translates directly into life-altering consultations. Read real, anonymous testimonies of women who found safety, clinical support, or mental wellness through SheHealy.
+                  These examples illustrate the kinds of support SheHealy is designed to enable. Verified testimonials will be published only with appropriate consent.
                 </p>
                 <div className="flex gap-2">
                   <button

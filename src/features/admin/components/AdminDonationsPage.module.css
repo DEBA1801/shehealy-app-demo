@@ -1,0 +1,105 @@
+.page {
+  display: grid;
+  gap: 24px;
+  padding: 32px;
+}
+
+.page h1 {
+  color: #f8f5ff;
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 4px 0 8px;
+}
+
+.page p {
+  color: #aaa0bd;
+  margin: 0;
+}
+
+.eyebrow {
+  color: #d7bcff !important;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.list {
+  display: grid;
+  gap: 14px;
+}
+
+.card,
+.empty {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  color: #f8f5ff;
+  padding: 20px;
+}
+
+.card {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.card h2 {
+  margin: 0 0 6px;
+}
+
+.amount {
+  color: #f8f5ff !important;
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin: 12px 0 6px !important;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.actions button {
+  background: #d7bcff;
+  border: 0;
+  border-radius: 999px;
+  color: #241b32;
+  cursor: pointer;
+  font-weight: 800;
+  padding: 11px 16px;
+}
+
+.actions button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.actions .reject {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8f5ff;
+}
+
+.error {
+  background: rgba(184, 48, 78, 0.18);
+  border: 1px solid rgba(255, 120, 150, 0.35);
+  border-radius: 12px;
+  color: #ffd7e0 !important;
+  padding: 12px 14px;
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: 22px 16px;
+  }
+
+  .card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+}

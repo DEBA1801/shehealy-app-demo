@@ -7,6 +7,7 @@ export type AdminNavItem = {
     | "healies"
     | "users"
     | "coupons"
+    | "donations"
     | "appointments"
     | "payments";
 };
@@ -23,6 +24,7 @@ export const adminPrimaryNavItems: AdminNavItem[] = [
   { href: "/admin?workspace=users", label: "Users", icon: "users" },
   { href: "/admin?workspace=appointments", label: "Appointments", icon: "appointments" },
   { href: "/admin?workspace=payments", label: "Payments", icon: "payments" },
+  { href: "/admin/donations", label: "Donations", icon: "donations" },
   { href: "/admin/coupons", label: "Coupons", icon: "coupons" },
 ];
 
