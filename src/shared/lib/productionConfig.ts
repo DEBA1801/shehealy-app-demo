@@ -55,7 +55,14 @@ export function getProductionConfigurationStatus(
     invalid.push('APP_BASE_URL');
   }
 
-  if (razorpayKeyId && !razorpayKeyId.startsWith('rzp_live_')) {
+  if (
+    razorpayKeyId &&
+    !razorpayKeyId.startsWith('rzp_live_') &&
+    !(
+      razorpayKeyId.startsWith('rzp_test_') &&
+      environment.ALLOW_TEST_CREDENTIALS_IN_PRODUCTION === 'true'
+    )
+  ) {
     invalid.push('RAZORPAY_KEY_ID');
   }
 
