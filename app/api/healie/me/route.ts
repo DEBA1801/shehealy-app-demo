@@ -24,6 +24,8 @@ type HealieMeResponse =
       profile?: {
         consent_to_ai: boolean;
         consent_to_data_processing: boolean;
+        consent_version: string | null;
+        consent_accepted_at: string | null;
         photo_path: string | null;
         photo_url: string | null;
       } | null;
@@ -82,6 +84,8 @@ export async function GET(
           ? {
               consent_to_ai: profile.consent_to_ai,
               consent_to_data_processing: profile.consent_to_data_processing,
+              consent_version: profile.consent_version,
+              consent_accepted_at: profile.consent_accepted_at,
               photo_path: profile.photo_path,
               photo_url: photoUrl,
             }

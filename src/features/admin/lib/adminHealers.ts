@@ -1,6 +1,12 @@
 import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 
-export type AdminEntityType = 'healer' | 'healie' | 'admin' | 'appointment' | 'payout';
+export type AdminEntityType =
+  | 'healer'
+  | 'healie'
+  | 'admin'
+  | 'appointment'
+  | 'payout'
+  | 'donation';
 export type AdminHealerVerificationStatus = 'pending' | 'verified' | 'rejected';
 export type AdminHealerMutationAction = 'terminate' | 'restore' | 'send_reminder';
 export type AdminHealerView =

@@ -37,6 +37,8 @@ async function HealieProfileRouteContent({ searchParams }: HealieProfileRoutePro
         profile: {
           consent_to_ai: profile.consent_to_ai,
           consent_to_data_processing: profile.consent_to_data_processing,
+          consent_version: profile.consent_version,
+          consent_accepted_at: profile.consent_accepted_at,
           photo_path: profile.photo_path,
           photo_url: photoUrl,
         },

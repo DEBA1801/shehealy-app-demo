@@ -1002,9 +1002,6 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
             ...(userType === "healie"
               ? {
                   role: "healie",
-                  consent_to_ai: true,
-                  consent_to_data_processing: true,
-                  registration_consent_accepted_at: new Date().toISOString(),
                 }
               : {}),
             ...(userType === "healer"

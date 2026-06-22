@@ -13,6 +13,10 @@ import {
 } from "@/src/features/healie/lib/healieProfile";
 import { getEffectiveHealieAdminControls } from "@/src/features/healie/lib/healieAdminControls";
 import { syncAuthUserPhoneNumber } from "@/src/shared/lib/authOtpServer";
+import {
+  CURRENT_CONSENT_VERSION,
+  requiresCurrentConsent,
+} from "@/src/shared/lib/consent";
 
 export class HealieAuthError extends Error {
   statusCode: number;
@@ -28,6 +32,8 @@ export type HealieProfileRecord = {
   user_id: string;
   consent_to_ai: boolean;
   consent_to_data_processing: boolean;
+  consent_version: string | null;
+  consent_accepted_at: string | null;
   date_of_birth: string | null;
   gender: HealieConsultationGender | null;
   gender_self_describe: string | null;
@@ -92,6 +98,8 @@ function normalizeLegacyHealieProfileRecord(
     user_id: entry.user_id,
     consent_to_ai: entry.consent_to_ai,
     consent_to_data_processing: entry.consent_to_data_processing,
+    consent_version: null,
+    consent_accepted_at: null,
     date_of_birth: null,
     gender: null,
     gender_self_describe: null,
@@ -203,6 +211,17 @@ export async function requireHealieFeatureAccess(params: {
       403,
     );
   }
+
+  if (params.feature === "chat") {
+    const profile = await getHealieProfileByUserId(params.userId);
+
+    if (requiresCurrentConsent(profile)) {
+      throw new HealieAuthError(
+        "Please review and accept the current AI and data-processing consent in Healie onboarding before using Eiva.",
+        403,
+      );
+    }
+  }
 }
 
 export async function getHealieProfileByUserId(
@@ -210,8 +229,8 @@ export async function getHealieProfileByUserId(
 ): Promise<HealieProfileRecord | null> {
   if (healieProfilesSupportConsultationFields) {
     const selectColumns = healieProfilesSupportPhotoPath
-      ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
-      : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
+      ? "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+      : "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
@@ -268,6 +287,14 @@ export async function upsertHealieProfile(params: {
       user_id: params.userId,
       consent_to_ai: params.consentToAi,
       consent_to_data_processing: params.consentToDataProcessing,
+      consent_version:
+        params.consentToAi && params.consentToDataProcessing
+          ? CURRENT_CONSENT_VERSION
+          : null,
+      consent_accepted_at:
+        params.consentToAi && params.consentToDataProcessing
+          ? new Date().toISOString()
+          : null,
       updated_at: new Date().toISOString(),
     };
 
@@ -276,8 +303,8 @@ export async function upsertHealieProfile(params: {
     }
 
     const selectColumns = healieProfilesSupportPhotoPath
-      ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
-      : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
+      ? "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+      : "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
     const { data, error } = await withTimeout(
       (async () =>
         supabaseServer
@@ -362,8 +389,8 @@ export async function upsertHealieConsultationProfile(params: {
   }
 
   const selectColumns = healieProfilesSupportPhotoPath
-    ? "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
-    : "user_id, consent_to_ai, consent_to_data_processing, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
+    ? "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
+    : "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
   const { data, error } = await withTimeout(
     (async () =>
       supabaseServer

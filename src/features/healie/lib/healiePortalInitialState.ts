@@ -19,6 +19,8 @@ export type InitialHealieMeData = {
   profile?: {
     consent_to_ai: boolean;
     consent_to_data_processing: boolean;
+    consent_version: string | null;
+    consent_accepted_at: string | null;
     photo_path: string | null;
     photo_url: string | null;
   } | null;

@@ -707,6 +707,8 @@ function buildHealieRosterCandidate(params: {
       user_id: params.profile.user_id,
       consent_to_ai: params.profile.consent_to_ai,
       consent_to_data_processing: params.profile.consent_to_data_processing,
+      consent_version: null,
+      consent_accepted_at: null,
       date_of_birth: params.profile.date_of_birth,
       gender: params.profile.gender as HealieProfileRecord["gender"],
       gender_self_describe: params.profile.gender_self_describe,

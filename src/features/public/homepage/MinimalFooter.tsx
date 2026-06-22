@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { isLegalContentApproved } from "@/src/shared/lib/legalContent";
+
 const socialLinks = [
   { label: "Facebook", href: "#" },
   { label: "Twitter", href: "#" },
@@ -155,6 +157,16 @@ const socialIcons = {
 } as const;
 
 export function MinimalFooter() {
+  const legalLinks = isLegalContentApproved(process.env)
+    ? [
+        { label: "Privacy", href: "/privacy" },
+        { label: "Terms", href: "/terms" },
+        { label: "Refunds", href: "/refunds" },
+        { label: "AI Consent", href: "/ai-consent" },
+        { label: "Donation Policy", href: "/donation-policy" },
+      ]
+    : [];
+
   return (
     <footer className="border-t border-[#eadfeb] bg-[linear-gradient(180deg,#fff8fb_0%,#fffdfd_42%,#f9f3ff_100%)] px-6 py-14 sm:px-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
@@ -244,6 +256,15 @@ export function MinimalFooter() {
             </h2>
             <nav className="flex flex-col items-start gap-3 text-sm font-medium text-shehealy-muted">
               {quickLinks.map((link) => (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className="transition hover:text-shehealy-ink"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              {legalLinks.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
