@@ -17,6 +17,13 @@ import {
   syncAuthUserPhoneNumber,
   syncAuthUserRole,
 } from '@/src/shared/lib/authOtpServer';
+import { RATE_LIMIT_POLICIES } from '@/src/shared/lib/rateLimit';
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  getRequestIp,
+  rateLimitErrorResponse,
+} from '@/src/shared/lib/rateLimitServer';
 
 type AuthOtpVerifyBody = {
   role?: unknown;
@@ -73,8 +80,13 @@ export async function POST(
   let body: AuthOtpVerifyBody;
 
   try {
+    enforceRequestBodyLimit(request, 16_384);
     body = (await request.json()) as AuthOtpVerifyBody;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
@@ -110,6 +122,19 @@ export async function POST(
   }
 
   try {
+    await Promise.all([
+      enforceRateLimit({
+        routeKey: 'otp:verify:ip',
+        identifier: getRequestIp(request),
+        policy: RATE_LIMIT_POLICIES.otpVerifyIp,
+      }),
+      enforceRateLimit({
+        routeKey: 'otp:verify:identifier',
+        identifier,
+        policy: RATE_LIMIT_POLICIES.otpVerifyIdentifier,
+      }),
+    ]);
+
     const targetValue = await resolveOtpVerificationTarget({
       role,
       mode,
@@ -223,6 +248,12 @@ export async function POST(
       { status: 200 }
     );
   } catch (error) {
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse as NextResponse<AuthOtpVerifyResponse>;
+    }
+
     return NextResponse.json(
       {
         error:

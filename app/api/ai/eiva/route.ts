@@ -9,6 +9,12 @@ import {
   requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
+import { RATE_LIMIT_POLICIES } from "@/src/shared/lib/rateLimit";
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  rateLimitErrorResponse,
+} from "@/src/shared/lib/rateLimitServer";
 
 type EivaRequestBody = {
   session_id?: unknown;
@@ -133,8 +139,13 @@ export async function POST(
   let body: EivaRequestBody;
 
   try {
+    enforceRequestBodyLimit(request, 16_384);
     body = (await request.json()) as EivaRequestBody;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
@@ -151,6 +162,11 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await enforceRateLimit({
+      routeKey: "ai:authenticated:user",
+      identifier: user.id,
+      policy: RATE_LIMIT_POLICIES.authenticatedAiUser,
+    });
     await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
@@ -186,6 +202,11 @@ export async function POST(
     return NextResponse.json({ message }, { status: 200 });
   } catch (error) {
     console.error("Unexpected error while generating Eiva response:", error);
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse as NextResponse<EivaResponse>;
+    }
 
     if (error instanceof HealieAuthError) {
       return NextResponse.json(

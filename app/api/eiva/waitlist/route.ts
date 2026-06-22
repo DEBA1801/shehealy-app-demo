@@ -1,5 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
+import { RATE_LIMIT_POLICIES } from '@/src/shared/lib/rateLimit';
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  getRequestIp,
+  rateLimitErrorResponse,
+} from '@/src/shared/lib/rateLimitServer';
 
 const WEBHOOK_URL = process.env.EIVA_WAITLIST_GOOGLE_SHEETS_WEBHOOK_URL;
 
@@ -135,8 +142,13 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   let body: { name?: unknown; email?: unknown; city?: unknown };
   try {
+    enforceRequestBodyLimit(request, 16_384);
     body = await request.json();
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
@@ -150,6 +162,29 @@ export async function POST(request: NextRequest) {
   }
   if (typeof city !== 'string' || !city.trim()) {
     return NextResponse.json({ error: "City is required" }, { status: 400 });
+  }
+
+  try {
+    await Promise.all([
+      enforceRateLimit({
+        routeKey: 'waitlist:ip',
+        identifier: getRequestIp(request),
+        policy: RATE_LIMIT_POLICIES.waitlistIp,
+      }),
+      enforceRateLimit({
+        routeKey: 'waitlist:email',
+        identifier: email,
+        policy: RATE_LIMIT_POLICIES.waitlistEmail,
+      }),
+    ]);
+  } catch (error) {
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
+    throw error;
   }
 
   if (!WEBHOOK_URL) {
@@ -195,4 +230,3 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message || "Failed to join waitlist. Please try again later." }, { status: 500 });
   }
 }
-

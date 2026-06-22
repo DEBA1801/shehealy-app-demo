@@ -9,6 +9,12 @@ import {
   requireHealieFeatureAccess,
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
+import { RATE_LIMIT_POLICIES } from "@/src/shared/lib/rateLimit";
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  rateLimitErrorResponse,
+} from "@/src/shared/lib/rateLimitServer";
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;
@@ -33,8 +39,13 @@ export async function POST(
   let body: SendMessageRequestBody;
 
   try {
+    enforceRequestBodyLimit(request, 16_384);
     body = (await request.json()) as SendMessageRequestBody;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
@@ -52,8 +63,20 @@ export async function POST(
     );
   }
 
+  if (body.message.length > 2_000) {
+    return NextResponse.json(
+      { error: "message must be 2000 characters or fewer." },
+      { status: 400 },
+    );
+  }
+
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await enforceRateLimit({
+      routeKey: "ai:authenticated:user",
+      identifier: user.id,
+      policy: RATE_LIMIT_POLICIES.authenticatedAiUser,
+    });
     await requireHealieFeatureAccess({
       userId: user.id,
       feature: "chat",
@@ -67,6 +90,11 @@ export async function POST(
     return NextResponse.json({ message: assistantMessage }, { status: 200 });
   } catch (error) {
     console.error("Unexpected error while sending chat message:", error);
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse as NextResponse<SendMessageResponse>;
+    }
 
     if (
       error instanceof Error &&

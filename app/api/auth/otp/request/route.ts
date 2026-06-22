@@ -12,6 +12,13 @@ import {
   type AuthOtpMode,
   type AuthOtpRole,
 } from '@/src/shared/lib/authOtp';
+import { RATE_LIMIT_POLICIES } from '@/src/shared/lib/rateLimit';
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  getRequestIp,
+  rateLimitErrorResponse,
+} from '@/src/shared/lib/rateLimitServer';
 
 type AuthOtpRequestBody = {
   role?: unknown;
@@ -54,8 +61,13 @@ export async function POST(
   let body: AuthOtpRequestBody;
 
   try {
+    enforceRequestBodyLimit(request, 16_384);
     body = (await request.json()) as AuthOtpRequestBody;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
@@ -98,6 +110,19 @@ export async function POST(
   }
 
   try {
+    await Promise.all([
+      enforceRateLimit({
+        routeKey: 'otp:request:ip',
+        identifier: getRequestIp(request),
+        policy: RATE_LIMIT_POLICIES.otpRequestIp,
+      }),
+      enforceRateLimit({
+        routeKey: 'otp:request:identifier',
+        identifier,
+        policy: RATE_LIMIT_POLICIES.otpRequestIdentifier,
+      }),
+    ]);
+
     if (mode === 'signup') {
       await ensureOtpSignupIsAllowed({
         role,
@@ -214,6 +239,12 @@ export async function POST(
       { status: 200 }
     );
   } catch (error) {
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse as NextResponse<AuthOtpRequestResponse>;
+    }
+
     return NextResponse.json(
       {
         error:

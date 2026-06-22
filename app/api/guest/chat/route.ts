@@ -6,6 +6,13 @@ import {
   applyEivaSafetyOverrides,
   type EivaChatResult,
 } from "@/src/features/healie/lib/eiva";
+import { RATE_LIMIT_POLICIES } from "@/src/shared/lib/rateLimit";
+import {
+  enforceRateLimit,
+  enforceRequestBodyLimit,
+  getRequestIp,
+  rateLimitErrorResponse,
+} from "@/src/shared/lib/rateLimitServer";
 
 type GuestChatRequestBody = {
   assessmentSummary?: unknown;
@@ -36,8 +43,13 @@ export async function POST(
   let body: GuestChatRequestBody;
 
   try {
+    enforceRequestBodyLimit(request, 32_768);
     body = (await request.json()) as GuestChatRequestBody;
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: error.message }, { status: 413 });
+    }
+
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
@@ -57,7 +69,30 @@ export async function POST(
     );
   }
 
+  if (assessmentSummary.length > 6_000) {
+    return NextResponse.json(
+      { error: "assessmentSummary is too long." },
+      { status: 400 },
+    );
+  }
+
+  if (
+    chatHistory &&
+    (chatHistory.length > 20 ||
+      chatHistory.some((entry) => entry.content.length > 2_000))
+  ) {
+    return NextResponse.json(
+      { error: "chatHistory exceeds the supported size." },
+      { status: 400 },
+    );
+  }
+
   try {
+    await enforceRateLimit({
+      routeKey: "ai:guest:ip",
+      identifier: getRequestIp(request),
+      policy: RATE_LIMIT_POLICIES.guestAiIp,
+    });
     let result: EivaChatResult;
 
     if (!chatHistory || chatHistory.length === 0) {
@@ -106,6 +141,11 @@ export async function POST(
     );
   } catch (error) {
     console.error("Unexpected error in guest chat endpoint:", error);
+    const rateLimitResponse = rateLimitErrorResponse(error);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
 
     if (
       error instanceof Error &&
