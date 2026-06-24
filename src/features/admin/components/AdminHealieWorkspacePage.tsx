@@ -1276,8 +1276,9 @@ export default function AdminHealieWorkspacePage({
                     This action is permanent
                   </p>
                   <p className={styles.deleteWarningBody}>
-                    This action cannot be undone. The healie's data will be
-                    permanently removed.
+                    This action cannot be undone. The healie's sign-in and
+                    profile data will be removed. Historical appointment,
+                    payment, and audit records will be retained.
                   </p>
                 </div>
               </div>

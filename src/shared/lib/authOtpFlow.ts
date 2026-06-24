@@ -16,16 +16,12 @@ import {
 } from "@/src/shared/lib/authOtpServer";
 import {
   normalizeOtpEmail,
-  normalizeOtpIdentifier,
   normalizeOtpPhoneNumber,
-  type AuthOtpChannel,
-  type AuthOtpIdentifierType,
   type AuthOtpMode,
   type AuthOtpRole,
 } from "@/src/shared/lib/authOtp";
 
 export type AuthOtpResolvedAccount = AuthOtpAccountLookup & {
-  identifierType: AuthOtpIdentifierType;
   normalizedIdentifier: string;
 };
 
@@ -33,10 +29,8 @@ type AuthOtpRequestPreparation = {
   role: AuthOtpRole;
   mode: AuthOtpMode;
   normalizedIdentifier: string;
-  identifierType: AuthOtpIdentifierType;
   account: AuthOtpResolvedAccount | null;
-  availableChannels: AuthOtpChannel[];
-  targetValueByChannel: Record<AuthOtpChannel, string | null>;
+  targetEmail: string;
 };
 
 function isSafeNextPath(value: string | undefined): value is string {
@@ -86,92 +80,46 @@ export async function prepareOtpRequest(params: {
   email?: string | null;
   phoneNumber?: string | null;
 }): Promise<AuthOtpRequestPreparation> {
-  const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
+  const normalizedEmail = normalizeOtpEmail(params.identifier);
 
-  if (!normalizedIdentifier) {
-    throw new Error("Please enter a valid email address or phone number.");
+  if (!normalizedEmail) {
+    throw new Error("Please enter a valid email address.");
   }
 
   if (params.mode === "signup") {
-    const optionalContacts = normalizeOtpOptionalContacts({
-      email: params.email,
-      phoneNumber: params.phoneNumber,
-    });
-    const emailTarget =
-      normalizedIdentifier.type === "email"
-        ? normalizedIdentifier.value
-        : optionalContacts.email;
-    const smsTarget =
-      normalizedIdentifier.type === "phone"
-        ? normalizedIdentifier.value
-        : optionalContacts.phoneNumber;
-    const availableChannels: AuthOtpChannel[] = [];
-
-    if (smsTarget) {
-      availableChannels.push("sms");
-    }
-
-    if (emailTarget) {
-      availableChannels.push("email");
-    }
-
-    if (availableChannels.length === 0) {
-      throw new Error(
-        "Please enter a valid email address or mobile phone number to continue.",
-      );
-    }
-
     return {
       role: params.role,
       mode: params.mode,
-      normalizedIdentifier: normalizedIdentifier.value,
-      identifierType: normalizedIdentifier.type,
+      normalizedIdentifier: normalizedEmail,
       account: null,
-      availableChannels,
-      targetValueByChannel: {
-        email: emailTarget,
-        sms: smsTarget,
-      },
+      targetEmail: normalizedEmail,
     };
   }
 
   const accounts = await lookupOtpAccountsByIdentifier({
     role: params.role,
-    identifier: normalizedIdentifier.value,
+    identifier: normalizedEmail,
   });
 
   if (accounts.length === 0) {
     throw new Error(
       params.role === "healer"
-        ? "We couldn't find a healer account matching that email address or phone number."
-        : "We couldn't find a Healie account matching that email address or phone number.",
+        ? "We couldn't find a healer account matching that email address."
+        : "We couldn't find a Healie account matching that email address.",
     );
   }
 
   const account = accounts[0];
-  const availableChannels = account.availableChannels;
-
-  if (availableChannels.length === 0) {
-    throw new Error(
-      "This account does not have an email or phone number ready for OTP login yet.",
-    );
-  }
 
   return {
     role: params.role,
     mode: params.mode,
-    normalizedIdentifier: normalizedIdentifier.value,
-    identifierType: normalizedIdentifier.type,
+    normalizedIdentifier: normalizedEmail,
     account: {
       ...account,
-      identifierType: normalizedIdentifier.type,
-      normalizedIdentifier: normalizedIdentifier.value,
+      normalizedIdentifier: normalizedEmail,
     },
-    availableChannels,
-    targetValueByChannel: {
-      email: account.email,
-      sms: account.phoneNumber,
-    },
+    targetEmail: account.email ?? normalizedEmail,
   };
 }
 
@@ -181,38 +129,23 @@ export async function ensureOtpSignupIsAllowed(params: {
   email?: string | null;
   phoneNumber?: string | null;
 }): Promise<void> {
-  const normalizedIdentifier = normalizeOtpIdentifier(params.identifier);
+  const normalizedEmail = normalizeOtpEmail(params.identifier);
 
-  if (!normalizedIdentifier) {
-    throw new Error("Please enter a valid email address or phone number.");
+  if (!normalizedEmail) {
+    throw new Error("Please enter a valid email address.");
   }
 
-  const optionalContacts = normalizeOtpOptionalContacts({
-    email: params.email,
-    phoneNumber: params.phoneNumber,
+  const existingAccounts = await lookupOtpAccountsByIdentifier({
+    role: params.role,
+    identifier: normalizedEmail,
   });
-  const identifiersToCheck = [
-    normalizedIdentifier.value,
-    optionalContacts.email,
-    optionalContacts.phoneNumber,
-  ].filter(
-    (value, index, values): value is string =>
-      Boolean(value) && values.indexOf(value) === index,
-  );
 
-  for (const identifier of identifiersToCheck) {
-    const existingAccounts = await lookupOtpAccountsByIdentifier({
-      role: params.role,
-      identifier,
-    });
-
-    if (existingAccounts.length > 0) {
-      throw new Error(
-        params.role === "healer"
-          ? "A healer account with this email address or phone number already exists. Please try signing in instead."
-          : "A Healie account with this email address or phone number already exists. Please try signing in instead.",
-      );
-    }
+  if (existingAccounts.length > 0) {
+    throw new Error(
+      params.role === "healer"
+        ? "A healer account with this email address already exists. Please try signing in instead."
+        : "A Healie account with this email address already exists. Please try signing in instead.",
+    );
   }
 }
 
@@ -220,22 +153,12 @@ export async function resolveOtpVerificationTarget(params: {
   role: AuthOtpRole;
   mode: AuthOtpMode;
   identifier: string;
-  channel: AuthOtpChannel;
   email?: string | null;
   phoneNumber?: string | null;
 }): Promise<string> {
   const preparation = await prepareOtpRequest(params);
-  const targetValue = preparation.targetValueByChannel[params.channel];
 
-  if (!targetValue) {
-    throw new Error(
-      params.channel === "sms"
-        ? "SMS verification is currently not available for this account."
-        : "Email verification is currently not available for this account.",
-    );
-  }
-
-  return targetValue;
+  return preparation.targetEmail;
 }
 
 export async function resolveOtpAuthenticatedDestination(params: {

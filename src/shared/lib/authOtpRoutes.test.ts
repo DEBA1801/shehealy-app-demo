@@ -16,25 +16,34 @@ test('otp auth routes exist for request and verify flows', () => {
   assert.match(requestRoute, /signInWithOtp/);
   assert.match(verifyRoute, /export async function POST/);
   assert.match(verifyRoute, /verifyOtp/);
-  assert.match(verifyRoute, /setSession/i);
+  assert.match(verifyRoute, /access_token/);
+  assert.match(verifyRoute, /refresh_token/);
   assert.match(roleRoute, /export async function POST/);
   assert.match(roleRoute, /syncAuthUserRole/);
 });
 
-test('otp request route auto-selects the delivery channel from the identifier during sign-in', () => {
+test('otp request route sends email codes only', () => {
   const requestRoute = readRoute('app/api/auth/otp/request/route.ts');
 
-  assert.match(requestRoute, /preparation\.identifierType === 'email'/);
-  assert.match(requestRoute, /preparation\.identifierType === 'phone'/);
-  assert.match(requestRoute, /mode === 'signin'/);
-  assert.match(requestRoute, /autoSelectedSignInChannel/);
-  assert.match(requestRoute, /: autoSelectedSignInChannel/);
+  assert.match(requestRoute, /normalizeOtpEmail/);
+  assert.match(requestRoute, /signInWithOtp\(\{[\s\S]*email: normalizedEmail/);
+  assert.doesNotMatch(requestRoute, /sms/);
+  assert.doesNotMatch(requestRoute, /phone:/);
+  assert.doesNotMatch(requestRoute, /syncAuthUserPhoneNumber/);
+  assert.doesNotMatch(requestRoute, /channel/);
+  assert.doesNotMatch(requestRoute, /available_channels/);
+  assert.doesNotMatch(requestRoute, /selected_channel/);
 });
 
-test('otp verify route syncs selected role for sign-in before returning a destination', () => {
+test('otp verify route verifies email codes only and keeps phone profile-only', () => {
   const verifyRoute = readRoute('app/api/auth/otp/verify/route.ts');
 
+  assert.match(verifyRoute, /normalizeOtpEmail/);
+  assert.match(verifyRoute, /verifyOtp\(\{[\s\S]*email: normalizedEmail/);
   assert.match(verifyRoute, /syncAuthUserRole/);
   assert.match(verifyRoute, /mode === 'signup'[\s\S]*else \{[\s\S]*syncAuthUserRole/);
   assert.match(verifyRoute, /resolveOtpAuthenticatedDestination/);
+  assert.doesNotMatch(verifyRoute, /sms/);
+  assert.doesNotMatch(verifyRoute, /phone:/);
+  assert.doesNotMatch(verifyRoute, /syncAuthUserPhoneNumber/);
 });

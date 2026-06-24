@@ -50,7 +50,7 @@ test("overview controls panel exposes a bottom-right delete user action", () => 
   assert.match(component, /This action is permanent/);
   assert.match(
     component,
-    /The healie's data will be[\s\S]*?permanently removed\./,
+    /The healie's sign-in and[\s\S]*?profile data will be removed[\s\S]*?Historical appointment,[\s\S]*?payment, and audit records will be retained\./,
   );
 });
 

@@ -8,15 +8,11 @@ import {
   resolveOtpVerificationTarget,
 } from '@/src/shared/lib/authOtpFlow';
 import {
-  normalizeOtpPhoneNumber,
-  type AuthOtpChannel,
+  normalizeOtpEmail,
   type AuthOtpMode,
   type AuthOtpRole,
 } from '@/src/shared/lib/authOtp';
-import {
-  syncAuthUserPhoneNumber,
-  syncAuthUserRole,
-} from '@/src/shared/lib/authOtpServer';
+import { syncAuthUserRole } from '@/src/shared/lib/authOtpServer';
 import { RATE_LIMIT_POLICIES } from '@/src/shared/lib/rateLimit';
 import {
   enforceRateLimit,
@@ -29,11 +25,9 @@ type AuthOtpVerifyBody = {
   role?: unknown;
   mode?: unknown;
   identifier?: unknown;
-  channel?: unknown;
   code?: unknown;
   next_path?: unknown;
   full_name?: unknown;
-  email?: unknown;
   phone_number?: unknown;
 };
 
@@ -49,15 +43,11 @@ type AuthOtpVerifyResponse =
     };
 
 function isOtpRole(value: unknown): value is AuthOtpRole {
-  return value === 'healie' || value === 'healie' || value === 'healer';
+  return value === 'healie' || value === 'healer';
 }
 
 function isOtpMode(value: unknown): value is AuthOtpMode {
   return value === 'signin' || value === 'signup';
-}
-
-function isOtpChannel(value: unknown): value is AuthOtpChannel {
-  return value === 'email' || value === 'sms';
 }
 
 function normalizeNextPath(value: unknown): string | undefined {
@@ -90,35 +80,23 @@ export async function POST(
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
 
-  const role = isOtpRole(body.role)
-    ? body.role === 'healie'
-      ? 'healie'
-      : body.role
-    : null;
+  const role = isOtpRole(body.role) ? body.role : null;
   const mode = isOtpMode(body.mode) ? body.mode : null;
   const identifier = typeof body.identifier === 'string' ? body.identifier.trim() : '';
-  const channel = isOtpChannel(body.channel) ? body.channel : null;
+  const normalizedEmail = normalizeOtpEmail(identifier);
   const code = typeof body.code === 'string' ? body.code.trim() : '';
   const nextPath = normalizeNextPath(body.next_path);
   const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
   const optionalContacts = normalizeOtpOptionalContacts({
-    email: typeof body.email === 'string' ? body.email : null,
+    email: identifier,
     phoneNumber: typeof body.phone_number === 'string' ? body.phone_number : null,
   });
 
-  if (!role || !mode || !channel || !identifier || !code) {
+  if (!role || !mode || !normalizedEmail || !code) {
     return NextResponse.json(
-      { error: 'role, mode, identifier, channel, and code are required.' },
+      { error: 'role, mode, email, and code are required.' },
       { status: 400 }
     );
-  }
-
-  if (mode === 'signup' && !optionalContacts.email) {
-    return NextResponse.json({ error: 'email is required for signup.' }, { status: 400 });
-  }
-
-  if (mode === 'signup' && !optionalContacts.phoneNumber) {
-    return NextResponse.json({ error: 'phone_number is required for signup.' }, { status: 400 });
   }
 
   try {
@@ -130,32 +108,22 @@ export async function POST(
       }),
       enforceRateLimit({
         routeKey: 'otp:verify:identifier',
-        identifier,
+        identifier: normalizedEmail,
         policy: RATE_LIMIT_POLICIES.otpVerifyIdentifier,
       }),
     ]);
 
-    const targetValue = await resolveOtpVerificationTarget({
+    const targetEmail = await resolveOtpVerificationTarget({
       role,
       mode,
-      identifier,
-      channel,
-      email: optionalContacts.email,
+      identifier: normalizedEmail,
       phoneNumber: optionalContacts.phoneNumber,
     });
-
-    const { data, error } =
-      channel === 'email'
-        ? await supabasePublicServer.auth.verifyOtp({
-            email: targetValue,
-            token: code,
-            type: mode === 'signup' ? 'signup' : 'email',
-          })
-        : await supabasePublicServer.auth.verifyOtp({
-            phone: targetValue,
-            token: code,
-            type: 'sms',
-          });
+    const { data, error } = await supabasePublicServer.auth.verifyOtp({
+      email: normalizedEmail,
+      token: code,
+      type: mode === 'signup' ? 'signup' : 'email',
+    });
 
     if (error) {
       throw new Error(error.message || 'Unable to verify the code.');
@@ -170,14 +138,10 @@ export async function POST(
         data.user.user_metadata && typeof data.user.user_metadata === 'object'
           ? (data.user.user_metadata as Record<string, unknown>)
           : {};
-      const verifiedPhoneNumber =
-        channel === 'sms' ? normalizeOtpPhoneNumber(targetValue) : null;
-      const verifiedEmail = channel === 'email' ? targetValue : optionalContacts.email;
-
       const { error: metadataError } = await supabaseServer.auth.admin.updateUserById(
         data.user.id,
         {
-          email: verifiedEmail ?? undefined,
+          email: targetEmail,
           user_metadata: {
             ...existingMetadata,
             full_name:
@@ -186,16 +150,9 @@ export async function POST(
                 ? existingMetadata.full_name
                 : null),
             role,
-            pending_email:
-              optionalContacts.email ??
-              (channel === 'email'
-                ? targetValue
-                : typeof existingMetadata.pending_email === 'string'
-                  ? existingMetadata.pending_email
-                  : null),
+            pending_email: targetEmail,
             pending_phone_number:
               optionalContacts.phoneNumber ??
-              verifiedPhoneNumber ??
               (typeof existingMetadata.pending_phone_number === 'string'
                 ? existingMetadata.pending_phone_number
                 : null),
@@ -206,11 +163,6 @@ export async function POST(
       if (metadataError) {
         throw new Error(metadataError.message || 'Failed to save your account details.');
       }
-
-      await syncAuthUserPhoneNumber({
-        userId: data.user.id,
-        phoneNumber: optionalContacts.phoneNumber ?? verifiedPhoneNumber,
-      });
     } else {
       await syncAuthUserRole({
         userId: data.user.id,
@@ -237,7 +189,6 @@ export async function POST(
             nextPath,
           });
 
-    // The client will call supabase.auth.setSession(...) with these returned tokens.
     return NextResponse.json(
       {
         success: true,

@@ -13,22 +13,22 @@ This document tracks account and authentication emails that are **not** part of 
 
 | Flow | Current owner | Repo trigger | Notes |
 | --- | --- | --- | --- |
-| OTP sign-in email | Supabase | `/api/auth/otp/request` and `/api/auth/otp/verify` | The app requests OTP delivery, but the email body/template is provider-managed. |
+| Email OTP sign-in | Supabase | `/api/auth/otp/request` and `/api/auth/otp/verify` | The app requests OTP delivery, but the email body/template is provider-managed. |
 | Signup verification email | Supabase | signup OTP / verify routes | Branding does not currently come from the custom notification system. |
-| Reset-password email | Supabase | auth page password reset request flow | The reset email is provider-managed; the app only defines the redirect target. |
 | Invite / recovery variants | Supabase / provider | not custom queued | No custom SheHealy template exists in the repo today. |
 
 ## Recommended Strategy
 
-- Keep OTP, signup verification, and reset-password emails in Supabase.
+- Keep email OTP and signup verification emails in Supabase.
 - Brand those emails in the auth provider configuration instead of moving them into the custom app queue.
 - Only migrate auth emails into the app-managed system if there is a strong compliance, product, or delivery-control requirement.
+- Public password recovery is no longer part of the healie/healer flow because public auth is email OTP only.
 
 ## Follow-Up Tasks Outside This Repo
 
 1. Review Supabase email templates for:
-   OTP sign-in, signup verification, reset-password, and any invite/recovery variants.
+   email OTP sign-in, signup verification, and any invite/recovery variants.
 2. Apply SheHealy branding in the provider-managed templates.
-3. Confirm production redirect URLs and copy for reset-password flows.
+3. Confirm production redirect URLs and copy for email OTP flows.
 4. Document who owns future changes:
    product/content team for copy, engineering for redirect and auth-flow behavior, provider console for template updates.

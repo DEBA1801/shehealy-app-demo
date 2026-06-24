@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  getAvailableOtpChannels,
-  getOtpIdentifierType,
   maskOtpDestination,
   normalizeOtpEmail,
-  normalizeOtpIdentifier,
   normalizeOtpPhoneNumber,
 } from './authOtp.ts';
 
@@ -21,40 +18,6 @@ test('normalizeOtpPhoneNumber converts supported formats to normalized internati
   assert.equal(normalizeOtpPhoneNumber('abc'), null);
 });
 
-test('normalizeOtpIdentifier detects email and phone identifiers', () => {
-  assert.deepEqual(normalizeOtpIdentifier('hello@example.com'), {
-    type: 'email',
-    value: 'hello@example.com',
-  });
-
-  assert.deepEqual(normalizeOtpIdentifier('9876543210'), {
-    type: 'phone',
-    value: '+919876543210',
-  });
-
-  assert.equal(normalizeOtpIdentifier('invalid'), null);
-  assert.equal(getOtpIdentifierType('invalid'), null);
-});
-
-test('getAvailableOtpChannels exposes unique channels based on stored contacts', () => {
-  assert.deepEqual(
-    getAvailableOtpChannels({
-      email: 'healer@example.com',
-      phoneNumber: '+919876543210',
-    }),
-    ['email', 'sms']
-  );
-
-  assert.deepEqual(
-    getAvailableOtpChannels({
-      email: 'healer@example.com',
-      phoneNumber: null,
-    }),
-    ['email']
-  );
-});
-
-test('maskOtpDestination hides sensitive parts of email and phone destinations', () => {
-  assert.equal(maskOtpDestination('email', 'healer@example.com'), 'h•••••@example.com');
-  assert.equal(maskOtpDestination('sms', '+919876543210'), '+91••••••3210');
+test('maskOtpDestination hides sensitive email destinations for public auth', () => {
+  assert.equal(maskOtpDestination('healer@example.com'), 'h•••••@example.com');
 });

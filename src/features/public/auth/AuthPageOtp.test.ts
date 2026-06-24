@@ -7,31 +7,25 @@ function readSource(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), 'utf8');
 }
 
-test('public auth page exposes identifier-first OTP flow with password fallback', () => {
+test('public auth page exposes email-only OTP flow without public password or SMS branches', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
-  assert.match(source, /Email or phone number/);
-  assert.match(source, /Use magic link/);
-  assert.match(source, /Send magic link/);
+  assert.match(source, /Email address/);
   assert.match(source, /Send code/);
-  assert.match(source, /We&apos;ll text a one-time code to this number\./);
-  assert.match(source, /We&apos;ll send a secure sign-in link to your email\./);
-  assert.match(source, /getOtpIdentifierType/);
-  assert.match(source, /enter the verification code/i);
-  assert.match(source, /Use password/);
+  assert.match(source, /We&apos;ll send a 6-digit verification code to your email\./);
+  assert.match(source, /Enter your verification code/);
   assert.match(source, /\/api\/auth\/otp\/request/);
   assert.match(source, /\/api\/auth\/otp\/verify/);
-  assert.match(source, /\/api\/auth\/role/);
-  assert.match(source, /mode === "signup" && availableChannels\.length > 1/);
-});
-
-test('public auth page syncs selected role before password redirect resolution', () => {
-  const source = readSource('src/features/public/auth/AuthPage.tsx');
-
-  assert.match(source, /async function syncSelectedAuthRole/);
-  assert.match(source, /await syncSelectedAuthRole\(/);
-  assert.match(source, /supabase\.auth\.refreshSession\(\)/);
-  assert.match(source, /trustTypeHint: true/);
+  assert.doesNotMatch(source, /Email or phone number/);
+  assert.doesNotMatch(source, /Use magic link/);
+  assert.doesNotMatch(source, /Send magic link/);
+  assert.doesNotMatch(source, /Use password/);
+  assert.doesNotMatch(source, /signInWithPassword/);
+  assert.doesNotMatch(source, /supabase\.auth\.signUp/);
+  assert.doesNotMatch(source, /resetPasswordForEmail/);
+  assert.doesNotMatch(source, /availableChannels/);
+  assert.doesNotMatch(source, /selectedChannel/);
+  assert.doesNotMatch(source, /signInUsesPhoneOtp/);
 });
 
 test('public auth page defaults to sign-in and shows updated auth copy', () => {
@@ -42,16 +36,25 @@ test('public auth page defaults to sign-in and shows updated auth copy', () => {
   assert.match(source, />\s*Sign-in\s*</);
   assert.match(source, /if you're a healie and here to seek professional support\./i);
   assert.match(source, /if you're a care-giver and here to help\./i);
-  assert.match(source, /Use your email and password to continue\./);
+  assert.match(source, /Use your email to receive a secure one-time code\./);
 });
 
-test('public auth page places prefer password switch above the sign-in CTA', () => {
+test('public auth page renders a six-box OTP entry and success toast', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
+  const styles = readSource('src/features/public/auth/AuthPage.module.css');
 
-  assert.match(
-    source,
-    /mode === "signin" \? renderAltAccessCard\(\) : null}\s*<div className={styles\.actions}>/,
-  );
+  assert.match(source, /OTP_CODE_LENGTH = 6/);
+  assert.match(source, /otpInputRefs/);
+  assert.match(source, /handleOtpBoxChange/);
+  assert.match(source, /handleOtpBoxPaste/);
+  assert.match(source, /handleOtpBoxKeyDown/);
+  assert.match(source, /authSuccessToast/);
+  assert.match(source, /SUCCESS_TOAST_AUTO_DISMISS_MS/);
+  assert.match(source, /Code verified/);
+  assert.match(styles, /\.otpBoxRow/);
+  assert.match(styles, /\.otpBox/);
+  assert.match(styles, /\.authSuccessToast/);
+  assert.match(styles, /\.authSuccessToastIcon/);
 });
 
 test('public auth page introduces a role-first step and back navigation', () => {
@@ -98,7 +101,8 @@ test('public auth page keeps sign-in and sign-up inside the role-specific form s
   assert.match(source, /function RoleSelectStep/);
   assert.match(source, /function RoleAuthStep/);
   assert.match(source, /authStep === "role" \? \(/);
-  assert.match(source, /mode !== "forgot" \? \(/);
+  assert.doesNotMatch(source, /mode !== "forgot" \? \(/);
+  assert.doesNotMatch(source, /type AuthMode = "signin" \| "signup" \| "forgot"/);
 });
 
 test('public auth page includes animated auth stage hooks', () => {

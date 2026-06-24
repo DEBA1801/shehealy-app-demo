@@ -39,13 +39,25 @@ export async function retryHealieProfileWriteAfterAuthUserRace<T>(params: {
   const sleepFor = params.sleep ?? sleep;
   let result = await params.write();
 
-  for (const delayMs of delaysMs) {
+  for (let i = 0; i < delaysMs.length; i++) {
     if (!isHealieProfileAuthUserForeignKeyError(result.error)) {
       return result;
     }
 
+    const delayMs = delaysMs[i];
+    console.warn(
+      `[healieProfileWriteRetry] FK constraint error on attempt ${i + 1}, retrying after ${delayMs}ms:`,
+      result.error?.message
+    );
     await sleepFor(delayMs);
     result = await params.write();
+  }
+
+  if (isHealieProfileAuthUserForeignKeyError(result.error)) {
+    console.error(
+      '[healieProfileWriteRetry] FK constraint error persisted after all retries:',
+      result.error?.message
+    );
   }
 
   return result;

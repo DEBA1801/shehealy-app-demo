@@ -41,6 +41,7 @@ test('email inventory documentation covers auth ownership and active template ke
   assert.match(inventorySource, /appointment_cancellation_request_declined/);
   assert.match(inventorySource, /healer_review_required/);
   assert.match(authAuditSource, /Supabase/);
-  assert.match(authAuditSource, /OTP/);
-  assert.match(authAuditSource, /reset-password/i);
+  assert.match(authAuditSource, /email OTP/i);
+  assert.match(authAuditSource, /public auth is email OTP only/i);
+  assert.doesNotMatch(authAuditSource, /reset-password/i);
 });

@@ -54,7 +54,7 @@ test('admin users page exposes roster and account actions', () => {
   assert.match(source, /Are you sure you want to Delete this healie\?/);
   assert.match(
     source,
-    /This action cannot be undone\. The healie's data will be permanently removed\./
+    /This action cannot be undone\. The healie's sign-in and profile data will be removed, while historical appointment, payment, and audit records are retained\./
   );
   assert.match(hookSource, /\/api\/admin\/users/);
   assert.doesNotMatch(source, /metricsGrid/);

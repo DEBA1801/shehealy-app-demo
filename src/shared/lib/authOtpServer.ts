@@ -1,11 +1,8 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
-import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 import {
-  getAvailableOtpChannels,
   normalizeOtpEmail,
   normalizeOtpPhoneNumber,
-  type AuthOtpChannel,
   type AuthOtpRole,
 } from '@/src/shared/lib/authOtp';
 
@@ -15,7 +12,6 @@ export type AuthOtpAccountLookup = {
   email: string | null;
   phoneNumber: string | null;
   fullName: string | null;
-  availableChannels: AuthOtpChannel[];
 };
 
 type PhoneLookupRow = {
@@ -39,49 +35,6 @@ function isMissingHealerPhoneColumnError(error: {
     combinedMessage.includes('healer_profiles.phone_number') ||
     combinedMessage.includes('column phone_number does not exist')
   );
-}
-
-async function lookupHealieUserIdsByPhone(phoneNumber: string): Promise<string[]> {
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('healie_profiles')
-        .select('user_id, phone_number')
-        .eq('phone_number', phoneNumber))(),
-    8000
-  );
-
-  if (error) {
-    throw new Error(error.message || 'Failed to load Healie phone identities.');
-  }
-
-  return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
-}
-
-async function lookupHealerUserIdsByPhone(phoneNumber: string): Promise<string[]> {
-  if (!healerProfilesSupportPhoneNumber) {
-    return [];
-  }
-
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from('healer_profiles')
-        .select('user_id, phone_number')
-        .eq('phone_number', phoneNumber))(),
-    8000
-  );
-
-  if (error) {
-    if (isMissingHealerPhoneColumnError(error)) {
-      healerProfilesSupportPhoneNumber = false;
-      return [];
-    }
-
-    throw new Error(error.message || 'Failed to load healer phone identities.');
-  }
-
-  return ((data ?? []) as PhoneLookupRow[]).map((row) => row.user_id);
 }
 
 async function getUserEmailByRoleAndValue(params: {
@@ -118,10 +71,6 @@ async function getUserEmailByRoleAndValue(params: {
     email: normalizeOtpEmail(row.email) ?? null,
     phoneNumber: phoneNumbersByUserId.get(row.user_id) ?? null,
     fullName: row.full_name?.trim() || null,
-    availableChannels: getAvailableOtpChannels({
-      email: row.email,
-      phoneNumber: phoneNumbersByUserId.get(row.user_id) ?? null,
-    }),
   }));
 }
 
@@ -169,47 +118,14 @@ export async function lookupOtpAccountsByIdentifier(params: {
 }): Promise<AuthOtpAccountLookup[]> {
   const normalizedEmail = normalizeOtpEmail(params.identifier);
 
-  if (normalizedEmail) {
-    return getUserEmailByRoleAndValue({
-      role: params.role,
-      email: normalizedEmail,
-    });
-  }
-
-  const normalizedPhone = normalizeOtpPhoneNumber(params.identifier);
-
-  if (!normalizedPhone) {
+  if (!normalizedEmail) {
     return [];
   }
 
-  const userIds =
-    normalizeOtpRole(params.role) === 'healer'
-      ? await lookupHealerUserIdsByPhone(normalizedPhone)
-      : await lookupHealieUserIdsByPhone(normalizedPhone);
-  const directoryEntries = await getUserDirectoryEntries(userIds);
-  const accounts: AuthOtpAccountLookup[] = [];
-
-  for (const userId of userIds) {
-    const entry = directoryEntries.get(userId);
-
-    if (!entry) {
-      continue;
-    }
-
-    accounts.push({
-      userId,
-      role: normalizeOtpRole(params.role),
-      email: normalizeOtpEmail(entry.email) ?? null,
-      phoneNumber: normalizedPhone,
-      fullName: entry.full_name?.trim() || null,
-      availableChannels: getAvailableOtpChannels({
-        email: entry.email,
-        phoneNumber: normalizedPhone,
-      }),
-    });
-  }
-
-  return accounts;
+  return getUserEmailByRoleAndValue({
+    role: params.role,
+    email: normalizedEmail,
+  });
 }
 
 export async function syncAuthUserPhoneNumber(params: {

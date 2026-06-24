@@ -205,10 +205,10 @@ function getDeleteHeading(user: AdminUserListItem): string {
 
 function getDeleteBody(user: AdminUserListItem): string {
   return user.role === 'healer'
-    ? "This action cannot be undone. The healer's data will be permanently removed."
+    ? "This action cannot be undone. The healer's sign-in and profile data will be removed, while historical appointment, payment, and audit records are retained."
     : user.role === 'admin'
-      ? "This action cannot be undone. The admin's data will be permanently removed."
-      : "This action cannot be undone. The healie's data will be permanently removed.";
+      ? "This action cannot be undone. The admin's sign-in and profile data will be removed, while historical audit records are retained."
+      : "This action cannot be undone. The healie's sign-in and profile data will be removed, while historical appointment, payment, and audit records are retained.";
 }
 
 type AdminUsersPageProps = {
