@@ -12,6 +12,7 @@ import {
   type HealieConsultationMissingField,
 } from "@/src/features/healie/lib/healieProfile";
 import { getEffectiveHealieAdminControls } from "@/src/features/healie/lib/healieAdminControls";
+import { retryHealieProfileWriteAfterAuthUserRace } from "@/src/features/healie/lib/healieProfileWriteRetry";
 import { syncAuthUserPhoneNumber } from "@/src/shared/lib/authOtpServer";
 import {
   CURRENT_CONSENT_VERSION,
@@ -305,19 +306,26 @@ export async function upsertHealieProfile(params: {
     const selectColumns = healieProfilesSupportPhotoPath
       ? "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
       : "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
-    const { data, error } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from("healie_profiles")
-          .upsert(updatePayload, {
-            onConflict: "user_id",
-          })
-          .select(selectColumns)
-          .single<HealieProfileRecord>())(),
-      8000,
-    );
+    const { data, error } = await retryHealieProfileWriteAfterAuthUserRace({
+      write: () =>
+        withTimeout(
+          (async () =>
+            supabaseServer
+              .from("healie_profiles")
+              .upsert(updatePayload, {
+                onConflict: "user_id",
+              })
+              .select(selectColumns)
+              .single<HealieProfileRecord>())(),
+          8000,
+        ),
+    });
 
     if (!error) {
+      if (!data) {
+        throw new Error("Failed to save the healie profile.");
+      }
+
       return { ...data, photo_path: data.photo_path ?? null };
     }
 
@@ -333,29 +341,36 @@ export async function upsertHealieProfile(params: {
     healieProfilesSupportConsultationFields = false;
   }
 
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("healie_profiles")
-        .upsert(
-          {
-            user_id: params.userId,
-            consent_to_ai: params.consentToAi,
-            consent_to_data_processing: params.consentToDataProcessing,
-          },
-          {
-            onConflict: "user_id",
-          },
-        )
-        .select(
-          "user_id, consent_to_ai, consent_to_data_processing, created_at",
-        )
-        .single<LegacyHealieProfileRecord>())(),
-    8000,
-  );
+  const { data, error } = await retryHealieProfileWriteAfterAuthUserRace({
+    write: () =>
+      withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healie_profiles")
+            .upsert(
+              {
+                user_id: params.userId,
+                consent_to_ai: params.consentToAi,
+                consent_to_data_processing: params.consentToDataProcessing,
+              },
+              {
+                onConflict: "user_id",
+              },
+            )
+            .select(
+              "user_id, consent_to_ai, consent_to_data_processing, created_at",
+            )
+            .single<LegacyHealieProfileRecord>())(),
+        8000,
+      ),
+  });
 
   if (error) {
     throw new Error(error.message || "Failed to save the healie profile.");
+  }
+
+  if (!data) {
+    throw new Error("Failed to save the healie profile.");
   }
 
   return normalizeLegacyHealieProfileRecord(data);
@@ -391,17 +406,20 @@ export async function upsertHealieConsultationProfile(params: {
   const selectColumns = healieProfilesSupportPhotoPath
     ? "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, photo_path, created_at, updated_at"
     : "user_id, consent_to_ai, consent_to_data_processing, consent_version, consent_accepted_at, date_of_birth, gender, gender_self_describe, phone_number, created_at, updated_at";
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("healie_profiles")
-        .upsert(updatePayload, {
-          onConflict: "user_id",
-        })
-        .select(selectColumns)
-        .single<HealieProfileRecord>())(),
-    8000,
-  );
+  const { data, error } = await retryHealieProfileWriteAfterAuthUserRace({
+    write: () =>
+      withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healie_profiles")
+            .upsert(updatePayload, {
+              onConflict: "user_id",
+            })
+            .select(selectColumns)
+            .single<HealieProfileRecord>())(),
+        8000,
+      ),
+  });
 
   if (error) {
     if (isMissingHealieProfilePhotoColumnError(error)) {
@@ -425,6 +443,10 @@ export async function upsertHealieConsultationProfile(params: {
     userId: params.userId,
     phoneNumber: params.phoneNumber,
   });
+
+  if (!data) {
+    throw new Error("Failed to save the consultation profile.");
+  }
 
   return { ...data, photo_path: data.photo_path ?? null };
 }
