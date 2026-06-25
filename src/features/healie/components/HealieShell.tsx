@@ -22,6 +22,7 @@ import {
   getNotificationRefreshMode,
   shouldShowNotificationLoadingState,
 } from '@/src/shared/lib/notificationRealtime';
+import { PublicSiteHeader } from '@/src/features/public/homepage/PublicSiteHeader';
 import styles from '@/src/features/healie/components/HealieShell.module.css';
 
 type NotificationsApiResponse = HealieNotification[] | { error: string };
@@ -279,6 +280,24 @@ export default function HealieShell({ children }: { children: ReactNode }) {
   const pendingNotificationsRefreshRef = useRef(false);
   const desktopNotificationWrapRef = useRef<HTMLDivElement | null>(null);
   const mobileNotificationWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function checkSession() {
+      const session = await getClientSession();
+      if (active) {
+        setHasSession(Boolean(session?.access_token));
+        setSessionChecked(true);
+      }
+    }
+    void checkSession();
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     setMobileMenuOpen(false);

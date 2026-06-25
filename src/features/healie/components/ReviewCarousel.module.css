@@ -1,0 +1,77 @@
+.crumpledCard {
+  position: relative;
+  background: url('/images/crumpled_paper.png') no-repeat center center;
+  background-size: 100% 100%;
+  padding: 65px 95px 55px 75px;
+  transform: rotate(-0.5deg);
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  filter: drop-shadow(0 8px 20px rgba(82, 67, 112, 0.08));
+}
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  gap: 20px;
+}
+
+.reviewText {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--color-shehealy-ink);
+  font-style: italic;
+}
+
+.footerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: auto;
+}
+
+.authorCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.author {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--color-shehealy-ink);
+}
+
+.location {
+  font-size: 0.8rem;
+  color: var(--color-shehealy-muted);
+}
+
+.navButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.navButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(82, 67, 112, 0.12);
+  background: transparent;
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.navButton:hover {
+  background: var(--color-shehealy-ink);
+  color: white;
+  border-color: var(--color-shehealy-ink);
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import type {
@@ -23,11 +23,16 @@ import {
   cacheHealieConsultationPreview,
 } from '@/src/features/healie/lib/consultationPreviewCache';
 import { buildAuthHref } from '@/src/shared/lib/authRouting';
+import HealerBookingModal from './HealerBookingModal';
 
 type HealerBookingCardProps = {
   healer: HealerRecord;
   initialSelectedSlotId?: string;
+  isCompact?: boolean;
+  autoOpenBooking?: boolean;
+  isPortal?: boolean;
 };
+
 
 type CreateAppointmentApiResponse =
   | {
@@ -222,8 +227,21 @@ function formatCurrencyAmount(amount: number, currency: string): string {
 export default function HealerBookingCard({
   healer,
   initialSelectedSlotId,
+  isCompact = false,
+  autoOpenBooking = false,
+  isPortal = true,
 }: HealerBookingCardProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryBook = searchParams?.get('book');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (autoOpenBooking || queryBook === '1') {
+      setIsModalOpen(true);
+    }
+  }, [autoOpenBooking, queryBook]);
+
   const hasOpenSlots = healer.slots.length > 0;
   const initialSlotId =
     healer.slots.some((slot) => slot.id === initialSelectedSlotId)
@@ -485,9 +503,10 @@ export default function HealerBookingCard({
       const accessToken = await getClientAccessToken();
 
       if (!accessToken) {
+        const basePath = isPortal ? `/healie/healers/${healer.id}` : `/healers/${healer.id}`;
         const nextPath = selectedSlotId
-          ? `/healie/healers/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`
-          : `/healie/healers/${healer.id}`;
+          ? `${basePath}?slot=${encodeURIComponent(selectedSlotId)}&book=1`
+          : `${basePath}?book=1`;
 
         router.push(buildAuthHref({ nextPath, type: 'healie' }));
         return;
@@ -508,7 +527,7 @@ export default function HealerBookingCard({
               ? couponPreview.couponCode
               : couponCode.trim()
             : null,
-          healer_profile_path: `/healie/healers/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`,
+          healer_profile_path: `${isPortal ? '/healie/healers' : '/healers'}/${healer.id}?slot=${encodeURIComponent(selectedSlotId)}`,
         }),
       });
 
@@ -701,8 +720,40 @@ export default function HealerBookingCard({
     }
   }
 
+  if (!isCompact) {
+    return (
+      <>
+        <article className={styles.card}>
+          <p className={styles.kicker}>Healer Booking</p>
+          <h2 className={styles.title}>Book a consultation</h2>
+          <p className={styles.body} style={{ marginTop: '12px' }}>
+            Select a slot, complete your profile, and book your session with this healer.
+          </p>
+          <div className={styles.actions} style={{ marginTop: '20px' }}>
+            <button
+              className={styles.primaryButton}
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+            >
+              Book a consultation now
+            </button>
+          </div>
+        </article>
+
+        {isModalOpen && (
+          <HealerBookingModal
+            healer={healer}
+            initialSelectedSlotId={initialSelectedSlotId}
+            onClose={() => setIsModalOpen(false)}
+            isPortal={isPortal}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
-    <article className={styles.card}>
+    <article className={`${styles.card} ${styles.compactCard}`}>
       <p className={styles.kicker}>Slot Selection</p>
       <h2 className={styles.title}>Choose a consultation slot</h2>
       <p className={styles.body}>
@@ -710,6 +761,7 @@ export default function HealerBookingCard({
           ? 'This is a two-step booking flow: first choose an available date, then select a time.'
           : "This healer doesn't have an open slot right now. Please check back later."}
       </p>
+
 
       {hasOpenSlots ? (
         <>

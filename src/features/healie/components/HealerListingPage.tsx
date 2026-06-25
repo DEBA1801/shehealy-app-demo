@@ -1,41 +1,11 @@
 import Link from "next/link";
+import { Brain, Award } from "lucide-react";
 
 import styles from "@/src/features/healie/components/HealerListingPage.module.css";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import { listHealers } from "@/src/shared/lib/healers";
 
-function formatModeLabel(mode: string): string {
-  switch (mode) {
-    case "voice":
-      return "Voice";
-    case "video":
-      return "Video";
-    case "chat":
-      return "Chat";
-    case "in_person":
-      return "In person";
-    default:
-      return mode;
-  }
-}
-
-function formatFee(amount: number | null, currency: string | null): string {
-  if (amount === null) {
-    return "Fee on request";
-  }
-
-  try {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: currency ?? "INR",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  } catch {
-    return `${currency ?? "INR"} ${amount}`;
-  }
-}
-
-export default async function HealerListingPage() {
+export default async function HealerListingPage({ isPortal = true }: { isPortal?: boolean }) {
   const healers = await listHealers();
   const bookableHealers = healers.filter((healer) => healer.slots.length > 0);
 
@@ -44,80 +14,68 @@ export default async function HealerListingPage() {
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Healer Listing</p>
-            <h1 className={styles.title}>Find the right Eiva healer</h1>
+            <h1 className={styles.title}>Meet our Dedicated Team of Therapists</h1>
             <p className={styles.body}>
-              Browse healers with open booking slots by support style, focus
-              area, and availability. This page is designed to help healies
-              understand who may be the best fit right now.
+              Connect with skilled Psychologists or Psychiatrists who truly listen and support your journey.
             </p>
           </div>
 
-          <div className={styles.heroActions}>
-            <Link className={styles.primaryAction} href="/healie">
-              Back to portal
-            </Link>
-            <Link className={styles.secondaryAction} href="/eiva-session">
-              Start new assessment
-            </Link>
-          </div>
-        </section>
-
-        <section className={styles.summaryRow}>
-          <div className={styles.summaryCard}>
-            <p className={styles.summaryLabel}>Healers listed</p>
-            <p className={styles.summaryValue}>{bookableHealers.length}</p>
-          </div>
-          <div className={styles.summaryCard}>
-            <p className={styles.summaryLabel}>Supports</p>
-            <p className={styles.summaryValue}>
-              Anxiety, burnout, postpartum, distress
-            </p>
-          </div>
-          <div className={styles.summaryCard}>
-            <p className={styles.summaryLabel}>Consultation modes</p>
-            <p className={styles.summaryValue}>Video and voice</p>
-          </div>
+          {isPortal && (
+            <div className={styles.heroActions}>
+              <Link className={styles.primaryAction} href="/healie">
+                Back to portal
+              </Link>
+              <Link className={styles.secondaryAction} href="/eiva-session">
+                Start new assessment
+              </Link>
+            </div>
+          )}
         </section>
 
         {bookableHealers.length > 0 ? (
           <section className={styles.grid}>
             {bookableHealers.map((healer) => (
               <article key={healer.id} className={styles.card}>
+                <Link
+                  className={styles.cardOverlayLink}
+                  href={isPortal ? `/healie/healers/${healer.id}` : `/healers/${healer.id}`}
+                  aria-label={`View profile of ${healer.name}`}
+                />
+                
                 <div className={styles.cardTop}>
                   <div className={styles.identity}>
                     <ProfilePhoto
                       src={healer.photoUrl}
                       alt={`${healer.name} profile photo`}
-                      size="md"
+                      size="lg"
+                      className={styles.profileImg}
                     />
-                    <div>
-                      <p className={styles.city}>{healer.city}</p>
-                      <div className={styles.nameRow}>
-                        <h2 className={styles.name}>{healer.name}</h2>
-                        <span className={styles.experience}>
-                          {healer.experienceYears} years
-                        </span>
+                    <div className={styles.infoCol}>
+                      <h2 className={styles.name}>{healer.name}</h2>
+                      
+                      <div className={styles.roleRow}>
+                        <Brain className={styles.roleIcon} size={15} />
+                        <span className={styles.roleText}>{healer.title}</span>
                       </div>
-                      <p className={styles.role}>{healer.title}</p>
+                      
+                      <div className={styles.experienceRow}>
+                        <Award className={styles.expIcon} size={15} />
+                        <span className={styles.expText}>{healer.experienceYears} Years of Experience</span>
+                      </div>
                     </div>
-                  </div>
-                  <div className={styles.statusStack}>
-                    <span className={styles.availabilityPill}>
-                      {healer.availabilityLabel}
-                    </span>
-                    <p className={styles.feeBadge}>
-                      {formatFee(healer.feeAmount, healer.feeCurrency)}
-                    </p>
                   </div>
                 </div>
 
-                <p className={styles.specialization}>{healer.specialization}</p>
-                <p className={styles.bio}>{healer.bio}</p>
+                <div className={styles.cardBottom}>
+                  <div className={styles.languagesBlock}>
+                    <span className={styles.metaLabel}>LANGUAGES:</span>
+                    <span className={styles.languagesText}>
+                      {healer.languages.join(", ")}
+                    </span>
+                  </div>
 
-                <div className={styles.detailGrid}>
-                  <div className={styles.metaBlock}>
-                    <p className={styles.metaLabel}>Focus areas</p>
+                  <div className={styles.expertiseBlock}>
+                    <span className={styles.metaLabel}>EXPERTISE:</span>
                     <div className={styles.tagRow}>
                       {healer.focusAreas.map((focus) => (
                         <span key={focus} className={styles.tag}>
@@ -126,38 +84,6 @@ export default async function HealerListingPage() {
                       ))}
                     </div>
                   </div>
-
-                  <div className={styles.metaBlock}>
-                    <p className={styles.metaLabel}>Languages</p>
-                    <p className={styles.metaValue}>
-                      {healer.languages.join(", ")}
-                    </p>
-                  </div>
-
-                  <div className={styles.metaBlock}>
-                    <p className={styles.metaLabel}>Consultation modes</p>
-                    <p className={styles.metaValue}>
-                      {healer.consultationModes.map(formatModeLabel).join(", ")}
-                    </p>
-                  </div>
-
-                  <div className={styles.metaBlock}>
-                    <p className={styles.metaLabel}>Next available</p>
-                    <p className={styles.metaValue}>{healer.nextAvailable}</p>
-                  </div>
-                </div>
-
-                <div className={styles.actions}>
-                  <span className={styles.helperText}>
-                    Open profile to book a live slot.
-                  </span>
-                  <Link
-                    className={styles.primaryButton}
-                    scroll
-                    href={`/healie/healers/${healer.id}`}
-                  >
-                    View profile
-                  </Link>
                 </div>
               </article>
             ))}
@@ -175,3 +101,5 @@ export default async function HealerListingPage() {
     </main>
   );
 }
+
+

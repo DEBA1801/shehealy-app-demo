@@ -11,7 +11,7 @@ const entryLinks = [
   {
     label: "Talk to a Healer",
     detail: "Meet the right expert and continue with guided care.",
-    href: "/auth?next=/healie/healers&type=healie",
+    href: "/healers",
   },
   {
     label: "Start Your Healing Journey",
@@ -117,7 +117,7 @@ export function HeroSection() {
             >
               <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
                 <Link
-                  href="/auth?next=/healie/healers&type=healie"
+                  href="/healers"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
                   Talk to a Healer

@@ -75,7 +75,7 @@ const defaultNavLinks: NavLink[] = [
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
-  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Talk to a Healer', href: '/healers' },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ];
@@ -826,7 +826,7 @@ export const publicHomepageNavLinks = [
     label: 'Services',
     children: servicesChildren,
   },
-  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Talk to a Healer', href: '/healers' },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;
@@ -838,7 +838,7 @@ export const publicMarketingNavLinks = [
     label: 'Services',
     children: servicesChildren,
   },
-  { label: 'Talk to a Healer', href: '/auth?next=/healie/healers&type=healie' },
+  { label: 'Talk to a Healer', href: '/healers' },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;

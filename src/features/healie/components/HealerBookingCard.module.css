@@ -402,3 +402,11 @@
     width: 100%;
   }
 }
+
+.compactCard {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
