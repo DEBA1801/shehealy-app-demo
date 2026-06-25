@@ -13,33 +13,33 @@ type Review = {
 
 const DEFAULT_REVIEWS: Review[] = [
   {
-    text: "I have been taking sessions for three months for myself: work issues, stress, anxiety, and a lot of unwanted thoughts. The sessions are very effective and helped me relax and find balance. Thank you!",
-    author: "Aarav Nair",
+    text: "I have been taking weekly therapy sessions for three months to cope with overwhelming work stress, anxiety, and persistent negative thoughts. The compassionate guidance I received helped me develop practical coping mechanisms, allowing me to finally relax and restore balance in both my career and personal life. I'm deeply grateful for the shift this has brought.",
+    author: "Aditi Nair",
     location: "Assam"
   },
   {
-    text: "Deciding to seek help was hard, but this therapist made me feel safe and heard from day one. I've gained so much clarity on my relationship and personal boundaries.",
+    text: "Deciding to seek help for my mental well-being was incredibly hard, but she created a space where I felt entirely safe, heard, and validated from our very first conversation. Over the last few months, I have gained immense clarity on navigating complex relationships, communicating effectively, and establishing healthy personal boundaries.",
     author: "Ananya Sharma",
     location: "Delhi"
   },
   {
-    text: "The tools and strategies provided during our therapy sessions helped me manage my panic attacks and work anxiety. Highly recommend their compassionate approach.",
+    text: "The actionable tools, breathing exercises, and cognitive strategies shared during our sessions have completely transformed how I manage sudden panic attacks and daily work-related anxiety. I highly recommend her warm, non-judgmental, and highly compassionate approach to mental health care.",
     author: "Divya Patel",
     location: "Mumbai"
   },
   {
-    text: "She has helped me navigate through a tough transition in my career. Extremely supportive, insightful, and always grounding.",
-    author: "Amit Verma",
+    text: "Navigating a major, high-stress transition in my career felt incredibly overwhelming. She was a constant anchor, offering extremely supportive, insightful, and grounding perspectives that helped me rebuild my confidence and make key decisions with complete clarity.",
+    author: "Amrita Verma",
     location: "Bengaluru"
   },
   {
-    text: "It's rare to find someone who actually listens without prejudice. My sessions here have been incredibly healing and grounding.",
+    text: "It is so rare to find a practitioner who truly listens without an ounce of judgment or prejudice. Every single session has been an incredibly healing and grounding experience, allowing me to unpack years of suppressed emotion in a gentle, paced manner.",
     author: "Sneha Rao",
     location: "Chennai"
   },
   {
-    text: "Therapy helped me understand my behavior patterns and built up my self-esteem. Highly recommended healer!",
-    author: "Kabir Malhotra",
+    text: "Our therapy sessions helped me unravel complex behavioral patterns and understand the root causes of my self-doubt. By working through these insights, I've built up my self-esteem and learned to value my own voice. She is an absolutely exceptional healer!",
+    author: "Kavya Malhotra",
     location: "Pune"
   }
 ];
