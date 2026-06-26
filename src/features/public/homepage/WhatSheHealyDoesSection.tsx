@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 
@@ -77,19 +76,18 @@ export function WhatSheHealyDoesSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.7, delay: index * 0.08, ease: [0.21, 0.47, 0.32, 0.98] }}
-              whileHover={{ y: -8 }}
-              className="group relative flex aspect-[3/4] flex-col overflow-hidden rounded-[2.2rem] border border-white/80 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.05)] backdrop-blur-xl transition-all duration-500 ease-out hover:bg-white/85 hover:shadow-[0_24px_55px_rgba(114,92,149,0.12)] hover:border-shehealy-lilac-200/50"
+              className="relative flex aspect-[3/4] flex-col overflow-hidden rounded-[2.2rem] border border-white/80 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.05)] backdrop-blur-xl"
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.6),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.1)_100%)] pointer-events-none" />
 
               {/* Image container with full bleed and cover crop */}
-              <div className="relative h-[58%] w-full overflow-hidden bg-shehealy-lilac-50/50">
+              <div className="relative h-[70%] w-full overflow-hidden bg-shehealy-lilac-50/50">
                 <Image
                   src={chapter.image}
                   alt={chapter.title}
                   fill
                   sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                  className="object-cover object-center"
                   priority={index < 3}
                 />
                 {/* Subtle gradient overlay at the bottom of the image for soft transition */}
@@ -97,26 +95,13 @@ export function WhatSheHealyDoesSection() {
               </div>
 
               {/* Text container */}
-              <div className="flex h-[42%] flex-col justify-between px-6 pb-6 pt-5 sm:px-7 sm:pb-7 sm:pt-6">
-                <div>
-                  <h3 className="font-display text-lg font-semibold leading-snug text-shehealy-ink sm:text-xl transition-colors duration-300 group-hover:text-shehealy-rose-text">
-                    {chapter.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-shehealy-muted line-clamp-2">
-                    {chapter.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-shehealy-line-soft pt-4">
-                  <Link
-                    href={chapter.link}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-shehealy-rose-text transition-colors duration-250 group-hover:text-shehealy-lilac-500"
-                  >
-                    Learn More
-                    <span className="transition-transform duration-250 group-hover:translate-x-1">→</span>
-                  </Link>
-                  <span className="h-1.5 w-1.5 rounded-full bg-shehealy-rose-300/60 transition-all duration-300 group-hover:scale-125 group-hover:bg-shehealy-lilac-400" />
-                </div>
+              <div className="flex h-[30%] flex-col px-6 pb-4 pt-4 sm:px-7 sm:pb-5 sm:pt-5">
+                <h3 className="font-display text-lg font-semibold leading-snug text-shehealy-ink sm:text-xl">
+                  {chapter.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-shehealy-muted line-clamp-3">
+                  {chapter.description}
+                </p>
               </div>
             </motion.div>
           ))}
