@@ -56,7 +56,7 @@ export function WhatSheHealyDoesSection() {
       </div>
 
       <div className="mx-auto max-w-7xl bg-transparent">
-        <div className="relative mx-auto mb-16 max-w-3xl text-center">
+        <div className="relative mx-auto mb-16 max-w-3xl lg:max-w-4xl xl:max-w-5xl text-center">
           <motion.span
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -71,7 +71,7 @@ export function WhatSheHealyDoesSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.1, ease: [0.21, 0.47, 0.32, 0.98] }}
-            className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink sm:text-5xl lg:text-6xl"
+            className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink sm:text-5xl lg:text-6xl lg:whitespace-nowrap"
           >
             Support for <span className="relative inline-block text-shehealy-rose-text after:absolute after:bottom-1 after:left-0 after:h-[6px] after:w-full after:bg-shehealy-rose-100/60 after:-z-10">Every Chapter</span> of Your Life
           </motion.h2>
