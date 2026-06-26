@@ -81,7 +81,7 @@ export function WhatSheHealyDoesSection() {
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.6),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.1)_100%)] pointer-events-none" />
 
               {/* Image container with full bleed and cover crop */}
-              <div className="relative h-[70%] w-full overflow-hidden bg-shehealy-lilac-50/50">
+              <div className="relative h-[60%] w-full overflow-hidden bg-shehealy-lilac-50/50">
                 <Image
                   src={chapter.image}
                   alt={chapter.title}
@@ -95,7 +95,7 @@ export function WhatSheHealyDoesSection() {
               </div>
 
               {/* Text container */}
-              <div className="flex h-[30%] flex-col px-6 pb-4 pt-4 sm:px-7 sm:pb-5 sm:pt-5">
+              <div className="flex h-[40%] flex-col px-5 pb-3 pt-3 sm:px-6 sm:pb-4 sm:pt-4">
                 <h3 className="font-display text-lg font-semibold leading-snug text-shehealy-ink sm:text-xl">
                   {chapter.title}
                 </h3>
