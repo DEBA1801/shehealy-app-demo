@@ -76,12 +76,12 @@ export function WhatSheHealyDoesSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.7, delay: index * 0.08, ease: [0.21, 0.47, 0.32, 0.98] }}
-              className="relative flex aspect-[3/4] flex-col overflow-hidden rounded-[2.2rem] border border-white/80 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.05)] backdrop-blur-xl"
+              className="relative flex flex-col overflow-hidden rounded-[2.2rem] border border-white/80 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.05)] backdrop-blur-xl"
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.6),transparent_35%),linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.1)_100%)] pointer-events-none" />
 
               {/* Image container with full bleed and cover crop */}
-              <div className="relative h-[60%] w-full overflow-hidden bg-shehealy-lilac-50/50">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-shehealy-lilac-50/50">
                 <Image
                   src={chapter.image}
                   alt={chapter.title}
@@ -95,11 +95,11 @@ export function WhatSheHealyDoesSection() {
               </div>
 
               {/* Text container */}
-              <div className="flex h-[40%] flex-col px-5 pb-3 pt-3 sm:px-6 sm:pb-4 sm:pt-4">
+              <div className="flex flex-col px-5 pb-5 pt-4 sm:px-6 sm:pb-6 sm:pt-5">
                 <h3 className="font-display text-lg font-semibold leading-snug text-shehealy-ink sm:text-xl">
                   {chapter.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-shehealy-muted line-clamp-3">
+                <p className="mt-2 text-sm leading-relaxed text-shehealy-muted">
                   {chapter.description}
                 </p>
               </div>
