@@ -57,15 +57,33 @@ export function WhatSheHealyDoesSection() {
 
       <div className="mx-auto max-w-7xl bg-transparent">
         <div className="relative mx-auto mb-16 max-w-3xl text-center">
-          <span className="inline-block px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-shehealy-lilac-500 bg-shehealy-lilac-50/80 border border-shehealy-lilac-100/50 rounded-full shadow-[0_2px_10px_rgba(174,135,239,0.04)]">
+          <motion.span
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5 }}
+            className="inline-block px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-shehealy-lilac-500 bg-shehealy-lilac-50/80 border border-shehealy-lilac-100/50 rounded-full shadow-[0_2px_10px_rgba(174,135,239,0.04)]"
+          >
             Support Areas
-          </span>
-          <h2 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink sm:text-5xl lg:text-6xl">
+          </motion.span>
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.1, ease: [0.21, 0.47, 0.32, 0.98] }}
+            className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink sm:text-5xl lg:text-6xl"
+          >
             Support for <span className="relative inline-block text-shehealy-rose-text after:absolute after:bottom-1 after:left-0 after:h-[6px] after:w-full after:bg-shehealy-rose-100/60 after:-z-10">Every Chapter</span> of Your Life
-          </h2>
-          <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg">
+          </motion.h2>
+          <motion.p
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg"
+          >
             Care that understands women, in every season of life.
-          </p>
+          </motion.p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
