@@ -1,6 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-
+import { motion } from "framer-motion";
 import { isLegalContentApproved } from "@/src/shared/lib/legalContent";
 
 const socialLinks = [
@@ -14,7 +16,7 @@ const quickLinks = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
   { label: "Services", href: "#" },
-  { label: "Our Healer", href: "#" },
+  { label: "Our Healer", href: "/healers" },
   { label: "Support Our Cause", href: "/donate" },
   { label: "Contact", href: "#" },
 ] as const;
@@ -170,7 +172,62 @@ export function MinimalFooter() {
   return (
     <footer className="border-t border-[#eadfeb] bg-[linear-gradient(180deg,#fff8fb_0%,#fffdfd_42%,#f9f3ff_100%)] px-6 py-14 sm:px-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
-        <div className="grid gap-10 md:grid-cols-2 xl:grid-cols-4 xl:gap-8">
+        {/* Quote CTA Card */}
+        <div className="mb-20 overflow-hidden rounded-[2.8rem] border border-white/60 bg-[linear-gradient(135deg,rgba(255,243,248,0.92),rgba(247,239,255,0.92))] p-8 sm:p-12 shadow-[0_24px_80px_rgba(114,92,149,0.12)] backdrop-blur-xl relative">
+          <div className="grid gap-8 lg:grid-cols-[0.25fr_1.5fr_0.25fr] items-center justify-items-center relative z-10">
+            {/* Mascot Image */}
+            <div className="relative w-28 h-28 hidden lg:block shrink-0">
+              <Image
+                src="/images/eiva/eiva.png"
+                alt="EIVA Mascot"
+                fill
+                className="object-contain"
+              />
+            </div>
+
+            {/* Quote and Buttons */}
+            <div className="text-center max-w-2xl">
+              <p className="font-display text-lg sm:text-xl font-medium leading-relaxed italic text-shehealy-ink">
+                “Healing is a daily event. You can&apos;t &apos;go somewhere&apos; to be healed; you must go inward to be healed. This means a daily commitment to doing the work. Small and consistent choices are the path to deep transformation.”
+              </p>
+              <p className="mt-4 text-sm font-bold text-shehealy-rose-text uppercase tracking-wider">
+                — Dr. Nicole LePera (Holistic Psychologist)
+              </p>
+
+              <div className="mt-8 flex flex-wrap gap-4 justify-center">
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+                  <Link
+                    href="/eiva-session"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-shehealy-rose-300 px-6 text-sm font-semibold text-shehealy-rose-text shadow-sm transition hover:bg-shehealy-rose-200"
+                  >
+                    Talk to EIVA
+                  </Link>
+                </motion.div>
+                <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+                  <Link
+                    href="/auth?type=healie"
+                    className="inline-flex min-h-12 items-center justify-center rounded-full border border-shehealy-line bg-white/80 px-6 text-sm font-semibold text-shehealy-ink transition hover:bg-white"
+                  >
+                    Start Your Healing Journey
+                  </Link>
+                </motion.div>
+              </div>
+            </div>
+
+            {/* Meditating Woman Image */}
+            <div className="relative w-28 h-28 hidden lg:block shrink-0 rounded-full overflow-hidden border border-white/60 bg-white/40 shadow-sm">
+              <Image
+                src="/images/meditating_woman.png"
+                alt="Meditating Woman"
+                fill
+                className="object-cover"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Existing Contact & Links Layout */}
+        <div className="grid gap-10 md:grid-cols-2 xl:grid-cols-4 xl:gap-8 border-b border-shehealy-line-soft pb-12">
           <div className="space-y-5">
             <Link
               href="/"
@@ -287,11 +344,21 @@ export function MinimalFooter() {
               home.
             </p>
             <Link
-              href="#"
+              href="/auth?type=healie"
               className="inline-flex min-h-12 items-center justify-center rounded-full bg-shehealy-ink px-6 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#241b32]"
             >
               Book Appointment
             </Link>
+          </div>
+        </div>
+
+        {/* Minimal Copyright Footer */}
+        <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold text-shehealy-muted">
+          <p>SheHealy © 2026. All rights reserved.</p>
+          <p className="text-shehealy-lilac-500">You are joined. You are heard. You matter.</p>
+          <div className="flex gap-4">
+            <span>Private & Confidential</span>
+            <span>Women First</span>
           </div>
         </div>
       </div>

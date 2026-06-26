@@ -1,29 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import Image from "next/image";
+import { motion, useMotionValue, useMotionTemplate } from "framer-motion";
+import { useState } from "react";
 import {
   PublicSiteHeader,
   publicMarketingNavLinks,
 } from "@/src/features/public/homepage/PublicSiteHeader";
-
-const entryLinks = [
-  {
-    label: "Talk to a Healer",
-    detail: "Meet the right expert and continue with guided care.",
-    href: "/healers",
-  },
-  {
-    label: "Start Your Healing Journey",
-    detail: "Begin privately with Eiva and take the first emotional step.",
-    href: "/eiva-session",
-  },
-  {
-    label: "Healer Sign In",
-    detail: "For professionals managing consultations and healie care.",
-    href: "/healer/auth",
-  },
-];
+import { Heart, Lock, Bot, ShieldCheck } from "lucide-react";
 
 const heroContentVariants = {
   hidden: { opacity: 0 },
@@ -45,11 +30,65 @@ const heroItemVariants = {
   },
 };
 
-export function HeroSection() {
+function LeafDivider() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.95),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(223,204,255,0.68),transparent_18%),linear-gradient(180deg,#fffdfd_0%,#fbf4fb_46%,#f2e8f7_100%)]" />
-      <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.26)_40%,rgba(255,255,255,0)_100%)] opacity-70" />
+    <motion.div
+      whileHover={{
+        rotate: [0, -8, 8, -4, 4, 0],
+        scale: 1.08
+      }}
+      transition={{ duration: 0.8, ease: "easeInOut" }}
+      className="cursor-pointer shrink-0"
+    >
+      <svg
+        viewBox="0 0 24 48"
+        fill="currentColor"
+        className="h-16 w-10 text-shehealy-rose-text/70"
+        aria-hidden="true"
+      >
+        {/* Vertical stem */}
+        <rect x="11.5" y="4" width="1" height="40" rx="0.5" />
+        {/* Top leaf */}
+        <path d="M12 2c-1.5 1.5-2.5 3.5-2.5 5.5s1 4 2.5 4.5c1.5-0.5 2.5-2.5 2.5-4.5s-1-4-2.5-5.5z" />
+        {/* Upper Left leaf */}
+        <path d="M11 15c-2-1-4.5-1.5-6.5-0.5s-2.5 3 0 4.5c2.5 1.5 5.5 0.5 6.5-0.5z" />
+        {/* Upper Right leaf */}
+        <path d="M13 15c2-1 4.5-1.5 6.5-0.5s2.5 3 0 4.5c-2.5 1.5-5.5 0.5-6.5-0.5z" />
+        {/* Lower Left leaf */}
+        <path d="M11 28c-2-1-4.5-1.5-6.5-0.5s-2.5 3 0 4.5c2.5 1.5 5.5 0.5 6.5-0.5z" />
+        {/* Lower Right leaf */}
+        <path d="M13 28c2-1 4.5-1.5 6.5-0.5s-2.5 3 0 4.5c-2.5 1.5-5.5 0.5-6.5-0.5z" />
+      </svg>
+    </motion.div>
+  );
+}
+
+export function HeroSection() {
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Unconditionally call useMotionTemplate at the top level to adhere to the Rules of Hooks
+  const mask = useMotionTemplate`radial-gradient(
+    840px circle at ${mouseX}px ${mouseY}px,
+    rgba(0,0,0,0.6) 0%,
+    rgba(0,0,0,0.8) 55%,
+    black 95%
+  )`;
+
+  function handleMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
+    const { left, top } = currentTarget.getBoundingClientRect();
+    mouseX.set(clientX - left);
+    mouseY.set(clientY - top);
+  }
+
+  return (
+    <section
+      onMouseMove={handleMouseMove}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative overflow-hidden min-h-screen"
+    >
       <motion.div
         animate={{ y: [0, -18, 0], x: [0, 10, 0] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
@@ -66,7 +105,35 @@ export function HeroSection() {
         className="absolute bottom-14 left-1/3 h-44 w-44 rounded-full bg-shehealy-lilac-200/70 blur-3xl"
       />
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-14 pt-6 sm:px-8 lg:px-10">
+      {/* Full Hero Background Image with seamless overlay */}
+      <div className="absolute inset-0 w-full h-full z-0 select-none pointer-events-none overflow-hidden">
+        <motion.div
+          className="absolute inset-0 w-full h-full"
+          animate={{ scale: isHovered ? 1.03 : 1 }}
+          transition={{ duration: 1.2, ease: [0.25, 1, 0.5, 1] }}
+        >
+          <Image
+            src="/images/hugging_women_cozy_2026_06_26.jpg"
+            alt="Supportive hugging women background"
+            fill
+            priority
+            quality={95}
+            className="object-cover object-center lg:object-[60%_center]"
+          />
+        </motion.div>
+        {/* Mobile white overlay */}
+        <div className="absolute inset-0 bg-[#fffdfd]/84 lg:hidden" />
+        {/* Desktop white overlay with dynamic mask to clear it slightly around the mouse pointer */}
+        <motion.div
+          className="absolute inset-0 hidden lg:block bg-gradient-to-r from-[#fffdfd]/82 via-[#fffdfd]/63 via-[#fffdfd]/18 to-transparent"
+          style={{
+            WebkitMaskImage: isHovered ? mask : "none",
+            maskImage: isHovered ? mask : "none"
+          }}
+        />
+      </div>
+
+      <div className="relative w-full max-w-none flex flex-col px-10 sm:px-24 lg:px-36 xl:px-48 pb-14 pt-6">
         <PublicSiteHeader
           navLinks={
             publicMarketingNavLinks as unknown as {
@@ -76,168 +143,195 @@ export function HeroSection() {
           }
         />
 
-        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.03fr_0.97fr] lg:gap-18">
+        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-18 mt-8">
           <motion.div
             initial="hidden"
             animate="visible"
             variants={heroContentVariants}
-            className="relative z-10"
+            className="relative z-20 order-2 lg:order-1"
           >
+            {/* AI Companion Pill */}
             <motion.div
               variants={heroItemVariants}
-              className="inline-flex items-center gap-3 rounded-full border border-white/70 bg-white/72 px-4 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500 shadow-sm backdrop-blur-md"
+              className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/72 px-5 py-2.5 sm:px-6 sm:py-3 text-sm sm:text-base font-normal text-shehealy-rose-text shadow-sm backdrop-blur-md tracking-wider"
             >
-              <span className="h-2 w-2 rounded-full bg-shehealy-lilac-400" />
-              Women-first mental wellness
+              <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-shehealy-rose-300 fill-current" />
+              She is Healing, Mentally, Emotionally and Soulfully
             </motion.div>
-            <motion.p
-              variants={heroItemVariants}
-              className="mb-5 mt-6 text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500"
-            >
-              Private. Safe. Judgment-free.
-            </motion.p>
+
+            {/* Title */}
             <motion.h1
               variants={heroItemVariants}
-              className="max-w-4xl font-display text-5xl font-semibold leading-[0.9] tracking-[-0.07em] text-shehealy-ink sm:text-6xl lg:text-[5.4rem]"
+              className="mt-6 font-display text-4xl sm:text-5xl lg:text-[3.8rem] font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink"
             >
-              You Don&apos;t Have to Carry It Alone Anymore
+              The <span className="text-shehealy-rose-text">Emotional</span>{" "}
+              support system every woman deserves.
             </motion.h1>
+
+            {/* Subtitle */}
+            <motion.div
+              variants={heroItemVariants}
+              className="flex items-center gap-2 mt-4 text-shehealy-muted text-sm font-semibold tracking-wide"
+            >
+              <span>Your Feelings and Emotions matters</span>
+              <svg
+                className="h-4 w-4 text-shehealy-rose-300"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg>
+            </motion.div>
+
+            {/* Description */}
             <motion.p
               variants={heroItemVariants}
-              className="mt-8 max-w-2xl text-base leading-8 text-shehealy-muted sm:text-lg"
+              className="mt-6 max-w-[600px] text-xs sm:text-sm leading-5 sm:leading-6 text-shehealy-muted"
             >
-              SheHealy connects women to empathetic, qualified mental health
-              experts so you can speak freely, heal deeply, and feel like
-              yourself again.
+              <span className="font-semibold text-shehealy-ink">
+                Meet EIVA - Emotionally Intelligent Virtual Assistant
+              </span>
+              , your wellness companion which care about your emotions and
+              feelings.
+              Whether you&apos;re feeling overwhelmed, anxious, emotionally
+              exhausted, or simply need someone to talk to, SheHealy provides
+              daily emotional support, self-care tools, and access to experts
+              whenever you need them.
             </motion.p>
 
+            {/* CTAs */}
             <motion.div
               variants={heroItemVariants}
-              className="mt-10 flex flex-col gap-4 sm:flex-row"
+              className="mt-8 flex flex-wrap gap-4"
             >
-              <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
-                <Link
-                  href="/healers"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
-                >
-                  Talk to a Healer
-                </Link>
-              </motion.div>
-              <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
+              <motion.div
+                whileHover={{ y: -4, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 400, damping: 15 }}
+              >
                 <Link
                   href="/eiva-session"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/70 bg-white/82 px-7 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white"
+                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#ae87ef] px-8 text-base font-semibold text-white shadow-[0_22px_40px_rgba(174,135,239,0.25)] transition duration-300 hover:bg-[#976ce0] hover:shadow-[0_28px_50px_rgba(174,135,239,0.38)] group"
                 >
-                  Start Your Healing Journey
+                  Talk to EIVA
+                </Link>
+              </motion.div>
+              <motion.div
+                whileHover={{ y: -4, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 400, damping: 15 }}
+              >
+                <Link
+                  href="/healers"
+                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-8 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.05)] transition duration-300 hover:bg-white hover:border-[#ae87ef]/50"
+                >
+                  Book a consultation
                 </Link>
               </motion.div>
             </motion.div>
 
+            {/* Feature Row */}
             <motion.div
               variants={heroItemVariants}
-              className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-3"
+              className="mt-8 flex flex-wrap gap-x-6 gap-y-4"
             >
               {[
-                [
-                  "Compassion-led",
-                  "Feel emotionally safe from the first step.",
-                ],
-                ["Expert guided", "Move toward trusted support when ready."],
-                [
-                  "Calm and private",
-                  "Take your time without pressure or judgment.",
-                ],
-              ].map(([tag, detail], index) => (
-                <motion.div
-                  key={tag}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.55 + index * 0.08, duration: 0.5 }}
-                  className="rounded-[1.4rem] border border-white/70 bg-white/62 px-4 py-4 shadow-[0_14px_36px_rgba(114,92,149,0.08)] backdrop-blur-lg"
-                >
-                  <p className="text-sm font-semibold text-shehealy-ink">
-                    {tag}
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-shehealy-muted">
-                    {detail}
-                  </p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{
-              duration: 0.9,
-              ease: [0.22, 1, 0.36, 1],
-              delay: 0.12,
-            }}
-            className="relative"
-          >
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-              className="relative overflow-hidden rounded-[2.4rem] border border-white/50 bg-white/58 p-3 shadow-[0_34px_95px_rgba(110,87,145,0.18)] backdrop-blur-xl"
-            >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(254,237,246,0.95),transparent_26%),radial-gradient(circle_at_bottom_left,rgba(219,201,255,0.8),transparent_30%)]" />
-              <div className="relative overflow-hidden rounded-[1.9rem]">
-                <motion.img
-                  initial={{ scale: 1.08 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-                  src="https://images.pexels.com/photos/7447060/pexels-photo-7447060.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                  alt="A calm therapy session"
-                  className="h-[28rem] w-full object-cover object-center sm:h-[34rem]"
-                />
-                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#f6efff] via-[#f6efff]/55 to-transparent" />
-                <div className="absolute left-5 top-5 rounded-full border border-white/65 bg-white/72 px-4 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-shehealy-lilac-500 shadow-sm backdrop-blur-md">
-                  Confidential and gentle
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.28 }}
-              className="relative mx-auto -mt-18 w-[92%] rounded-[2.1rem] border border-white/50 bg-[#2d2340]/88 p-6 shadow-[0_28px_80px_rgba(49,41,63,0.28)] backdrop-blur-xl"
-            >
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.26em] text-shehealy-rose-100">
-                  Choose your way in
-                </p>
-                <span className="rounded-full border border-white/12 bg-white/8 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-white/70">
-                  Editorial entry points
-                </span>
-              </div>
-              <div className="space-y-3">
-                {entryLinks.map((link, index) => (
+                { label: "Women First", icon: Heart },
+                { label: "Private & Confidential", icon: Lock },
+                { label: "AI Companion", icon: Bot },
+                { label: "Expert Support", icon: ShieldCheck },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
                   <motion.div
-                    key={link.label}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.45 + index * 0.08, duration: 0.5 }}
-                    whileHover={{ x: 4 }}
+                    key={item.label}
+                    whileHover={{ y: -2, scale: 1.03 }}
+                    className="flex items-center gap-2 cursor-default group"
                   >
-                    <Link
-                      href={link.href}
-                      className="block rounded-[1.4rem] border border-white/10 bg-white/6 px-4 py-4 transition duration-300 hover:bg-white/10"
+                    <motion.span
+                      whileHover={{ rotate: [0, 8, -8, 0], scale: 1.15 }}
+                      transition={{ type: "spring", stiffness: 300, damping: 12 }}
+                      className="flex items-center justify-center text-shehealy-rose-text"
                     >
-                      <span className="block text-base font-semibold text-white">
-                        {link.label}
-                      </span>
-                      <span className="mt-1 block text-sm leading-6 text-white/72">
-                        {link.detail}
-                      </span>
-                    </Link>
+                      <Icon size={16} />
+                    </motion.span>
+                    <span className="text-xs font-semibold text-shehealy-ink tracking-wide transition-colors duration-200 group-hover:text-shehealy-rose-text">
+                      {item.label}
+                    </span>
                   </motion.div>
-                ))}
-              </div>
+                );
+              })}
             </motion.div>
           </motion.div>
+
+          {/* Right layout spacer to keep text on the left */}
+          <div className="order-1 lg:order-2 w-full lg:h-[34rem] h-0 pointer-events-none" />
         </div>
+
+        {/* Statistics Capsule (formerly EmotionalHookSection) */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+          className="mt-4 rounded-[2.25rem] md:rounded-full border-[1.5px] border-shehealy-rose-border/40 bg-[#fffdfd]/65 px-6 py-8 md:py-10 md:px-12 shadow-[0_20px_50px_rgba(114,92,149,0.04)] backdrop-blur-xl flex flex-col md:flex-row items-center justify-between gap-6 md:gap-4 z-10"
+        >
+          {/* Column 1: The Emotional Load */}
+          <motion.div
+            whileHover={{ y: -4, scale: 1.01 }}
+            transition={{ type: "spring", stiffness: 300, damping: 15 }}
+            className="flex-1 text-center max-w-sm cursor-default group"
+          >
+            <h3 className="font-display text-lg font-semibold text-shehealy-rose-text leading-tight">
+              The Emotional Load
+            </h3>
+            <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">76% of women report stress affecting their physical and emotional wellbeing.</strong>
+            </p>
+          </motion.div>
+
+          {/* Divider 1 */}
+          <div className="hidden md:block">
+            <LeafDivider />
+          </div>
+          <div className="md:hidden w-full border-t border-shehealy-rose-border/30 my-2" />
+
+          {/* Column 2: The Support Gap */}
+          <motion.div
+            whileHover={{ y: -4, scale: 1.01 }}
+            transition={{ type: "spring", stiffness: 300, damping: 15 }}
+            className="flex-1 text-center max-w-sm cursor-default group"
+          >
+            <h3 className="font-display text-lg font-semibold text-shehealy-rose-text leading-tight">
+              The Support Gap
+            </h3>
+            <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Nearly 60% of women say they need more emotional support than they receive.</strong>
+            </p>
+          </motion.div>
+
+          {/* Divider 2 */}
+          <div className="hidden md:block">
+            <LeafDivider />
+          </div>
+          <div className="md:hidden w-full border-t border-shehealy-rose-border/30 my-2" />
+
+          {/* Column 3: The Burnout Reality */}
+          <motion.div
+            whileHover={{ y: -4, scale: 1.01 }}
+            transition={{ type: "spring", stiffness: 300, damping: 15 }}
+            className="flex-1 text-center max-w-sm cursor-default group"
+          >
+            <h3 className="font-display text-lg font-semibold text-shehealy-rose-text leading-tight">
+              The Burnout Reality
+            </h3>
+            <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Women are significantly more likely to experience burnout and emotional exhaustion.</strong>
+            </p>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );

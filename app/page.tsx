@@ -1,30 +1,36 @@
 import {
-  EmotionalHookSection,
-  FinalCtaSection,
   HeroSection,
   HomeSessionGate,
-  HowItWorksSection,
-  HumanConnectionSection,
-  MinimalFooter,
-  RelatabilitySection,
-  EivaShowcaseSection,
-  TrustSection,
   WhatSheHealyDoesSection,
+  EivaShowcaseSection,
+  HowItWorksSection,
+  ApproachSection,
+  TestimonialsSection,
+  ExpertCareSection,
+  LogoCloudSection,
+  FAQSection,
+  MinimalFooter,
 } from "@/src/features/public/homepage";
 
 export default function HomePage() {
   return (
     <HomeSessionGate>
       <main className="overflow-x-hidden">
-        <HeroSection />
-        <EmotionalHookSection />
+        <div className="relative overflow-hidden">
+          {/* Shared background for Hero and Second Section */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.95),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(223,204,255,0.68),transparent_18%),linear-gradient(180deg,#fffdfd_0%,#fbf4fb_46%,#f2e8f7_100%)] -z-10" />
+          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.26)_40%,rgba(255,255,255,0)_100%)] opacity-70 -z-10" />
+
+          <HeroSection />
+        </div>
         <WhatSheHealyDoesSection />
-        <HowItWorksSection />
         <EivaShowcaseSection />
-        <TrustSection />
-        <RelatabilitySection />
-        <HumanConnectionSection />
-        <FinalCtaSection />
+        <HowItWorksSection />
+        <ApproachSection />
+        <TestimonialsSection />
+        <ExpertCareSection />
+        <LogoCloudSection />
+        <FAQSection />
         <MinimalFooter />
       </main>
     </HomeSessionGate>
