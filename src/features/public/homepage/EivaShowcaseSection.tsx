@@ -28,15 +28,15 @@ export function EivaShowcaseSection() {
   const [isHovered, setIsHovered] = useState(false);
   const [dimensions, setDimensions] = useState({ rx: 320, ry: 80 });
 
-  // Handle responsive dimensions for the 3D orbit radius (even tighter diameter)
+  // Handle responsive dimensions for the 3D orbit radius (balanced middle ground)
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth < 640) {
-        setDimensions({ rx: 95, ry: 28 }); // Mobile
+        setDimensions({ rx: 115, ry: 30 }); // Mobile
       } else if (window.innerWidth < 1024) {
-        setDimensions({ rx: 135, ry: 38 }); // Tablet
+        setDimensions({ rx: 160, ry: 45 }); // Tablet
       } else {
-        setDimensions({ rx: 185, ry: 50 }); // Desktop
+        setDimensions({ rx: 220, ry: 60 }); // Desktop
       }
     };
     handleResize();
