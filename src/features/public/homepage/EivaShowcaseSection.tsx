@@ -63,7 +63,47 @@ export function EivaShowcaseSection() {
   }, [isHovered]);
 
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32">
+    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 pt-36 pb-36 sm:px-8 sm:pt-44 sm:pb-44 lg:px-10 lg:pt-52 lg:pb-52">
+      {/* Top Curved Borders */}
+      <div className="absolute top-0 left-0 right-0 w-full overflow-hidden leading-[0] z-10 pointer-events-none">
+        <svg
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="relative block w-full h-[50px] sm:h-[80px] lg:h-[110px]"
+        >
+          {/* Peeking Background Curve (Lilac Brand color) */}
+          <path
+            d="M0,0 Q780,100 1440,0 Z"
+            className="fill-shehealy-lilac-200/50"
+          />
+          {/* Foreground Curve (Matches preceding white section) */}
+          <path
+            d="M0,0 Q680,75 1440,0 Z"
+            className="fill-white"
+          />
+        </svg>
+      </div>
+
+      {/* Bottom Curved Borders */}
+      <div className="absolute bottom-0 left-0 right-0 w-full overflow-hidden leading-[0] z-10 pointer-events-none">
+        <svg
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          className="relative block w-full h-[50px] sm:h-[80px] lg:h-[110px]"
+        >
+          {/* Peeking Background Curve (Rose Brand color) */}
+          <path
+            d="M0,120 Q400,110 800,55 T1440,15 L1440,120 L0,120 Z"
+            className="fill-shehealy-rose-100/50"
+          />
+          {/* Foreground Curve (Matches following white section) */}
+          <path
+            d="M0,120 Q450,120 850,70 T1440,35 L1440,120 L0,120 Z"
+            className="fill-white"
+          />
+        </svg>
+      </div>
+
       {/* Background blobs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_16%,rgba(255,240,246,0.9),transparent_24%),radial-gradient(circle_at_82%_18%,rgba(226,206,255,0.62),transparent_22%),linear-gradient(180deg,rgba(255,255,255,0.4),rgba(246,238,251,0.24))]" />
