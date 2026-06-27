@@ -97,9 +97,9 @@ export function EivaShowcaseSection() {
               <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="w-full sm:w-auto">
                 <Link
                   href="/eiva-session"
-                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full bg-shehealy-rose-300 px-6 text-sm font-semibold text-shehealy-rose-text shadow-[0_4px_14px_rgba(244,185,207,0.4)] transition hover:bg-shehealy-rose-200 hover:shadow-[0_6px_20px_rgba(244,185,207,0.55)]"
+                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full bg-shehealy-lilac-500 px-6 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(174,135,239,0.35)] transition hover:bg-shehealy-lilac-600 hover:shadow-[0_6px_20px_rgba(174,135,239,0.45)]"
                 >
-                  Try Eiva
+                  Try EIVA
                 </Link>
               </motion.div>
               <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="w-full sm:w-auto">
