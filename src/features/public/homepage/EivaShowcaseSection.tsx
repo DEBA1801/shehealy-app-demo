@@ -71,15 +71,15 @@ export function EivaShowcaseSection() {
           preserveAspectRatio="none"
           className="relative block w-full h-[50px] sm:h-[80px] lg:h-[110px]"
         >
-          {/* Peeking Background Curve (Lilac Brand color) */}
+          {/* Peeking Background Curve (Slightly darker Lilac Brand color) */}
           <path
             d="M0,0 Q780,100 1440,0 Z"
-            className="fill-shehealy-lilac-200/50"
+            className="fill-[#e2d6ed]"
           />
-          {/* Foreground Curve (Matches preceding white section) */}
+          {/* Foreground Curve (Flows seamlessly from preceding section background) */}
           <path
             d="M0,0 Q680,75 1440,0 Z"
-            className="fill-white"
+            className="fill-[#f4edf9]"
           />
         </svg>
       </div>
@@ -91,15 +91,15 @@ export function EivaShowcaseSection() {
           preserveAspectRatio="none"
           className="relative block w-full h-[50px] sm:h-[80px] lg:h-[110px]"
         >
-          {/* Peeking Background Curve (Rose Brand color) */}
+          {/* Peeking Background Curve (Slightly darker Rose/Peach color) */}
           <path
             d="M0,120 Q400,110 800,55 T1440,15 L1440,120 L0,120 Z"
-            className="fill-shehealy-rose-100/50"
+            className="fill-[#f5dfeb]"
           />
-          {/* Foreground Curve (Matches following white section) */}
+          {/* Foreground Curve (Flows seamlessly from following section background) */}
           <path
             d="M0,120 Q450,120 850,70 T1440,35 L1440,120 L0,120 Z"
-            className="fill-white"
+            className="fill-[#fffafc]"
           />
         </svg>
       </div>
