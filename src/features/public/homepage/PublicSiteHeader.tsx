@@ -72,6 +72,7 @@ const servicesChildren: ServiceChild[] = [
 ];
 
 const defaultNavLinks: NavLink[] = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
@@ -81,6 +82,7 @@ const defaultNavLinks: NavLink[] = [
 ];
 
 const authenticatedNavLinks: NavLink[] = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
@@ -820,6 +822,7 @@ export function PublicSiteHeader({
 /* ── Exported nav link presets ──────────────────────────────────────── */
 
 export const publicHomepageNavLinks = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   {
@@ -832,6 +835,7 @@ export const publicHomepageNavLinks = [
 ] as const;
 
 export const publicMarketingNavLinks = [
+  { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   {

@@ -2,12 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 import {
-  Heart,
-  Calendar,
-  MessageSquare,
   Smile,
   BookOpen,
   Sparkles,
@@ -26,6 +24,44 @@ const features = [
 ];
 
 export function EivaShowcaseSection() {
+  const [rotation, setRotation] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const [dimensions, setDimensions] = useState({ rx: 320, ry: 80 });
+
+  // Handle responsive dimensions for the 3D orbit radius (even tighter diameter)
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth < 640) {
+        setDimensions({ rx: 95, ry: 28 }); // Mobile
+      } else if (window.innerWidth < 1024) {
+        setDimensions({ rx: 135, ry: 38 }); // Tablet
+      } else {
+        setDimensions({ rx: 185, ry: 50 }); // Desktop
+      }
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Frame loop for smooth constant rotation, pausing on hover
+  useEffect(() => {
+    if (isHovered) return;
+    let animId: number;
+    let lastTime = performance.now();
+
+    const update = (time: number) => {
+      const delta = time - lastTime;
+      lastTime = time;
+      // 0.00012 radians per ms (~52 seconds for a complete loop)
+      setRotation((prev) => (prev + delta * 0.00012) % (2 * Math.PI));
+      animId = requestAnimationFrame(update);
+    };
+
+    animId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(animId);
+  }, [isHovered]);
+
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 py-24 sm:px-8 lg:px-10 lg:py-32">
       {/* Background blobs */}
@@ -36,16 +72,16 @@ export function EivaShowcaseSection() {
       </div>
 
       <div className="relative mx-auto max-w-7xl">
-        <div className="grid gap-12 lg:grid-cols-[1.1fr_0.8fr_1.1fr] lg:items-center">
+        <div className="grid gap-16 lg:grid-cols-2 lg:items-center">
           {/* Left Column: Description & CTAs */}
           <SectionReveal>
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+            <span className="inline-block px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-shehealy-lilac-500 bg-shehealy-lilac-50/80 border border-shehealy-lilac-100/50 rounded-full shadow-[0_2px_10px_rgba(174,135,239,0.04)]">
               Meet EIVA 💜
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.0] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl">
-              EIVA
+            </span>
+            <h2 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-shehealy-ink sm:text-5xl lg:text-6xl">
+              Empathetic Support, <span className="relative inline-block text-shehealy-rose-text after:absolute after:bottom-1 after:left-0 after:h-[6px] after:w-full after:bg-shehealy-rose-100/60 after:-z-10">Anytime</span> You Need
             </h2>
-            <p className="text-lg font-bold text-shehealy-muted uppercase tracking-wider mt-1">
+            <p className="text-xs sm:text-sm font-bold text-shehealy-muted uppercase tracking-[0.18em] mt-4">
               Emotionally Intelligent Virtual Assistant
             </p>
             <div className="mt-6 space-y-4 text-base leading-8 text-shehealy-muted">
@@ -53,77 +89,95 @@ export function EivaShowcaseSection() {
                 EIVA is designed to provide emotionally intelligent support whenever you need a moment of reflection, encouragement, or guidance.
               </p>
               <p>
-                EIVA stays with you in your tough times non-judgementally, whether you share your feelings or want guidance. It&apos;s an all time emotional companion.
+                EIVA stays with you in your tough times non- Judgementally, whether You share your feelings or want guidance. It’s an all time emotional companion.
               </p>
             </div>
 
-            <div className="mt-8 flex flex-col gap-3">
-              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+            <div className="mt-8 flex flex-col sm:flex-row gap-4">
+              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="w-full sm:w-auto">
                 <Link
                   href="/eiva-session"
-                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full bg-shehealy-rose-300 px-6 text-sm font-semibold text-shehealy-rose-text shadow-sm transition hover:bg-shehealy-rose-200"
+                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full bg-shehealy-rose-300 px-6 text-sm font-semibold text-shehealy-rose-text shadow-[0_4px_14px_rgba(244,185,207,0.4)] transition hover:bg-shehealy-rose-200 hover:shadow-[0_6px_20px_rgba(244,185,207,0.55)]"
                 >
-                  Share your feelings with EIVA
+                  Try Eiva
                 </Link>
               </motion.div>
-              <div className="flex flex-wrap gap-3">
+              <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="w-full sm:w-auto">
                 <Link
-                  href="/eiva-session"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-shehealy-line bg-white/80 px-5 text-xs font-semibold text-shehealy-ink shadow-sm transition hover:bg-white"
+                  href="/eiva"
+                  className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-full border border-shehealy-line bg-white/90 px-6 text-sm font-semibold text-shehealy-ink shadow-sm transition hover:bg-white hover:border-shehealy-lilac-200"
                 >
-                  <Heart size={14} className="text-shehealy-rose-300 fill-current" />
-                  Talk to EIVA
+                  Learn More
                 </Link>
-                <Link
-                  href="/auth?next=/healie/healers&type=healie"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-shehealy-line bg-white/80 px-5 text-xs font-semibold text-shehealy-ink shadow-sm transition hover:bg-white"
-                >
-                  <Calendar size={14} className="text-shehealy-lilac-500" />
-                  Book Appointment
-                </Link>
-              </div>
+              </motion.div>
             </div>
           </SectionReveal>
 
-          {/* Middle Column: Mascot */}
-          <SectionReveal className="flex justify-center">
-            <motion.div
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-              className="relative w-72 h-72 lg:w-80 lg:h-80"
+          {/* Right Column: 3D Orbit Showcase */}
+          <SectionReveal className="relative flex items-center justify-center overflow-visible py-10 lg:py-0">
+            <div
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+              className="relative w-full h-[360px] sm:h-[480px] lg:h-[640px] pointer-events-none select-none flex items-center justify-center overflow-visible"
             >
-              <Image
-                src="/images/eiva/eiva.png"
-                alt="EIVA Virtual Assistant"
-                fill
-                className="object-contain"
-              />
-            </motion.div>
-          </SectionReveal>
+              {/* Glow overlay behind mascot */}
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-[380px] sm:h-[380px] lg:w-[580px] lg:h-[580px] rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
 
-          {/* Right Column: 2x3 Grid of Features */}
-          <SectionReveal className="grid grid-cols-2 gap-4">
-            {features.map((feat, index) => {
-              const Icon = feat.icon;
-              return (
-                <motion.div
-                  key={feat.title}
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.06 }}
-                  whileHover={{ y: -4 }}
-                  className="flex flex-col items-center justify-center text-center p-5 rounded-[2rem] border border-white/60 bg-white/70 shadow-[0_12px_30px_rgba(114,92,149,0.04)] backdrop-blur-xl transition-all duration-300"
-                >
-                  <div className={`flex items-center justify-center h-10 w-10 rounded-xl border ${feat.color} mb-3 shadow-sm`}>
-                    <Icon size={16} />
+              {/* Levitating Mascot */}
+              <motion.div
+                animate={{ y: [0, -12, 0] }}
+                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                className="relative z-20 pointer-events-none flex items-center justify-center"
+              >
+                <div className="relative w-60 h-60 sm:w-[360px] sm:h-[360px] lg:w-[600px] lg:h-[600px] transition-transform duration-500 hover:scale-105">
+                  <Image
+                    src="/images/eiva/eiva.png"
+                    alt="EIVA Virtual Assistant"
+                    fill
+                    className="object-contain filter drop-shadow-[0_20px_40px_rgba(174,135,239,0.18)]"
+                    priority
+                  />
+                </div>
+              </motion.div>
+
+              {/* 3D Orbiting Text Badges */}
+              {features.map((feat, index) => {
+                const Icon = feat.icon;
+                const itemAngle = rotation + (index * (2 * Math.PI) / 6);
+                const x = dimensions.rx * Math.cos(itemAngle);
+                const y = dimensions.ry * Math.sin(itemAngle);
+
+                // Depth goes from -1 (behind mascot) to +1 (in front of mascot)
+                const depth = Math.sin(itemAngle);
+
+                const scale = 0.8 + 0.25 * (depth + 1) / 2; // scale in [0.8, 1.05]
+                const opacity = 0.45 + 0.55 * (depth + 1) / 2; // opacity in [0.45, 1.0]
+                const zIndex = depth >= 0 ? 30 : 10;
+                
+                // Add depth-of-field blur when in background
+                const blurVal = depth < 0 ? Math.abs(depth) * 1.5 : 0;
+
+                return (
+                  <div
+                    key={feat.title}
+                    style={{
+                      transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`,
+                      zIndex,
+                      opacity,
+                      filter: blurVal > 0.25 ? `blur(${blurVal}px)` : "none",
+                    }}
+                    className="absolute left-1/2 top-1/2 flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgba(114,92,149,0.06)] backdrop-blur-md transition-all duration-300 pointer-events-auto cursor-default hover:border-shehealy-lilac-200 hover:bg-white hover:shadow-[0_12px_35px_rgba(114,92,149,0.12)] select-none whitespace-nowrap min-w-[130px] sm:min-w-[170px]"
+                  >
+                    <div className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
+                      <Icon size={13} className="sm:w-4 sm:h-4" />
+                    </div>
+                    <span className="font-display text-[9px] sm:text-xs font-bold text-shehealy-ink leading-tight pr-1">
+                      {feat.title}
+                    </span>
                   </div>
-                  <span className="font-display text-xs font-bold text-shehealy-ink leading-tight">
-                    {feat.title}
-                  </span>
-                </motion.div>
-              );
-            })}
+                );
+              })}
+            </div>
           </SectionReveal>
         </div>
       </div>
