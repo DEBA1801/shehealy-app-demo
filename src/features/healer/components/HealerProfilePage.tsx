@@ -10,6 +10,7 @@ import HealerProfileEditor, {
 import { HealerPortalLoadingState } from "./HealerPortalStates.tsx";
 import styles from "./HealerProfilePage.module.css";
 import { sanitizeHealerProfileConsultationModes } from "../lib/healerConsultationModes.ts";
+import { beautifyErrorMessage } from "../lib/healerError";
 import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import {
   clientAuthedFetchJson,
@@ -806,9 +807,11 @@ export default function HealerProfilePage() {
     } catch (caughtError) {
       setSaveSucceeded(false);
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while saving your profile.",
+        beautifyErrorMessage(
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Something went wrong while saving your profile."
+        )
       );
     } finally {
       setSaving(false);

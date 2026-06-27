@@ -928,10 +928,8 @@ export default function HealerAvailabilityPage({
                       <Info size={16} className="shrink-0 mt-0.5 text-purple-500" />
                       <div>
                         Consultations will be online through SheHealy. Meeting
-                        details will be handled by the platform when Google Meet
-                        or Zoom is finalized. Your weekly availability will repeat
-                        automatically, with bookable 60-minute slots kept open on
-                        a rolling schedule.
+                        details will be shared to you via email once you receive
+                        an appointment.
                       </div>
                     </div>
 
@@ -1050,11 +1048,45 @@ export default function HealerAvailabilityPage({
                         ) : (
                           <div
                             key={cell.key}
+                            tabIndex={0}
+                            role="button"
                             className={`${styles.monthDayCell} ${
                               cell.isBlocked ? styles.monthDayCellBlocked : ""
                             } ${
                               cell.isAvailable ? styles.monthDayCellActive : ""
+                            } ${
+                              (pendingDateAction?.dateValue === cell.dateValue || datePopup?.dateValue === cell.dateValue)
+                                ? styles.monthDayCellWithPopup
+                                : ""
                             }`.trim()}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                if (blockingDates) return;
+                                setDatePopup(null);
+                                if (cell.isBlocked) {
+                                  setPendingDateAction((current) =>
+                                    current?.dateValue === cell.dateValue &&
+                                    current.action === "unblock"
+                                      ? null
+                                      : {
+                                          dateValue: cell.dateValue,
+                                          action: "unblock",
+                                        },
+                                  );
+                                } else {
+                                  setPendingDateAction((current) =>
+                                    current?.dateValue === cell.dateValue &&
+                                    current.action === "block"
+                                      ? null
+                                      : {
+                                          dateValue: cell.dateValue,
+                                          action: "block",
+                                        },
+                                  );
+                                }
+                              }
+                            }}
                             onClick={() => {
                               if (blockingDates) {
                                 return;
@@ -1398,10 +1430,8 @@ export default function HealerAvailabilityPage({
                       <Info size={16} className="shrink-0 mt-0.5 text-purple-500" />
                       <div>
                         Consultations will be online through SheHealy. Meeting
-                        details will be handled by the platform when Google Meet
-                        or Zoom is finalized. Your weekly availability will repeat
-                        automatically, with bookable 60-minute slots kept open on
-                        a rolling schedule.
+                        details will be shared to you via email once you receive
+                        an appointment.
                       </div>
                     </div>
 
@@ -1520,11 +1550,45 @@ export default function HealerAvailabilityPage({
                         ) : (
                           <div
                             key={cell.key}
+                            tabIndex={0}
+                            role="button"
                             className={`${styles.monthDayCell} ${
                               cell.isBlocked ? styles.monthDayCellBlocked : ""
                             } ${
                               cell.isAvailable ? styles.monthDayCellActive : ""
+                            } ${
+                              (pendingDateAction?.dateValue === cell.dateValue || datePopup?.dateValue === cell.dateValue)
+                                ? styles.monthDayCellWithPopup
+                                : ""
                             }`.trim()}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                if (blockingDates) return;
+                                setDatePopup(null);
+                                if (cell.isBlocked) {
+                                  setPendingDateAction((current) =>
+                                    current?.dateValue === cell.dateValue &&
+                                    current.action === "unblock"
+                                      ? null
+                                      : {
+                                          dateValue: cell.dateValue,
+                                          action: "unblock",
+                                        },
+                                  );
+                                } else {
+                                  setPendingDateAction((current) =>
+                                    current?.dateValue === cell.dateValue &&
+                                    current.action === "block"
+                                      ? null
+                                      : {
+                                          dateValue: cell.dateValue,
+                                          action: "block",
+                                        },
+                                  );
+                                }
+                              }
+                            }}
                             onClick={() => {
                               if (blockingDates) {
                                 return;

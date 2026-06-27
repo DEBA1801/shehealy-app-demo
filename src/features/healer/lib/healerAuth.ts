@@ -112,6 +112,9 @@ const MENTAL_HEALTH_SPECIALIZATION_KEYWORDS = [
   'adolescent',
   'child',
   'family',
+  'nutrition',
+  'diet',
+  'dietician',
 ];
 
 let activeSpecializationsCache:
@@ -701,3 +704,4 @@ export function parseHealerEducation(education: unknown): HealerEducationEntry[]
     }))
     .filter((entry) => entry.school_college || entry.degree || entry.passing_year);
 }
+

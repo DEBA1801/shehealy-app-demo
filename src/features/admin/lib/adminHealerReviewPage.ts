@@ -137,6 +137,9 @@ export function buildHealerReadinessAudit(
     if (field === "Photo" || field === "photo" || label === "Photo") {
       return "Photo (optional)";
     }
+    if (field === "Bio" || field === "bio" || label === "Bio") {
+      return "Bio (optional)";
+    }
     return label;
   });
   const missingCount = missingFieldLabels.length;

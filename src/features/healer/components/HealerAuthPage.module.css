@@ -1,77 +1,93 @@
 .shell {
   min-height: 100vh;
-  padding: 48px 20px 72px;
+  padding: 48px 24px 72px;
+  position: relative;
+  overflow: hidden;
 }
 
 .layout {
-  width: min(100%, 980px);
+  width: min(100%, 960px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
+  position: relative;
+  z-index: 10;
 }
 
 .hero,
-.authCard,
 .profileCard,
 .infoCard {
   border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background:
-    linear-gradient(180deg, var(--color-shehealy-surface-start) 0%, var(--color-shehealy-surface-end) 100%);
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
-  padding: 28px;
+  border-radius: 24px;
+  background: linear-gradient(
+    180deg,
+    var(--color-shehealy-surface-start) 0%,
+    var(--color-shehealy-surface-end) 100%
+  );
+  box-shadow: 
+    0 10px 40px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  padding: 36px;
+  backdrop-filter: blur(12px);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
 .hero {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 20px;
-  align-items: flex-end;
+  gap: 24px;
+  align-items: center;
+  position: relative;
 }
 
 .eyebrow,
 .kicker {
-  margin: 0 0 8px;
+  margin: 0 0 12px;
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
+  display: inline-block;
 }
 
 .title,
 .sectionTitle {
   margin: 0;
   color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 
 .title {
-  font-size: clamp(2.09rem, 6vw, 4.18rem);
-  line-height: 0.95;
-  letter-spacing: -0.05em;
-  max-width: 12ch;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  max-width: 20ch;
 }
 
 .profileEmail {
-  margin: 10px 0 0;
-  color: var(--color-shehealy-muted);
-  font-size: 0.90rem;
-  line-height: 1.5;
+  margin: 8px 0 0;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
 .body,
 .sectionBody {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: var(--color-shehealy-muted);
-  line-height: 1.7;
+  line-height: 1.6;
+  font-size: 0.95rem;
 }
 
 .heroActions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  align-items: center;
 }
 
 .primaryAction,
@@ -79,109 +95,241 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 0 18px;
+  min-height: 48px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 14px;
   text-decoration: none;
   font-weight: 700;
+  font-size: 0.88rem;
+  transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+  cursor: pointer;
 }
 
 .primaryAction {
   background: var(--color-shehealy-ink);
   color: white;
-  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(49, 41, 63, 0.15);
+}
+
+.primaryAction:hover {
+  transform: translateY(-2px);
+  background: #241e2f;
+  box-shadow: 0 6px 18px rgba(49, 41, 63, 0.25);
 }
 
 .secondaryAction {
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
+  border: 1px solid var(--color-shehealy-accent-border);
 }
 
+.secondaryAction:hover {
+  transform: translateY(-2px);
+  background: var(--color-shehealy-accent);
+  box-shadow: 0 4px 12px rgba(174, 135, 239, 0.1);
+}
+
+/* Stepper styles */
+.stepperContainer {
+  margin: 8px 0;
+  padding: 24px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.6);
+  border: 1px dashed var(--color-shehealy-line);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  gap: 16px;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+  transition: all 0.3s ease;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.stepCircle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  flex-shrink: 0;
+}
+
+.stepActive .stepCircle {
+  background: var(--color-shehealy-ink);
+  color: white;
+  box-shadow: 0 0 0 4px var(--color-shehealy-accent-strong);
+  transform: scale(1.05);
+}
+
+.stepDone .stepCircle {
+  background: var(--color-shehealy-success-soft);
+  color: var(--color-shehealy-success-text);
+  border: 2px solid var(--color-shehealy-success-border);
+}
+
+.stepPending .stepCircle {
+  background: white;
+  color: var(--color-shehealy-muted);
+  border: 2px solid var(--color-shehealy-line-strong);
+}
+
+.stepContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stepNumber {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-shehealy-lilac-500);
+}
+
+.stepTitle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+  transition: color 0.3s ease;
+}
+
+.stepPending .stepTitle {
+  color: var(--color-shehealy-muted);
+}
+
+.stepLine {
+  height: 3px;
+  flex-grow: 1;
+  background: var(--color-shehealy-line-strong);
+  border-radius: 99px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.stepLineActive::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-shehealy-lilac-400), var(--color-shehealy-lilac-500));
+  animation: stepLineProgress 0.6s ease-out forwards;
+}
+
+@keyframes stepLineProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Info and issue cards */
 .errorCard {
   background: var(--color-shehealy-rose-soft);
   border-color: var(--color-shehealy-rose-border);
 }
 
-.modeSwitch {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--color-shehealy-accent-soft);
-  gap: 4px;
-}
-
-.modeButton {
-  min-height: 38px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-shehealy-muted);
-  font-size: 0.89rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.modeButtonActive {
-  background: var(--color-shehealy-ink);
-  color: white;
-}
-
-.authForm {
+.errorHeader,
+.infoHeader {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 18px;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-shehealy-rose-text);
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.infoHeader {
+  color: var(--color-shehealy-lilac-500);
 }
 
-.label {
-  color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  font-weight: 700;
-}
-
-.input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 15px;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card-strong);
-  color: var(--color-shehealy-ink);
-  font: inherit;
+.errorIcon,
+.infoIcon {
+  flex-shrink: 0;
 }
 
 .cardHeader {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  padding-bottom: 16px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .shell {
-    padding: 28px 16px 56px;
+    padding: 32px 16px 56px;
   }
 
   .hero,
-  .authCard,
   .profileCard,
   .infoCard {
-    padding: 22px;
-    border-radius: 10px;
+    padding: 24px;
+    border-radius: 20px;
   }
 
   .title {
-    max-width: none;
-    font-size: clamp(1.90rem, 11vw, 3.04rem);
+    font-size: 1.8rem;
   }
 
-  .heroActions,
-  .modeSwitch {
+  .heroActions {
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .primaryAction,
+  .secondaryAction {
+    flex: 1;
     width: 100%;
   }
+
+  .stepper {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .stepLine {
+    display: none;
+  }
+  
+  .stepperContainer {
+    padding: 20px;
+  }
+}
+
+.stepClickable {
+  cursor: pointer;
+}
+
+.stepClickable:hover .stepCircle {
+  border-color: var(--color-shehealy-lilac-500);
+  background: var(--color-shehealy-lilac-50);
+  color: var(--color-shehealy-lilac-700);
+  transform: translateY(-1.5px);
+}
+
+.stepClickable:focus-visible {
+  outline: 2px solid var(--color-shehealy-lilac-500);
+  outline-offset: 4px;
+  border-radius: 8px;
 }

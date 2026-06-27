@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { User, Calendar, Check, LogOut, ExternalLink, AlertCircle, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import HealerProfileEditor, {
   createEmptyHealerProfileFormValue,
@@ -22,6 +24,7 @@ import {
 import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
 import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 import { sanitizeHealerProfileConsultationModes } from '../lib/healerConsultationModes.ts';
+import { beautifyErrorMessage } from '../lib/healerError';
 import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
 import styles from './HealerAuthPage.module.css';
 
@@ -161,6 +164,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
   const resolvedNextPath = useMemo(() => normalizeNextPath(nextPath), [nextPath]);
 
   const [step, setStep] = useState<'profile' | 'availability'>('profile');
+  const [hasSavedProfile, setHasSavedProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [profilePending, setProfilePending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -226,14 +230,16 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
         );
 
         if (data.profile) {
+          setHasSavedProfile(true);
           if (!data.recurring_availability) {
             setStep('availability');
-            setInfo('Set up your weekly availability hours so admin can review and approve your listing.');
+            setInfo('Please share your availability with us.');
           } else {
             setStep('profile');
             setInfo('Complete your healer profile so you can list your services on SheHealy.');
           }
         } else {
+          setHasSavedProfile(false);
           setStep('profile');
           setInfo('Complete your healer profile so you can list your services on SheHealy.');
         }
@@ -310,13 +316,16 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
         );
       }
 
+      setHasSavedProfile(true);
       setStep('availability');
-      setInfo('Set up your weekly availability hours so admin can review and approve your listing.');
+      setInfo('Please share your availability with us.');
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while saving your profile.'
+        beautifyErrorMessage(
+          caughtError instanceof Error
+            ? caughtError.message
+            : 'Something went wrong while saving your profile.'
+        )
       );
     } finally {
       setProfilePending(false);
@@ -376,76 +385,187 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
           </div>
           <div className={styles.heroActions}>
             <Link className={styles.secondaryAction} href="/healie/healers">
-              View healie-facing directory
+              <span>View directory</span>
+              <ExternalLink size={14} style={{ marginLeft: '6px' }} />
             </Link>
             <button className={styles.primaryAction} type="button" onClick={() => void handleSignOut()}>
-              Use another account
+              <span>Use another account</span>
+              <LogOut size={14} style={{ marginLeft: '6px' }} />
             </button>
           </div>
         </section>
 
-        {loading ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Loading healer onboarding</h2>
-            <p className={styles.sectionBody}>
-              Checking your session and existing healer profile.
-            </p>
-          </section>
-        ) : null}
-
-        {!loading && error ? (
-          <section className={`${styles.infoCard} ${styles.errorCard}`}>
-            <h2 className={styles.sectionTitle}>Account issue</h2>
-            <p className={styles.sectionBody}>{error}</p>
-          </section>
-        ) : null}
-
-        {!loading && info ? (
-          <section className={styles.infoCard}>
-            <h2 className={styles.sectionTitle}>Healer setup</h2>
-            <p className={styles.sectionBody}>{info}</p>
-          </section>
-        ) : null}
-
-        {!loading && step === 'profile' ? (
-          <section className={styles.profileCard}>
-            <div className={styles.cardHeader}>
-              <div>
-                <p className={styles.kicker}>Onboarding - Step 1 of 2</p>
-                <h2 className={styles.sectionTitle}>Profile and services listing</h2>
-              </div>
-            </div>
-            <HealerProfileEditor
-              initialValue={profileValue}
-              specializationOptions={specializationOptions}
-              submitLabel="Save healer profile"
-              pending={profilePending}
-              onPhotoUpload={handlePhotoUpload}
-              onSubmit={handleProfileSubmit}
-            />
-          </section>
-        ) : null}
-
-        {!loading && step === 'availability' ? (
-          <section className={styles.profileCard}>
-            <div className={styles.cardHeader}>
-              <div>
-                <p className={styles.kicker}>Onboarding - Step 2 of 2</p>
-                <h2 className={styles.sectionTitle}>Set up availability schedule</h2>
-              </div>
-            </div>
-            <div style={{ marginTop: '1.5rem' }}>
-              <HealerAvailabilityPage
-                variant="onboarding"
-                onSaveSuccess={() => {
-                  setTimeout(() => {
-                    router.replace(resolvedNextPath);
-                  }, 1500);
+        {!loading && (
+          <div className={styles.stepperContainer}>
+            <div className={styles.stepper}>
+              <button
+                type="button"
+                className={`${styles.stepItem} ${step === 'profile' ? styles.stepActive : styles.stepDone} ${step === 'availability' ? styles.stepClickable : ''}`}
+                onClick={() => {
+                  if (step === 'availability') {
+                    setError(null);
+                    setStep('profile');
+                    setInfo('Complete your healer profile so you can list your services on SheHealy.');
+                  }
                 }}
-              />
+                disabled={step === 'profile'}
+                aria-current={step === 'profile' ? 'step' : undefined}
+              >
+                <div className={styles.stepCircle}>
+                  {step === 'availability' ? <Check size={18} strokeWidth={3} /> : <User size={18} />}
+                </div>
+                <div className={styles.stepContent}>
+                  <span className={styles.stepNumber}>Step 1</span>
+                  <span className={styles.stepTitle}>Profile & Services</span>
+                </div>
+              </button>
+              
+              <div className={`${styles.stepLine} ${step === 'availability' ? styles.stepLineActive : ''}`} />
+              
+              <button
+                type="button"
+                className={`${styles.stepItem} ${step === 'availability' ? styles.stepActive : styles.stepPending} ${step === 'profile' && hasSavedProfile ? styles.stepClickable : ''}`}
+                onClick={() => {
+                  if (step === 'profile' && hasSavedProfile) {
+                    setError(null);
+                    setStep('availability');
+                    setInfo('Please share your availability with us.');
+                  }
+                }}
+                disabled={step === 'availability' || !hasSavedProfile}
+                aria-current={step === 'availability' ? 'step' : undefined}
+              >
+                <div className={styles.stepCircle}>
+                  <Calendar size={18} />
+                </div>
+                <div className={styles.stepContent}>
+                  <span className={styles.stepNumber}>Step 2</span>
+                  <span className={styles.stepTitle}>Availability Schedule</span>
+                </div>
+              </button>
             </div>
-          </section>
-        ) : null}
+          </div>
+        )}
+
+        <AnimatePresence mode="wait">
+          {loading ? (
+            <motion.section
+              key="loading"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className={styles.infoCard}
+            >
+              <h2 className={styles.sectionTitle}>Loading healer onboarding</h2>
+              <p className={styles.sectionBody}>
+                Checking your session and existing healer profile.
+              </p>
+            </motion.section>
+          ) : null}
+
+          {error ? (
+            <motion.section
+              key="error"
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              className={`${styles.infoCard} ${styles.errorCard}`}
+            >
+              <div className={styles.errorHeader}>
+                <AlertCircle className={styles.errorIcon} size={20} />
+                <h2 className={styles.sectionTitle}>Account issue</h2>
+              </div>
+              <p className={styles.sectionBody}>{error}</p>
+            </motion.section>
+          ) : null}
+
+          {info && !error && step === 'profile' ? (
+            <motion.section
+              key="info-profile"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={styles.infoCard}
+            >
+              <div className={styles.infoHeader}>
+                <Sparkles className={styles.infoIcon} size={20} />
+                <h2 className={styles.sectionTitle}>Healer setup</h2>
+              </div>
+              <p className={styles.sectionBody}>{info}</p>
+            </motion.section>
+          ) : null}
+
+          {info && !error && step === 'availability' ? (
+            <motion.section
+              key="info-availability"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={styles.infoCard}
+            >
+              <div className={styles.infoHeader}>
+                <Sparkles className={styles.infoIcon} size={20} />
+                <h2 className={styles.sectionTitle}>Healer setup</h2>
+              </div>
+              <p className={styles.sectionBody}>{info}</p>
+            </motion.section>
+          ) : null}
+        </AnimatePresence>
+
+        <AnimatePresence mode="wait">
+          {!loading && step === 'profile' ? (
+            <motion.section
+              key="profile"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+              className={styles.profileCard}
+            >
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.sectionTitle}>Profile and services listing</h2>
+                </div>
+              </div>
+              <HealerProfileEditor
+                initialValue={profileValue}
+                specializationOptions={specializationOptions}
+                submitLabel="Save healer profile"
+                pending={profilePending}
+                showRequiredFieldMarkers
+                onPhotoUpload={handlePhotoUpload}
+                onSubmit={handleProfileSubmit}
+              />
+            </motion.section>
+          ) : null}
+
+          {!loading && step === 'availability' ? (
+            <motion.section
+              key="availability"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+              className={styles.profileCard}
+            >
+              <div className={styles.cardHeader}>
+                <div>
+                  <h2 className={styles.sectionTitle}>Set up availability schedule</h2>
+                </div>
+              </div>
+              <div style={{ marginTop: '1.5rem' }}>
+                <HealerAvailabilityPage
+                  variant="onboarding"
+                  onSaveSuccess={() => {
+                    setTimeout(() => {
+                      router.replace(resolvedNextPath);
+                    }, 1500);
+                  }}
+                />
+              </div>
+            </motion.section>
+          ) : null}
+        </AnimatePresence>
       </div>
     </main>
   );

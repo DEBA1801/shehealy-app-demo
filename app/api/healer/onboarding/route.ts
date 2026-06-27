@@ -131,13 +131,6 @@ export async function POST(
     );
   }
 
-  if (!bio || bio.length < 24) {
-    return NextResponse.json(
-      { error: 'Please write a short bio about yourself (at least 24 characters).' },
-      { status: 400 }
-    );
-  }
-
   if (languages.length === 0) {
     return NextResponse.json(
       { error: 'Please select at least one language you speak.' },
@@ -184,9 +177,15 @@ export async function POST(
     );
   }
 
+  if (feeAmount === null) {
+    return NextResponse.json(
+      { error: 'Please enter your consultation fee.' },
+      { status: 400 }
+    );
+  }
+
   if (
-    feeAmount !== null &&
-    (!Number.isFinite(feeAmount) || feeAmount < 0)
+    !Number.isFinite(feeAmount) || feeAmount < 0
   ) {
     return NextResponse.json(
       { error: 'Please enter a valid positive number for the consultation fee.' },

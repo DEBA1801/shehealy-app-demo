@@ -37,7 +37,7 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
 
   assert.equal(audit.missingCount, 3);
   assert.equal(audit.statusLabel, "Needs attention");
-  assert.equal(audit.missingFieldLabels[0], "Bio");
+  assert.equal(audit.missingFieldLabels[0], "Bio (optional)");
   assert.equal(audit.missingFieldLabels[2], "Availability");
   assert.match(audit.checks[5]?.detail ?? "", /discover and book this healer/);
   assert.equal(audit.checks[6]?.passed, false);

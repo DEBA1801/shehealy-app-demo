@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { AlertCircle, Upload, Trash2, Plus, Sparkles, Check, ChevronDown } from "lucide-react";
 
 import styles from "./HealerProfileEditor.module.css";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
@@ -39,6 +41,7 @@ type HealerProfileEditorProps = {
   succeeded?: boolean;
   variant?: "default" | "compact";
   isVerifiedHealer?: boolean;
+  showRequiredFieldMarkers?: boolean;
   onPhotoUpload: (file: File) => Promise<{
     photoPath: string;
     photoUrl: string;
@@ -352,9 +355,7 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
     errors.push("Please enter a valid number of years of experience.");
   }
 
-  if (value.bio.trim().length < 24) {
-    errors.push("Please write a short bio about yourself (minimum 24 characters).");
-  }
+
 
   if (
     value.languages
@@ -397,10 +398,9 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
     errors.push("Please select at least one consultation mode (e.g., Video, Chat).");
   }
 
-  if (
-    value.feeAmount.trim() &&
-    (!Number.isFinite(Number(value.feeAmount)) || Number(value.feeAmount) < 0)
-  ) {
+  if (!value.feeAmount.trim()) {
+    errors.push("Please enter your consultation fee.");
+  } else if (!Number.isFinite(Number(value.feeAmount)) || Number(value.feeAmount) < 0) {
     errors.push("Please enter a valid positive number for your consultation fee.");
   }
 
@@ -416,6 +416,7 @@ export default function HealerProfileEditor({
   succeeded = false,
   variant = "default",
   isVerifiedHealer = false,
+  showRequiredFieldMarkers = false,
   onPhotoUpload,
   onSubmit,
 }: HealerProfileEditorProps) {
@@ -442,6 +443,12 @@ export default function HealerProfileEditor({
     setPhotoError(null);
     setValidationErrors([]);
   }, [initialValue]);
+
+  useEffect(() => {
+    if (validationErrors.length > 0) {
+      setValidationErrors(getValidationErrors(value));
+    }
+  }, [value]);
 
   function toggleMode(mode: HealerConsultationMode) {
     setValue((current) => {
@@ -542,6 +549,22 @@ export default function HealerProfileEditor({
     setPhotoMessage("Photo removed. Save changes to update your profile.");
   }
 
+  function renderLabel(
+    text: string,
+    isRequired: boolean = false,
+  ): ReactNode {
+    return (
+      <span className={styles.label}>
+        {text}
+        {showRequiredFieldMarkers && isRequired ? (
+          <span className={styles.requiredMarker} aria-hidden="true">
+            *
+          </span>
+        ) : null}
+      </span>
+    );
+  }
+
   return (
     <form
       className={`${styles.form} ${isCompact ? styles.formCompact : ""}`.trim()}
@@ -557,18 +580,31 @@ export default function HealerProfileEditor({
         await onSubmit(value);
       }}
     >
-      {validationErrors.length > 0 ? (
-        <div className={styles.validationCard}>
-          <p className={styles.validationTitle}>
-            Please fix these before saving
-          </p>
-          <ul className={styles.validationList}>
-            {validationErrors.map((entry) => (
-              <li key={entry}>{entry}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {validationErrors.length > 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: -20, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.98 }}
+            transition={{ duration: 0.25 }}
+            className={styles.validationCard}
+          >
+            <div className={styles.validationHeader}>
+              <AlertCircle className={styles.validationHeaderIcon} size={18} />
+              <p className={styles.validationTitle}>
+                Please fix these before saving
+              </p>
+            </div>
+            <ul className={styles.validationList}>
+              {validationErrors.map((entry) => (
+                <li key={entry} className={styles.validationItem}>
+                  {entry}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <section className={styles.sectionCard}>
         <div className={styles.sectionHeader}>
@@ -613,9 +649,7 @@ export default function HealerProfileEditor({
                   disabled={pending || uploadingPhoto}
                   aria-label="Remove healer profile photo"
                 >
-                  <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
-                    <path d="M7.2 5.2V4a1.2 1.2 0 0 1 1.2-1.2h3.2A1.2 1.2 0 0 1 12.8 4v1.2M4.8 5.2h10.4M6.1 7.4l.5 8.1a1.4 1.4 0 0 0 1.4 1.3h4a1.4 1.4 0 0 0 1.4-1.3l.5-8.1M8.7 9.1v5.1M11.3 9.1v5.1" />
-                  </svg>
+                  <Trash2 size={16} />
                 </button>
               ) : null}
             </div>
@@ -636,29 +670,54 @@ export default function HealerProfileEditor({
                   }}
                   disabled={pending || uploadingPhoto}
                 />
-                {uploadingPhoto
-                  ? "Uploading photo..."
-                  : value.photoUrl
-                    ? "Replace photo"
-                    : "Upload photo"}
+                {uploadingPhoto ? (
+                  <span className={styles.uploadBtnContent}>
+                    <span className={styles.loadingSpinnerBtn} />
+                    <span>Uploading...</span>
+                  </span>
+                ) : (
+                  <span className={styles.uploadBtnContent}>
+                    <Upload size={14} />
+                    <span>{value.photoUrl ? "Replace photo" : "Upload photo"}</span>
+                  </span>
+                )}
               </label>
             </div>
           </div>
 
-          {photoMessage ? (
-            <p className={styles.photoMessage}>{photoMessage}</p>
-          ) : null}
-          {photoError ? (
-            <p className={styles.photoError}>{photoError}</p>
-          ) : null}
+          <AnimatePresence>
+            {photoMessage ? (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className={styles.photoMessage}
+              >
+                <Check size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
+                {photoMessage}
+              </motion.p>
+            ) : null}
+            {photoError ? (
+              <motion.p
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className={styles.photoError}
+              >
+                <AlertCircle size={14} style={{ display: 'inline', marginRight: '6px', verticalAlign: 'middle' }} />
+                {photoError}
+              </motion.p>
+            ) : null}
+          </AnimatePresence>
         </div>
 
         <div className={styles.grid}>
           <label className={styles.field}>
-            <span className={styles.label}>Full name</span>
+            {renderLabel("Full name", true)}
             <input
               className={styles.input}
               value={value.fullName}
+              autoComplete="name"
               onChange={(event) =>
                 setValue((current) => ({
                   ...current,
@@ -670,10 +729,12 @@ export default function HealerProfileEditor({
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>License/RCI Number</span>
+            {renderLabel("License/RCI Number")}
             <input
               className={styles.input}
               value={value.licenseNumber}
+              autoCorrect="off"
+              autoCapitalize="none"
               onChange={(event) =>
                 setValue((current) => ({
                   ...current,
@@ -685,7 +746,7 @@ export default function HealerProfileEditor({
           </label>
 
           <div className={styles.field}>
-            <span className={styles.label}>Mobile number</span>
+            {renderLabel("Mobile number", true)}
             <div className={styles.phoneInputContainer}>
               <div className={styles.countrySelectWrapper}>
                 <select
@@ -703,14 +764,12 @@ export default function HealerProfileEditor({
                 >
                   {countryOptions.map((country) => (
                     <option key={`${country.code}-${country.dialCode}`} value={country.dialCode}>
-                      {country.dialCode} - {country.name}
+                      {country.dialCode} ({country.code})
                     </option>
                   ))}
                 </select>
                 <div className={styles.countrySelectArrow}>
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: '100%', height: '100%' }}>
-                    <path d="M5 7l5 5 5-5" />
-                  </svg>
+                  <ChevronDown size={16} />
                 </div>
               </div>
               <input
@@ -732,7 +791,7 @@ export default function HealerProfileEditor({
           </div>
 
           <label className={styles.field}>
-            <span className={styles.label}>Years of experience</span>
+            {renderLabel("Years of experience", true)}
             <input
               className={styles.input}
               inputMode="numeric"
@@ -748,7 +807,7 @@ export default function HealerProfileEditor({
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>Languages</span>
+            {renderLabel("Languages", true)}
             <input
               className={styles.input}
               value={value.languages}
@@ -762,21 +821,24 @@ export default function HealerProfileEditor({
             />
           </label>
 
-          <label className={styles.field}>
-            <span className={styles.label}>Consultation fee</span>
-            <input
-              className={styles.input}
-              inputMode="decimal"
-              value={value.feeAmount}
-              onChange={(event) =>
-                setValue((current) => ({
-                  ...current,
-                  feeAmount: event.target.value,
-                }))
-              }
-              placeholder="1200"
-            />
-          </label>
+          <div className={styles.field}>
+            {renderLabel("Consultation fee", true)}
+            <div className={styles.feeInputContainer}>
+              <span className={styles.feeCurrencyPrefix}>₹</span>
+              <input
+                className={`${styles.input} ${styles.feeInput}`}
+                inputMode="decimal"
+                value={value.feeAmount}
+                onChange={(event) =>
+                  setValue((current) => ({
+                    ...current,
+                    feeAmount: event.target.value,
+                  }))
+                }
+                placeholder="1200"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -793,7 +855,7 @@ export default function HealerProfileEditor({
         </div>
 
         <label className={styles.field}>
-          <span className={styles.label}>Bio and services summary</span>
+          {renderLabel("Bio and services summary")}
           <textarea
             className={styles.textarea}
             value={value.bio}
@@ -811,6 +873,11 @@ export default function HealerProfileEditor({
             <p className={styles.sectionEyebrow}>Education</p>
             <h3 className={styles.sectionTitle}>
               Qualifications & Certifications
+              {showRequiredFieldMarkers ? (
+                <span className={styles.requiredMarker} aria-hidden="true">
+                  *
+                </span>
+              ) : null}
             </h3>
           </div>
           <p className={styles.sectionBody}>
@@ -821,95 +888,95 @@ export default function HealerProfileEditor({
 
         <div className={styles.field}>
           <div className={styles.educationList}>
-            {value.education.map((entry, index) => (
-              <div key={index} className={styles.educationItem}>
-                <label className={styles.field}>
-                  <span className={styles.label}>Degree / Certificate</span>
-                  <input
-                    className={styles.input}
-                    value={entry.degree}
-                    onChange={(event) => {
-                      const updated = [...value.education];
-                      updated[index] = {
-                        ...updated[index],
-                        degree: event.target.value,
-                      };
-                      setValue((current) => ({
-                        ...current,
-                        education: updated,
-                      }));
-                    }}
-                    placeholder="MBBS, MD, Certification"
-                  />
-                </label>
-
-                <label className={styles.field}>
-                  <span className={styles.label}>
-                    School / College / University
-                  </span>
-                  <input
-                    className={styles.input}
-                    value={entry.school_college}
-                    onChange={(event) => {
-                      const updated = [...value.education];
-                      updated[index] = {
-                        ...updated[index],
-                        school_college: event.target.value,
-                      };
-                      setValue((current) => ({
-                        ...current,
-                        education: updated,
-                      }));
-                    }}
-                    placeholder="All India Institute of Medical Sciences"
-                  />
-                </label>
-
-                <label className={styles.field}>
-                  <span className={styles.label}>Passing Year</span>
-                  <input
-                    className={styles.input}
-                    value={entry.passing_year}
-                    onChange={(event) => {
-                      const updated = [...value.education];
-                      updated[index] = {
-                        ...updated[index],
-                        passing_year: event.target.value,
-                      };
-                      setValue((current) => ({
-                        ...current,
-                        education: updated,
-                      }));
-                    }}
-                    placeholder="2020"
-                  />
-                </label>
-
-                <button
-                  type="button"
-                  className={styles.educationDeleteButton}
-                  onClick={() => {
-                    const updated = value.education.filter(
-                      (_, i) => i !== index,
-                    );
-                    setValue((current) => ({ ...current, education: updated }));
-                  }}
-                  title="Remove qualification"
+            <AnimatePresence initial={false}>
+              {value.education.map((entry, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, height: 0, y: 15 }}
+                  animate={{ opacity: 1, height: "auto", y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -15 }}
+                  transition={{ duration: 0.25 }}
+                  className={styles.educationItem}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    style={{ width: 20, height: 20 }}
+                  <label className={styles.field}>
+                    {renderLabel("Degree / Certificate", true)}
+                    <input
+                      className={styles.input}
+                      value={entry.degree}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = {
+                          ...updated[index],
+                          degree: event.target.value,
+                        };
+                        setValue((current) => ({
+                          ...current,
+                          education: updated,
+                        }));
+                      }}
+                      placeholder="MBBS, MD, Certification"
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    {renderLabel("School / College / University", true)}
+                    <input
+                      className={styles.input}
+                      value={entry.school_college}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = {
+                          ...updated[index],
+                          school_college: event.target.value,
+                        };
+                        setValue((current) => ({
+                          ...current,
+                          education: updated,
+                        }));
+                      }}
+                      placeholder="All India Institute of Medical Sciences"
+                    />
+                  </label>
+
+                  <label className={styles.field}>
+                    {renderLabel("Passing Year", true)}
+                    <input
+                      className={styles.input}
+                      inputMode="numeric"
+                      maxLength={4}
+                      pattern="\d{4}"
+                      value={entry.passing_year}
+                      onChange={(event) => {
+                        const updated = [...value.education];
+                        updated[index] = {
+                          ...updated[index],
+                          passing_year: event.target.value,
+                        };
+                        setValue((current) => ({
+                          ...current,
+                          education: updated,
+                        }));
+                      }}
+                      placeholder="2020"
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    className={styles.educationDeleteButton}
+                    onClick={() => {
+                      const updated = value.education.filter(
+                        (_, i) => i !== index,
+                      );
+                      setValue((current) => ({ ...current, education: updated }));
+                    }}
+                    title="Remove qualification"
                   >
-                    <path d="M3 6h18m-2 0v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                  </svg>
-                </button>
-              </div>
-            ))}
+                    <Trash2 size={18} />
+                  </button>
+                </motion.div>
+              ))}
+            </AnimatePresence>
           </div>
 
           <button
@@ -925,17 +992,7 @@ export default function HealerProfileEditor({
               }));
             }}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ width: 16, height: 16 }}
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
+            <Plus size={16} />
             <span>Add Qualification / Certification</span>
           </button>
         </div>
@@ -955,15 +1012,18 @@ export default function HealerProfileEditor({
           </p>
         </div>
 
-        <div className={styles.selectionColumns}>
+        <div className={styles.practiceContainer}>
           <div className={styles.field}>
-            <span className={styles.label}>Mental health specializations</span>
+            {renderLabel("Mental health specializations", true)}
             <div className={styles.specializationsGrid}>
               {specializationOptions.map((option) => {
                 const selected = value.specializationIds.includes(option.id);
 
                 return (
-                  <div key={option.id} className={styles.optionCard}>
+                  <div
+                    key={option.id}
+                    className={`${styles.optionCard} ${selected ? styles.optionCardSelected : ""}`}
+                  >
                     <label className={styles.optionChoice}>
                       <input
                         className={styles.checkbox}
@@ -973,13 +1033,12 @@ export default function HealerProfileEditor({
                       />
                       <div className={styles.optionCopy}>
                         <span>{option.name}</span>
-                        <span className={styles.optionMeta}>{option.code}</span>
                       </div>
                     </label>
                     {selected ? (
                       <label className={styles.primarySelector}>
                         <input
-                          className={styles.checkbox}
+                          className={styles.radio}
                           type="radio"
                           name="primary-specialization"
                           checked={value.primarySpecializationId === option.id}
@@ -999,27 +1058,35 @@ export default function HealerProfileEditor({
             </div>
           </div>
 
-          <div className={styles.fieldStack}>
-            <div className={styles.field}>
-              <span className={styles.label}>Consultation modes</span>
-              <div className={styles.optionGrid}>
-                {CONSULTATION_OPTIONS.map((option) => (
-                  <label key={option.value} className={styles.optionCard}>
+          <div className={styles.field}>
+            {renderLabel("Consultation modes", true)}
+            <div className={styles.optionGrid}>
+              {CONSULTATION_OPTIONS.map((option) => {
+                const selected = value.consultationModes.includes(option.value);
+                return (
+                  <label
+                    key={option.value}
+                    className={`${styles.optionCard} ${selected ? styles.optionCardSelected : ""}`}
+                  >
                     <input
                       className={styles.checkbox}
                       type="checkbox"
-                      checked={value.consultationModes.includes(option.value)}
+                      checked={selected}
                       onChange={() => toggleMode(option.value)}
                     />
                     <span>{option.label}</span>
                   </label>
-                ))}
-              </div>
+                );
+              })}
             </div>
+          </div>
 
-            <label className={styles.toggleRow}>
+          <label
+            className={`${styles.toggleRow} ${value.isAcceptingHealies ? styles.toggleRowSelected : ""}`}
+          >
+            <div className={styles.switchWrapper}>
               <input
-                className={styles.checkbox}
+                className={styles.visuallyHidden}
                 type="checkbox"
                 checked={value.isAcceptingHealies}
                 onChange={(event) =>
@@ -1029,16 +1096,22 @@ export default function HealerProfileEditor({
                   }))
                 }
               />
-              <span>I am currently accepting new healies on SheHealy</span>
-            </label>
-          </div>
+              <div className={styles.switchSlider} />
+            </div>
+            <span className={styles.toggleRowLabel}>I am currently accepting new healies on SheHealy</span>
+          </label>
         </div>
       </section>
 
       <div className={styles.formFooter}>
-        <p className={styles.footerNote}>
-          Changes update your directory listing and operational healer settings.
-        </p>
+        <div className={styles.footerNoteContainer}>
+          <p className={styles.footerNote}>
+            Changes update your directory listing and operational healer settings.
+          </p>
+          {showRequiredFieldMarkers ? (
+            <p className={styles.footerNote}>The fields marked as * are mandatory.</p>
+          ) : null}
+        </div>
         <button
           className={styles.submitButton}
           type="submit"

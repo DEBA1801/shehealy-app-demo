@@ -802,3 +802,32 @@
   margin-bottom: 0;
   line-height: 1.4;
 }
+
+.removeTagBtn {
+  background: transparent;
+  border: none;
+  color: var(--color-shehealy-rose-text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  transition: color 0.2s ease;
+}
+
+.removeTagBtn:hover {
+  color: #c51d5c;
+}
+
+.monthDayCell:focus-visible {
+  outline: 2px solid var(--color-shehealy-lilac-500);
+  outline-offset: -2px;
+}
+
+.monthDayCellWithPopup {
+  z-index: 50 !important;
+  opacity: 1 !important;
+}
