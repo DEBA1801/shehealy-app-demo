@@ -341,10 +341,6 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
     errors.push("Please enter your full name.");
   }
 
-  if (!value.licenseNumber.trim()) {
-    errors.push("Please enter your medical license number.");
-  }
-
   const normalizedPhone = normalizeOtpPhoneNumber(value.phoneNumber);
   if (!normalizedPhone) {
     errors.push("Please enter a valid mobile phone number.");
@@ -674,7 +670,7 @@ export default function HealerProfileEditor({
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>License number</span>
+            <span className={styles.label}>License/RCI Number</span>
             <input
               className={styles.input}
               value={value.licenseNumber}

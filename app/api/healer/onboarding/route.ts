@@ -120,10 +120,6 @@ export async function POST(
     return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
   }
 
-  if (!licenseNumber) {
-    return NextResponse.json({ error: 'Please enter your medical license number.' }, { status: 400 });
-  }
-
   if (!phoneNumber) {
     return NextResponse.json({ error: 'Please enter your phone number.' }, { status: 400 });
   }

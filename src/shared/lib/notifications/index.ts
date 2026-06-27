@@ -2633,7 +2633,7 @@ export const emailTemplatePreviewExamples: {
     recipientRole: 'healer',
     payload: {
       healer_name: 'Dr. Maya Kapoor',
-      reason: 'Please add your license number and expand your clinical bio before resubmitting.',
+      reason: 'Please expand your clinical bio before resubmitting.',
       healer_onboarding_url: buildAppUrl('/healer/onboarding'),
     },
   },

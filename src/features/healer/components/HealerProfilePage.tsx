@@ -268,7 +268,7 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
           <path d="M4.5 16h11M7.7 10h4.6M7.7 13h4.6" />
         </svg>
       );
-    case "License number":
+    case "License/RCI Number":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <path d="M5.2 3.5h6.6l3 3V16a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 16V4.7a1.2 1.2 0 0 1 1.2-1.2Z" />
@@ -633,8 +633,8 @@ export default function HealerProfilePage() {
         }`,
       },
       {
-        label: "License number",
-        value: healer.profile.license_number || "License not set",
+        label: "License/RCI Number",
+        value: healer.profile.license_number || "Not provided",
       },
       {
         label: "Languages",

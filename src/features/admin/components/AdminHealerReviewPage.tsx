@@ -815,7 +815,8 @@ export default function AdminHealerReviewPage({
     const readinessAudit = buildHealerReadinessAudit(healerDetail);
     const primarySpecialization =
       healerDetail.specialization_names[0] ?? "General practice";
-    const heroCredentials = `License ${healerDetail.license_number} • ${healerDetail.years_experience} years experience`;
+    const licenseDisplay = healerDetail.license_number?.trim() || "Not provided";
+    const heroCredentials = `License/RCI Number: ${licenseDisplay} • ${healerDetail.years_experience} years experience`;
     const practiceContext = formatScheduleLocation(
       recurringAvailability,
       healerDetail,
@@ -1745,8 +1746,8 @@ export default function AdminHealerReviewPage({
                   className={styles.searchInput}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search by healer name or license number"
-                  aria-label="Search healers by name or license number"
+                  placeholder="Search by healer name or License/RCI Number"
+                  aria-label="Search healers by name or License/RCI Number"
                 />
               </label>
             </div>
@@ -1774,7 +1775,7 @@ export default function AdminHealerReviewPage({
                 <tr>
                   <th>Healer</th>
                   <th>Name</th>
-                  <th>License Number</th>
+                  <th>License/RCI Number</th>
                   <th>Status</th>
                   <th>Fees</th>
                   <th>Specialisation</th>
