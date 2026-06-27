@@ -777,31 +777,6 @@ export default function HealerProfileEditor({
               placeholder="1200"
             />
           </label>
-
-          <label className={styles.field}>
-            <span className={styles.label}>Primary specialization</span>
-            <select
-              className={styles.input}
-              value={value.primarySpecializationId ?? ""}
-              onChange={(event) =>
-                handlePrimarySpecializationChange(
-                  event.target.value ? Number(event.target.value) : null,
-                )
-              }
-              disabled={specializationOptions.length === 0}
-            >
-              <option value="">
-                {specializationOptions.length > 0
-                  ? "Select a specialization"
-                  : "No specializations available"}
-              </option>
-              {specializationOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
       </section>
 

@@ -93,6 +93,20 @@ const MENTAL_HEALTH_SPECIALIZATION_KEYWORDS = [
   'depression',
   'anxiety',
   'trauma',
+  'stress',
+  'mindfulness',
+  'grief',
+  'loss',
+  'parent',
+  'career',
+  'coach',
+  'emotional',
+  'wellness',
+  'cognitive',
+  'cbt',
+  'relationship',
+  'marriage',
+  'women',
   'wellbeing',
   'well-being',
   'adolescent',
@@ -687,4 +701,3 @@ export function parseHealerEducation(education: unknown): HealerEducationEntry[]
     }))
     .filter((entry) => entry.school_college || entry.degree || entry.passing_year);
 }
-

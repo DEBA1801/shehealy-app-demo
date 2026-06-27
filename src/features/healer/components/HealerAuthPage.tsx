@@ -20,6 +20,7 @@ import {
   getClientSession,
 } from '@/src/shared/lib/clientSession';
 import { performGlobalSignOut } from '@/src/shared/lib/clientSignOut';
+import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 import { sanitizeHealerProfileConsultationModes } from '../lib/healerConsultationModes.ts';
 import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
 import styles from './HealerAuthPage.module.css';
@@ -104,12 +105,29 @@ function normalizeNextPath(nextPath?: string): string {
   return nextPath;
 }
 
-function mapProfileToFormValue(
+function resolvePrefilledPhoneNumber(
+  profilePhoneNumber: string | null | undefined,
+  fallbackPhoneNumber: string | null | undefined
+): string {
+  return (
+    normalizeOtpPhoneNumber(profilePhoneNumber) ??
+    normalizeOtpPhoneNumber(fallbackPhoneNumber) ??
+    ''
+  );
+}
+
+function createHealerProfileFormValue(
   profile: Extract<HealerMeResponse, { authenticated: true }>['profile'],
-  fullName: string
+  fullName: string,
+  fallbackPhoneNumber?: string | null
 ): HealerProfileFormValue {
   if (!profile) {
-    return createEmptyHealerProfileFormValue(fullName);
+    const emptyValue = createEmptyHealerProfileFormValue(fullName);
+
+    return {
+      ...emptyValue,
+      phoneNumber: resolvePrefilledPhoneNumber(null, fallbackPhoneNumber),
+    };
   }
 
   const primarySpecialization =
@@ -119,7 +137,10 @@ function mapProfileToFormValue(
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
-    phoneNumber: profile.phone_number ?? '',
+    phoneNumber: resolvePrefilledPhoneNumber(
+      profile.phone_number,
+      fallbackPhoneNumber
+    ),
     licenseNumber: profile.license_number,
     yearsExperience: String(profile.years_experience ?? ''),
     bio: profile.bio,
@@ -191,8 +212,20 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
           throw new Error('Unable to load your healer onboarding state.');
         }
 
+        const pendingPhoneNumber =
+          typeof session.user.user_metadata?.pending_phone_number === 'string'
+            ? session.user.user_metadata.pending_phone_number
+            : null;
+
+        setProfileValue(
+          createHealerProfileFormValue(
+            data.profile,
+            data.user.full_name ?? '',
+            pendingPhoneNumber
+          )
+        );
+
         if (data.profile) {
-          setProfileValue(mapProfileToFormValue(data.profile, data.user.full_name ?? ''));
           if (!data.recurring_availability) {
             setStep('availability');
             setInfo('Set up your weekly availability hours so admin can review and approve your listing.');
