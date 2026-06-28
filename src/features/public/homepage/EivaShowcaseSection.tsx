@@ -27,9 +27,11 @@ export function EivaShowcaseSection() {
   const [rotation, setRotation] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [dimensions, setDimensions] = useState({ rx: 320, ry: 80 });
+  const [isMounted, setIsMounted] = useState(false);
 
   // Handle responsive dimensions for the 3D orbit radius (balanced middle ground)
   useEffect(() => {
+    setIsMounted(true);
     const handleResize = () => {
       if (window.innerWidth < 640) {
         setDimensions({ rx: 115, ry: 30 }); // Mobile
@@ -181,7 +183,7 @@ export function EivaShowcaseSection() {
               </motion.div>
 
               {/* 3D Orbiting Text Badges */}
-              {features.map((feat, index) => {
+              {isMounted && features.map((feat, index) => {
                 const Icon = feat.icon;
                 const itemAngle = rotation + (index * (2 * Math.PI) / 6);
                 const x = dimensions.rx * Math.cos(itemAngle);

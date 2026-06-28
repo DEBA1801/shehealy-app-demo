@@ -42,7 +42,7 @@ export function HowItWorksSection() {
             Process
           </p>
           <h2 className="font-display text-4xl font-semibold leading-[1.1] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl">
-            Your Journey to Emotional Wellbeing
+            Your Journey to <span className="whitespace-nowrap"><span className="text-shehealy-rose-text">Emotional</span> Wellbeing</span>
           </h2>
           <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg">
             Simple steps. Meaningful support.
@@ -91,23 +91,28 @@ export function HowItWorksSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.3 }}
-          className="mt-16 flex flex-col md:flex-row items-center justify-between gap-6 p-6 rounded-[2.2rem] border border-shehealy-rose-border bg-shehealy-rose-soft/80 shadow-sm backdrop-blur-xl"
+          className="mt-16 flex flex-col md:flex-row items-center justify-between gap-8 p-8 md:p-10 rounded-[2.2rem] border border-shehealy-rose-border bg-shehealy-rose-soft/80 shadow-sm backdrop-blur-xl"
         >
-          <div className="flex items-center gap-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shehealy-rose-200 text-shehealy-rose-text shadow-sm">
-              <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24">
+          <div className="flex flex-col md:flex-row items-start gap-5">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-shehealy-rose-200 text-shehealy-rose-text shadow-sm mt-1">
+              <svg className="h-6 w-6 fill-current" viewBox="0 0 24 24">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
             </span>
-            <p className="text-sm font-semibold leading-relaxed text-shehealy-rose-text">
-              You&apos;re never alone in your healing journey. EIVA is with you every day, and our experts are here whenever you need them.
-            </p>
+            <div className="space-y-2 text-left">
+              <h3 className="font-display text-xl sm:text-2xl font-bold text-shehealy-ink">
+                Tailored Support for Your Unique Journey
+              </h3>
+              <p className="text-sm leading-relaxed text-shehealy-muted max-w-3xl">
+                Every path to mental wellness is unique. Share your story, and we’ll match you with the right therapist or online psychiatrist for your specific needs. Start your journey toward mental and emotional well-being now.
+              </p>
+            </div>
           </div>
           <Link
             href="/eiva-session"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-shehealy-rose-300 px-6 text-xs font-bold text-shehealy-rose-text shadow-sm transition hover:bg-shehealy-rose-200"
+            className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-shehealy-rose-300 px-8 text-sm font-bold text-shehealy-rose-text shadow-sm transition hover:bg-shehealy-rose-200"
           >
-            Talk to EIVA
+            Start Your Journey
           </Link>
         </motion.div>
       </div>

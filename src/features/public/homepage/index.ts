@@ -12,6 +12,7 @@ export { TestimonialsSection } from "@/src/features/public/homepage/Testimonials
 export { ExpertCareSection } from "@/src/features/public/homepage/ExpertCareSection";
 export { LogoCloudSection } from "@/src/features/public/homepage/LogoCloudSection";
 export { FAQSection } from "@/src/features/public/homepage/FAQSection";
+export { ProverbSection } from "@/src/features/public/homepage/ProverbSection";
 
 export {
   PublicSiteHeader,

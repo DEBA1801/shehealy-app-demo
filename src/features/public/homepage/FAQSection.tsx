@@ -48,56 +48,54 @@ export function FAQSection() {
       as="section"
       className="relative overflow-hidden px-6 py-24 sm:px-8 lg:px-10 lg:py-32"
     >
-      <div className="mx-auto max-w-7xl">
-        <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          <div className="max-w-md">
-            <p className="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-              FAQs
-            </p>
-            <h2 className="font-display text-4xl font-semibold leading-[1.0] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl">
-              Your Questions, <br />Answered
-            </h2>
-            <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg">
-              Everything you need to know about SheHealy.
-            </p>
-          </div>
+      <div className="mx-auto max-w-4xl">
+        <div className="text-center mb-12 sm:mb-16">
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+            FAQs
+          </p>
+          <h2 className="font-display text-4xl font-semibold leading-[1.1] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl text-balance">
+            Your Questions, Answered
+          </h2>
+          <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg max-w-2xl mx-auto text-pretty">
+            Everything you need to know about SheHealy.
+          </p>
+        </div>
 
-          <div className="space-y-4">
-            {faqs.map((faq, index) => {
-              const isOpen = openIndex === index;
-              return (
-                <div
-                  key={faq.question}
-                  className="rounded-[1.8rem] border border-white/60 bg-white/70 shadow-[0_10px_35px_rgba(114,92,149,0.04)] backdrop-blur-xl overflow-hidden"
+        <div className="mx-auto max-w-3xl space-y-4">
+          {faqs.map((faq, index) => {
+            const isOpen = openIndex === index;
+            return (
+              <div
+                key={faq.question}
+                className="rounded-[1.8rem] border border-white/60 bg-white/70 shadow-[0_10px_35px_rgba(114,92,149,0.04)] backdrop-blur-xl overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggle(index)}
+                  className="w-full flex items-center justify-between gap-4 p-6 text-left font-display text-lg font-semibold text-shehealy-ink focus:outline-none"
                 >
-                  <button
-                    type="button"
-                    onClick={() => toggle(index)}
-                    className="w-full flex items-center justify-between gap-4 p-6 text-left font-display text-lg font-semibold text-shehealy-ink focus:outline-none"
-                  >
-                    <span>{faq.question}</span>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-shehealy-lilac-100 text-shehealy-lilac-500 transition-colors duration-200">
-                      {isOpen ? <Minus size={16} /> : <Plus size={16} />}
-                    </span>
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.28, ease: "easeInOut" }}
-                      >
-                        <div className="px-6 pb-6 text-sm leading-7 text-shehealy-muted">
-                          {faq.answer}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </div>
+                  <span>{faq.question}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-shehealy-lilac-100 text-shehealy-lilac-500 transition-colors duration-200">
+                    {isOpen ? <Minus size={16} /> : <Plus size={16} />}
+                  </span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.28, ease: "easeInOut" }}
+                    >
+                      <div className="px-6 pb-6 text-sm leading-7 text-shehealy-muted">
+                        {faq.answer}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
       </div>
     </SectionReveal>

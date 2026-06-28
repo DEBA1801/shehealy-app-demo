@@ -9,10 +9,14 @@ import {
   ExpertCareSection,
   LogoCloudSection,
   FAQSection,
+  ProverbSection,
   MinimalFooter,
 } from "@/src/features/public/homepage";
+import { listHealers } from "@/src/shared/lib/healers";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const healers = await listHealers();
+
   return (
     <HomeSessionGate>
       <main className="overflow-x-hidden">
@@ -28,9 +32,10 @@ export default function HomePage() {
         <HowItWorksSection />
         <ApproachSection />
         <TestimonialsSection />
-        <ExpertCareSection />
+        <ExpertCareSection healers={healers} />
         <LogoCloudSection />
         <FAQSection />
+        <ProverbSection />
         <MinimalFooter />
       </main>
     </HomeSessionGate>

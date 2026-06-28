@@ -411,7 +411,7 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
         )
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
-        .order("years_experience", { ascending: false }))(),
+        .order("created_at", { ascending: false }))(),
     8000,
   );
 
@@ -426,7 +426,7 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
             )
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
-            .order("years_experience", { ascending: false }))(),
+            .order("created_at", { ascending: false }))(),
         8000,
       );
 
