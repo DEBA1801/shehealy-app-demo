@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import type { HealerRecord } from '@/src/shared/lib/healers';
-import HealerBookingModal from './HealerBookingModal';
 import styles from './HealerProfilePage.module.css';
 
 type BookAppointmentButtonProps = {
@@ -18,28 +19,21 @@ export default function BookAppointmentButton({
   initialSelectedSlotId,
   autoOpenBooking = false,
 }: BookAppointmentButtonProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+  const slotParam = initialSelectedSlotId ? `?slot=${initialSelectedSlotId}` : '';
+  const bookUrl = isPortal
+    ? `/healie/healers/${healer.id}/book${slotParam}`
+    : `/healers/${healer.id}/book${slotParam}`;
 
   useEffect(() => {
     if (autoOpenBooking) {
-      setIsOpen(true);
+      router.push(bookUrl);
     }
-  }, [autoOpenBooking]);
+  }, [autoOpenBooking, router, bookUrl]);
 
   return (
-    <>
-      <button onClick={() => setIsOpen(true)} className={styles.bookCta} type="button">
-        Book Appointment
-      </button>
-
-      {isOpen && (
-        <HealerBookingModal
-          healer={healer}
-          initialSelectedSlotId={initialSelectedSlotId}
-          onClose={() => setIsOpen(false)}
-          isPortal={isPortal}
-        />
-      )}
-    </>
+    <Link href={bookUrl} className={styles.bookCta}>
+      Book Appointment
+    </Link>
   );
 }

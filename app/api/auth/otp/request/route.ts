@@ -43,8 +43,8 @@ function isOtpRole(value: unknown): value is AuthOtpRole {
   return value === 'healie' || value === 'healer';
 }
 
-function isOtpMode(value: unknown): value is AuthOtpMode {
-  return value === 'signin' || value === 'signup';
+function isOtpMode(value: unknown): value is AuthOtpMode | 'auto' {
+  return value === 'signin' || value === 'signup' || value === 'auto';
 }
 
 export async function POST(
@@ -85,7 +85,19 @@ export async function POST(
     return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
   }
 
-  if (mode === 'signup' && !fullName) {
+  let resolvedMode: AuthOtpMode;
+  if (mode === 'auto') {
+    const { lookupOtpAccountsByIdentifier } = await import('@/src/shared/lib/authOtpServer');
+    const existingAccounts = await lookupOtpAccountsByIdentifier({
+      role,
+      identifier: normalizedEmail,
+    });
+    resolvedMode = existingAccounts.length > 0 ? 'signin' : 'signup';
+  } else {
+    resolvedMode = mode;
+  }
+
+  if (resolvedMode === 'signup' && !fullName) {
     return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
   }
 
@@ -103,7 +115,7 @@ export async function POST(
       }),
     ]);
 
-    if (mode === 'signup') {
+    if (resolvedMode === 'signup') {
       await ensureOtpSignupIsAllowed({
         role,
         identifier: normalizedEmail,
@@ -112,12 +124,12 @@ export async function POST(
 
     const preparation = await prepareOtpRequest({
       role,
-      mode,
+      mode: resolvedMode,
       identifier: normalizedEmail,
       phoneNumber: optionalContacts.phoneNumber,
     });
     const signupMetadata =
-      mode === 'signup'
+      resolvedMode === 'signup'
         ? {
             full_name: fullName,
             role,
@@ -128,7 +140,7 @@ export async function POST(
     const { error } = await supabasePublicServer.auth.signInWithOtp({
       email: normalizedEmail,
       options: {
-        shouldCreateUser: mode === 'signup',
+        shouldCreateUser: resolvedMode === 'signup',
         data: signupMetadata,
       },
     });
@@ -143,6 +155,7 @@ export async function POST(
         otp_sent: true,
         masked_destination: maskOtpDestination(normalizedEmail),
         normalized_identifier: preparation.normalizedIdentifier,
+        mode: resolvedMode,
       },
       { status: 200 }
     );

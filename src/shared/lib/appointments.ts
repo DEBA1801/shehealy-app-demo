@@ -30,6 +30,10 @@ import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPor
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
 import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
 import { isMissingAppointmentsPricingColumnError } from '@/src/shared/lib/appointmentPricingSchema';
+import type {
+  BookingIntake,
+  BookingPersonalSnapshot,
+} from '@/src/features/healie/lib/healerBookingFlow';
 import {
   createAppointmentPayment,
   expirePendingPaymentHolds,
@@ -90,6 +94,8 @@ export type AppointmentRecord = {
   cancelled_by_role: AppointmentCancellationActor | null;
   healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
+  booking_intake: BookingIntake | null;
+  personal_snapshot: BookingPersonalSnapshot | null;
   booked_at: string | null;
   created_at: string;
   updated_at: string;
@@ -153,6 +159,8 @@ type RawAppointmentRecord = {
   cancelled_by_role: AppointmentCancellationActor | null;
   healie_cancellation_requested_at: string | null;
   booking_notes: string | null;
+  booking_intake: BookingIntake | null;
+  personal_snapshot: BookingPersonalSnapshot | null;
   booked_at: string | null;
   created_at: string;
   updated_at: string;
@@ -225,7 +233,7 @@ type OverdueAppointmentScope = {
 let appointmentsSupportPricingColumns = true;
 
 function baseAppointmentsSelect(): string {
-  return 'id, healie_user_id, healer_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booked_at, created_at, updated_at';
+  return 'id, healie_user_id, healer_user_id:healer_user_id, slot_id, starts_at, ends_at, mode, status, cancelled_by_role, healie_cancellation_requested_at, booking_notes, booking_intake, personal_snapshot, booked_at, created_at, updated_at';
 }
 
 function pricingAppointmentsSelect(): string {
@@ -277,6 +285,8 @@ function normalizeRawAppointmentRecord(
     cancelled_by_role: entry.cancelled_by_role ?? null,
     healie_cancellation_requested_at:
       entry.healie_cancellation_requested_at ?? null,
+    booking_intake: entry.booking_intake ?? null,
+    personal_snapshot: entry.personal_snapshot ?? null,
   };
 }
 
@@ -854,6 +864,8 @@ async function insertAppointment(
     consultation_charge_type: ConsultationChargeType;
     status: AppointmentStatus;
     booking_notes: string | null;
+    booking_intake: BookingIntake | null;
+    personal_snapshot: BookingPersonalSnapshot | null;
     booked_at: string;
     created_by_user_id: string;
   }
@@ -899,6 +911,8 @@ async function insertAppointment(
     mode: insertPayload.mode,
     status: insertPayload.status,
     booking_notes: insertPayload.booking_notes,
+    booking_intake: insertPayload.booking_intake,
+    personal_snapshot: insertPayload.personal_snapshot,
     booked_at: insertPayload.booked_at,
     created_by_user_id: insertPayload.created_by_user_id,
   };
@@ -1067,6 +1081,8 @@ async function enrichAppointments(
       healie_cancellation_requested_at:
         entry.healie_cancellation_requested_at,
       booking_notes: entry.booking_notes,
+      booking_intake: entry.booking_intake,
+      personal_snapshot: entry.personal_snapshot,
       booked_at: entry.booked_at,
       created_at: entry.created_at,
       updated_at: entry.updated_at,
@@ -1156,6 +1172,8 @@ export async function createAppointment(params: {
   healerUserId: string;
   slotId: string;
   bookingNotes?: string | null;
+  bookingIntake: BookingIntake;
+  personalSnapshot: BookingPersonalSnapshot;
   couponCode?: string | null;
   healieName: string;
   healieEmail?: string | null;
@@ -1268,6 +1286,8 @@ export async function createAppointment(params: {
     consultation_charge_type: consultationChargeType,
     status: consultationChargeType === 'paid' ? 'payment_pending' as const : 'requested' as const,
     booking_notes: params.bookingNotes?.trim() || null,
+    booking_intake: params.bookingIntake,
+    personal_snapshot: params.personalSnapshot,
     booked_at: new Date().toISOString(),
     created_by_user_id: params.userId,
   };
