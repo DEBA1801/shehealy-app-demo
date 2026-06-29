@@ -316,7 +316,8 @@
   padding: 18px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 .chatHeader {
@@ -353,10 +354,31 @@
 
 .messages {
   overflow-y: auto;
-  display: grid;
-  gap: 12px;
-  padding: 8px 6px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 8px 16px;
   min-height: 0;
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+}
+
+/* Modern scrollbar */
+.messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.messages::-webkit-scrollbar-thumb {
+  background: var(--color-shehealy-line-strong);
+  border-radius: 999px;
+}
+
+.messages::-webkit-scrollbar-thumb:hover {
+  background: var(--color-shehealy-muted);
 }
 
 .messageRowAssistant,
@@ -389,40 +411,47 @@
 
 .messageStackAssistant,
 .messageStackHealie {
-  width: min(100%, 680px);
-  display: grid;
-  gap: 5px;
+  width: min(100%, 640px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .messageStackAssistant {
-  justify-items: start;
+  align-items: flex-start;
 }
 
 .messageStackHealie {
-  justify-items: end;
+  align-items: flex-end;
 }
 
 .messageBubbleAssistant,
 .messageBubbleHealie {
   width: 100%;
-  padding: 16px 18px;
-  border-radius: 10px;
-  line-height: 1.7;
+  padding: 14px 16px;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  font-size: 0.92rem;
+  transition: box-shadow 200ms ease;
 }
 
 .messageBubbleAssistant {
   background: var(--color-shehealy-surface-tint-strong);
   border: 1px solid var(--color-shehealy-accent);
   color: var(--color-shehealy-ink);
-  border-bottom-left-radius: 10px;
+  border-radius: 4px 16px 16px 16px;
+}
+
+.messageBubbleAssistant:hover {
+  box-shadow: 0 4px 16px rgba(94, 77, 155, 0.08);
 }
 
 .messageBubbleHealie {
-  background: var(--color-shehealy-ink);
+  background: linear-gradient(135deg, var(--color-shehealy-lilac-500) 0%, #7d64d8 100%);
   color: white;
-  border-bottom-right-radius: 10px;
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: 0 4px 12px rgba(125, 100, 216, 0.2);
 }
 
 .messageMeta {
@@ -590,25 +619,39 @@
 
 .composer {
   border-top: 1px solid var(--color-shehealy-line-soft);
-  padding: 10px 6px 4px;
+  padding: 12px 8px 6px;
 }
 
 .inputWrap {
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .textArea {
   width: 100%;
-  min-height: 110px;
-  padding: 16px 18px;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 10px;
+  min-height: 96px;
+  max-height: 200px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--color-shehealy-line-strong);
+  border-radius: 14px;
   background: var(--color-shehealy-surface-card-strong);
   color: var(--color-shehealy-ink);
   font: inherit;
+  font-size: 0.92rem;
   line-height: 1.6;
-  resize: vertical;
+  resize: none;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.textArea:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-400);
+  box-shadow: 0 0 0 3px rgba(174, 135, 239, 0.15);
+}
+
+.textArea::placeholder {
+  color: var(--color-shehealy-muted);
+  opacity: 0.7;
 }
 
 .actions {
@@ -889,11 +932,14 @@
     padding: 4px 2px;
   }
 
-  .messageBubbleAssistant,
+  .messageBubbleAssistant {
+    padding: 12px 14px;
+    border-radius: 4px 12px 12px 12px;
+  }
+
   .messageBubbleHealie {
-    width: 100%;
-    padding: 14px 15px;
-    border-radius: 10px;
+    padding: 12px 14px;
+    border-radius: 12px 12px 4px 12px;
   }
 
   .messageStackAssistant,

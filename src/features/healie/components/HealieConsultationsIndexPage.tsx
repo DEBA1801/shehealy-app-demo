@@ -185,18 +185,18 @@ function getConsultationIntro(params: {
   switch (params.view) {
     case "next":
       return params.nextAppointment
-        ? "Your next consultation is just a click away. Open it for booking details and healer updates."
-        : "Your next consultation will appear here as soon as it is booked.";
+        ? "Your closest upcoming consultation. Select it below to join the video session or view notes."
+        : "No next consultation booked yet.";
     case "upcoming":
-      return `${params.upcomingCount} future consultation${
+      return `You have ${params.upcomingCount} upcoming session${
         params.upcomingCount === 1 ? "" : "s"
-      } are currently scheduled or waiting for confirmation.`;
+      } currently scheduled or pending.`;
     case "past":
-      return `${params.pastCount} completed or older consultation${
+      return `You have completed ${params.pastCount} session${
         params.pastCount === 1 ? "" : "s"
-      } are available as part of your support history.`;
+      } in your care history.`;
     default:
-      return "Track your next, upcoming, and past consultations in one focused space.";
+      return "Review your care history and manage appointments.";
   }
 }
 
@@ -296,38 +296,6 @@ export default function HealieConsultationsIndexPage({
   });
 
   const emptyConsultationState = getConsultationEmptyState(consultationView);
-  const summaryCards = [
-    {
-      label: "Next consultation",
-      value: nextAppointment
-        ? formatDateTime(nextAppointment.starts_at)
-        : "None booked",
-      note: nextAppointment
-        ? `${nextAppointment.healer_name} • ${formatModeLabel(nextAppointment.consultation_mode)}`
-        : "Book a healer consultation and it will appear here first.",
-    },
-    {
-      label: "Upcoming",
-      value: upcomingAppointments.total,
-      note:
-        upcomingAppointments.total > 0
-          ? "Requested and confirmed consultations that are still ahead of you."
-          : "No future sessions are booked right now.",
-    },
-    {
-      label: "Past",
-      value: pastAppointments.total,
-      note:
-        pastAppointments.total > 0
-          ? "Completed, cancelled, and earlier consultations you can revisit anytime."
-          : "Your past consultation history will collect here over time.",
-    },
-    {
-      label: "Total history",
-      value: totalAppointments,
-      note: "Everything booked with your healers, across past and future support.",
-    },
-  ];
 
   return (
     <main className={styles.shell}>
@@ -335,11 +303,9 @@ export default function HealieConsultationsIndexPage({
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Consultations</p>
-            <h1 className={styles.title}>Your consultation hub</h1>
+            <h1 className={styles.title}>Your Consultation Hub</h1>
             <p className={styles.body}>
-              Keep your next, upcoming, and past consultations in one place so
-              it is easy to open the right appointment without hunting through
-              the dashboard.
+              Manage your healer appointments, view prescriptions, and join secure telehealth sessions.
             </p>
           </div>
 
@@ -370,13 +336,74 @@ export default function HealieConsultationsIndexPage({
         {!loading && !error ? (
           <>
             <section className={styles.summaryCardGrid}>
-              {summaryCards.map((card) => (
-                <article key={card.label} className={styles.summaryMetricCard}>
-                  <p className={styles.kicker}>{card.label}</p>
-                  <h2 className={styles.summaryMetricValue}>{card.value}</h2>
-                  <p className={styles.sectionBody}>{card.note}</p>
-                </article>
-              ))}
+              {/* Card 1: Next Session */}
+              <article className={styles.summaryMetricCard}>
+                <div className={styles.metricCardHeader}>
+                  <p className={styles.kicker}>Next Session</p>
+                  {nextAppointment && (
+                    <span className={styles.livePulseDot} />
+                  )}
+                </div>
+                {nextAppointment ? (
+                  <div className={styles.metricCardContent}>
+                    <h2 className={styles.nextSessionTime}>
+                      {formatTimeLabel(nextAppointment.starts_at)}
+                    </h2>
+                    <p className={styles.nextSessionDate}>
+                      {formatDateLabel(nextAppointment.starts_at)}
+                    </p>
+                    <p className={styles.nextSessionHealer}>
+                      {nextAppointment.healer_name} • {formatModeLabel(nextAppointment.consultation_mode)}
+                    </p>
+                    <Link
+                      href={`/healie/consultations/${nextAppointment.id}`}
+                      className={styles.metricCardAction}
+                    >
+                      View Details
+                    </Link>
+                  </div>
+                ) : (
+                  <div className={styles.metricCardContent}>
+                    <h2 className={styles.summaryMetricValue}>None</h2>
+                    <p className={styles.metricCardDescription}>
+                      No upcoming sessions scheduled.
+                    </p>
+                    <Link href="/healie/healers" className={styles.metricCardAction}>
+                      Book Now
+                    </Link>
+                  </div>
+                )}
+              </article>
+
+              {/* Card 2: Upcoming Count */}
+              <article className={styles.summaryMetricCard}>
+                <p className={styles.kicker}>Upcoming Sessions</p>
+                <div className={styles.metricCardContent}>
+                  <h2 className={styles.summaryMetricValue}>
+                    {upcomingAppointments.total}
+                  </h2>
+                  <p className={styles.metricCardDescription}>
+                    {upcomingAppointments.total > 0
+                      ? `${upcomingAppointments.total} active booking${upcomingAppointments.total === 1 ? "" : "s"} scheduled.`
+                      : "No future consultations booked."}
+                  </p>
+                </div>
+              </article>
+
+              {/* Card 3: Completed History */}
+              <article className={styles.summaryMetricCard}>
+                <p className={styles.kicker}>Completed Care</p>
+                <div className={styles.metricCardContent}>
+                  <h2 className={styles.summaryMetricValue}>
+                    {pastAppointments.total}
+                  </h2>
+                  <p className={styles.metricCardDescription}>
+                    {pastAppointments.total > 0
+                      ? `${pastAppointments.total} completed session${pastAppointments.total === 1 ? "" : "s"} in your file.`
+                      : "No completed care history yet."}
+                  </p>
+                </div>
+              </article>
             </section>
 
             <section className={styles.secondaryGrid}>
@@ -580,61 +607,47 @@ export default function HealieConsultationsIndexPage({
               <aside className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <div>
-                    <p className={styles.kicker}>Upcoming Appointments</p>
-                    <h2 className={styles.sectionTitle}>Appointment Summary</h2>
+                    <p className={styles.kicker}>Preparation</p>
+                    <h2 className={styles.sectionTitle}>Checklist</h2>
                   </div>
                 </div>
 
-                {nextAppointment ? (
-                  <Link
-                    href={`/healie/consultations/${nextAppointment.id}`}
-                    className={`${styles.itemCard} ${styles.spotlightCard}`.trim()}
-                  >
-                    <div className={styles.itemTop}>
-                      <div>
-                        <h3 className={styles.itemTitle}>
-                          {nextAppointment.healer_name}
-                        </h3>
-                        <p className={styles.itemMeta}>
-                          {nextAppointment.healer_title} •{" "}
-                          {formatModeLabel(nextAppointment.consultation_mode)}
-                        </p>
-                      </div>
-                      <span className={styles.itemStamp}>Next</span>
-                    </div>
-
-                    <p className={styles.itemBody}>
-                      Scheduled for {formatDateTime(nextAppointment.starts_at)}.
-                      Open this consultation to review timing, healer updates,
-                      prescription guidance, and any next steps shared with you.
-                    </p>
-                  </Link>
-                ) : (
-                  <PortalEmptyState
-                    title="No consultation booked"
-                    body="Book your next consultation when you are ready for healer support, medication review, or follow-up guidance."
-                    primaryHref="/healie/healers"
-                    primaryLabel="Browse healers"
-                  />
-                )}
+                <article className={styles.checklistCard}>
+                  <h3 className={styles.checklistTitle}>Preparing for your Session</h3>
+                  <ul className={styles.checklistList}>
+                    <li>
+                      <span className={styles.checkIcon}>⚡</span>
+                      <span>Stable internet connection</span>
+                    </li>
+                    <li>
+                      <span className={styles.checkIcon}>🎥</span>
+                      <span>Camera & microphone tested</span>
+                    </li>
+                    <li>
+                      <span className={styles.checkIcon}>🤫</span>
+                      <span>Quiet, private space</span>
+                    </li>
+                  </ul>
+                  <p className={styles.checklistHelpText}>
+                    Make sure to test your video access 10 minutes prior to the scheduled start time.
+                  </p>
+                </article>
 
                 <div className={styles.stack}>
                   <article className={styles.itemCard}>
-                    <h3 className={styles.itemTitle}>Healie Notice</h3>
+                    <h3 className={styles.itemTitle}>Need Help?</h3>
                     <p className={styles.itemBody}>
-                      Your consultation will be held online via our secure
-                      telehealth platform. Make sure you have a stable internet
-                      connection and a quiet, private space for your session.
+                      If you experience connection problems, contact support or review our refund policy.
                     </p>
                     <div className={styles.inlineActions}>
                       <Link
                         className={styles.inlineLinkMuted}
                         href="/healie/activity"
                       >
-                        Open activity history
+                        Activity History
                       </Link>
                       <Link className={styles.inlineLinkMuted} href="/healie">
-                        Return to dashboard
+                        Return to Dashboard
                       </Link>
                     </div>
                   </article>

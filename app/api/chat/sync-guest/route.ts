@@ -160,7 +160,7 @@ export async function POST(
       const isAssistant = msg.sender_role === "assistant";
       return {
         chat_session_id: chatSession.id,
-        sender_role: msg.sender_role,
+        sender_role: msg.sender_role === "healie" ? "patient" : msg.sender_role,
         sender_user_id: isAssistant ? null : user.id,
         content: msg.content,
         content_json: msg.content_json,

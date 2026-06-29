@@ -20,7 +20,7 @@ import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
-const GUEST_MESSAGE_LIMIT = 25;
+const GUEST_MESSAGE_LIMIT = 50;
 
 type ChatSessionRecord = {
   id: string;
@@ -463,7 +463,6 @@ export default function EivaChatPage({
   const searchParams = useSearchParams();
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const assistantMessageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const previousLastAssistantMessageIdRef = useRef<string | null>(null);
   const hydratedChatSessionIdRef = useRef<string | null>(null);
 
   const [chatSession, setChatSession] = useState<ChatSessionRecord | null>(
@@ -840,42 +839,29 @@ export default function EivaChatPage({
     };
   }, [router]);
 
+  // WhatsApp-style: always scroll to the newest message at the bottom.
+  // Uses "auto" (instant) on first paint and "smooth" for subsequent messages.
+  const previousMessageCountRef = useRef(0);
+
   useEffect(() => {
-    const latestAssistantMessage = getLastAssistantMessage(messages);
-
-    if (!latestAssistantMessage) {
-      previousLastAssistantMessageIdRef.current = null;
-      return;
-    }
-
-    if (previousLastAssistantMessageIdRef.current === null) {
-      previousLastAssistantMessageIdRef.current = latestAssistantMessage.id;
-      return;
-    }
-
-    if (
-      previousLastAssistantMessageIdRef.current === latestAssistantMessage.id
-    ) {
-      return;
-    }
-
     const container = messagesContainerRef.current;
-    const target = assistantMessageRefs.current.get(latestAssistantMessage.id);
+    if (!container) return;
 
-    previousLastAssistantMessageIdRef.current = latestAssistantMessage.id;
+    const isInitialLoad = previousMessageCountRef.current === 0 && messages.length > 0;
+    const hasNewMessages = messages.length > previousMessageCountRef.current;
 
-    if (!container || !target) {
-      return;
+    previousMessageCountRef.current = messages.length;
+
+    if (isInitialLoad || hasNewMessages) {
+      // Use requestAnimationFrame so the DOM has rendered the new message nodes
+      requestAnimationFrame(() => {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: isInitialLoad ? "auto" : "smooth",
+        });
+      });
     }
-
-    const topOffset = 12;
-    const nextScrollTop = target.offsetTop - container.offsetTop - topOffset;
-
-    container.scrollTo({
-      top: Math.max(0, nextScrollTop),
-      behavior: "auto",
-    });
-  }, [messages]);
+  }, [messages, loading]);
 
   function registerAssistantMessageRef(
     messageId: string,

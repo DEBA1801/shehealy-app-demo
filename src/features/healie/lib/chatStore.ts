@@ -14,6 +14,23 @@ import {
 
 export type ChatSenderRole = "assistant" | "healie";
 
+/**
+ * The database enum `message_sender_role` still uses `"patient"` for the
+ * healie user role.  These helpers translate at the boundary so that all
+ * application code can use the canonical `"healie"` value.
+ */
+function toDbSenderRole(role: ChatSenderRole): string {
+  return role === "healie" ? "patient" : role;
+}
+
+function fromDbSenderRole(role: string): ChatSenderRole {
+  return role === "patient" ? "healie" : (role as ChatSenderRole);
+}
+
+function normalizeMessageRows<T extends { sender_role: string }>(rows: T[]): (T & { sender_role: ChatSenderRole })[] {
+  return rows.map((row) => ({ ...row, sender_role: fromDbSenderRole(row.sender_role) }));
+}
+
 export type ChatSessionRecord = {
   id: string;
   healie_user_id: string;
@@ -199,7 +216,7 @@ export async function getChatMessages(
     throw new Error(error.message || "Failed to fetch chat messages.");
   }
 
-  return (data ?? []) as ChatMessageRecord[];
+  return normalizeMessageRows((data ?? []) as ChatMessageRecord[]);
 }
 
 async function getRecentChatMessages(
@@ -223,7 +240,7 @@ async function getRecentChatMessages(
     throw new Error(error.message || "Failed to fetch recent chat messages.");
   }
 
-  return ((data ?? []) as ChatMessageRecord[]).reverse();
+  return normalizeMessageRows(((data ?? []) as ChatMessageRecord[]).reverse());
 }
 
 export async function createChatSessionFromAssessment(
@@ -316,7 +333,7 @@ export async function addUserMessageAndRespond(params: {
     (async () =>
       supabaseServer.from("ai_chat_messages").insert({
         chat_session_id: params.chatSessionId,
-        sender_role: "healie",
+        sender_role: toDbSenderRole("healie"),
         sender_user_id: params.healieUserId,
         content: params.message,
       }))(),

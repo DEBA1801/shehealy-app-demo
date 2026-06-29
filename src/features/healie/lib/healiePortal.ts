@@ -387,7 +387,10 @@ async function listLatestChatMessages(
     throw new Error(error.message || "Failed to load chat messages.");
   }
 
-  return (data ?? []) as ChatMessageListRecord[];
+  return (data ?? []).map((row) => ({
+    ...row,
+    sender_role: row.sender_role === "patient" ? "healie" : row.sender_role,
+  })) as ChatMessageListRecord[];
 }
 
 function buildAssessmentSummaryMapFromBatch(

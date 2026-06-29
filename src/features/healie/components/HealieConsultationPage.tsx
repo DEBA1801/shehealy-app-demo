@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import styles from "@/src/features/healie/components/HealieConsultationPage.module.css";
+import PhotoInitialsAvatar from "@/src/shared/components/PhotoInitialsAvatar";
+import { getHealerDisplayInitials } from "@/src/shared/lib/healerName";
 import type {
   AppointmentDetail,
   AppointmentRecord,
@@ -691,61 +693,93 @@ export default function HealieConsultationPage({
     }
   }
 
+  // Status banner display
+  const renderStatusBanner = () => {
+    if (!consultation) return null;
+    const { appointment } = consultation;
+
+    if (appointment.status === 'completed') {
+      return (
+        <section className={`${styles.statusBanner} ${styles.bannerSuccess}`}>
+          <div className={styles.bannerIcon}>✅</div>
+          <div className={styles.bannerContent}>
+            <h2 className={styles.bannerTitle}>Consultation Completed</h2>
+            <p className={styles.bannerText}>
+              This session was successfully completed. You can review your healer's care plan and prescribed medications below.
+            </p>
+          </div>
+        </section>
+      );
+    }
+
+    if (appointment.status === 'cancelled') {
+      return (
+        <section className={`${styles.statusBanner} ${styles.bannerCancelled}`}>
+          <div className={styles.bannerIcon}>🚫</div>
+          <div className={styles.bannerContent}>
+            <h2 className={styles.bannerTitle}>Consultation Cancelled</h2>
+            <p className={styles.bannerText}>
+              This session has been cancelled. If payment was processed, the admin team is reviewing your refund options.
+            </p>
+          </div>
+        </section>
+      );
+    }
+
+    if (appointment.status === 'no_show') {
+      return (
+        <section className={`${styles.statusBanner} ${styles.bannerCancelled}`}>
+          <div className={styles.bannerIcon}>⚠️</div>
+          <div className={styles.bannerContent}>
+            <h2 className={styles.bannerTitle}>Session Missed</h2>
+            <p className={styles.bannerText}>
+              This appointment was marked as a missed slot. Please contact support or book another slot if you wish to reschedule.
+            </p>
+          </div>
+        </section>
+      );
+    }
+
+    // For active/upcoming slots
+    const isVideo = appointment.consultation_mode === 'video';
+    return (
+      <section className={`${styles.statusBanner} ${styles.bannerUpcoming}`}>
+        <div className={styles.bannerIcon}>⏰</div>
+        <div className={styles.bannerContent}>
+          <h2 className={styles.bannerTitle}>Upcoming Consultation</h2>
+          <p className={styles.bannerText}>
+            Scheduled for <strong>{formatDateTime(appointment.starts_at)}</strong>.
+            {isVideo && " Make sure to test your video setup before joining."}
+          </p>
+          {videoJoinHref && (
+            <Link
+              className={`${styles.primaryAction} ${styles.videoJoinBannerAction}`}
+              href={videoJoinHref}
+            >
+              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true" width="16" height="16" fill="currentColor">
+                <path d="M7 4.75v10.5L15.25 10 7 4.75Z" />
+              </svg>
+              <span>Join Video Session</span>
+            </Link>
+          )}
+        </div>
+      </section>
+    );
+  };
+
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Consultation</p>
-            <h1 className={styles.title}>Your consultation details</h1>
+            <h1 className={styles.title}>Your Consultation Details</h1>
             <p className={styles.body}>
-              Review the scheduled time, healer information, booking notes, and
-              next step for this support appointment.
+              Review scheduled details, healer profiles, and care recommendations.
             </p>
           </div>
 
           <div className={styles.heroActionGroup}>
-            <div className={styles.heroActionRow}>
-              <div className={styles.heroActions}>
-                <Link className={styles.secondaryAction} href="/healie">
-                  Back to portal
-                </Link>
-                <Link
-                  className={
-                    videoJoinHref ? styles.secondaryAction : styles.primaryAction
-                  }
-                  scroll
-                  href={healerProfileHref}
-                >
-                  View healer
-                </Link>
-                {canCancel ? (
-                  <button
-                    className={styles.dangerAction}
-                    type="button"
-                    onClick={() => {
-                      setIsCancelModalOpen(true);
-                    }}
-                    disabled={isCancelling}
-                  >
-                    {isCancelling ? "Sending..." : "Request cancellation"}
-                  </button>
-                ) : null}
-              </div>
-
-              {videoJoinHref ? (
-                <Link
-                  className={`${styles.primaryAction} ${styles.videoJoinAction}`}
-                  href={videoJoinHref}
-                >
-                  <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
-                    <path d="M7 4.75v10.5L15.25 10 7 4.75Z" />
-                  </svg>
-                  <span>Join Consultation</span>
-                </Link>
-              ) : null}
-            </div>
-
             {actionNotice || hasPendingCancellation ? (
               <p className={styles.successMessage}>
                 {actionNotice ??
@@ -817,233 +851,221 @@ export default function HealieConsultationPage({
 
         {!loading && !error && consultation ? (
           <>
-            <section className={styles.summaryCard}>
-              <div className={styles.summaryMeta}>
-                <span
-                  className={`${styles.metaPill} ${getAppointmentStatusPillClass(
-                    consultation.appointment.status,
-                  )}`.trim()}
-                >
-                  Status: {formatStatusLabel(consultation.appointment.status)}
-                </span>
-                {paymentStatusMeta ? (
-                  <span
-                    className={`${styles.paymentStatusBadge} ${paymentStatusBadgeClass}`}
-                  >
-                    Payment: {paymentStatusMeta.label}
-                  </span>
-                ) : null}
-                <span className={styles.metaPill}>
-                  Mode:{" "}
-                  {formatModeLabel(consultation.appointment.consultation_mode)}
-                </span>
-                <span className={styles.metaPill}>
-                  Booked: {formatDateTime(consultation.appointment.booked_at)}
-                </span>
-              </div>
+            {renderStatusBanner()}
 
-              <div className={styles.summaryBody}>
-                <p className={styles.kicker}>Overview</p>
-                <h2 className={styles.sectionTitle}>
-                  {consultation.healer.name}
-                </h2>
-                <p className={styles.longBody}>
-                  {consultation.healer.title}
-                  {consultation.healer.specialization
-                    ? ` • ${consultation.healer.specialization}`
-                    : ""}
-                </p>
-              </div>
+            <div className={styles.dashboardGrid}>
+              {/* Left Column (Main content, 2/3) */}
+              <div className={styles.mainColumn}>
 
-              <div className={styles.calloutRow}>
-                <div className={styles.calloutCard}>
-                  <p className={styles.calloutLabel}>Appointment Status</p>
-                  <p className={styles.calloutText}>
-                    {getStatusMessage(consultation.appointment)}
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section className={styles.grid}>
-              <article className={styles.card}>
-                <p className={styles.kicker}>Schedule</p>
-                <h2 className={styles.sectionTitle}>Timing and booking info</h2>
-                <div className={styles.detailList}>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Starts</span>
-                    <span className={styles.detailValue}>
-                      {formatDateTime(consultation.appointment.starts_at)}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Ends</span>
-                    <span className={styles.detailValue}>
-                      {formatDateTime(consultation.appointment.ends_at)}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Mode</span>
-                    <span className={styles.detailValue}>
-                      {formatModeLabel(
-                        consultation.appointment.consultation_mode,
-                      )}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Booking notes</span>
-                    <span className={styles.detailValue}>
-                      {consultation.appointment.booking_notes?.trim() ||
-                        "No booking notes were added for this consultation."}
-                    </span>
-                  </div>
-                </div>
-              </article>
-
-              <article className={styles.card}>
-                <p className={styles.kicker}>Healer</p>
-                <h2 className={styles.sectionTitle}>Healer Profile</h2>
-                <div className={styles.detailList}>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Experience</span>
-                    <span className={styles.detailValue}>
-                      {consultation.healer.experience_years
-                        ? `${consultation.healer.experience_years} years`
-                        : "Verified healer"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Languages</span>
-                    <span className={styles.detailValue}>
-                      {consultation.healer.languages.length > 0
-                        ? consultation.healer.languages.join(", ")
-                        : "Not listed"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Education</span>
-                    <span className={styles.detailValue}>
-                      {consultation.healer.education && consultation.healer.education.length > 0
-                        ? consultation.healer.education.map((entry) => entry.degree).join(", ")
-                        : "Not listed"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Modes offered</span>
-                    <span className={styles.detailValue}>
-                      {consultation.healer.consultation_modes
-                        .map((mode) => formatModeLabel(mode))
-                        .join(", ")}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Location</span>
-                    <span className={styles.detailValue}>
-                      {consultation.healer.city ?? "Online"}
-                    </span>
-                  </div>
-                  <div className={styles.detailRow}>
-                    <span className={styles.detailLabel}>Fee</span>
-                    <span className={styles.detailValue}>
-                      {formatPrice(
-                        consultation.appointment.price_amount,
-                        consultation.appointment.currency,
-                        consultation.appointment.consultation_charge_type,
-                      )}
-                    </span>
-                  </div>
-                </div>
-              </article>
-            </section>
-
-            <section className={styles.grid}>
-              <article className={styles.card}>
-                <div className={styles.cardHeaderRow}>
-                  <div>
-                    <p className={styles.kicker}>Payment</p>
-                    <h2 className={styles.sectionTitle}>Payment details</h2>
-                  </div>
-                  {paymentStatusMeta ? (
-                    <span
-                      className={`${styles.paymentStatusBadge} ${paymentStatusBadgeClass}`}
-                    >
-                      {paymentStatusMeta.label}
-                    </span>
-                  ) : null}
-                </div>
-                <div className={styles.detailList}>
-                  {paymentDetailRows.map((row) => (
-                    <div className={styles.detailRow} key={row.label}>
-                      <span className={styles.detailLabel}>{row.label}</span>
-                      <span className={styles.detailValue}>{row.value}</span>
+                {/* Healer Card */}
+                <article className={styles.detailsCard}>
+                  <p className={styles.kicker}>Your Healer</p>
+                  <div className={styles.healerHeader}>
+                    <PhotoInitialsAvatar
+                      src={consultation.healer.slug ? consultation.appointment.healer_photo_url : null}
+                      initials={getHealerDisplayInitials(consultation.healer.name)}
+                      className={styles.healerAvatarLarge}
+                      imageClassName={styles.healerAvatarImageLarge}
+                    />
+                    <div className={styles.healerInfo}>
+                      <h2 className={styles.healerNameText}>{consultation.healer.name}</h2>
+                      <p className={styles.healerTitleText}>
+                        {consultation.healer.title}
+                        {consultation.healer.specialization ? ` • ${consultation.healer.specialization}` : ''}
+                      </p>
+                      <p className={styles.healerMetaText}>
+                        💼 {consultation.healer.experience_years ? `${consultation.healer.experience_years} years experience` : 'Verified practitioner'}
+                        {consultation.healer.city ? ` • 📍 ${consultation.healer.city}` : ''}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              </article>
-
-              <article className={styles.card}>
-                <p className={styles.kicker}>Context</p>
-                <h2 className={styles.sectionTitle}>About this consultation</h2>
-                <p className={styles.longBody}>
-                  {consultation.healer.bio?.trim() ||
-                    "This verified healer is available for follow-up support through the Eiva Healie portal."}
-                </p>
-
-                <div className={styles.heroActions}>
-                  <Link
-                    className={styles.inlineLink}
-                    scroll
-                    href={healerProfileHref}
-                  >
-                    Open healer profile
-                  </Link>
-                  <Link
-                    className={styles.inlineLinkMuted}
-                    href="/healie/healers"
-                  >
-                    Browse other healers
-                  </Link>
-                </div>
-              </article>
-            </section>
-
-            <section className={styles.card}>
-              <p className={styles.kicker}>Care plan</p>
-              <h2 className={styles.sectionTitle}>
-                Prescription and follow-up
-              </h2>
-              {hasVisibleCarePlan(consultation) ? (
-                <article className={styles.prescriptionSummaryCard}>
-                  <div className={styles.prescriptionSummaryContent}>
-                    <p className={styles.detailLabel}>
-                      Last updated prescription
-                    </p>
-                    <h3 className={styles.prescriptionSummaryTitle}>
-                      {prescriptionSummary}
-                    </h3>
-                    <p className={styles.sectionBody}>
-                      Updated{" "}
-                      {formatDateTime(
-                        consultation.consultation_note?.updated_at ?? null,
-                      )}
-                    </p>
                   </div>
-                  <button
-                    className={styles.primaryAction}
-                    type="button"
-                    onClick={() => setIsPrescriptionModalOpen(true)}
-                  >
-                    View prescription
-                  </button>
+
+                  {consultation.healer.bio && (
+                    <div className={styles.healerBio}>
+                      <p className={styles.bioText}>{consultation.healer.bio}</p>
+                    </div>
+                  )}
+
+                  <div className={styles.healerSubDetails}>
+                    {consultation.healer.languages.length > 0 && (
+                      <div className={styles.healerSubRow}>
+                        <strong>Languages:</strong> {consultation.healer.languages.join(", ")}
+                      </div>
+                    )}
+                    {consultation.healer.education && consultation.healer.education.length > 0 && (
+                      <div className={styles.healerSubRow}>
+                        <strong>Education:</strong> {consultation.healer.education.map((e) => e.degree).join(", ")}
+                      </div>
+                    )}
+                  </div>
                 </article>
-              ) : (
-                <p className={styles.longBody}>
-                  {consultation.appointment.status === "completed"
-                    ? "Your healer has not added a prescription or follow-up plan yet."
-                    : "Prescription details and follow-up guidance will appear here after your consultation."}
-                </p>
-              )}
-            </section>
+
+                {/* Care Plan / Prescription */}
+                <article className={styles.detailsCard}>
+                  <p className={styles.kicker}>Care Plan &amp; Prescription</p>
+
+                  {hasVisibleCarePlan(consultation) ? (
+                    <div className={styles.carePlanContent}>
+                      <p className={styles.carePlanDate}>
+                        Last updated: {formatDateTime(consultation.consultation_note?.updated_at ?? null)}
+                      </p>
+
+                      {presentingConcernText && (
+                        <div className={styles.carePlanSection}>
+                          <h4 className={styles.carePlanSectionTitle}>Presenting Concerns</h4>
+                          <p className={styles.carePlanSectionBody}>{presentingConcernText}</p>
+                        </div>
+                      )}
+
+                      {clinicalObservationsText && (
+                        <div className={styles.carePlanSection}>
+                          <h4 className={styles.carePlanSectionTitle}>Clinical Observations &amp; Diagnosis</h4>
+                          <p className={styles.carePlanSectionBody}>{clinicalObservationsText}</p>
+                        </div>
+                      )}
+
+                      {/* Medication Table (Inline!) */}
+                      {prescriptionMedicationRows.length > 0 && (
+                        <div className={styles.carePlanSection}>
+                          <h4 className={styles.carePlanSectionTitle}>Medication Details</h4>
+                          <div className={styles.prescriptionTableContainer}>
+                            <table className={styles.prescriptionTable}>
+                              <thead>
+                                <tr>
+                                  <th>Medicine</th>
+                                  <th>Dosage</th>
+                                  <th>Frequency</th>
+                                  <th>Duration</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {prescriptionMedicationRows.map((row, idx) => (
+                                  <tr key={`${row.medicine}-${idx}`}>
+                                    <td><strong>{row.medicine || "Not specified"}</strong></td>
+                                    <td>{row.dosage || "Not specified"}</td>
+                                    <td>{row.frequency || "Not specified"}</td>
+                                    <td>{row.duration || "Not specified"}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+
+                      {(carePlanText || followUpPlanText) && (
+                        <div className={styles.carePlanSection}>
+                          <h4 className={styles.carePlanSectionTitle}>Recovery &amp; Care Plan</h4>
+                          <p className={styles.carePlanSectionBody}>{carePlanText || followUpPlanText}</p>
+                        </div>
+                      )}
+
+                      {additionalNotesText && (
+                        <div className={styles.carePlanSection}>
+                          <h4 className={styles.carePlanSectionTitle}>Additional Healer Notes</h4>
+                          <p className={styles.carePlanSectionBody}>{additionalNotesText}</p>
+                        </div>
+                      )}
+
+                      {followUpTimeline && (
+                        <div className={styles.followUpTimelineAlert}>
+                          <strong>📅 Follow-up Timeline:</strong> {formatDateTime(followUpTimeline)}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className={styles.emptyCarePlan}>
+                      <p>
+                        {consultation.appointment.status === "completed"
+                          ? "Your healer has not uploaded the care plan yet. It will appear here shortly."
+                          : "Your care plan, notes, and prescriptions will be displayed here immediately after the session concludes."}
+                      </p>
+                    </div>
+                  )}
+                </article>
+              </div>
+
+              {/* Right Column (Sidebar, 1/3) */}
+              <div className={styles.sidebarColumn}>
+
+                {/* Booking & Schedule details */}
+                <article className={styles.sidebarCard}>
+                  <p className={styles.kicker}>Schedule</p>
+                  <h3 className={styles.sidebarCardTitle}>Timing &amp; Mode</h3>
+                  <div className={styles.sidebarList}>
+                    <div className={styles.sidebarItem}>
+                      <span className={styles.sidebarLabel}>Date</span>
+                      <span className={styles.sidebarValue}>
+                        {formatDateTime(consultation.appointment.starts_at).split(' at ')[0]}
+                      </span>
+                    </div>
+                    <div className={styles.sidebarItem}>
+                      <span className={styles.sidebarLabel}>Start Time</span>
+                      <span className={styles.sidebarValue}>
+                        {formatDateTime(consultation.appointment.starts_at).split(' at ')[1] || 'Scheduled'}
+                      </span>
+                    </div>
+                    <div className={styles.sidebarItem}>
+                      <span className={styles.sidebarLabel}>End Time</span>
+                      <span className={styles.sidebarValue}>
+                        {consultation.appointment.ends_at ? formatDateTime(consultation.appointment.ends_at).split(' at ')[1] : 'Scheduled'}
+                      </span>
+                    </div>
+                    <div className={styles.sidebarItem}>
+                      <span className={styles.sidebarLabel}>Session Mode</span>
+                      <span className={styles.sidebarValue}>
+                        {formatModeLabel(consultation.appointment.consultation_mode)}
+                      </span>
+                    </div>
+                  </div>
+                  {consultation.appointment.booking_notes?.trim() && (
+                    <div className={styles.bookingNotesContainer}>
+                      <p className={styles.bookingNotesTitle}>Your Booking Notes</p>
+                      <p className={styles.bookingNotesBody}>"{consultation.appointment.booking_notes.trim()}"</p>
+                    </div>
+                  )}
+                </article>
+
+                {/* Payment Summary */}
+                <article className={styles.sidebarCard}>
+                  <p className={styles.kicker}>Transaction</p>
+                  <h3 className={styles.sidebarCardTitle}>Payment Details</h3>
+                  <div className={styles.sidebarList}>
+                    {paymentDetailRows.map((row) => (
+                      <div className={styles.sidebarItem} key={row.label}>
+                        <span className={styles.sidebarLabel}>{row.label}</span>
+                        <span className={styles.sidebarValue}>{row.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+
+                {/* Support & Actions */}
+                <article className={styles.sidebarCard}>
+                  <p className={styles.kicker}>Help &amp; Actions</p>
+                  <h3 className={styles.sidebarCardTitle}>Manage Session</h3>
+                  <div className={styles.sidebarActionsList}>
+                    <Link className={styles.sidebarButtonSecondary} href="/healie/consultations">
+                      Back to Consultations
+                    </Link>
+                    <Link className={styles.sidebarButtonSecondary} href="/healie">
+                      Go to Dashboard
+                    </Link>
+
+                    {canCancel && (
+                      <button
+                        className={styles.sidebarButtonDanger}
+                        type="button"
+                        onClick={() => setIsCancelModalOpen(true)}
+                        disabled={isCancelling}
+                      >
+                        {isCancelling ? "Cancelling..." : "Request Cancellation"}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              </div>
+            </div>
           </>
         ) : null}
       </div>
@@ -1108,148 +1130,6 @@ export default function HealieConsultationPage({
               >
                 {isCancelling ? "Sending..." : "Yes, send request"}
               </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {isPrescriptionModalOpen && consultation ? (
-        <div
-          className={styles.modalOverlay}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="healie-prescription-modal-title"
-          onClick={() => setIsPrescriptionModalOpen(false)}
-        >
-          <div
-            className={`${styles.modalCard} ${styles.prescriptionModalCard}`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={styles.modalHeader}>
-              <div>
-                <p className={styles.kicker}>Prescription</p>
-                <h2
-                  id="healie-prescription-modal-title"
-                  className={styles.sectionTitle}
-                >
-                  Prescription record
-                </h2>
-                <p className={styles.sectionBody}>
-                  {formatDateTime(consultation.appointment.starts_at)} •
-                  Updated{" "}
-                  {formatDateTime(
-                    consultation.consultation_note?.updated_at ?? null,
-                  )}
-                </p>
-              </div>
-              <button
-                type="button"
-                className={styles.modalCloseButton}
-                aria-label="Close prescription"
-                onClick={() => setIsPrescriptionModalOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className={styles.modalContent}>
-              <section className={styles.modalSection}>
-                <p className={styles.modalLabel}>
-                  Present concerns and diagnosis
-                </p>
-                <div className={styles.modalGrid}>
-                  <div className={styles.modalInfoCard}>
-                    <p className={styles.modalLabel}>Present concerns</p>
-                    <p className={styles.modalBody}>
-                      {presentingConcernText ||
-                        "No present concerns were attached to this prescription entry."}
-                    </p>
-                  </div>
-                  <div className={styles.modalInfoCard}>
-                    <p className={styles.modalLabel}>Diagnosis</p>
-                    <p className={styles.modalBody}>
-                      {clinicalObservationsText ||
-                        "No diagnosis notes were attached to this prescription entry."}
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              <section className={styles.modalSection}>
-                <p className={styles.modalLabel}>Medication plan</p>
-                {prescriptionMedicationRows.length > 0 ? (
-                  <div className={styles.medicationTable}>
-                    <div className={styles.medicationHeaderRow}>
-                      <span>Medicine</span>
-                      <span>Dosage</span>
-                      <span>Frequency</span>
-                      <span>Duration</span>
-                    </div>
-
-                    <div className={styles.medicationRows}>
-                      {prescriptionMedicationRows.map((row, index) => (
-                        <div
-                          key={`${row.medicine}-${row.dosage}-${index}`}
-                          className={styles.medicationRow}
-                        >
-                          <span>{row.medicine || "Not specified"}</span>
-                          <span>{row.dosage || "Not specified"}</span>
-                          <span>{row.frequency || "Not specified"}</span>
-                          <span>{row.duration || "Not specified"}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  <p className={styles.sectionBody}>
-                    No medication rows were attached to this prescription.
-                  </p>
-                )}
-              </section>
-
-              <section className={styles.modalSection}>
-                <p className={styles.modalLabel}>
-                  Care plan and additional notes
-                </p>
-                <div className={styles.modalGrid}>
-                  <div className={styles.modalInfoCard}>
-                    <p className={styles.modalLabel}>Care plan</p>
-                    <p className={styles.modalBody}>
-                      {carePlanText ||
-                        followUpPlanText ||
-                        "No care plan text was attached to this prescription entry."}
-                    </p>
-                  </div>
-                  <div className={styles.modalInfoCard}>
-                    <p className={styles.modalLabel}>Additional notes</p>
-                    <p className={styles.modalBody}>
-                      {additionalNotesText ||
-                        "No additional notes were attached to this prescription entry."}
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              <section className={styles.modalSection}>
-                <p className={styles.modalLabel}>Follow-up timeline</p>
-                <div className={styles.modalInfoCard}>
-                  <p className={styles.modalBody}>
-                    {followUpTimeline
-                      ? formatDateTime(followUpTimeline)
-                      : "No follow-up timeline was attached to this prescription entry."}
-                  </p>
-                </div>
-              </section>
-
-              <div className={styles.modalActions}>
-                <button
-                  type="button"
-                  className={styles.primaryAction}
-                  onClick={() => setIsPrescriptionModalOpen(false)}
-                >
-                  Close
-                </button>
-              </div>
             </div>
           </div>
         </div>

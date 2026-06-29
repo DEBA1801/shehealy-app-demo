@@ -168,37 +168,15 @@ export function HeroSection() {
               support system every woman deserves.
             </motion.h1>
 
-            {/* Subtitle */}
-            <motion.div
-              variants={heroItemVariants}
-              className="flex items-center gap-2 mt-4 text-shehealy-muted text-sm font-semibold tracking-wide"
-            >
-              <span>Your Feelings and Emotions matters</span>
-              <svg
-                className="h-4 w-4 text-shehealy-rose-300"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-              >
-                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-              </svg>
-            </motion.div>
-
             {/* Description */}
             <motion.p
               variants={heroItemVariants}
               className="mt-6 max-w-[600px] text-xs sm:text-sm leading-5 sm:leading-6 text-shehealy-muted"
             >
-              <span className="font-semibold text-shehealy-ink">
-                Meet EIVA - Emotionally Intelligent Virtual Assistant
-              </span>
-              , your wellness companion which care about your emotions and
-              feelings.
-              Whether you&apos;re feeling overwhelmed, anxious, emotionally
-              exhausted, or simply need someone to talk to, SheHealy provides
-              daily emotional support, self-care tools, and access to experts
-              whenever you need them.
+              SheHealy is your trusted emotional support ecosystem for every
+              stage of a woman&apos;s life. Whether you need someone to listen,
+              expert guidance, or professional mental healthcare, we&apos;re here
+              to help you feel stronger, calmer, and emotionally healthier.
             </motion.p>
 
             {/* CTAs */}

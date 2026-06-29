@@ -176,7 +176,7 @@
 }
 
 .summaryCardGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .panel,
@@ -834,6 +834,138 @@
   margin-top: 16px;
 }
 
+/* Metric Card Enhancements */
+.metricCardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.livePulseDot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-shehealy-lilac-500);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(174, 135, 239, 0.7);
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(174, 135, 239, 0.7);
+  }
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(174, 135, 239, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(174, 135, 239, 0);
+  }
+}
+
+.metricCardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nextSessionTime {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+}
+
+.nextSessionDate {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-shehealy-lilac-500);
+}
+
+.nextSessionHealer {
+  margin: 2px 0 10px;
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+}
+
+.metricCardAction {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  background: var(--color-shehealy-ink);
+  color: white;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: transform 120ms ease, background-color 120ms ease;
+  margin-top: 6px;
+}
+
+.metricCardAction:hover {
+  transform: translateY(-1px);
+  background-color: var(--color-shehealy-muted);
+}
+
+.metricCardDescription {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+  line-height: 1.5;
+}
+
+/* Checklist Side Card */
+.checklistCard {
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 10px;
+  background: var(--color-shehealy-surface-card);
+  padding: 18px;
+}
+
+.checklistTitle {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+}
+
+.checklistList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checklistList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--color-shehealy-muted);
+}
+
+.checkIcon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.checklistHelpText {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-shehealy-muted);
+  border-top: 1px dashed var(--color-shehealy-line-soft);
+  padding-top: 10px;
+}
+
 @keyframes portalShimmer {
   0% {
     background-position: 200% 0;
@@ -859,6 +991,10 @@
 
   .layout {
     gap: 12px;
+  }
+
+  .summaryCardGrid {
+    grid-template-columns: 1fr;
   }
 
   .hero,
