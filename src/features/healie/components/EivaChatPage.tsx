@@ -852,7 +852,7 @@ export default function EivaChatPage({
 
     previousMessageCountRef.current = messages.length;
 
-    if (isInitialLoad || hasNewMessages) {
+    if (isInitialLoad || hasNewMessages || sending) {
       // Use requestAnimationFrame so the DOM has rendered the new message nodes
       requestAnimationFrame(() => {
         container.scrollTo({
@@ -861,7 +861,7 @@ export default function EivaChatPage({
         });
       });
     }
-  }, [messages, loading]);
+  }, [messages, loading, sending]);
 
   function registerAssistantMessageRef(
     messageId: string,
