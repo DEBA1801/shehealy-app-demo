@@ -281,9 +281,9 @@ export function AboutPage() {
       <main className="overflow-x-hidden">
         <section className="relative overflow-hidden">
           {/* Soothing background image representing women's mental health */}
-          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
+          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.68]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
           {/* Mesh gradient overlay for premium lighting and contrast */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.5),transparent_35%),radial-gradient(circle_at_80%_12%,rgba(223,204,255,0.4),transparent_30%),linear-gradient(180deg,transparent_0%,rgba(250,243,251,0.5)_60%,#faf3fb_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.3),transparent_45%),radial-gradient(circle_at_80%_12%,rgba(223,204,255,0.2),transparent_40%),linear-gradient(180deg,rgba(255,253,253,0.05)_0%,rgba(250,243,251,0.2)_60%,#faf3fb_100%)]" />
 
           <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
             <PublicSiteHeader
