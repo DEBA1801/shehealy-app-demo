@@ -1612,7 +1612,7 @@ export default function HealerBookingModal({
                     <h4 className={styles.healerCardName}>{healer.name}</h4>
                     <p className={styles.healerCardTitle}>{healer.title || healer.specialization}</p>
                     <p className={styles.healerCardMeta}>
-                      {healer.experienceYears} years of experience • {healer.languages.map((l: any) => typeof l === 'string' ? l : l.label || '').join(', ')}
+                      {healer.experienceYears < 1 ? "Fresher" : `${healer.experienceYears} years of experience`} • {healer.languages.map((l: any) => typeof l === 'string' ? l : l.label || '').join(', ')}
                     </p>
                   </div>
                 </div>

@@ -146,7 +146,9 @@ export default async function HealerProfilePage({
               </div>
               <div className={styles.experienceRow}>
                 <Award className={styles.metaIcon} size={16} />
-                <span className={styles.expText}>{healer.experienceYears}+ years of experience</span>
+                <span className={styles.expText}>
+                  {healer.experienceYears < 1 ? "Fresher" : `${healer.experienceYears}+ years of experience`}
+                </span>
               </div>
             </div>
 

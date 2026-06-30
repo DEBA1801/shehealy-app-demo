@@ -60,7 +60,9 @@ export default async function HealerListingPage({ isPortal = true }: { isPortal?
                       
                       <div className={styles.experienceRow}>
                         <Award className={styles.expIcon} size={15} />
-                        <span className={styles.expText}>{healer.experienceYears} Years of Experience</span>
+                        <span className={styles.expText}>
+                          {healer.experienceYears < 1 ? "Fresher" : `${healer.experienceYears} Years of Experience`}
+                        </span>
                       </div>
                     </div>
                   </div>
