@@ -280,8 +280,10 @@ export function AboutPage() {
     <>
       <main className="overflow-x-hidden">
         <section className="relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.9),transparent_24%),radial-gradient(circle_at_80%_12%,rgba(223,204,255,0.7),transparent_18%),linear-gradient(180deg,#fffdfd_0%,#faf3fb_52%,#f3e8f7_100%)]" />
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.24)_40%,rgba(255,255,255,0)_100%)] opacity-70" />
+          {/* Soothing background image representing women's mental health */}
+          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22]" style={{ backgroundImage: 'url("/images/about_hero_bg.jpg")' }} />
+          {/* Mesh gradient overlay for premium lighting and contrast */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.5),transparent_35%),radial-gradient(circle_at_80%_12%,rgba(223,204,255,0.4),transparent_30%),linear-gradient(180deg,transparent_0%,rgba(250,243,251,0.5)_60%,#faf3fb_100%)]" />
 
           <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
             <PublicSiteHeader
