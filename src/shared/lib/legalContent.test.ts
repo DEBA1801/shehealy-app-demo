@@ -29,6 +29,7 @@ test('disabled legal routes are rejected before React streaming begins', () => {
 
   assert.match(source, /isLegalContentApproved/);
   assert.match(source, /status: 404/);
-  assert.match(source, /\/privacy/);
+  assert.doesNotMatch(source, /\/privacy/);
+  assert.doesNotMatch(source, /\/terms/);
   assert.match(source, /\/donation-policy/);
 });

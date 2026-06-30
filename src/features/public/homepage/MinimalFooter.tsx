@@ -5,17 +5,15 @@ import Link from "next/link";
 import { isLegalContentApproved } from "@/src/shared/lib/legalContent";
 
 const socialLinks = [
-  { label: "Facebook", href: "#" },
-  { label: "Twitter", href: "#" },
-  { label: "YouTube", href: "#" },
-  { label: "Instagram", href: "#" },
+  { label: "Instagram", href: "https://www.instagram.com/shehealyofficial" },
+  { label: "Facebook", href: "https://www.facebook.com/shehealyofficial" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/company/shehealyofficial" },
 ] as const;
 
 const quickLinks = [
-  { label: "Home", href: "/" },
-  { label: "About Us", href: "/about" },
   { label: "Services", href: "#" },
-  { label: "Our Healer", href: "/healers" },
+  { label: "Privacy Policy", href: "/privacy" },
+  { label: "Terms of Use", href: "/terms" },
   { label: "Support Our Cause", href: "/donate" },
   { label: "Contact", href: "#" },
 ] as const;
@@ -31,33 +29,22 @@ function FacebookIcon() {
   );
 }
 
-function TwitterIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path
-        d="M17.82 4H20l-4.76 5.44L20.84 20h-4.4l-3.45-4.95L8.67 20H6.49l5.1-5.83L6.2 4h4.51l3.12 4.49L17.82 4Zm-.77 14.66h1.22L9.54 5.26H8.23l8.82 13.4Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function YouTubeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
-      <path
-        d="M21.58 8.18a2.98 2.98 0 0 0-2.1-2.11C17.62 5.5 12 5.5 12 5.5s-5.62 0-7.48.57a2.98 2.98 0 0 0-2.1 2.11 31.5 31.5 0 0 0 0 7.64 2.98 2.98 0 0 0 2.1 2.11c1.86.57 7.48.57 7.48.57s5.62 0 7.48-.57a2.98 2.98 0 0 0 2.1-2.11 31.5 31.5 0 0 0 0-7.64ZM10.2 14.94V9.06l5.1 2.94-5.1 2.94Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
 function InstagramIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
       <path
         d="M7.75 3h8.5A4.75 4.75 0 0 1 21 7.75v8.5A4.75 4.75 0 0 1 16.25 21h-8.5A4.75 4.75 0 0 1 3 16.25v-8.5A4.75 4.75 0 0 1 7.75 3Zm0 1.75A3 3 0 0 0 4.75 7.75v8.5a3 3 0 0 0 3 3h8.5a3 3 0 0 0 3-3v-8.5a3 3 0 0 0-3-3h-8.5Zm8.88 1.31a1.06 1.06 0 1 1 0 2.12 1.06 1.06 0 0 1 0-2.12ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.75A3.25 3.25 0 1 0 12 15.25 3.25 3.25 0 0 0 12 8.75Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5">
+      <path
+        d="M6.94 8.9H3.75V20h3.19V8.9ZM5.34 4a1.85 1.85 0 1 0 0 3.7 1.85 1.85 0 0 0 0-3.7Zm8.05 4.9h-3.05V20h3.18v-5.48c0-1.45.27-2.86 2.07-2.86 1.77 0 1.79 1.66 1.79 2.95V20h3.18v-6.08c0-2.99-.64-5.29-4.13-5.29-1.68 0-2.8.92-3.26 1.79h-.04V8.9Z"
         fill="currentColor"
       />
     </svg>
@@ -152,16 +139,13 @@ function PhoneIcon() {
 
 const socialIcons = {
   Facebook: FacebookIcon,
-  Twitter: TwitterIcon,
-  YouTube: YouTubeIcon,
   Instagram: InstagramIcon,
+  LinkedIn: LinkedInIcon,
 } as const;
 
 export function MinimalFooter() {
   const legalLinks = isLegalContentApproved(process.env)
     ? [
-        { label: "Privacy", href: "/privacy" },
-        { label: "Terms", href: "/terms" },
         { label: "Refunds", href: "/refunds" },
         { label: "AI Consent", href: "/ai-consent" },
         { label: "Donation Policy", href: "/donation-policy" },
@@ -203,6 +187,8 @@ export function MinimalFooter() {
                     key={link.label}
                     href={link.href}
                     aria-label={link.label}
+                    target="_blank"
+                    rel="noreferrer"
                     className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/82 text-shehealy-ink shadow-[0_12px_30px_rgba(86,67,109,0.08)] transition hover:-translate-y-0.5 hover:bg-white"
                   >
                     <Icon />

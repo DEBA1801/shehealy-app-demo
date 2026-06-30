@@ -2,27 +2,206 @@ import type { LegalDocument } from './LegalDocumentPage';
 
 export const privacyDocument: LegalDocument = {
   title: 'Privacy Policy',
+  effectiveDate: 'June 29, 2026',
+  isPublished: true,
   summary:
-    'This draft explains the information SheHealy processes to provide accounts, assessments, consultations, payments, communications, and support.',
+    'SheHealy is a women\'s emotional and mental wellness platform operated from India. This policy explains how SheHealy collects, uses, shares, protects, and retains personal data for shehealy.com and EIVA.',
   sections: [
     {
-      heading: 'Information we process',
+      heading: '1.1 Who We Are',
       paragraphs: [
-        'We may process account details, profile and contact information, assessment and chat content, appointment records, consultation information, payment references, support requests, and technical service logs.',
-        'Payment card and bank credentials entered into Razorpay are handled by Razorpay. SheHealy stores payment identifiers and status information needed for reconciliation and support.',
+        'SheHealy is a women\'s emotional and mental wellness platform operated from India. EIVA (Emotionally Intelligent Virtual Assistant) is SheHealy\'s AI-powered companion. Registered contact: info@shehealy.com. This address is actively monitored.',
       ],
     },
     {
-      heading: 'How information is used',
-      paragraphs: [
-        'Information is used to authenticate users, provide requested care and platform features, operate Eiva with explicit consent, process payments, prevent abuse, communicate service events, and meet legal or safety obligations.',
-        'Access is limited by role and operational need. No online service can promise absolute security, and SheHealy continuously reviews safeguards and providers.',
+      heading: '1.2 What Data We Collect',
+      blocks: [
+        {
+          type: 'table',
+          headers: ['Data Type', 'Purpose'],
+          rows: [
+            ['Name, email, age, country', 'Account creation and communication'],
+            ['Mood entries, journal notes, check-in responses', 'Personalised wellness support'],
+            ['EIVA conversation content', 'Service delivery, safety monitoring'],
+            ['PHQ-9 and GAD-7 screening responses', 'Clinical pre-screening'],
+            ['Appointment and booking details', 'Consultation management'],
+            ['Device type, browser, IP address', 'Security and service improvement'],
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'We do not collect payment card details directly. Payments are processed by third-party gateways (Razorpay / Stripe) under their own privacy policies. SheHealy is not responsible for payment gateway downtime or third-party processing errors.',
+        },
       ],
     },
     {
-      heading: 'Choices and contact',
+      heading: '1.3 Educational Content Disclaimer',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'Educational Content - Important Notice',
+          items: [
+            'All content on the SheHealy platform, including blogs, articles, wellness plans, educational videos, breathing exercises, and self-help resources, is provided for informational and educational purposes only.',
+            'This content does not constitute professional medical, psychiatric, psychological, or therapeutic advice.',
+            'Educational content should not be used as a substitute for consultation with a qualified healthcare professional.',
+            'SheHealy does not guarantee the accuracy, completeness, or fitness for purpose of any educational content on the platform.',
+            'If you have concerns about your mental or physical health, consult a licensed practitioner.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '1.4 Legal Basis for Processing',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'We process your personal data under the following lawful grounds:',
+        },
+        {
+          type: 'list',
+          items: [
+            'Consent: freely given, specific, informed, unconditional, and withdrawable at any time.',
+            'Contract performance: to deliver services you have subscribed to.',
+            'Legitimate interests: platform safety, fraud prevention, and service improvement.',
+            'Legal obligation: compliance with Indian law and applicable regulations.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'We comply with India\'s Digital Personal Data Protection Act 2023 (DPDP Act) and DPDP Rules 2025, the Information Technology Act 2000, IT (SPDI) Rules 2011, and, for users in the European Economic Area, the General Data Protection Regulation (EU) 2016/679 (GDPR). Regulatory references in this document reflect the law as at June 2026 and will be updated annually.',
+        },
+      ],
+    },
+    {
+      heading: '1.5 Sensitive Health Data',
       paragraphs: [
-        'Users may contact info@shehealy.com to ask about access, correction, consent withdrawal, or deletion, subject to legal, clinical, safety, and financial record-retention requirements.',
+        'Emotional, psychological, and health-related information you share with EIVA or during consultations is classified as sensitive personal data under Indian law and special category data under GDPR. We process this data solely to deliver our services to you. We do not sell, rent, or share it with advertisers. We do not use it for automated profiling that produces legal or significant decisions about you without human review.',
+      ],
+    },
+    {
+      heading: '1.6 How We Use Your Data',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'To operate and personalise EIVA conversations.',
+            'To match you with appropriate healers.',
+            'To facilitate and manage consultations.',
+            'To send appointment confirmations and service communications.',
+            'To generate anonymised, aggregated research insights, never individual-level insights.',
+            'To comply with legal obligations including crisis safety protocols.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '1.7 Who We Share Data With',
+      blocks: [
+        {
+          type: 'table',
+          headers: ['Recipient', 'Purpose'],
+          rows: [
+            ['Licensed healers on our platform', 'Your consultation and care'],
+            ['Anthropic / OpenAI (AI providers)', 'EIVA conversation processing'],
+            ['Cloud hosting providers', 'Data storage and security'],
+            ['Payment processors (Razorpay / Stripe)', 'Transaction processing'],
+            ['Legal authorities', 'Where required by law'],
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'We do not share your identifiable data with any other third party without your explicit consent. All third-party processors are bound by data processing agreements.',
+        },
+      ],
+    },
+    {
+      heading: '1.8 Your Content - Ownership and Processing',
+      paragraphs: [
+        'Users retain full ownership of all personal content they create on SheHealy, including journal entries, EIVA chat messages, mood logs, check-in responses, and voice notes. By using SheHealy, you grant SheHealy a limited, non-exclusive, royalty-free licence to process, store, and use your content solely to deliver and improve the service to you. SheHealy will not use your personal content for advertising, third-party sale, or commercial exploitation. Anonymised and aggregated insights derived from content may be used for platform improvement and research.',
+      ],
+    },
+    {
+      heading: '1.9 International Data Transfers',
+      paragraphs: [
+        'Our AI providers (Anthropic, OpenAI) may process data outside India. Such transfers are conducted under appropriate safeguards including standard contractual clauses. For EEA users, transfers comply with GDPR Chapter V requirements.',
+      ],
+    },
+    {
+      heading: '1.10 Data Retention',
+      blocks: [
+        {
+          type: 'table',
+          headers: ['Data Category', 'Retention Period'],
+          rows: [
+            ['Account and profile data', 'Duration of account + 3 years'],
+            ['Consultation and EMR records', '7 years (medical record requirement, India)'],
+            ['EIVA conversation logs', '2 years or account deletion, whichever is earlier'],
+            ['Anonymised analytics', 'Indefinitely'],
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'You may request deletion at any time. Certain data may be retained longer where required by law or for the safety of others.',
+        },
+      ],
+    },
+    {
+      heading: '1.11 Your Rights',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'Access your personal data.',
+            'Correct inaccurate data.',
+            'Erase your data, subject to legal retention obligations.',
+            'Withdraw consent at any time without affecting prior processing.',
+            'Request data portability if you are a GDPR user.',
+            'Object to processing for certain purposes.',
+            'Lodge a complaint with the Data Protection Board of India or your local supervisory authority.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'To exercise any right, contact info@shehealy.com. We aim to respond within 30 days.',
+        },
+      ],
+    },
+    {
+      heading: '1.12 Crisis and Safety Exception',
+      paragraphs: [
+        'If EIVA or our clinical team identifies an immediate risk to your life or the life of others, we may share necessary information with emergency services or next of kin. This is the only circumstance under which confidentiality may be overridden, consistent with Mental Healthcare Act 2017, Section 23 and global clinical safety standards.',
+      ],
+    },
+    {
+      heading: '1.13 Children',
+      paragraphs: [
+        'Our services are not directed to persons under 18. We do not knowingly collect data from minors. If you believe a minor has used our platform, contact info@shehealy.com immediately.',
+      ],
+    },
+    {
+      heading: '1.14 Cookies',
+      paragraphs: [
+        'We use essential cookies for platform function and optional analytics cookies. You may manage cookie preferences at any time through our cookie settings banner. We comply with consent requirements under applicable law including DPDP Rules 2025 and GDPR. A detailed Cookie Policy is available at shehealy.com/cookies.',
+      ],
+    },
+    {
+      heading: '1.15 Changes to This Policy',
+      paragraphs: [
+        'We will notify registered users of material changes by email at least 14 days before they take effect. Continued use after that date constitutes acceptance.',
+      ],
+    },
+    {
+      heading: 'Privacy Contact',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'Email: info@shehealy.com (actively monitored).',
+            'Grievance Officer: Dr. Devesh Rawat | devesh@shehealy.com.',
+            'Legal / DMCA: legal@shehealy.com (actively monitored).',
+            'Response guaranteed within 30 days.',
+          ],
+        },
       ],
     },
   ],
@@ -30,26 +209,318 @@ export const privacyDocument: LegalDocument = {
 
 export const termsDocument: LegalDocument = {
   title: 'Terms of Use',
+  effectiveDate: 'June 29, 2026',
+  isPublished: true,
   summary:
-    'These draft terms describe the rules for using SheHealy, its independent healer network, and Eiva.',
+    'These Terms govern access to shehealy.com, EIVA, SheHealy consultations, educational content, and related wellness features.',
   sections: [
     {
-      heading: 'Service boundaries',
+      heading: '2.1 Acceptance',
       paragraphs: [
-        'SheHealy provides technology for wellbeing support, assessments, scheduling, communications, and access to independent healthcare professionals. Eiva is not a clinician, emergency service, or diagnostic tool.',
-        'If there is immediate danger or a medical emergency, contact local emergency services or go to the nearest emergency department.',
+        'By accessing shehealy.com or using EIVA, you agree to these Terms. If you do not agree, do not use the platform.',
       ],
     },
     {
-      heading: 'Account responsibilities',
-      paragraphs: [
-        'Users must provide accurate information, protect account access, use the service lawfully, and avoid attempts to access another person’s records or disrupt the platform.',
+      heading: '2.2 Who May Use SheHealy',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'You must be 18 years of age or older.',
+            'You must use the platform for personal, non-commercial purposes.',
+            'You must access the platform from a jurisdiction where our services are lawfully available.',
+          ],
+        },
       ],
     },
     {
-      heading: 'Availability and liability',
+      heading: '2.3 What SheHealy Is - and Is Not',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'SheHealy provides:',
+        },
+        {
+          type: 'list',
+          items: [
+            'AI-assisted emotional support through EIVA.',
+            'Pre-screening tools (PHQ-9, GAD-7) for personal awareness only.',
+            'Connection to licensed mental health professionals for consultation.',
+            'Wellness, self-help resources, and educational content.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy does not provide:',
+        },
+        {
+          type: 'list',
+          items: [
+            'Medical diagnosis or clinical treatment.',
+            'Emergency mental health services.',
+            'A substitute for professional psychiatric or psychological care.',
+            'Crisis intervention services.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.4 Educational Content Disclaimer',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'Educational Content - Important Notice',
+          items: [
+            'All content on the platform, including blogs, videos, wellness plans, exercises, and articles, is for informational and educational purposes only.',
+            'It does not constitute professional medical, psychiatric, or therapeutic advice.',
+            'It must not replace consultation with a qualified and licensed healthcare professional.',
+            'SheHealy makes no warranty that educational content is accurate, complete, or suitable for any individual\'s circumstances.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.5 AI Disclaimer - EIVA Limitations',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'EIVA is an AI companion, not a licensed therapist, psychologist, or medical professional.',
+            'AI-generated responses may be inaccurate, incomplete, or contextually inappropriate.',
+            'Users must not rely solely on EIVA for any medical, psychiatric, or clinical decision.',
+            'EIVA does not diagnose conditions, prescribe treatment, or provide clinical advice.',
+            'Always consult a licensed healthcare professional for medical or mental health decisions.',
+            'SheHealy is not liable for any harm arising from reliance on AI-generated content.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.6 AI Intellectual Property Protection',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'AI Intellectual Property - Important Notice',
+          items: [
+            'EIVA\'s conversational framework, training approach, system architecture, and response methodology constitute proprietary intellectual property of SheHealy.',
+            'Users may not scrape, extract, or systematically collect EIVA conversation outputs for any purpose.',
+            'Users may not use EIVA outputs to train, fine-tune, or develop any artificial intelligence or machine learning model.',
+            'Users may not use EIVA outputs to build products or services that compete with SheHealy.',
+            'Violation of this clause may result in immediate account termination and legal action.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.7 Consent to AI Interaction',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'By using EIVA, you explicitly acknowledge and consent that you are interacting with an artificial intelligence system, not a human.',
+            'Your conversations with EIVA may be processed by third-party AI providers (Anthropic, OpenAI) subject to their own data processing terms.',
+            'You accept the inherent limitations of AI-generated emotional support.',
+            'You understand EIVA cannot replace clinical care and accept this limitation.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.8 Health Outcomes Disclaimer',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'SheHealy does not guarantee any specific health or wellness outcome.',
+            'Therapy, counselling, and emotional support outcomes vary between individuals.',
+            'Recovery, improvement, and wellbeing depend on many personal and clinical factors beyond SheHealy\'s control.',
+            'PHQ-9 and GAD-7 screening scores provided by EIVA are for personal awareness only and do not constitute clinical diagnosis.',
+            'If your symptoms worsen or you are in crisis, seek immediate professional help.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.9 Clinical Disclaimer',
       paragraphs: [
-        'Features and provider availability may change. Clinical decisions remain between the user and the relevant healthcare professional. Final wording requires legal approval before publication.',
+        'In accordance with India\'s Mental Healthcare Act 2017 and Telemedicine Practice Guidelines 2020, online consultations on SheHealy are conducted by independently registered healthcare professionals. SheHealy is a technology platform that facilitates these connections. Clinical responsibility rests with the individual registered practitioner.',
+      ],
+    },
+    {
+      heading: '2.10 Teleconsultation Consent',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'By booking a teleconsultation, you acknowledge that teleconsultation has inherent limitations compared to in-person care.',
+            'Technical issues including internet failure, audio/video disruption, or platform outages may occur and may affect consultation quality.',
+            'Teleconsultation is not always a substitute for in-person examination, particularly for complex or emergency presentations.',
+            'Your healer may recommend in-person assessment if clinically necessary.',
+            'SheHealy is not liable for clinical outcomes where technical limitations affected the consultation.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.11 Emergency Situations',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'SheHealy is not an emergency service',
+          items: [
+            'iCall (India): 9152987821.',
+            'Vandrevala Foundation: 1860-2662-345.',
+            'AASRA: 9820466627.',
+            'Emergency Services: 112.',
+            'International: befrienders.org.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.12 Acceptable Use and User-Generated Content',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'You agree not to post or engage in the following:',
+        },
+        {
+          type: 'list',
+          items: [
+            'Unlawful activity of any kind.',
+            'False information about your identity or health condition.',
+            'Abusive, threatening, or hate speech content.',
+            'Content infringing third-party copyright or intellectual property.',
+            'Spam or unsolicited promotional material.',
+            'Attempts to reverse-engineer, scrape, or interfere with the platform or EIVA.',
+            'Harassment of healers or other users.',
+            'Any attempt to extract emergency clinical services from EIVA.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy reserves the right to remove non-compliant content and suspend or terminate accounts without notice.',
+        },
+      ],
+    },
+    {
+      heading: '2.13 Intellectual Property',
+      paragraphs: [
+        'All content, design, software, and EIVA\'s conversational framework are the intellectual property of SheHealy. You may not copy, reproduce, or use any part of the platform commercially without written consent. A DMCA / notice-and-takedown procedure is available for copyright infringement claims. Contact legal@shehealy.com.',
+      ],
+    },
+    {
+      heading: '2.14 Account Responsibility and Suspension',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'You are responsible for maintaining the confidentiality of your account credentials. Notify us immediately of any unauthorised access at info@shehealy.com.',
+        },
+        {
+          type: 'callout',
+          title: 'Account Suspension - Appeal Process',
+          items: [
+            'SheHealy may suspend or terminate accounts that violate these Terms, provide false information, or engage in harmful conduct.',
+            'If your account is suspended, you will be notified by email within 48 hours with the reason for suspension.',
+            'You may appeal the suspension within 14 days of notification by emailing info@shehealy.com with subject line "Account Suspension Appeal - [your registered email]".',
+            'SheHealy will review your appeal and respond within 10 business days.',
+            'During the appeal period, access to paid subscription features will be suspended but not cancelled.',
+            'If the appeal is upheld, your account will be fully reinstated. If rejected, you will receive a final written explanation.',
+            'Accounts terminated for serious violations, including fraud, harassment of healers, or scraping, are not eligible for appeal.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.15 Limitation of Liability',
+      paragraphs: [
+        'To the maximum extent permitted by applicable law, SheHealy\'s total liability for any claim arising from platform use shall not exceed the amount you paid us in the three months preceding the claim. We are not liable for indirect, incidental, or consequential damages arising from your use of or inability to use the platform. Nothing in these Terms limits liability for fraud, death, or personal injury caused by our negligence.',
+      ],
+    },
+    {
+      heading: '2.16 Payment Gateway Disclaimer',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'SheHealy uses third-party payment processors (Razorpay, Stripe). SheHealy is not responsible for payment gateway downtime, processing errors, or failures caused by third-party payment systems.',
+            'If a payment fails due to gateway error, contact info@shehealy.com. We will resolve within 5 business days.',
+            'SheHealy does not store your card details. All payment data is handled by the payment processor under their PCI-DSS compliant systems.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.17 Platform Availability',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'Platform Availability - Important Notice',
+          items: [
+            'SheHealy targets 99% platform uptime. This is an operational target and not a contractual guarantee.',
+            'Scheduled maintenance will be notified in advance where possible.',
+            'SheHealy is not liable for service disruptions caused by third-party services, internet outages, or force majeure events.',
+            'No refunds or service credits are issued for downtime below the 99% target unless expressly agreed in a separate service level agreement.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.18 Force Majeure',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'SheHealy is not liable for failure to perform obligations due to events beyond reasonable control, including:',
+        },
+        {
+          type: 'list',
+          items: [
+            'Floods, earthquakes, storms, fire, or other natural disasters.',
+            'War, armed conflict, terrorism, civil unrest, or government-imposed restrictions.',
+            'Cyberattacks, ransomware, or malicious third-party interference with platform infrastructure.',
+            'Internet or telecommunications network failures not caused by SheHealy.',
+            'Pandemic, epidemic, or government-mandated shutdown.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'In force majeure events, SheHealy will notify users promptly and resume services as soon as reasonably practicable.',
+        },
+      ],
+    },
+    {
+      heading: '2.19 Export Controls and Sanctions',
+      blocks: [
+        {
+          type: 'callout',
+          title: 'Export Controls and Sanctions - Important Notice',
+          items: [
+            'SheHealy\'s services are intended for users in jurisdictions where their use is lawful.',
+            'SheHealy does not knowingly provide services to users in jurisdictions subject to applicable sanctions under Indian law, United Nations Security Council resolutions, or US OFAC sanctions lists.',
+            'Users are responsible for ensuring that their use of SheHealy complies with all applicable export control laws and sanctions regulations in their jurisdiction.',
+            'SheHealy reserves the right to restrict or terminate access from sanctioned jurisdictions without prior notice.',
+            'This clause will be reviewed and updated as SheHealy expands internationally to UAE, Singapore, UK, and European markets.',
+          ],
+        },
+      ],
+    },
+    {
+      heading: '2.20 Governing Law and Disputes',
+      paragraphs: [
+        'These Terms are governed by the laws of India. Disputes shall first be attempted through good faith negotiation. Unresolved disputes shall be subject to arbitration under the Arbitration and Conciliation Act 1996 in India. For EEA users, mandatory local consumer protection rights are not affected.',
+      ],
+    },
+    {
+      heading: 'Contact',
+      blocks: [
+        {
+          type: 'list',
+          items: [
+            'General: info@shehealy.com (actively monitored).',
+            'Legal / DMCA / IP: legal@shehealy.com (actively monitored).',
+            'Grievance: devesh@shehealy.com.',
+          ],
+        },
       ],
     },
   ],
