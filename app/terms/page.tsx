@@ -1,8 +1,7 @@
-import LegalDocumentPage from '@/src/features/public/legal/LegalDocumentPage';
-import { termsDocument } from '@/src/features/public/legal/documents';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default function TermsPage() {
-  return <LegalDocumentPage document={termsDocument} />;
+  redirect('/term-of-use');
 }

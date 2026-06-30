@@ -12,8 +12,8 @@ const socialLinks = [
 
 const quickLinks = [
   { label: "Services", href: "#" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Use", href: "/terms" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Use", href: "/term-of-use" },
   { label: "Support Our Cause", href: "/donate" },
   { label: "Contact", href: "#" },
 ] as const;

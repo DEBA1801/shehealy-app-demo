@@ -12,8 +12,8 @@ test('legal content remains disabled unless explicitly approved', () => {
 
 test('legal document routes evaluate approval at request time', () => {
   const routes = [
-    'app/privacy/page.tsx',
-    'app/terms/page.tsx',
+    'app/privacy-policy/page.tsx',
+    'app/term-of-use/page.tsx',
     'app/refunds/page.tsx',
     'app/ai-consent/page.tsx',
     'app/donation-policy/page.tsx',
