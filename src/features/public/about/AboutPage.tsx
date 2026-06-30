@@ -120,7 +120,7 @@ const contactPoints = [
   "Founded in 2025",
   "Delhi-based team",
   "Mon - Sat : 9.00 AM - 5.00 PM",
-  "info.shehealy@gmail.com",
+  "info@shehealy.com",
   "+91 96341 79237",
 ];
 
