@@ -12,7 +12,6 @@ export function proxy() {
 
 export const config = {
   matcher: [
-    '/refunds',
     '/ai-consent',
     '/donation-policy',
   ],

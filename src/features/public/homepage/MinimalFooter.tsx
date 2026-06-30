@@ -14,6 +14,8 @@ const quickLinks = [
   { label: "Services", href: "#" },
   { label: "Privacy Policy", href: "/privacy-policy" },
   { label: "Terms of Use", href: "/term-of-use" },
+  { label: "Terms & Conditions", href: "/terms-and-conditions" },
+  { label: "Refund Policy", href: "/refund-policy" },
   { label: "Support Our Cause", href: "/donate" },
   { label: "Contact", href: "#" },
 ] as const;
@@ -146,7 +148,6 @@ const socialIcons = {
 export function MinimalFooter() {
   const legalLinks = isLegalContentApproved(process.env)
     ? [
-        { label: "Refunds", href: "/refunds" },
         { label: "AI Consent", href: "/ai-consent" },
         { label: "Donation Policy", href: "/donation-policy" },
       ]
