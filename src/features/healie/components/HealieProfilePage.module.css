@@ -12,17 +12,11 @@
 }
 
 .card {
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    var(--color-shehealy-surface-start) 0%,
-    var(--color-shehealy-surface-end) 100%
-  );
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
-}
-
-.card {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 24px 60px var(--color-shehealy-shadow-soft);
   padding: 28px;
 }
 
@@ -171,11 +165,18 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card-strong);
+  border: 1px solid rgba(82, 67, 112, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
   color: var(--color-shehealy-ink);
   font: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-500);
+  box-shadow: 0 0 0 3px rgba(174, 135, 239, 0.18);
 }
 
 .actions {
@@ -196,6 +197,11 @@
   font-size: 0.87rem;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease, background 120ms ease;
+}
+
+.primaryButton:hover {
+  transform: translateY(-1px);
 }
 
 .primaryButton:disabled {
@@ -216,9 +222,10 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
+  border: 1px solid rgba(82, 67, 112, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(10px);
 }
 
 .photoPreview {
@@ -348,10 +355,10 @@
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--color-shehealy-line-strong);
-  border-radius: 8px;
-  background: var(--color-shehealy-surface-card-strong);
+  padding: 0 16px;
+  border: 1px solid rgba(82, 67, 112, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.8);
   color: var(--color-shehealy-ink);
   font: inherit;
   font-size: 0.86rem;
@@ -360,13 +367,15 @@
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
-    transform 160ms ease;
+    transform 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .profileEditButton:hover {
   transform: translateY(-1px);
   border-color: var(--color-shehealy-accent-border);
-  background: var(--color-shehealy-accent-soft);
+  background: rgba(174, 135, 239, 0.08);
+  box-shadow: 0 4px 12px rgba(109, 87, 146, 0.06);
 }
 
 .profileEditButton svg {
@@ -395,14 +404,14 @@
   width: 96px;
   height: 96px;
   flex: 0 0 96px;
-  border: 1px solid var(--color-shehealy-accent-border);
-  border-radius: 8px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 18px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
   font-size: 1.47rem;
   font-weight: 900;
   letter-spacing: 0.04em;
-  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+  box-shadow: 0 16px 36px var(--color-shehealy-shadow-soft);
 }
 
 .profileAvatarImage {
@@ -504,13 +513,19 @@
   align-items: center;
   justify-content: center;
   min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 8px;
-  background: var(--color-shehealy-surface-card);
+  padding: 0 14px;
+  border: 1px solid rgba(174, 135, 239, 0.12);
+  border-radius: 10px;
+  background: rgba(174, 135, 239, 0.05);
   color: var(--color-shehealy-muted);
   font-size: 0.80rem;
   font-weight: 650;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.summaryChip:hover {
+  background: rgba(174, 135, 239, 0.1);
+  border-color: rgba(174, 135, 239, 0.22);
 }
 
 .profileDetailGrid {
@@ -521,10 +536,19 @@
 
 .profileDetailCard {
   min-height: 104px;
-  padding: 14px;
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 8px;
-  background: var(--color-shehealy-surface-card);
+  padding: 18px;
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.profileDetailCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(109, 87, 146, 0.06);
+  border-color: rgba(174, 135, 239, 0.2);
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .profileDetailTitle {

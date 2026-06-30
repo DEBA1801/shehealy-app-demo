@@ -112,17 +112,24 @@ export default function HealieChatsIndexPage({
                     className={`${styles.itemCard} ${getChatTone(chat)}`.trim()}
                   >
                     <div className={styles.itemTop}>
-                      <div>
-                        <h3 className={styles.itemTitle}>{chat.title}</h3>
-                        <p className={styles.itemMeta}>
-                          {chat.severity
-                            ? `Risk signal: ${chat.severity}`
-                            : "Supportive conversation"}{" "}
-                          {chat.escalation_recommended
-                            ? "• Follow-up advised"
-                            : ""}
-                        </p>
-                      </div>
+                        <div className={styles.cardHeaderWithStatus}>
+                          <div className={styles.cardStatusIndicatorWrap}>
+                            {chat.escalation_recommended ? (
+                              <span className={styles.alertIndicator} />
+                            ) : (
+                              <span className={styles.chatIndicator} />
+                            )}
+                            <h3 className={styles.itemTitle}>{chat.title}</h3>
+                          </div>
+                          <p className={styles.itemMeta}>
+                            {chat.severity
+                              ? `Risk signal: ${chat.severity}`
+                              : "Supportive conversation"}{" "}
+                            {chat.escalation_recommended
+                              ? "• Follow-up advised"
+                              : ""}
+                          </p>
+                        </div>
                       <span className={styles.itemStamp}>
                         {formatDateTime(
                           chat.last_message_at ?? chat.created_at,

@@ -1,0 +1,295 @@
+.card {
+  position: relative;
+  padding: 22px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(82, 67, 112, 0.07);
+  box-shadow:
+    0 2px 8px rgba(109, 87, 146, 0.04),
+    0 12px 32px rgba(109, 87, 146, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition:
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.4s ease;
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    0 8px 24px rgba(109, 87, 146, 0.08),
+    0 24px 48px rgba(109, 87, 146, 0.06);
+  border-color: rgba(174, 135, 239, 0.28);
+}
+
+/* ---- Top: Photo + Identity ---- */
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.photoWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.profileImg {
+  border-radius: 12px !important;
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  object-fit: cover;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card:hover .profileImg {
+  transform: scale(1.04);
+}
+
+.statusDot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  background: #5cb176;
+}
+
+.infoCol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metaLine {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-shehealy-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.metaIcon {
+  color: var(--color-shehealy-lilac-500);
+  flex-shrink: 0;
+}
+
+.languagesLine {
+  font-size: 0.72rem;
+  color: var(--color-shehealy-muted);
+  line-height: 1.4;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.languagesLabel {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  margin-right: 4px;
+}
+
+/* ---- Middle: Tags ---- */
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
+  line-height: 1.4;
+  transition: background 0.2s ease;
+}
+
+.card:hover .tag {
+  background: var(--color-shehealy-accent-strong);
+}
+
+/* ---- Bottom: Availability + Actions ---- */
+.cardBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(82, 67, 112, 0.06);
+  margin-top: auto;
+}
+
+.availabilityCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.feeText {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  line-height: 1.3;
+}
+
+.feeLabel {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--color-shehealy-muted);
+}
+
+.nextSlotBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--color-shehealy-success-text);
+  background: var(--color-shehealy-success-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-shehealy-success-border);
+  line-height: 1.4;
+}
+
+.nextSlotIcon {
+  flex-shrink: 0;
+}
+
+.noSlotsBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--color-shehealy-muted);
+  background: rgba(82, 67, 112, 0.04);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  line-height: 1.4;
+}
+
+.actionsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+  align-items: stretch;
+}
+
+.bookBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-shehealy-ink);
+  color: #ffffff;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(49, 41, 63, 0.10);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+  white-space: nowrap;
+}
+
+.bookBtn:hover {
+  transform: translateY(-2px);
+  background: #241b32;
+  box-shadow: 0 8px 20px rgba(49, 41, 63, 0.18);
+}
+
+.viewBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-shehealy-ink);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid rgba(82, 67, 112, 0.10);
+  transition:
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.3s ease,
+    border-color 0.3s ease;
+  white-space: nowrap;
+}
+
+.viewBtn:hover {
+  transform: translateY(-1px);
+  background: var(--color-shehealy-lilac-50);
+  border-color: rgba(174, 135, 239, 0.25);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 640px) {
+  .card {
+    padding: 18px;
+    gap: 12px;
+  }
+
+  .cardTop {
+    gap: 12px;
+  }
+
+  .profileImg {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 64px;
+  }
+
+  .cardBottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .actionsCol {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .bookBtn,
+  .viewBtn {
+    flex: 1;
+    text-align: center;
+  }
+}

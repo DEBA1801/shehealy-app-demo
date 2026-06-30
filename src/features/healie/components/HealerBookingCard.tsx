@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Calendar } from 'lucide-react';
+import { createPortal } from 'react-dom';
 
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import type {
@@ -171,6 +173,35 @@ function formatModeLabel(mode: HealerRecord['consultationModes'][number]): strin
   }
 }
 
+function formatDateLabel(dateString: string): string {
+  const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
+  }
+
+  const day = date.getDate();
+  const year = date.getFullYear();
+
+  const getOrdinalSuffix = (d: number) => {
+    if (d > 3 && d < 21) return 'th';
+    switch (d % 10) {
+      case 1:
+        return 'st';
+      case 2:
+        return 'nd';
+      case 3:
+        return 'rd';
+      default:
+        return 'th';
+    }
+  };
+
+  const month = new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(date);
+
+  return `${day}${getOrdinalSuffix(day)} ${month} ${year}`;
+}
+
 function getLocalDateKey(value: string): string {
   const date = new Date(value);
 
@@ -236,7 +267,10 @@ export default function HealerBookingCard({
   const queryBook = searchParams?.get('book');
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  const [mounted, setMounted] = useState(false);
+
   useEffect(() => {
+    setMounted(true);
     if (autoOpenBooking || queryBook === '1') {
       setIsModalOpen(true);
     }
@@ -248,6 +282,7 @@ export default function HealerBookingCard({
       ? initialSelectedSlotId ?? ''
       : '';
   const [selectedSlotId, setSelectedSlotId] = useState(initialSlotId);
+  const [slotFilter, setSlotFilter] = useState<'next' | 'all'>('next');
   const [bookingNotes, setBookingNotes] = useState('');
   const [couponCode, setCouponCode] = useState('');
   const [couponApplying, setCouponApplying] = useState(false);
@@ -385,6 +420,16 @@ export default function HealerBookingCard({
 
     return [...grouped.values()];
   }, [healer.slots]);
+
+  const filteredGroups = useMemo(() => {
+    if (slotFilter === 'next') {
+      const limitDate = new Date();
+      limitDate.setDate(limitDate.getDate() + 7); // Limit to first 7 days
+      const limitIso = limitDate.toISOString().slice(0, 10);
+      return slotGroups.filter((group) => group.key <= limitIso);
+    }
+    return slotGroups;
+  }, [slotFilter, slotGroups]);
 
   const selectedGroup = slotGroups.find((group) => group.key === selectedDateKey) ?? null;
   const selectedDateSlots = selectedGroup?.slots ?? [];
@@ -740,13 +785,14 @@ export default function HealerBookingCard({
           </div>
         </article>
 
-        {isModalOpen && (
+        {isModalOpen && mounted && createPortal(
           <HealerBookingModal
             healer={healer}
             initialSelectedSlotId={initialSelectedSlotId}
             onClose={() => setIsModalOpen(false)}
             isPortal={isPortal}
-          />
+          />,
+          document.body
         )}
       </>
     );
@@ -754,23 +800,62 @@ export default function HealerBookingCard({
 
   return (
     <article className={`${styles.card} ${styles.compactCard}`}>
-      <p className={styles.kicker}>Slot Selection</p>
-      <h2 className={styles.title}>Choose a consultation slot</h2>
-      <p className={styles.body}>
-        {hasOpenSlots
-          ? 'This is a two-step booking flow: first choose an available date, then select a time.'
-          : "This healer doesn't have an open slot right now. Please check back later."}
-      </p>
-
+      <h2 className={styles.title} style={{ marginBottom: '16px', fontWeight: 700 }}>Choose your Slot</h2>
 
       {hasOpenSlots ? (
         <>
+          {/* Next Slots / All Slots Tabs */}
+          {!selectedGroup && (
+            <div className={styles.slotToggleRow} style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+              <button
+                type="button"
+                className={`${styles.slotToggleTab} ${slotFilter === 'next' ? styles.slotToggleTabActive : ''}`}
+                onClick={() => setSlotFilter('next')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-shehealy-line)',
+                  background: slotFilter === 'next' ? 'var(--color-shehealy-lilac-500)' : '#ffffff',
+                  color: slotFilter === 'next' ? '#ffffff' : 'var(--color-shehealy-ink)',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                  transition: 'all 150ms ease',
+                }}
+              >
+                Next Slots
+              </button>
+              <button
+                type="button"
+                className={`${styles.slotToggleTab} ${slotFilter === 'all' ? styles.slotToggleTabActive : ''}`}
+                onClick={() => setSlotFilter('all')}
+                style={{
+                  flex: 1,
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--color-shehealy-line)',
+                  background: slotFilter === 'all' ? 'var(--color-shehealy-lilac-500)' : '#ffffff',
+                  color: slotFilter === 'all' ? '#ffffff' : 'var(--color-shehealy-ink)',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  textAlign: 'center',
+                  transition: 'all 150ms ease',
+                }}
+              >
+                All Slots
+              </button>
+            </div>
+          )}
+
           <div className={styles.selectionStack}>
             {selectedGroup ? (
               <div className={styles.group}>
                 <div className={styles.stepHeader}>
                   <p className={styles.groupLabel}>
-                    Step 2: Choose a time for {selectedGroup.label}
+                    Choose a time for {formatDateLabel(selectedGroup.key)}
                   </p>
                   <button
                     className={styles.backButton}
@@ -814,11 +899,11 @@ export default function HealerBookingCard({
                           <p className={styles.timeLabel}>
                             {formatTimeRangeLabel(slot.startsAt, slot.endsAt)}
                           </p>
-                          <p className={styles.slotMeta}>
-                            {formatModeLabel(slot.mode)} consultation
-                            {slot.locationLabel ? ` • ${slot.locationLabel}` : ''}
-                            {isBooked ? ' • already booked by you' : ''}
-                          </p>
+                          {isBooked && (
+                            <p className={styles.slotMeta}>
+                              already booked by you
+                            </p>
+                          )}
                         </div>
                       </label>
                     );
@@ -827,9 +912,8 @@ export default function HealerBookingCard({
               </div>
             ) : (
               <div className={styles.group}>
-                <p className={styles.groupLabel}>Step 1: Choose an available date</p>
                 <div className={styles.dateGrid}>
-                  {slotGroups.map((group) => {
+                  {filteredGroups.map((group) => {
                     const availableCount = group.slots.filter((slot) => !bookedSlotIds.has(slot.id)).length;
 
                     return (
@@ -842,9 +926,12 @@ export default function HealerBookingCard({
                           setSelectedSlotId('');
                         }}
                       >
-                        <span className={styles.dateTitle}>{group.label}</span>
-                        <span className={styles.dateMeta}>
-                          {availableCount} time slot{availableCount === 1 ? '' : 's'}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                          <Calendar size={13} style={{ color: 'var(--color-shehealy-muted)' }} />
+                          <span className={styles.dateTitle} style={{ fontWeight: 600 }}>{formatDateLabel(group.key)}</span>
+                        </div>
+                        <span className={styles.dateMeta} style={{ paddingLeft: '21px', fontSize: '0.78rem', color: 'var(--color-shehealy-muted)' }}>
+                          {availableCount} slot{availableCount === 1 ? '' : 's'} available
                         </span>
                       </button>
                     );
@@ -861,7 +948,7 @@ export default function HealerBookingCard({
                 className={styles.notesInput}
                 value={bookingNotes}
                 onChange={(event) => setBookingNotes(event.target.value)}
-                placeholder="Share what you'd like support with so the healer has context."
+                placeholder="Please feel free to add anything that you would like your healer to know before the appointment."
                 rows={4}
                 disabled={submitting}
               />
@@ -927,35 +1014,31 @@ export default function HealerBookingCard({
         </div>
       ) : null}
 
-      {hasOpenSlots && selectedGroup ? (
-        <div className={styles.actions}>
+      {hasOpenSlots ? (
+        <div className={styles.actions} style={{ marginTop: '24px' }}>
           <button
-            className={`${styles.primaryButton} ${
-              isPaidConsultation && submitting ? styles.payButtonLoading : ''
-            }`.trim()}
+            className={styles.primaryButton}
             type="button"
-            onClick={() => void handleBook()}
+            onClick={() => setIsModalOpen(true)}
             disabled={!canSubmitBooking}
+            style={{ width: '100%', display: 'flex', justifyContent: 'center' }}
           >
             <span className={styles.primaryButtonLabel}>
-              {submitting
-                ? isPaidConsultation
-                  ? (
-                      <>
-                        <span className={styles.loadingSpinner} aria-hidden="true" />
-                        <span>Opening payment...</span>
-                      </>
-                    )
-                  : 'Booking...'
-                : paymentWindowOpen
-                  ? 'Complete payment in Razorpay'
-                : isPaidConsultation
-                  ? 'Pay & Request Booking'
-                  : 'Book consultation'}
+              Book Appointment
             </span>
           </button>
         </div>
       ) : null}
+
+      {isModalOpen && mounted && createPortal(
+        <HealerBookingModal
+          healer={healer}
+          initialSelectedSlotId={selectedSlotId}
+          onClose={() => setIsModalOpen(false)}
+          isPortal={isPortal}
+        />,
+        document.body
+      )}
     </article>
   );
 }

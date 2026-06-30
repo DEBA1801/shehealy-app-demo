@@ -533,8 +533,15 @@ export default function HealerBookingModal({
 
     async function fetchMe() {
       try {
+        const accessToken = await getClientAccessToken();
+        const headers: Record<string, string> = {};
+        if (accessToken) {
+          headers['Authorization'] = `Bearer ${accessToken}`;
+        }
+
         const response = await fetch('/api/healie/me?view=full', {
           cache: 'no-store',
+          headers,
         });
         const data = (await response.json()) as MeApiResponse;
 
@@ -1462,7 +1469,7 @@ export default function HealerBookingModal({
                 </div>
 
                 <div className={styles.panel}>
-                  <h3>Choose your Slot</h3>
+                  <h3>{sessionUserId ? 'Preview your slot' : 'Choose your Slot'}</h3>
                   {hasOpenSlots ? (
                     <div className={styles.slotSection}>
                       <div className={styles.slotToggleRow}>

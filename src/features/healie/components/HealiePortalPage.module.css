@@ -14,23 +14,23 @@
 .hero,
 .panel,
 .infoCard {
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  background: linear-gradient(
-    180deg,
-    var(--color-shehealy-surface-start) 0%,
-    var(--color-shehealy-surface-end) 100%
-  );
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 24px 60px var(--color-shehealy-shadow-soft);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
 }
 
 .hero {
-  padding: 30px;
+  padding: 36px 30px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 24px;
   align-items: flex-end;
+  background: linear-gradient(135deg, rgba(174, 135, 239, 0.08) 0%, rgba(247, 216, 234, 0.12) 50%, rgba(255, 255, 255, 0.6) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
 }
 
 .heroCopy {
@@ -364,11 +364,11 @@
   gap: 6px;
   width: fit-content;
   max-width: 100%;
-  padding: 8px;
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 18px 40px var(--color-shehealy-shadow-soft);
+  padding: 4px;
+  border: 1px solid rgba(82, 67, 112, 0.08);
+  border-radius: 12px;
+  background: rgba(247, 242, 255, 0.6);
+  box-shadow: 0 10px 30px var(--color-shehealy-shadow-soft);
   overflow-x: auto;
 }
 
@@ -376,31 +376,33 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 42px;
+  min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-shehealy-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.87rem;
-  font-weight: 700;
+  font-size: 0.85rem;
+  font-weight: 600;
   white-space: nowrap;
   transition:
     background-color 180ms ease,
-    color 180ms ease;
+    color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .consultationTabButton:hover {
-  background: rgba(174, 135, 239, 0.08);
+  background: rgba(174, 135, 239, 0.06);
   color: var(--color-shehealy-ink);
 }
 
 .consultationTabButtonActive,
 .consultationTabButtonActive:hover {
-  background: var(--color-shehealy-ink);
-  color: white;
+  background: white;
+  color: var(--color-shehealy-ink);
+  box-shadow: 0 4px 12px rgba(109, 87, 146, 0.08);
 }
 
 .consultationTabCount {
@@ -718,14 +720,28 @@
 .itemCard,
 .emptyCard,
 .timelineItem {
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.itemCard,
+.itemCard {
+  padding: 20px;
+  box-shadow: 0 6px 20px rgba(109, 87, 146, 0.02);
+}
+
+.itemCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(109, 87, 146, 0.06);
+  border-color: rgba(174, 135, 239, 0.2);
+  background: rgba(255, 255, 255, 0.85);
+}
+
 .emptyCard {
-  padding: 18px;
+  padding: 24px;
+  box-shadow: 0 6px 20px rgba(109, 87, 146, 0.02);
 }
 
 .spotlightCard {
@@ -1163,5 +1179,242 @@
 
   .timelineItem {
     flex-direction: column;
+  }
+}
+
+/* Consultations List & Cards additions */
+.consultationsList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.consultationCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(82, 67, 112, 0.08);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(109, 87, 146, 0.03);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.consultationCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(109, 87, 146, 0.08);
+  border-color: rgba(174, 135, 239, 0.24);
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.consultationCard:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.24);
+  outline-offset: 2px;
+}
+
+.consultationCardLeft {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.calendarBadge {
+  width: 52px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(174, 135, 239, 0.06);
+  border: 1px solid rgba(174, 135, 239, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.calendarMonth {
+  width: 100%;
+  height: 20px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--color-shehealy-lilac-500), var(--color-shehealy-lilac-400));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.06em;
+}
+
+.calendarDay {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.consultationHealerInfo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.healerMetaTexts {
+  min-width: 0;
+}
+
+.consultationHealerName {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.consultationHealerTitle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-shehealy-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.consultationCardRight {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex-shrink: 0;
+}
+
+.consultationTimeMode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-end;
+}
+
+.timeLabelWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+}
+
+.cardSmallIcon {
+  width: 14px;
+  height: 14px;
+  color: var(--color-shehealy-lilac-500);
+}
+
+.consultationStatusActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Card Header Status Indicator Layouts */
+.cardHeaderWithStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardStatusIndicatorWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pulsingIndicator,
+.completedIndicator,
+.chatIndicator,
+.alertIndicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pulsingIndicator {
+  background-color: #f77a52;
+  box-shadow: 0 0 0 0 rgba(247, 122, 82, 0.7);
+  animation: statusPulse 1.8s infinite cubic-bezier(0.66, 0, 0, 1);
+}
+
+.completedIndicator {
+  background-color: var(--color-shehealy-success-text);
+}
+
+.chatIndicator {
+  background-color: var(--color-shehealy-lilac-500);
+}
+
+.alertIndicator {
+  background-color: #d14770;
+  box-shadow: 0 0 0 0 rgba(209, 71, 112, 0.7);
+  animation: alertPulse 1.8s infinite cubic-bezier(0.66, 0, 0, 1);
+}
+
+@keyframes statusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(247, 122, 82, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(247, 122, 82, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(247, 122, 82, 0);
+  }
+}
+
+@keyframes alertPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(209, 71, 112, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(209, 71, 112, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(209, 71, 112, 0);
+  }
+}
+
+/* Responsive Overrides for Consultation Cards */
+@media (max-width: 768px) {
+  .consultationCard {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px;
+  }
+  
+  .consultationCardLeft {
+    width: 100%;
+  }
+  
+  .consultationCardRight {
+    width: 100%;
+    justify-content: space-between;
+    border-top: 1px solid rgba(82, 67, 112, 0.08);
+    padding-top: 12px;
+    gap: 12px;
+  }
+  
+  .consultationTimeMode {
+    align-items: flex-start;
   }
 }

@@ -404,9 +404,10 @@
 }
 
 .compactCard {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
+  border: 1px solid rgba(82, 67, 112, 0.08) !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 30px rgba(109, 87, 146, 0.03) !important;
+  padding: 24px !important;
+  border-radius: 20px !important;
 }
 

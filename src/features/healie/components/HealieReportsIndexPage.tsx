@@ -135,10 +135,13 @@ export default function HealieReportsIndexPage({
                   completedReports.items.map((assessment) => (
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
-                        <div>
-                          <h3 className={styles.itemTitle}>
-                            Assessment summary
-                          </h3>
+                        <div className={styles.cardHeaderWithStatus}>
+                          <div className={styles.cardStatusIndicatorWrap}>
+                            <span className={styles.completedIndicator} />
+                            <h3 className={styles.itemTitle}>
+                              Assessment summary
+                            </h3>
+                          </div>
                           <p className={styles.itemMeta}>
                             {getAssessmentStatusCopy(assessment)} •{" "}
                             {assessment.answer_count} responses
@@ -223,10 +226,13 @@ export default function HealieReportsIndexPage({
                   inProgressAssessments.items.map((assessment) => (
                     <article key={assessment.id} className={styles.itemCard}>
                       <div className={styles.itemTop}>
-                        <div>
-                          <h3 className={styles.itemTitle}>
-                            Assessment in progress
-                          </h3>
+                        <div className={styles.cardHeaderWithStatus}>
+                          <div className={styles.cardStatusIndicatorWrap}>
+                            <span className={styles.pulsingIndicator} />
+                            <h3 className={styles.itemTitle}>
+                              Assessment in progress
+                            </h3>
+                          </div>
                           <p className={styles.itemMeta}>
                             {getAssessmentStatusCopy(assessment)} •{" "}
                             {assessment.answer_count} responses so far

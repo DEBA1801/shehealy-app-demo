@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 
 import GlobalSignOutButton from '@/src/shared/components/GlobalSignOutButton';
 import type { HealieNotification } from '@/src/features/healie/lib/healiePortal';
+import PhotoInitialsAvatar from '@/src/shared/components/PhotoInitialsAvatar';
 import {
   healieCheckInNavItems,
   healiePrimaryNavItems,
@@ -59,7 +60,7 @@ function formatNotificationTimestamp(dateString: string): string {
   }).format(date);
 }
 
-function HealieNavIcon({ icon }: Pick<HealieNavItem, 'icon'>) {
+function HealieNavIcon({ icon }: { icon: HealieNavItem['icon'] | 'menu' }) {
   switch (icon) {
     case 'dashboard':
       return (
@@ -118,6 +119,14 @@ function HealieNavIcon({ icon }: Pick<HealieNavItem, 'icon'>) {
         <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
           <path d="M4 4.5h10a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 14 12.5H8l-3.5 2v-2H4A1.5 1.5 0 0 1 2.5 11V6A1.5 1.5 0 0 1 4 4.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M6 8h6M6 10.5h3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'menu':
+      return (
+        <svg className={styles.navIcon} viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <circle cx="3" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="9" cy="9" r="1.5" fill="currentColor" />
+          <circle cx="15" cy="9" r="1.5" fill="currentColor" />
         </svg>
       );
     default:
@@ -283,6 +292,15 @@ export default function HealieShell({ children }: { children: ReactNode }) {
 
   const [sessionChecked, setSessionChecked] = useState(false);
   const [hasSession, setHasSession] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
+  const [userPhoto, setUserPhoto] = useState<string | null>(null);
+
+  const userInitials = useMemo(() => {
+    if (!userName) return 'U';
+    const parts = userName.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }, [userName]);
 
   useEffect(() => {
     let active = true;
@@ -290,6 +308,8 @@ export default function HealieShell({ children }: { children: ReactNode }) {
       const session = await getClientSession();
       if (active) {
         setHasSession(Boolean(session?.access_token));
+        setUserName(session?.user?.user_metadata?.full_name ?? session?.user?.email ?? null);
+        setUserPhoto(session?.user?.user_metadata?.photo_url ?? null);
         setSessionChecked(true);
       }
     }
@@ -680,23 +700,50 @@ export default function HealieShell({ children }: { children: ReactNode }) {
                 onNotificationClick={dismissNotification}
               />
             ) : null}
-            <button
-              type="button"
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Close Healie navigation menu' : 'Open Healie navigation menu'}
-              className={styles.menuButton}
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              <span className={styles.menuIcon}>
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineTopOpen : ''}`.trim()} />
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineMiddleOpen : ''}`.trim()} />
-                <span className={`${styles.menuLine} ${mobileMenuOpen ? styles.menuLineBottomOpen : ''}`.trim()} />
-              </span>
-            </button>
+            {hasSession && sessionChecked ? (
+              <Link href="/healie/profile" className={styles.mobileAvatarLink}>
+                <PhotoInitialsAvatar
+                  src={userPhoto}
+                  initials={userInitials}
+                  className={styles.mobileAvatar}
+                  imageClassName={styles.mobileAvatarImage}
+                />
+              </Link>
+            ) : null}
           </div>
         </div>
 
         <div className={styles.contentInner}>{children}</div>
+
+        <nav className={styles.bottomNav} aria-label="Mobile navigation">
+          <Link href="/healie" className={`${styles.bottomNavLink} ${isActive(pathname, '/healie') ? styles.bottomNavLinkActive : ''}`}>
+            <HealieNavIcon icon="dashboard" />
+            <span className={styles.bottomNavLabel}>Home</span>
+          </Link>
+          <Link href="/healie/consultations" className={`${styles.bottomNavLink} ${isActive(pathname, '/healie/consultations') ? styles.bottomNavLinkActive : ''}`}>
+            <HealieNavIcon icon="consultations" />
+            <span className={styles.bottomNavLabel}>Consults</span>
+          </Link>
+          <Link href="/eiva-session" className={`${styles.bottomNavLink} ${styles.bottomNavLinkCenter}`}>
+            <div className={styles.centerIconBg}>
+              <HealieNavIcon icon="checkin" />
+            </div>
+            <span className={styles.bottomNavLabel}>Check-in</span>
+          </Link>
+          <Link href="/healie/chats" className={`${styles.bottomNavLink} ${isActive(pathname, '/healie/chats') ? styles.bottomNavLinkActive : ''}`}>
+            <HealieNavIcon icon="chats" />
+            <span className={styles.bottomNavLabel}>Chats</span>
+          </Link>
+          <button
+            type="button"
+            className={`${styles.bottomNavLink} ${mobileMenuOpen ? styles.bottomNavLinkActive : ''}`}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-expanded={mobileMenuOpen}
+          >
+            <HealieNavIcon icon="menu" />
+            <span className={styles.bottomNavLabel}>Menu</span>
+          </button>
+        </nav>
       </div>
     </div>
   );

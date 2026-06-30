@@ -1,4 +1,4 @@
-import HealerProfilePage from '@/src/features/healie/components/HealerProfilePage';
+import PortalHealerProfilePage from '@/src/features/healie/components/PortalHealerProfilePage';
 import { requireHealiePageSession } from '@/src/features/healie/lib/healieServerSession';
 import ScrollToTopOnMount from '@/src/shared/components/ScrollToTopOnMount';
 
@@ -26,11 +26,10 @@ export default async function HealerProfileRoute({
   return (
     <>
       <ScrollToTopOnMount />
-      <HealerProfilePage
+      <PortalHealerProfilePage
         healerId={resolvedParams.healerId}
         initialSelectedSlotId={resolvedSearchParams?.slot}
         autoOpenBooking={resolvedSearchParams?.book === '1'}
-        isPortal={true}
       />
     </>
   );

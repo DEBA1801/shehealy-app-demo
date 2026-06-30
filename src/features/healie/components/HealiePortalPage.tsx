@@ -431,108 +431,107 @@ export default function HealiePortalPage({
               </div>
 
               {visibleConsultations.length > 0 ? (
-                <div className={styles.consultationTableWrap}>
-                  <table className={styles.consultationTable}>
-                    <thead>
-                      <tr>
-                        <th>Healer</th>
-                        <th>Date &amp; Time</th>
-                        <th>Status</th>
-                        <th>Mode</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleConsultations.map((appointment) => {
-                        const healerProfileHref = appointment.healer_slug
-                          ? `/healie/healers/${appointment.healer_slug}`
-                          : "/healie/healers";
-                        const statusClassName = getAppointmentStatusClassName(
-                          appointment.status,
-                        );
+                <div className={styles.consultationsList}>
+                  {visibleConsultations.map((appointment) => {
+                    const healerProfileHref = appointment.healer_slug
+                      ? `/healie/healers/${appointment.healer_slug}`
+                      : "/healie/healers";
+                    const statusClassName = getAppointmentStatusClassName(
+                      appointment.status,
+                    );
+                    const appointmentHref = `/healie/consultations/${appointment.id}`;
 
-                        const appointmentHref = `/healie/consultations/${appointment.id}`;
+                    let dayNum = "--";
+                    let monthName = "---";
+                    if (appointment.starts_at) {
+                      const dateObj = new Date(appointment.starts_at);
+                      if (!Number.isNaN(dateObj.getTime())) {
+                        dayNum = dateObj.getDate().toString();
+                        monthName = dateObj.toLocaleDateString("en-IN", { month: "short" }).toUpperCase();
+                      }
+                    }
 
-                        return (
-                          <tr
-                            key={appointment.id}
-                            className={styles.consultationTableInteractiveRow}
-                            role="link"
-                            tabIndex={0}
-                            aria-label={`Open appointment details for ${appointment.healer_name}`}
-                            onClick={() => {
-                              router.push(appointmentHref);
-                            }}
-                            onKeyDown={(event) => {
-                              if (event.key !== "Enter" && event.key !== " ") {
-                                return;
+                    return (
+                      <div
+                        key={appointment.id}
+                        className={styles.consultationCard}
+                        role="link"
+                        tabIndex={0}
+                        aria-label={`Open appointment details for ${appointment.healer_name}`}
+                        onClick={() => {
+                          router.push(appointmentHref);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter" && event.key !== " ") {
+                            return;
+                          }
+                          event.preventDefault();
+                          router.push(appointmentHref);
+                        }}
+                        onMouseEnter={() => {
+                          router.prefetch(appointmentHref);
+                        }}
+                      >
+                        <div className={styles.consultationCardLeft}>
+                          <div className={styles.calendarBadge}>
+                            <span className={styles.calendarMonth}>{monthName}</span>
+                            <span className={styles.calendarDay}>{dayNum}</span>
+                          </div>
+
+                          <div className={styles.consultationHealerInfo}>
+                            <PhotoInitialsAvatar
+                              src={appointment.healer_photo_url}
+                              initials={getHealerDisplayInitials(
+                                appointment.healer_name,
+                              )}
+                              className={styles.consultationAvatar}
+                              imageClassName={
+                                styles.consultationAvatarImage
                               }
+                            />
+                            <div className={styles.healerMetaTexts}>
+                              <p className={styles.consultationHealerName}>
+                                {appointment.healer_name}
+                              </p>
+                              <p className={styles.consultationHealerTitle}>
+                                {appointment.healer_title}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
 
-                              event.preventDefault();
-                              router.push(appointmentHref);
-                            }}
-                            onMouseEnter={() => {
-                              router.prefetch(appointmentHref);
-                            }}
-                          >
-                            <td data-label="Healer">
-                              <div className={styles.consultationIdentityCell}>
-                                <PhotoInitialsAvatar
-                                  src={appointment.healer_photo_url}
-                                  initials={getHealerDisplayInitials(
-                                    appointment.healer_name,
-                                  )}
-                                  className={styles.consultationAvatar}
-                                  imageClassName={
-                                    styles.consultationAvatarImage
-                                  }
-                                />
-                                <div>
-                                  <p className={styles.consultationCellTitle}>
-                                    {appointment.healer_name}
-                                  </p>
-                                  <p className={styles.consultationCellMeta}>
-                                    {appointment.healer_title}
-                                  </p>
-                                </div>
-                              </div>
-                            </td>
-                            <td data-label="Date &amp; time">
-                              <div className={styles.consultationDateTimeCell}>
-                                <p className={styles.consultationCellTitle}>
-                                  {formatDateLabel(appointment.starts_at)}
-                                </p>
-                                <p className={styles.consultationCellMeta}>
-                                  {formatTimeLabel(appointment.starts_at)}
-                                </p>
-                              </div>
-                            </td>
-                            <td data-label="Status">
-                              <span
-                                className={`${styles.statusBadge} ${statusClassName}`.trim()}
-                              >
-                                {formatAppointmentStatus(appointment.status)}
-                              </span>
-                            </td>
-                            <td data-label="Mode">
-                              <span className={styles.modeBadge}>
-                                {formatModeLabel(appointment.consultation_mode)}
-                              </span>
-                            </td>
-                            <td data-label="Actions">
-                              <div className={styles.consultationRowActions}>
-                                <HealieConsultationActionMenu
-                                  appointmentHref={appointmentHref}
-                                  healerName={appointment.healer_name}
-                                  healerProfileHref={healerProfileHref}
-                                />
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                        <div className={styles.consultationCardRight}>
+                          <div className={styles.consultationTimeMode}>
+                            <div className={styles.timeLabelWrap}>
+                              <svg className={styles.cardSmallIcon} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5"/>
+                                <path d="M8 4.5V8.5L10.5 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                              </svg>
+                              <span>{formatTimeLabel(appointment.starts_at)}</span>
+                            </div>
+                            <span className={styles.modeBadge}>
+                              {formatModeLabel(appointment.consultation_mode)}
+                            </span>
+                          </div>
+
+                          <div className={styles.consultationStatusActions}>
+                            <span
+                              className={`${styles.statusBadge} ${statusClassName}`.trim()}
+                            >
+                              {formatAppointmentStatus(appointment.status)}
+                            </span>
+                            <div className={styles.consultationRowActions}>
+                              <HealieConsultationActionMenu
+                                appointmentHref={appointmentHref}
+                                healerName={appointment.healer_name}
+                                healerProfileHref={healerProfileHref}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className={styles.stack}>
@@ -620,12 +619,19 @@ export default function HealiePortalPage({
                     recentAssessmentPreview.map((assessment) => (
                       <article key={assessment.id} className={styles.itemCard}>
                         <div className={styles.itemTop}>
-                          <div>
-                            <h3 className={styles.itemTitle}>
-                              {assessment.completed_at
-                                ? "Assessment summary"
-                                : "Assessment in progress"}
-                            </h3>
+                          <div className={styles.cardHeaderWithStatus}>
+                            <div className={styles.cardStatusIndicatorWrap}>
+                              {assessment.can_resume ? (
+                                <span className={styles.pulsingIndicator} />
+                              ) : (
+                                <span className={styles.completedIndicator} />
+                              )}
+                              <h3 className={styles.itemTitle}>
+                                {assessment.completed_at
+                                  ? "Assessment summary"
+                                  : "Assessment in progress"}
+                              </h3>
+                            </div>
                             <p className={styles.itemMeta}>
                               {getAssessmentStatusCopy(assessment)} •{" "}
                               {assessment.answer_count} responses
@@ -714,8 +720,15 @@ export default function HealiePortalPage({
                         className={`${styles.itemCard} ${getChatTone(chat)}`.trim()}
                       >
                         <div className={styles.itemTop}>
-                          <div>
-                            <h3 className={styles.itemTitle}>{chat.title}</h3>
+                          <div className={styles.cardHeaderWithStatus}>
+                            <div className={styles.cardStatusIndicatorWrap}>
+                              {chat.escalation_recommended ? (
+                                <span className={styles.alertIndicator} />
+                              ) : (
+                                <span className={styles.chatIndicator} />
+                              )}
+                              <h3 className={styles.itemTitle}>{chat.title}</h3>
+                            </div>
                             <p className={styles.itemMeta}>
                               {chat.severity
                                 ? `Risk signal: ${chat.severity}`

@@ -1,0 +1,337 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, Search } from 'lucide-react';
+
+import type { HealerRecord } from '@/src/shared/lib/healers';
+import PortalHealerCard from './PortalHealerCard';
+import styles from './PortalHealerListingPage.module.css';
+
+type PortalHealerFiltersProps = {
+  healers: HealerRecord[];
+};
+
+type FilterOverlay = 'expertise' | 'language' | null;
+
+function extractFilterOptions(healers: HealerRecord[]) {
+  const focusAreasSet = new Set<string>();
+  const languagesSet = new Set<string>();
+  const modesSet = new Set<string>();
+
+  for (const healer of healers) {
+    for (const area of healer.focusAreas) focusAreasSet.add(area);
+    for (const lang of healer.languages) languagesSet.add(lang);
+    for (const mode of healer.consultationModes) modesSet.add(mode);
+  }
+
+  return {
+    focusAreas: [...focusAreasSet].sort(),
+    languages: [...languagesSet].sort(),
+    modes: [...modesSet].sort(),
+  };
+}
+
+function formatModeLabel(mode: string): string {
+  switch (mode) {
+    case 'voice': return 'Voice';
+    case 'video': return 'Video';
+    case 'chat': return 'Chat';
+    case 'in_person': return 'In-person';
+    default: return mode;
+  }
+}
+
+export default function PortalHealerFilters({ healers }: PortalHealerFiltersProps) {
+  const [selectedFocusAreas, setSelectedFocusAreas] = useState<Set<string>>(new Set());
+  const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
+  const [selectedModes, setSelectedModes] = useState<Set<string>>(new Set());
+  const [openOverlay, setOpenOverlay] = useState<FilterOverlay>(null);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+
+  const options = useMemo(() => extractFilterOptions(healers), [healers]);
+
+  useEffect(() => {
+    if (openOverlay === null) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!filterBarRef.current?.contains(event.target as Node)) {
+        setOpenOverlay(null);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenOverlay(null);
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openOverlay]);
+
+  const hasActiveFilters =
+    selectedFocusAreas.size > 0 ||
+    selectedLanguages.size > 0 ||
+    selectedModes.size > 0;
+
+  const filteredHealers = useMemo(() => {
+    return healers.filter((healer) => {
+      if (
+        selectedFocusAreas.size > 0 &&
+        !healer.focusAreas.some((area) => selectedFocusAreas.has(area))
+      ) {
+        return false;
+      }
+
+      if (
+        selectedLanguages.size > 0 &&
+        !healer.languages.some((lang) => selectedLanguages.has(lang))
+      ) {
+        return false;
+      }
+
+      if (
+        selectedModes.size > 0 &&
+        !healer.consultationModes.some((mode) => selectedModes.has(mode))
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [healers, selectedFocusAreas, selectedLanguages, selectedModes]);
+
+  function toggleFilter(
+    set: Set<string>,
+    setter: (s: Set<string>) => void,
+    value: string,
+  ) {
+    const next = new Set(set);
+    if (next.has(value)) {
+      next.delete(value);
+    } else {
+      next.add(value);
+    }
+    setter(next);
+  }
+
+  function clearAll() {
+    setSelectedFocusAreas(new Set());
+    setSelectedLanguages(new Set());
+    setSelectedModes(new Set());
+    setOpenOverlay(null);
+  }
+
+  function toggleOverlay(overlay: Exclude<FilterOverlay, null>) {
+    setOpenOverlay((current) => (current === overlay ? null : overlay));
+  }
+
+  function getCountLabel(count: number) {
+    return count > 0 ? `${count} selected` : 'Any';
+  }
+
+  return (
+    <>
+      {/* Filter Bar */}
+      <div ref={filterBarRef} className={styles.filterBar}>
+        <div className={styles.filterMenu}>
+          <button
+            type="button"
+            className={
+              selectedFocusAreas.size > 0
+                ? styles.filterTriggerActive
+                : styles.filterTrigger
+            }
+            aria-expanded={openOverlay === 'expertise'}
+            aria-controls="healer-expertise-filter"
+            onClick={() => toggleOverlay('expertise')}
+          >
+            <span>Expertise</span>
+            <span className={styles.filterTriggerMeta}>
+              {getCountLabel(selectedFocusAreas.size)}
+            </span>
+            <ChevronDown
+              className={styles.filterTriggerIcon}
+              size={14}
+              aria-hidden="true"
+            />
+          </button>
+
+          {openOverlay === 'expertise' && (
+            <div
+              id="healer-expertise-filter"
+              className={styles.filterOverlay}
+              role="group"
+              aria-label="Expertise filters"
+            >
+              <div className={styles.overlayHeader}>
+                <span>Choose expertise</span>
+                {selectedFocusAreas.size > 0 && (
+                  <button
+                    type="button"
+                    className={styles.overlayClearBtn}
+                    onClick={() => setSelectedFocusAreas(new Set())}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className={styles.overlayChipGroup}>
+                {options.focusAreas.map((area) => (
+                  <button
+                    key={area}
+                    type="button"
+                    className={
+                      selectedFocusAreas.has(area) ? styles.chipActive : styles.chip
+                    }
+                    onClick={() =>
+                      toggleFilter(selectedFocusAreas, setSelectedFocusAreas, area)
+                    }
+                  >
+                    {area}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.overlayDoneBtn}
+                onClick={() => setOpenOverlay(null)}
+              >
+                Done
+              </button>
+            </div>
+          )}
+        </div>
+
+        {options.languages.length > 1 && (
+          <>
+            <div className={styles.filterMenu}>
+              <button
+                type="button"
+                className={
+                  selectedLanguages.size > 0
+                    ? styles.filterTriggerActive
+                    : styles.filterTrigger
+                }
+                aria-expanded={openOverlay === 'language'}
+                aria-controls="healer-language-filter"
+                onClick={() => toggleOverlay('language')}
+              >
+                <span>Language</span>
+                <span className={styles.filterTriggerMeta}>
+                  {getCountLabel(selectedLanguages.size)}
+                </span>
+                <ChevronDown
+                  className={styles.filterTriggerIcon}
+                  size={14}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {openOverlay === 'language' && (
+                <div
+                  id="healer-language-filter"
+                  className={styles.filterOverlay}
+                  role="group"
+                  aria-label="Language filters"
+                >
+                  <div className={styles.overlayHeader}>
+                    <span>Choose language</span>
+                    {selectedLanguages.size > 0 && (
+                      <button
+                        type="button"
+                        className={styles.overlayClearBtn}
+                        onClick={() => setSelectedLanguages(new Set())}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className={styles.overlayChipGroup}>
+                    {options.languages.map((lang) => (
+                      <button
+                        key={lang}
+                        type="button"
+                        className={
+                          selectedLanguages.has(lang) ? styles.chipActive : styles.chip
+                        }
+                        onClick={() =>
+                          toggleFilter(selectedLanguages, setSelectedLanguages, lang)
+                        }
+                      >
+                        {lang}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.overlayDoneBtn}
+                    onClick={() => setOpenOverlay(null)}
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {options.modes.length > 1 && (
+          <>
+            <div className={styles.filterDivider} />
+            <span className={styles.filterLabel}>Mode</span>
+            <div className={styles.chipGroup}>
+              {options.modes.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={selectedModes.has(mode) ? styles.chipActive : styles.chip}
+                  onClick={() => toggleFilter(selectedModes, setSelectedModes, mode)}
+                >
+                  {formatModeLabel(mode)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {hasActiveFilters && (
+          <>
+            <div className={styles.filterDivider} />
+            <button type="button" className={styles.clearBtn} onClick={clearAll}>
+              Clear all
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Results */}
+      {filteredHealers.length > 0 ? (
+        <section className={styles.grid}>
+          {filteredHealers.map((healer) => (
+            <PortalHealerCard key={healer.id} healer={healer} />
+          ))}
+        </section>
+      ) : (
+        <section className={styles.emptyState}>
+          <Search className={styles.emptyIcon} size={40} strokeWidth={1.5} />
+          <h2>No healers match your filters</h2>
+          <p>
+            Try removing a filter to see more therapists, or check back later
+            for new availability.
+          </p>
+          {hasActiveFilters && (
+            <button type="button" className={styles.clearBtn} onClick={clearAll}>
+              Clear all filters
+            </button>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
