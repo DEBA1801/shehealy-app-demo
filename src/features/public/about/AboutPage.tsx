@@ -294,26 +294,26 @@ export function AboutPage() {
               currentPath="/about"
             />
 
-            <div className="grid flex-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-              <SectionReveal className="relative z-10">
-                <div className="inline-flex items-center gap-3 rounded-full border border-white/70 bg-white/72 px-4 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500 shadow-sm backdrop-blur-md">
-                  <span className="h-2 w-2 rounded-full bg-shehealy-lilac-400" />
-                  About SheHealy
+            <div className="flex flex-col items-center justify-center text-center max-w-4xl mx-auto pt-20 pb-16 px-4">
+              <SectionReveal className="flex flex-col items-center">
+                {/* Eyebrow kicker */}
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/70 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-shehealy-lilac-500 shadow-sm backdrop-blur-md">
+                  <span className="h-1.5 w-1.5 rounded-full bg-shehealy-lilac-400 animate-pulse" />
+                  Our Mission & Philosophy
                 </div>
-                <p className="mb-5 mt-6 text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-                  Women-first digital healthcare
-                </p>
+
+                {/* Big typography title */}
                 <motion.h1
                   ref={heroHeadingRef}
                   initial={
                     prefersReducedMotion
                       ? false
-                      : { opacity: 0, y: 22, filter: "blur(10px)" }
+                      : { opacity: 0, y: 24, filter: "blur(8px)" }
                   }
                   whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   viewport={{ once: true, margin: "-80px" }}
                   transition={{
-                    duration: prefersReducedMotion ? 0 : 0.75,
+                    duration: prefersReducedMotion ? 0 : 0.8,
                     ease: homepageEase,
                   }}
                   style={
@@ -329,125 +329,30 @@ export function AboutPage() {
                           color: "transparent",
                         }
                   }
-                  className="max-w-4xl font-display text-5xl font-semibold leading-[0.92] tracking-[-0.07em] text-shehealy-ink sm:text-6xl lg:text-[5.15rem]"
+                  className="mt-8 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink max-w-3xl"
                 >
-                  We built SheHealy so asking for care can feel safe, private,
-                  and deeply human.
+                  A Place Where Women's Healthcare Comes Full Circle
                 </motion.h1>
-                <p className="mt-8 max-w-2xl text-base leading-8 text-shehealy-muted sm:text-lg">
-                  SheHealy is a women-focused healthcare platform created for
-                  moments when you know you need support, but do not want to
-                  feel judged, rushed, or dismissed. We bring together expert
-                  care, emotional sensitivity, and privacy so your first step
-                  can feel lighter.
+
+                {/* Compelling description copy */}
+                <p className="mt-6 text-base sm:text-lg leading-relaxed text-shehealy-muted max-w-2xl">
+                  Accessible online therapy, physical health, and gynecological support for women seeking lasting wellness. We believe in providing structured care that fits your life, respects your boundaries, and honors your journey.
                 </p>
 
-                <div className="mt-10 flex flex-col gap-4 sm:flex-row">
+                {/* Styled centered CTA buttons */}
+                <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
                   <Link
                     href="/auth?next=/healie/healers&type=healie"
-                    className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_22px_40px_rgba(49,41,63,0.22)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
+                    className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-shehealy-ink px-8 text-sm font-bold text-white shadow-[0_16px_32px_rgba(49,41,63,0.18)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32] w-full sm:w-auto"
                   >
-                    Book a Consultation
+                    Book Appointment
                   </Link>
                   <Link
                     href="/eiva-session"
-                    className="inline-flex min-h-14 items-center justify-center rounded-full border border-white/70 bg-white/82 px-7 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white"
+                    className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/70 bg-white/70 px-8 text-sm font-bold text-shehealy-ink shadow-[0_8px_24px_rgba(114,92,149,0.06)] transition duration-300 hover:-translate-y-0.5 hover:bg-white w-full sm:w-auto"
                   >
                     Start with Eiva
                   </Link>
-                </div>
-
-                <div className="mt-10 grid max-w-3xl gap-3 sm:grid-cols-3">
-                  {[
-                    [
-                      "2025",
-                      "We started with one clear belief: women deserve a better care experience.",
-                    ],
-                    [
-                      "Online-first",
-                      "We make expert consultations easier to access from home.",
-                    ],
-                    [
-                      "Women-centered",
-                      "We build every touchpoint around trust, comfort, and emotional safety.",
-                    ],
-                  ].map(([label, detail]) => (
-                    <div
-                      key={label}
-                      className="rounded-[1.4rem] border border-white/70 bg-white/62 px-4 py-4 shadow-[0_14px_36px_rgba(114,92,149,0.08)] backdrop-blur-lg"
-                    >
-                      <p className="text-sm font-semibold text-shehealy-ink">
-                        {label}
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-shehealy-muted">
-                        {detail}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </SectionReveal>
-
-              <SectionReveal className="relative" delay={0.08}>
-                <div className="relative overflow-hidden rounded-[2.3rem] border border-white/55 bg-white/60 p-5 shadow-[0_34px_95px_rgba(109,87,146,0.14)] backdrop-blur-xl">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,232,241,0.54),transparent_22%),radial-gradient(circle_at_bottom_left,rgba(221,205,255,0.52),transparent_30%)]" />
-                  
-                  <div className="relative grid gap-5">
-                    {/* Feature Highlight Widget */}
-                    <div className="rounded-[1.8rem] border border-white/80 bg-white/85 p-6 shadow-[0_12px_36px_rgba(109,87,146,0.06)]">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5 text-shehealy-lilac-500">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-shehealy-lilac-100">
-                            <Lock className="h-4 w-4" />
-                          </div>
-                          <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Privacy Shield</span>
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          Active
-                        </span>
-                      </div>
-                      <h3 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight text-shehealy-ink">
-                        100% Secure & Confidential consultations
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-shehealy-muted">
-                        Every message, medical history, and video call is end-to-end encrypted. We prioritize emotional safety so you can share without boundaries.
-                      </p>
-                    </div>
-
-                    {/* Features Quick Grid */}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="rounded-[1.6rem] border border-white/85 bg-white/85 p-5 shadow-[0_8px_24px_rgba(109,87,146,0.04)]">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-shehealy-lilac-100 text-shehealy-lilac-500">
-                          <Brain className="h-5 w-5" />
-                        </div>
-                        <h4 className="mt-3.5 text-[14px] font-bold text-shehealy-ink">Expert Team</h4>
-                        <p className="mt-1.5 text-xs leading-relaxed text-shehealy-muted">
-                          Qualified clinical psychologists, psychiatrists, and specialized therapists.
-                        </p>
-                      </div>
-
-                      <div className="rounded-[1.6rem] border border-white/85 bg-white/85 p-5 shadow-[0_8px_24px_rgba(109,87,146,0.04)]">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-shehealy-rose-100 text-shehealy-rose-text">
-                          <Sparkles className="h-5 w-5" />
-                        </div>
-                        <h4 className="mt-3.5 text-[14px] font-bold text-shehealy-ink">Eiva AI Assistant</h4>
-                        <p className="mt-1.5 text-xs leading-relaxed text-shehealy-muted">
-                          AI guided assessments and check-ins available 24/7.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Quick Access Card */}
-                    <div className="rounded-[1.6rem] border border-shehealy-accent-border bg-shehealy-accent-soft p-5">
-                      <div className="flex items-center gap-2 text-shehealy-rose-text">
-                        <Heart className="h-4.5 w-4.5" />
-                        <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Our Care Scope</span>
-                      </div>
-                      <p className="mt-3 text-sm font-medium leading-relaxed text-shehealy-ink">
-                        Physiotherapy, Gynecology, Mental Health, and Physician Consults all integrated into a unified supportive care ecosystem.
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </SectionReveal>
             </div>
