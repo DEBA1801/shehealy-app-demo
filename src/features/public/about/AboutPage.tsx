@@ -281,7 +281,7 @@ export function AboutPage() {
       <main className="overflow-x-hidden">
         <section className="relative overflow-hidden">
           {/* Soothing background image representing women's mental health */}
-          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22]" style={{ backgroundImage: 'url("/images/about_hero_bg.jpg")' }} />
+          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
           {/* Mesh gradient overlay for premium lighting and contrast */}
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.5),transparent_35%),radial-gradient(circle_at_80%_12%,rgba(223,204,255,0.4),transparent_30%),linear-gradient(180deg,transparent_0%,rgba(250,243,251,0.5)_60%,#faf3fb_100%)]" />
 
@@ -333,7 +333,7 @@ export function AboutPage() {
                   }
                   className="mt-8 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink max-w-3xl"
                 >
-                  A Place Where Women's Healthcare Comes Full Circle
+                  A Sanctuary for Women's Health, Healing, and Peace of Mind
                 </motion.h1>
 
                 {/* Compelling description copy */}
