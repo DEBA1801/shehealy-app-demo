@@ -11,6 +11,24 @@ import {
   useTransform,
 } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import {
+  Brain,
+  Award,
+  Leaf,
+  ChevronLeft,
+  Calendar,
+  MapPin,
+  Clock,
+  CreditCard,
+  GraduationCap,
+  Mail,
+  Phone,
+  Shield,
+  Heart,
+  Sparkles,
+  Quote,
+  Lock,
+} from "lucide-react";
 
 import { MinimalFooter, PublicSiteHeader, publicMarketingNavLinks } from "@/src/features/public/homepage";
 import { homepageEase } from "@/src/features/public/homepage/motion";
@@ -72,25 +90,27 @@ const founderStories = [
     imageSrc: "/about-founders/Dr-Devesh.png",
     imageAlt: "Portrait of Dr. Devesh Rawat",
     heading: "A vision shaped by medicine, community care, and digital health",
-    body: "Devesh Rawat, began his medical journey in 2014 with an MBBS degree in the Philippines. After graduating in 2020, he returned to India, serving as a Junior Resident Healer at Nayati Hospital during the COVID-19 pandemic and later at a trust hospital, focusing on community care. In 2023, he moved to Germany for further training and discovered a passion for digital healthcare innovation. In 2024, he pursued a Master’s in Entrepreneurship in Digital Health at the Medical University of Graz, Austria, and launched a women-centric healthcare venture in India to improve access and outcomes for women’s health.",
+    quote: "We are bridging the gap between clinical excellence and digital access, ensuring that quality healthcare is never out of reach for women.",
+    body: "Devesh began his medical journey with an MBBS degree and served as a Junior Resident Healer focusing on community care. Moving to Germany and Austria, he pursued a Master’s in Entrepreneurship in Digital Health, co-founding SheHealy to transform women's digital healthcare in India.",
     highlights: [
-      "Understood how often quality care feels hard to access in real life.",
-      "Brought a digital-health perspective to women-centered care in India.",
-      "Helped build SheHealy as a more thoughtful and reachable healthcare experience.",
+      "MBBS & Residency in Community Care",
+      "M.Sc. in Digital Health (Austria)",
+      "Digital Health Innovator & Tech Lead",
     ],
   },
   {
     name: "Dr. Geetika PT",
     role: "Co-Founder and COO",
-    qualification: "BPT(Delhi University), MPT",
+    qualification: "BPT (Delhi University), MPT",
     imageSrc: "/about-founders/Dr-Geetika.png",
     imageAlt: "Portrait of Dr. Geetika PT",
     heading: "A care model shaped by listening to women more closely",
-    body: "Dr. Geetika is the co-founder and COO of SheHealy, a women-focused healthcare platform committed to delivering compassionate, accessible, and personalized care. A graduate of Delhi University, she has worked across some of India’s most respected medical institutions, including Safdarjung Hospital, BL Kapoor, and SVNIRTAR.During the pandemic, she began offering virtual consultations and connected deeply with women who felt overlooked in traditional healthcare. Their stories revealed a clear need for a more understanding, empathetic, and inclusive approach to care. Motivated by these experiences, Dr. Geetika co-founded SheHealy to create a safe space where women feel heard, supported, and empowered to take charge of their health. For her, this is not just a professional pursuit—it’s a mission to transform how women experience healthcare in India",
+    quote: "Healing begins when you feel truly heard. We built SheHealy to be the safe space I wished my patients had.",
+    body: "Dr. Geetika is a clinical physiotherapist with extensive experience across premier institutions like Safdarjung Hospital and BL Kapoor. During the pandemic, her virtual consultations with women exposed critical gaps in empathetic care, leading her to co-found SheHealy.",
     highlights: [
-      "Grounded SheHealy in compassion, access, and practical support.",
-      "Focused on building a space where women feel heard and respected.",
-      "Turned clinical insight into a more inclusive journey into care.",
+      "BPT (Delhi University) & MPT",
+      "Clinical experience at Safdarjung & BLK",
+      "Virtual Care Pioneer during COVID-19",
     ],
   },
 ];
@@ -117,11 +137,11 @@ const carePrinciples = [
 ];
 
 const contactPoints = [
-  "Founded in 2025",
-  "Delhi-based team",
-  "Mon - Sat : 9.00 AM - 5.00 PM",
-  "info@shehealy.com",
-  "+91 96341 79237",
+  { label: "Founded in 2025", icon: Calendar },
+  { label: "Delhi-based team", icon: MapPin },
+  { label: "Mon - Sat: 9am - 5pm", icon: Clock },
+  { label: "info@shehealy.com", href: "mailto:info@shehealy.com", icon: Mail },
+  { label: "+91 96341 79237", href: "tel:+919634179237", icon: Phone },
 ];
 
 function ChevronRightIcon() {
@@ -368,52 +388,63 @@ export function AboutPage() {
               </SectionReveal>
 
               <SectionReveal className="relative" delay={0.08}>
-                <div className="relative overflow-hidden rounded-[2.3rem] border border-white/55 bg-white/60 p-4 shadow-[0_34px_95px_rgba(110,87,145,0.18)] backdrop-blur-xl">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(254,237,246,0.95),transparent_26%),radial-gradient(circle_at_bottom_left,rgba(219,201,255,0.82),transparent_30%)]" />
-                  <div className="relative grid gap-4">
-                    <div className="rounded-[1.8rem] border border-white/65 bg-white/78 p-6 shadow-[0_16px_42px_rgba(110,87,145,0.12)]">
-                      <div className="flex items-center gap-3 text-shehealy-lilac-500">
-                        <CareArcIcon />
-                        <p className="text-sm font-semibold uppercase tracking-[0.22em]">
-                          Founding mission
+                <div className="relative overflow-hidden rounded-[2.3rem] border border-white/55 bg-white/60 p-5 shadow-[0_34px_95px_rgba(109,87,146,0.14)] backdrop-blur-xl">
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,232,241,0.54),transparent_22%),radial-gradient(circle_at_bottom_left,rgba(221,205,255,0.52),transparent_30%)]" />
+                  
+                  <div className="relative grid gap-5">
+                    {/* Feature Highlight Widget */}
+                    <div className="rounded-[1.8rem] border border-white/80 bg-white/85 p-6 shadow-[0_12px_36px_rgba(109,87,146,0.06)]">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5 text-shehealy-lilac-500">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-shehealy-lilac-100">
+                            <Lock className="h-4 w-4" />
+                          </div>
+                          <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Privacy Shield</span>
+                        </div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          Active
+                        </span>
+                      </div>
+                      <h3 className="mt-4 font-display text-2xl font-bold leading-tight tracking-tight text-shehealy-ink">
+                        100% Secure & Confidential consultations
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-shehealy-muted">
+                        Every message, medical history, and video call is end-to-end encrypted. We prioritize emotional safety so you can share without boundaries.
+                      </p>
+                    </div>
+
+                    {/* Features Quick Grid */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="rounded-[1.6rem] border border-white/85 bg-white/85 p-5 shadow-[0_8px_24px_rgba(109,87,146,0.04)]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-shehealy-lilac-100 text-shehealy-lilac-500">
+                          <Brain className="h-5 w-5" />
+                        </div>
+                        <h4 className="mt-3.5 text-[14px] font-bold text-shehealy-ink">Expert Team</h4>
+                        <p className="mt-1.5 text-xs leading-relaxed text-shehealy-muted">
+                          Qualified clinical psychologists, psychiatrists, and specialized therapists.
                         </p>
                       </div>
-                      <p className="mt-5 font-display text-3xl font-medium leading-tight tracking-[-0.05em] text-shehealy-ink">
-                        We are here to offer expert care in a safe, private, and
-                        compassionate space.
-                      </p>
-                      <p className="mt-4 text-sm leading-7 text-shehealy-muted">
-                        Founded by Dr. Geetika and Dr. Devesh Rawat, SheHealy
-                        was created to help women access personalized care
-                        without hesitation.
-                      </p>
+
+                      <div className="rounded-[1.6rem] border border-white/85 bg-white/85 p-5 shadow-[0_8px_24px_rgba(109,87,146,0.04)]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-shehealy-rose-100 text-shehealy-rose-text">
+                          <Sparkles className="h-5 w-5" />
+                        </div>
+                        <h4 className="mt-3.5 text-[14px] font-bold text-shehealy-ink">Eiva AI Assistant</h4>
+                        <p className="mt-1.5 text-xs leading-relaxed text-shehealy-muted">
+                          AI guided assessments and check-ins available 24/7.
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {supportThemes.slice(0, 2).map((theme) => (
-                        <article
-                          key={theme.title}
-                          className="rounded-[1.6rem] border border-white/65 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(247,242,255,0.82))] p-5 shadow-[0_12px_28px_rgba(110,87,145,0.1)]"
-                        >
-                          <p className="text-sm font-semibold text-shehealy-ink">
-                            {theme.title}
-                          </p>
-                          <p className="mt-2 text-sm leading-6 text-shehealy-muted">
-                            {theme.body}
-                          </p>
-                        </article>
-                      ))}
-                    </div>
-
-                    <div className="rounded-[1.6rem] border border-shehealy-accent-border bg-shehealy-accent-soft px-5 py-4">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-shehealy-rose-text">
-                        Care you can access here
-                      </p>
-                      <p className="mt-2 text-sm leading-7 text-shehealy-ink">
-                        From physiotherapy and gynecology to general physician
-                        care and mental health support, we are building a place
-                        where women can reach the right help with more ease and
-                        confidence.
+                    {/* Quick Access Card */}
+                    <div className="rounded-[1.6rem] border border-shehealy-accent-border bg-shehealy-accent-soft p-5">
+                      <div className="flex items-center gap-2 text-shehealy-rose-text">
+                        <Heart className="h-4.5 w-4.5" />
+                        <span className="text-[11px] font-bold uppercase tracking-[0.2em]">Our Care Scope</span>
+                      </div>
+                      <p className="mt-3 text-sm font-medium leading-relaxed text-shehealy-ink">
+                        Physiotherapy, Gynecology, Mental Health, and Physician Consults all integrated into a unified supportive care ecosystem.
                       </p>
                     </div>
                   </div>
@@ -429,83 +460,52 @@ export function AboutPage() {
           id="why-shehealy"
         >
           <div className="mx-auto max-w-7xl">
-            <div className="grid gap-8 lg:grid-cols-[0.86fr_1.14fr] lg:gap-14">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-                  Why we exist
-                </p>
-                <h2 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
-                  We exist for the things women often carry quietly.
-                </h2>
-                <p className="mt-6 max-w-xl text-base leading-8 text-shehealy-muted">
-                  Sometimes what you are carrying does not fit neatly into a
-                  label. It may feel like stress, panic, irritation, emotional
-                  exhaustion, loneliness, or simply too much all at once. We
-                  created SheHealy so you can begin from that truth and still
-                  find meaningful support.
-                </p>
+            <div className="text-center max-w-3xl mx-auto mb-16">
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+                Why We Exist
+              </p>
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
+                We are building care around the things women carry quietly.
+              </h2>
+              <p className="mt-5 text-base leading-8 text-shehealy-muted">
+                Sometimes what you are carrying does not fit neatly into a label. We created SheHealy to make seeking care feel respectful, light, and completely free of judgment.
+              </p>
+            </div>
 
-                <div className="relative mt-8 overflow-hidden rounded-[2rem] border border-white/70 bg-white/76 p-3 shadow-[0_22px_54px_rgba(109,87,146,0.1)] backdrop-blur-xl">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,232,241,0.54),transparent_22%),radial-gradient(circle_at_bottom_right,rgba(221,205,255,0.52),transparent_30%)]" />
-                  <div className="relative overflow-hidden rounded-[1.5rem]">
-                    <Image
-                      src="https://images.pexels.com/photos/8011797/pexels-photo-8011797.jpeg?auto=compress&cs=tinysrgb&w=1200"
-                      alt="A woman sitting thoughtfully on the floor, reflecting through emotional stress"
-                      width={1200}
-                      height={840}
-                      sizes="(min-width: 1024px) 36vw, 100vw"
-                      className="h-72 w-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,rgba(49,41,63,0),rgba(49,41,63,0.76))] px-5 pb-5 pt-14">
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/72">
-                        Emotional safety
-                      </p>
-                      <p className="mt-2 max-w-md font-display text-2xl font-medium leading-tight tracking-[-0.04em] text-white">
-                        You do not have to carry everything alone before asking
-                        for care.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid gap-4">
-                {supportThemes.map((theme, index) => (
-                  <SectionReveal
+            <div className="grid gap-6 md:grid-cols-3">
+              {supportThemes.map((theme, index) => {
+                const Icon = index === 0 ? Heart : index === 1 ? Shield : Sparkles;
+                return (
+                  <motion.div
                     key={theme.title}
-                    delay={0.06 * index}
-                    className="rounded-[2rem] border border-shehealy-line bg-white/72 shadow-[0_16px_40px_rgba(109,87,146,0.08)] backdrop-blur-lg"
+                    whileHover={{ y: -6 }}
+                    transition={{ duration: 0.25 }}
+                    className="rounded-[2.2rem] border border-shehealy-line bg-white/72 p-7 shadow-[0_16px_40px_rgba(109,87,146,0.06)] backdrop-blur-lg flex flex-col justify-between"
                   >
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -4 }}
-                      transition={{ duration: 0.24 }}
-                      onClick={() => setActiveSupportTheme(theme)}
-                      className="group flex h-full w-full cursor-pointer flex-col items-start px-6 py-6 text-left transition duration-300 hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-                    >
-                      <div className="flex w-full items-start justify-between gap-4">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500">
-                            Chapter {index + 1}
-                          </p>
-                          <h3 className="mt-3 text-xl font-semibold text-shehealy-ink">
-                            {theme.title}
-                          </h3>
-                        </div>
-                        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-shehealy-line bg-shehealy-surface-tint text-shehealy-ink transition group-hover:bg-white">
-                          <ChevronRightIcon />
-                        </span>
+                    <div>
+                      <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ${
+                        index === 0 ? "bg-shehealy-lilac-100 text-shehealy-lilac-500" : index === 1 ? "bg-shehealy-rose-100 text-shehealy-rose-text" : "bg-shehealy-surface-tint text-shehealy-ink"
+                      }`}>
+                        <Icon className="h-5 w-5" />
                       </div>
-                      <p className="mt-4 max-w-2xl text-sm leading-7 text-shehealy-muted">
+                      <h3 className="mt-6 text-xl font-bold text-shehealy-ink leading-snug">
+                        {theme.title}
+                      </h3>
+                      <p className="mt-4 text-sm leading-relaxed text-shehealy-muted">
                         {theme.body}
                       </p>
-                      <p className="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-shehealy-lilac-500">
-                        Tap to explore more
-                      </p>
-                    </motion.button>
-                  </SectionReveal>
-                ))}
-              </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSupportTheme(theme)}
+                      className="mt-8 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-shehealy-lilac-500 hover:text-shehealy-lilac-600 transition cursor-pointer"
+                    >
+                      <span>Explore details</span>
+                      <ChevronRightIcon />
+                    </button>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </SectionReveal>
@@ -516,63 +516,73 @@ export function AboutPage() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(247,216,234,0.36),transparent_24%),linear-gradient(180deg,rgba(255,255,255,0.3),rgba(247,242,255,0.54))]" />
           <div className="relative mx-auto max-w-7xl">
-            <div className="max-w-3xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-                The founders
+            <div className="max-w-3xl mb-14">
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+                The Founders
               </p>
-              <h2 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
-                SheHealy was built by people who saw the gaps in care up close.
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
+                Clinical insight meeting digital innovation.
               </h2>
-              <p className="mt-6 text-base leading-8 text-shehealy-muted">
-                Behind the platform are real clinical journeys, real healie
-                conversations, and a shared belief that women deserve care that
-                feels more understanding from the very beginning.
+              <p className="mt-5 text-base leading-8 text-shehealy-muted">
+                SheHealy was co-founded by medical and clinical professionals who saw the gaps in access and empathy in traditional healthcare systems.
               </p>
             </div>
 
-            <div className="mt-12 grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-8 lg:grid-cols-2">
               {founderStories.map((founder) => (
                 <article
                   key={founder.name}
-                  className="rounded-[2.2rem] border border-white/70 bg-white/78 p-7 shadow-[0_22px_55px_rgba(109,87,146,0.1)] backdrop-blur-xl"
+                  className="rounded-[2.4rem] border border-white/80 bg-white/85 p-8 shadow-[0_24px_55px_rgba(109,87,146,0.08)] backdrop-blur-xl flex flex-col justify-between"
                 >
-                  <div className="mb-6 flex items-start justify-between gap-5">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold uppercase tracking-[0.24em] text-shehealy-rose-text">
-                        {founder.role}
-                      </p>
-                      <h3 className="mt-3 font-display text-3xl font-semibold tracking-[-0.04em] text-shehealy-ink">
-                        {founder.name}
-                      </h3>
-                      <p className="mt-2 text-sm font-medium tracking-[0.02em] text-shehealy-muted">
-                        {founder.qualification}
+                  <div>
+                    {/* Header: Name and Photo */}
+                    <div className="flex items-center justify-between gap-6 pb-6 border-b border-shehealy-line">
+                      <div>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-shehealy-rose-text">
+                          {founder.role}
+                        </span>
+                        <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-shehealy-ink">
+                          {founder.name}
+                        </h3>
+                        <p className="text-xs font-medium text-shehealy-muted mt-1">
+                          {founder.qualification}
+                        </p>
+                      </div>
+
+                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 border-white bg-gradient-to-br from-shehealy-lilac-100 to-shehealy-rose-100 shadow-md">
+                        <Image
+                          src={founder.imageSrc}
+                          alt={founder.imageAlt}
+                          fill
+                          sizes="80px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Quote block */}
+                    <div className="relative my-6 pl-6 border-l-2 border-shehealy-lilac-200">
+                      <Quote className="absolute left-[-2px] top-[-8px] h-4 w-4 text-shehealy-lilac-300 opacity-30 transform -scale-x-100" />
+                      <p className="text-sm font-medium italic leading-relaxed text-shehealy-ink/90">
+                        "{founder.quote}"
                       </p>
                     </div>
 
-                    <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-white/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(247,242,255,0.88))] shadow-[0_16px_34px_rgba(109,87,146,0.16)] sm:h-28 sm:w-28">
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,232,241,0.42),transparent_34%),radial-gradient(circle_at_bottom_left,rgba(221,205,255,0.38),transparent_38%)]" />
-                      <Image
-                        src={founder.imageSrc}
-                        alt={founder.imageAlt}
-                        fill
-                        sizes="112px"
-                        className="object-cover object-top"
-                      />
-                    </div>
+                    {/* Body text */}
+                    <p className="text-sm leading-relaxed text-shehealy-muted">
+                      {founder.body}
+                    </p>
                   </div>
-                  <p className="mt-4 text-lg font-medium leading-8 text-shehealy-ink">
-                    {founder.heading}
-                  </p>
-                  <p className="mt-4 text-sm leading-7 text-shehealy-muted">
-                    {founder.body}
-                  </p>
-                  <div className="mt-6 grid gap-3">
+
+                  {/* Highlights section */}
+                  <div className="mt-8 grid gap-2.5">
                     {founder.highlights.map((highlight) => (
                       <div
                         key={highlight}
-                        className="rounded-[1.25rem] border border-shehealy-line bg-shehealy-surface-tint px-4 py-3 text-sm leading-6 text-shehealy-ink"
+                        className="flex items-center gap-3 rounded-xl border border-shehealy-line bg-shehealy-surface-tint/60 px-4 py-3 text-xs font-semibold text-shehealy-ink"
                       >
-                        {highlight}
+                        <span className="h-1.5 w-1.5 rounded-full bg-shehealy-lilac-500" />
+                        <span>{highlight}</span>
                       </div>
                     ))}
                   </div>
@@ -583,20 +593,16 @@ export function AboutPage() {
         </SectionReveal>
 
         <SectionReveal as="section" className="px-6 py-20 sm:px-8 lg:px-10">
-          <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-start lg:gap-14">
+          <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:gap-14">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
-                How care should feel
+              <p className="text-xs font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+                How Care Should Feel
               </p>
-              <h2 className="mt-5 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
-                What we offer is not just access to care. It is a different
-                feeling around care.
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
+                What we offer is a different feeling around care.
               </h2>
-              <p className="mt-6 text-base leading-8 text-shehealy-muted">
-                We want the experience to feel calm, respectful, and reassuring.
-                When you are already carrying a lot, even the way a platform
-                speaks to you matters. That is why we keep the experience warm,
-                clear, and easy to move through.
+              <p className="mt-5 text-base leading-8 text-shehealy-muted">
+                We believe that the way a health platform speaks to you is as important as the service itself. Every interaction is designed to feel warm, clear, and reassuring.
               </p>
             </div>
 
@@ -612,52 +618,24 @@ export function AboutPage() {
                 return (
                   <motion.article
                     key={principle.title}
-                    initial={
-                      prefersReducedMotion
-                        ? false
-                        : { opacity: 0, y: 22, scale: 0.98 }
-                    }
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true, margin: "-40px" }}
-                    transition={{
-                      duration: prefersReducedMotion ? 0 : 0.5,
-                      delay: prefersReducedMotion ? 0 : index * 0.08,
-                      ease: homepageEase,
+                    whileHover={{
+                      y: -6,
+                      boxShadow: "0 24px 54px rgba(109,87,146,0.12)",
+                      borderColor: "rgba(174,135,239,0.22)",
                     }}
-                    whileHover={
-                      prefersReducedMotion
-                        ? undefined
-                        : {
-                            y: -6,
-                            boxShadow: "0 24px 54px rgba(109,87,146,0.14)",
-                            borderColor: "rgba(174,135,239,0.28)",
-                          }
-                    }
-                    className="rounded-[1.8rem] border border-shehealy-line bg-white/74 p-6 shadow-[0_18px_42px_rgba(109,87,146,0.08)] transition-[box-shadow,border-color] duration-300"
+                    className="rounded-[1.8rem] border border-shehealy-line bg-white/74 p-6 shadow-[0_12px_36px_rgba(109,87,146,0.05)] transition-all duration-300 flex flex-col justify-between"
                   >
                     <div>
-                      <motion.div
-                        animate={
-                          prefersReducedMotion
-                            ? undefined
-                            : { y: [0, -4, 0], rotate: [0, -2, 2, 0] }
-                        }
-                        transition={{
-                          duration: 5.5 + index,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                        }}
-                        className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl shadow-sm ${principle.accentClass}`}
-                      >
+                      <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl shadow-sm ${principle.accentClass}`}>
                         <Icon />
-                      </motion.div>
+                      </div>
+                      <h4 className="mt-5 text-base font-bold leading-snug text-shehealy-ink">
+                        {principle.title}
+                      </h4>
+                      <p className="mt-2.5 text-xs leading-relaxed text-shehealy-muted">
+                        {principle.body}
+                      </p>
                     </div>
-                    <p className="mt-5 text-lg font-semibold leading-7 text-shehealy-ink">
-                      {principle.title}
-                    </p>
-                    <p className="mt-3 text-sm leading-7 text-shehealy-muted">
-                      {principle.body}
-                    </p>
                   </motion.article>
                 );
               })}
@@ -672,7 +650,7 @@ export function AboutPage() {
           <div className="mx-auto max-w-7xl rounded-[2.4rem] border border-white/70 bg-[linear-gradient(135deg,rgba(255,255,255,0.9),rgba(247,242,255,0.84))] p-8 shadow-[0_28px_64px_rgba(109,87,146,0.12)] sm:p-10">
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
                   Reach out
                 </p>
                 <h2 className="mt-4 font-display text-4xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-5xl">
@@ -701,19 +679,42 @@ export function AboutPage() {
               </div>
             </div>
 
-            <div className="mt-8 grid gap-3 md:grid-cols-5">
-              {contactPoints.map((item) => (
-                <div
-                  key={item}
-                  className="rounded-[1.25rem] border border-shehealy-line bg-white/72 px-4 py-3 text-sm leading-6 text-shehealy-ink"
-                >
-                  {item}
-                </div>
-              ))}
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-5">
+              {contactPoints.map((item) => {
+                const IconComponent = item.icon;
+                const innerContent = (
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-shehealy-lilac-100 text-shehealy-lilac-500">
+                      <IconComponent className="h-4 w-4" />
+                    </div>
+                    <span className="text-xs font-semibold text-shehealy-ink">{item.label}</span>
+                  </div>
+                );
+
+                if (item.href) {
+                  return (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      className="rounded-[1.25rem] border border-shehealy-line bg-white/72 p-3 shadow-sm hover:border-shehealy-lilac-300 hover:bg-white transition duration-200"
+                    >
+                      {innerContent}
+                    </a>
+                  );
+                }
+
+                return (
+                  <div
+                    key={item.label}
+                    className="rounded-[1.25rem] border border-shehealy-line bg-white/72 p-3 shadow-sm"
+                  >
+                    {innerContent}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </SectionReveal>
-
         <MinimalFooter />
       </main>
 
