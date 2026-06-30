@@ -281,9 +281,9 @@ export function AboutPage() {
       <main className="overflow-x-hidden">
         <section className="relative overflow-hidden">
           {/* Soothing background image representing women's mental health */}
-          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.8]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
-          {/* Dark overlay to make the white text pop */}
-          <div className="absolute inset-0 bg-shehealy-ink/65" />
+          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.85]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
+          {/* Deep dark baby pink / rose-plum overlay to make the white text pop */}
+          <div className="absolute inset-0 bg-[#4a2432]/88" />
           {/* Smooth bottom linear fade to transition cleanly into the next light section */}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_60%,#faf3fb_100%)]" />
 
