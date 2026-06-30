@@ -280,12 +280,8 @@ export function AboutPage() {
     <>
       <main className="overflow-x-hidden">
         <section className="relative overflow-hidden">
-          {/* Soothing background image representing women's mental health */}
-          <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.85]" style={{ backgroundImage: 'url("/images/about_hero_human_bg.jpg")' }} />
-          {/* Deep dark baby pink / rose-plum overlay to make the white text pop */}
-          <div className="absolute inset-0 bg-[#4a2432]/88" />
-          {/* Smooth bottom linear fade to transition cleanly into the next light section */}
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_60%,#faf3fb_100%)]" />
+          {/* Translucent premium mesh gradient background */}
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,241,246,0.95),transparent_24%),radial-gradient(circle_at_82%_16%,rgba(223,204,255,0.68),transparent_18%),linear-gradient(180deg,#fffdfd_0%,#fbf4fb_46%,#f2e8f7_100%)]" />
 
           <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
             <PublicSiteHeader
@@ -301,8 +297,8 @@ export function AboutPage() {
             <div className="flex flex-col items-center justify-center text-center max-w-4xl mx-auto pt-20 pb-16 px-4">
               <SectionReveal className="flex flex-col items-center">
                 {/* Eyebrow kicker */}
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.24em] text-white/90 shadow-sm backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 rounded-full bg-shehealy-rose-300 animate-pulse" />
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/72 px-4 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500 shadow-sm backdrop-blur-md">
+                  <span className="h-2 w-2 rounded-full bg-shehealy-lilac-400" />
                   Our Mission & Philosophy
                 </div>
 
@@ -312,38 +308,63 @@ export function AboutPage() {
                   initial={
                     prefersReducedMotion
                       ? false
-                      : { opacity: 0, y: 24, filter: "blur(8px)" }
+                      : { opacity: 0, y: 22, filter: "blur(10px)" }
                   }
                   whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   viewport={{ once: true, margin: "-80px" }}
                   transition={{
-                    duration: prefersReducedMotion ? 0 : 0.8,
+                    duration: prefersReducedMotion ? 0 : 0.75,
                     ease: homepageEase,
                   }}
-                  className="mt-8 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-[-0.05em] text-white max-w-3xl"
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          backgroundImage:
+                            "linear-gradient(180deg, #241f30 0%, #31293f 32%, #4a4358 44%, #7a7388 50%, #4a4358 56%, #31293f 72%, #241f30 100%)",
+                          backgroundSize: "100% 220%",
+                          backgroundPosition: heroGradientPosition,
+                          WebkitBackgroundClip: "text",
+                          backgroundClip: "text",
+                          color: "transparent",
+                        }
+                  }
+                  className="mt-8 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink max-w-3xl"
                 >
                   A Sanctuary for Women's Health, Healing, and Peace of Mind
                 </motion.h1>
 
                 {/* Compelling description copy */}
-                <p className="mt-6 text-base sm:text-lg leading-relaxed text-white/90 max-w-2xl">
+                <p className="mt-6 text-base sm:text-lg leading-relaxed text-shehealy-muted max-w-2xl">
                   Accessible online therapy, physical health, and gynecological support for women seeking lasting wellness. We believe in providing structured care that fits your life, respects your boundaries, and honors your journey.
                 </p>
 
                 {/* Styled centered CTA buttons */}
                 <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
                   <Link
-                    href="/auth?next=/healie/healers&type=healie"
-                    className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-white px-8 text-sm font-bold text-shehealy-ink shadow-[0_16px_32px_rgba(255,255,255,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white/90 w-full sm:w-auto"
+                    href="/healers"
+                    className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-shehealy-ink px-8 text-sm font-bold text-white shadow-[0_16px_32px_rgba(49,41,63,0.18)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32] w-full sm:w-auto"
                   >
                     Book Appointment
                   </Link>
                   <Link
                     href="/eiva-session"
-                    className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/30 bg-white/10 px-8 text-sm font-bold text-white shadow-[0_8px_24px_rgba(255,255,255,0.04)] transition duration-300 hover:-translate-y-0.5 hover:bg-white/20 w-full sm:w-auto"
+                    className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/70 bg-white/70 px-8 text-sm font-bold text-shehealy-ink shadow-[0_8px_24px_rgba(114,92,149,0.06)] transition duration-300 hover:-translate-y-0.5 hover:bg-white w-full sm:w-auto"
                   >
                     Start with Eiva
                   </Link>
+                </div>
+
+                {/* Framed photographic spotlight banner */}
+                <div className="relative mt-16 w-full max-w-4xl overflow-hidden rounded-[2.5rem] border-4 border-white bg-white/20 shadow-2xl backdrop-blur-md aspect-[16/9] md:aspect-[21/9]">
+                  <Image
+                    src="/images/about_hero_human_bg.jpg"
+                    alt="A woman sitting in a warm, peaceful room in quiet reflection representing mental health and wellness"
+                    fill
+                    sizes="(min-width: 1024px) 56vw, 100vw"
+                    className="object-cover"
+                    priority
+                  />
                 </div>
               </SectionReveal>
             </div>
@@ -561,16 +582,10 @@ export function AboutPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/auth?next=/healie/healers&type=healie"
+                  href="/healers"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
                   Find a Healer
-                </Link>
-                <Link
-                  href="/auth?type=healie"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-7 text-base font-semibold text-shehealy-ink transition duration-300 hover:-translate-y-0.5 hover:bg-white"
-                >
-                  Healie Access
                 </Link>
               </div>
             </div>
