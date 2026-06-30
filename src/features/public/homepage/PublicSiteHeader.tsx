@@ -86,6 +86,7 @@ const authenticatedNavLinks: NavLink[] = [
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
+  { label: 'Our Healers', href: '/healers' },
 ];
 
 function resolveRoleFromSession(session: {
