@@ -7,6 +7,7 @@ import {
   isUserDirectoryMissingRoleColumnError,
   serializeUserDirectoryBackfillEntry,
 } from './userDirectorySchema.ts';
+import { isMissingAuthUserError } from './userDirectoryErrors.ts';
 
 test('user directory select can omit the legacy role column', () => {
   assert.equal(
@@ -92,5 +93,19 @@ test('user directory backfill payload can omit the account type column', () => {
       email: 'healer@example.com',
       full_name: 'Healer Example',
     }
+  );
+});
+
+test('isMissingAuthUserError recognizes Supabase missing user responses', () => {
+  assert.equal(
+    isMissingAuthUserError({ message: 'User not found' }),
+    true
+  );
+});
+
+test('isMissingAuthUserError ignores unrelated auth fallback errors', () => {
+  assert.equal(
+    isMissingAuthUserError({ message: 'service role key is invalid' }),
+    false
   );
 });

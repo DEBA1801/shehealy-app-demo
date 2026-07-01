@@ -179,12 +179,6 @@ export function getHealerAppointmentQuickActions(
   if (params.status === "requested") {
     return [
       {
-        id: "confirm",
-        label: "Confirm appointment",
-        tone: "primary",
-        nextStatus: "confirmed",
-      },
-      {
         id: "cancel",
         label: "Cancel appointment",
         tone: "destructive",

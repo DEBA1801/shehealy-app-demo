@@ -13,6 +13,7 @@ import {
   pickLatestTimestamp,
   truncateText,
 } from "@/src/features/healer/lib/healerPortalHelpers";
+import { isAllowedHealerAppointmentStatusTransition } from "@/src/features/healer/lib/healerAppointmentTransitions";
 import {
   buildHealerDocumentationPendingNotification,
   buildHealerFollowUpNotification,
@@ -1300,36 +1301,6 @@ function canHealerRescheduleAppointment(appointment: {
       appointment.status === "confirmed") &&
     getTimestampMs(appointment.starts_at) > Date.now()
   );
-}
-
-function isAllowedHealerAppointmentStatusTransition(params: {
-  currentStatus: string;
-  nextStatus: string;
-}): boolean {
-  if (params.currentStatus === params.nextStatus) {
-    return true;
-  }
-
-  switch (params.currentStatus) {
-    case "requested":
-      return (
-        params.nextStatus === "confirmed" || params.nextStatus === "cancelled"
-      );
-    case "confirmed":
-      return (
-        params.nextStatus === "completed" ||
-        params.nextStatus === "cancelled" ||
-        params.nextStatus === "no_show"
-      );
-    case "completed":
-    case "cancelled":
-    case "no_show":
-    case "payment_pending":
-    case "payment_failed":
-    case "payment_expired":
-    default:
-      return false;
-  }
 }
 
 function assertValidHealerAppointmentStatusTransition(params: {

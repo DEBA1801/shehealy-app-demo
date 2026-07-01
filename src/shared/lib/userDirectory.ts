@@ -6,6 +6,7 @@ import {
   isUserDirectoryMissingRoleColumnError,
   serializeUserDirectoryBackfillEntry,
 } from './userDirectorySchema.ts';
+import { isMissingAuthUserError } from './userDirectoryErrors.ts';
 
 export type UserDirectoryEntry = {
   id: string;
@@ -202,22 +203,30 @@ async function loadAuthFallbackEntries(
       );
 
       if (error) {
+        if (isMissingAuthUserError(error)) {
+          return null;
+        }
+
         throw new Error(error.message || 'Failed to load auth user.');
+      }
+
+      if (!data.user) {
+        return null;
       }
 
       const entry = {
         id: userId,
-        email: data.user?.email ?? null,
+        email: data.user.email ?? null,
         full_name:
-          typeof data.user?.user_metadata?.full_name === 'string'
+          typeof data.user.user_metadata?.full_name === 'string'
             ? data.user.user_metadata.full_name
             : null,
         role:
-          typeof data.user?.user_metadata?.role === 'string'
+          typeof data.user.user_metadata?.role === 'string'
             ? data.user.user_metadata.role
             : null,
         account_type:
-          typeof data.user?.user_metadata?.role === 'string' &&
+          typeof data.user.user_metadata?.role === 'string' &&
           ['healie', 'healer', 'admin'].includes(data.user.user_metadata.role)
             ? data.user.user_metadata.role
             : null,
@@ -227,10 +236,13 @@ async function loadAuthFallbackEntries(
       return entry;
     })
   );
+  const existingEntries = entries.filter(
+    (entry): entry is UserDirectoryEntry => entry !== null
+  );
 
-  void backfillUserDirectory(entries);
+  void backfillUserDirectory(existingEntries);
 
-  return new Map(entries.map((entry) => [entry.id, entry]));
+  return new Map(existingEntries.map((entry) => [entry.id, entry]));
 }
 
 export async function getUserDirectoryEntries(

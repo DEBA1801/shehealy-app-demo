@@ -333,10 +333,10 @@ export function AboutPage() {
                 {/* Styled centered CTA buttons */}
                 <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center">
                   <Link
-                    href="/healers"
+                    href="/auth?type=healie"
                     className="inline-flex min-h-[50px] items-center justify-center rounded-full bg-white px-8 text-sm font-bold text-shehealy-ink shadow-[0_16px_32px_rgba(255,255,255,0.08)] transition duration-300 hover:-translate-y-0.5 hover:bg-white/90 w-full sm:w-auto"
                   >
-                    Book Appointment
+                    Healie Access
                   </Link>
                   <Link
                     href="/eiva-session"
