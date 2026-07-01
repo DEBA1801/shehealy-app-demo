@@ -3,6 +3,23 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import {
+  Calendar,
+  Clock,
+  Video,
+  MapPin,
+  FileText,
+  User,
+  MessageSquare,
+  AlertTriangle,
+  Mail,
+  Phone,
+  Activity,
+  ChevronLeft,
+  Briefcase,
+  ClipboardList,
+  History,
+} from "lucide-react";
 
 import styles from "./HealerPortalPage.module.css";
 import detailStyles from "./HealerConsultationDetailPage.module.css";
@@ -127,6 +144,39 @@ function getHealerVideoAccessMessage(
     default:
       return null;
   }
+}
+
+function parseBookingNotes(notes: string | null | undefined): string[] {
+  if (!notes) return [];
+  if (!notes.includes("Therapy for:") && !notes.includes("Taken therapy before:")) {
+    return [];
+  }
+  const keys = ["Therapy for", "Taken therapy before", "Topics", "Age range"];
+  const points: string[] = [];
+  let remaining = notes;
+  for (let i = 0; i < keys.length; i++) {
+    const currentKey = keys[i] + ":";
+    const nextKey = i < keys.length - 1 ? keys[i + 1] + ":" : null;
+    const startIndex = remaining.indexOf(currentKey);
+    if (startIndex !== -1) {
+      const startOfValue = startIndex + currentKey.length;
+      let endOfValue = remaining.length;
+      if (nextKey) {
+        const nextIndex = remaining.indexOf(nextKey);
+        if (nextIndex !== -1) {
+          endOfValue = nextIndex;
+        }
+      }
+      const value = remaining.substring(startOfValue, endOfValue).trim();
+      points.push(`${keys[i]}: ${value}`);
+    }
+  }
+  return points;
+}
+
+function isIntakeNotes(text: string | null | undefined): boolean {
+  if (!text) return false;
+  return text.includes("Therapy for:") || text.includes("Taken therapy before:");
 }
 
 export default function HealerConsultationDetailPage({
@@ -358,6 +408,37 @@ export default function HealerConsultationDetailPage({
     ? getHealerVideoAccessMessage(detail)
     : null;
 
+  const intakeSnapshotPoints = (() => {
+    const points = [...(detail?.healer_brief.snapshot_points ?? [])];
+    const bookingNotes = detail?.appointment.booking_notes;
+    if (bookingNotes) {
+      const parsed = parseBookingNotes(bookingNotes);
+      parsed.forEach((p) => {
+        if (!points.includes(p)) {
+          points.push(p);
+        }
+      });
+    }
+    return points;
+  })();
+
+  const displayClinicalNotes = (() => {
+    if (!detail) return "";
+    if (detail.note?.note_text?.trim()) {
+      return detail.note.note_text.trim();
+    }
+    if (detail.note?.clinical_observations?.trim()) {
+      return detail.note.clinical_observations.trim();
+    }
+    if (detail.appointment.booking_notes?.trim()) {
+      const bookingNotesText = detail.appointment.booking_notes.trim();
+      if (!isIntakeNotes(bookingNotesText)) {
+        return bookingNotesText;
+      }
+    }
+    return "No clinical notes recorded yet for this consultation.";
+  })();
+
   useEffect(() => {
     if (!selectedPrescriptionId && !pendingStatusConfirmation) {
       return;
@@ -573,9 +654,7 @@ export default function HealerConsultationDetailPage({
             onClick={() => router.back()}
             aria-label="Go back"
           >
-            <svg viewBox="0 0 20 20" focusable="false">
-              <path d="M11.75 4.5 6.25 10l5.5 5.5" />
-            </svg>
+            <ChevronLeft className="h-5 w-5" />
           </button>
           <div>
             <h1 className={detailStyles.pageTitle}>Appointment Details</h1>
@@ -584,35 +663,6 @@ export default function HealerConsultationDetailPage({
               from one place.
             </p>
           </div>
-        </div>
-
-        <div className={detailStyles.headerActions}>
-          {videoJoinHref ? (
-            <Link
-              className={`${detailStyles.headerAction} ${detailStyles.videoHeaderAction}`}
-              href={videoJoinHref}
-            >
-              <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
-                <path d="M7 4.75v10.5L15.25 10 7 4.75Z" />
-              </svg>
-              <span>Join Consultation</span>
-            </Link>
-          ) : null}
-          {detail?.appointment.can_reschedule ? (
-            <Link
-              className={detailStyles.headerAction}
-              href={`/healer/appointments/${appointmentId}/reschedule`}
-            >
-              <svg viewBox="0 0 20 20" focusable="false">
-                <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
-                <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
-              </svg>
-              <span>Reschedule</span>
-            </Link>
-          ) : null}
-          {videoAccessMessage ? (
-            <p className={detailStyles.headerNotice}>{videoAccessMessage}</p>
-          ) : null}
         </div>
       </header>
 
@@ -646,10 +696,7 @@ export default function HealerConsultationDetailPage({
               <div className={detailStyles.cardHeader}>
                 <div className={detailStyles.cardLead}>
                   <span className={detailStyles.sectionIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <circle cx="10" cy="10" r="7" />
-                      <path d="M10 8v4M10 5.75h.01" />
-                    </svg>
+                    <Activity className="h-5 w-5" />
                   </span>
                   <div>
                     <p className={detailStyles.cardEyebrow}>Appointment</p>
@@ -688,8 +735,22 @@ export default function HealerConsultationDetailPage({
                     <p className={detailStyles.statusActionBody}>
                       {appointmentStatusPresentation.description}
                     </p>
+                    {videoAccessMessage ? (
+                      <p className={detailStyles.statusActionBody} style={{ color: "var(--color-shehealy-rose-text)", fontWeight: "500", marginTop: "4px" }}>
+                        {videoAccessMessage}
+                      </p>
+                    ) : null}
                   </div>
                   <div className={detailStyles.statusActionButtons}>
+                    {videoJoinHref ? (
+                      <Link
+                        className={detailStyles.videoActionButton}
+                        href={videoJoinHref}
+                      >
+                        <Video className="h-4.5 w-4.5" />
+                        <span>Join Consultation</span>
+                      </Link>
+                    ) : null}
                     {appointmentQuickActions.map((action) => {
                       if (action.id === "reschedule") {
                         return (
@@ -775,173 +836,179 @@ export default function HealerConsultationDetailPage({
                 </section>
               ) : null}
 
-              <div className={detailStyles.detailsGrid}>
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <rect x="3" y="4.25" width="14" height="12.5" rx="2" />
-                      <path d="M6.25 2.75v3M13.75 2.75v3M3 8h14" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>Date</p>
-                    <p className={detailStyles.detailValue}>
+              {/* Redesigned Scheduling Ticket-style Bar */}
+              <div className={detailStyles.schedulingBar}>
+                <div className={detailStyles.scheduleChip}>
+                  <div className={detailStyles.scheduleChipIcon}>
+                    <Calendar className="h-4.5 w-4.5" />
+                  </div>
+                  <div className={detailStyles.scheduleChipContent}>
+                    <p className={detailStyles.scheduleChipLabel}>Date</p>
+                    <p className={detailStyles.scheduleChipValue}>
                       {formatDateOnly(detail.appointment.starts_at)}
                     </p>
                   </div>
                 </div>
 
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <circle cx="10" cy="10" r="6.75" />
-                      <path d="M10 6.5v4l2.75 1.75" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>Time</p>
-                    <p className={detailStyles.detailValue}>
+                <div className={detailStyles.scheduleChip}>
+                  <div className={detailStyles.scheduleChipIcon}>
+                    <Clock className="h-4.5 w-4.5" />
+                  </div>
+                  <div className={detailStyles.scheduleChipContent}>
+                    <p className={detailStyles.scheduleChipLabel}>Time</p>
+                    <p className={detailStyles.scheduleChipValue}>
                       {formatAppointmentTimeRange(detail)}
                     </p>
                   </div>
                 </div>
 
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <path d="M4.5 6.5h11M4.5 10h11M4.5 13.5h7.5" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>
-                      Consultation mode
-                    </p>
-                    <p className={detailStyles.detailValue}>
+                <div className={detailStyles.scheduleChip}>
+                  <div className={detailStyles.scheduleChipIcon}>
+                    <Video className="h-4.5 w-4.5" />
+                  </div>
+                  <div className={detailStyles.scheduleChipContent}>
+                    <p className={detailStyles.scheduleChipLabel}>Mode</p>
+                    <p className={detailStyles.scheduleChipValue}>
                       {formatConsultationModeLabel(detail.appointment.mode)}
                     </p>
                   </div>
                 </div>
 
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <path d="M10 17s5-4.25 5-8.5A5 5 0 0 0 5 8.5C5 12.75 10 17 10 17Z" />
-                      <circle cx="10" cy="8.5" r="1.75" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>Location</p>
-                    <p className={detailStyles.detailValue}>
+                <div className={detailStyles.scheduleChip}>
+                  <div className={detailStyles.scheduleChipIcon}>
+                    <MapPin className="h-4.5 w-4.5" />
+                  </div>
+                  <div className={detailStyles.scheduleChipContent}>
+                    <p className={detailStyles.scheduleChipLabel}>Location</p>
+                    <p className={detailStyles.scheduleChipValue} title={detail.appointment.location_label ?? (detail.appointment.mode === "in_person" ? "Clinic location pending" : "Online")}>
                       {detail.appointment.location_label ??
                         (detail.appointment.mode === "in_person"
-                          ? "Clinic location pending"
+                          ? "Clinic pending"
                           : "Online")}
                     </p>
-                    {detail.appointment.meeting_provider ? (
-                      <p className={detailStyles.detailBody}>
-                        Via {detail.appointment.meeting_provider}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <path d="M6 4.75h5.75L15 8v7.25A1.75 1.75 0 0 1 13.25 17H6.75A1.75 1.75 0 0 1 5 15.25v-8.75A1.75 1.75 0 0 1 6.75 4.75Z" />
-                      <path d="M11.75 4.75V8H15" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>Reason for visit</p>
-                    <p className={detailStyles.detailValue}>
-                      {getVisitReason(detail)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className={detailStyles.detailItem}>
-                  <span className={detailStyles.detailIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <path d="M6 4.75h5.75L15 8v7.25A1.75 1.75 0 0 1 13.25 17H6.75A1.75 1.75 0 0 1 5 15.25v-8.75A1.75 1.75 0 0 1 6.75 4.75Z" />
-                      <path d="M7.75 10h4.5M7.75 13h4.5M11.75 4.75V8H15" />
-                    </svg>
-                  </span>
-                  <div>
-                    <p className={detailStyles.detailLabel}>Notes</p>
-                    <p className={detailStyles.detailValue}>
-                      {getAppointmentNotes(detail)}
-                    </p>
-                    {detail.healer_brief.snapshot_points.length > 0 ? (
-                      <div className={detailStyles.inlineContextList}>
-                        {detail.healer_brief.snapshot_points.map((point) => (
-                          <p
-                            key={point}
-                            className={detailStyles.inlineContextItem}
-                          >
-                            {point}
-                          </p>
-                        ))}
-                      </div>
-                    ) : null}
-                    {detail.healer_brief.risk_flags.length > 0 ? (
-                      <div className={detailStyles.inlineContextList}>
-                        {detail.healer_brief.risk_flags.map((flag) => (
-                          <p
-                            key={flag}
-                            className={`${detailStyles.inlineContextItem} ${detailStyles.inlineContextAlert}`.trim()}
-                          >
-                            {flag}
-                          </p>
-                        ))}
-                      </div>
-                    ) : null}
                   </div>
                 </div>
               </div>
 
+
+              {/* Notes & Dynamic Badge Pills */}
+              <div className={detailStyles.notesSection}>
+                <div className={detailStyles.notesSectionHeader}>
+                  <ClipboardList className="h-4.5 w-4.5 text-shehealy-lilac-500" />
+                  <h4 className={detailStyles.notesSectionTitle}>Clinical Notes &amp; Indicators</h4>
+                </div>
+
+                <div className={detailStyles.notesContentCompact}>
+                  <div className={detailStyles.compactNotesTextWrapper}>
+                    <p className={detailStyles.notesText}>{displayClinicalNotes}</p>
+                    {!detail.note?.presenting_concern && !detail.note?.clinical_observations && !detail.note?.care_plan && (
+                      <button
+                        type="button"
+                        className={detailStyles.notesWorkflowLink}
+                        onClick={scrollToWorkflow}
+                        style={{ display: "inline-block", marginTop: "4px" }}
+                      >
+                        Start clinical workflow &rarr;
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Intake answers & risk tags rendered horizontally */}
+                  {(intakeSnapshotPoints.length > 0 || detail.healer_brief.risk_flags.length > 0) && (
+                    <div className={detailStyles.tagContainer}>
+                      {intakeSnapshotPoints.map((point) => {
+                        const separatorIndex = point.indexOf(":");
+                        let label: string | null = null;
+                        let value = point;
+                        if (separatorIndex !== -1) {
+                          label = point.slice(0, separatorIndex).trim();
+                          value = point.slice(separatorIndex + 1).trim();
+                        }
+
+                        let IconComponent = ClipboardList;
+                        if (label) {
+                          const l = label.toLowerCase();
+                          if (l.includes("therapy for")) {
+                            IconComponent = User;
+                          } else if (l.includes("taken therapy") || l.includes("previous")) {
+                            IconComponent = Activity;
+                          } else if (l.includes("topics") || l.includes("concerns") || l.includes("symptoms")) {
+                            IconComponent = MessageSquare;
+                          } else if (l.includes("age")) {
+                            IconComponent = Calendar;
+                          }
+                        }
+
+                        return (
+                          <span key={point} className={detailStyles.pillTag}>
+                            <IconComponent className="h-3.5 w-3.5" />
+                            {label ? (
+                              <span>
+                                <span className={detailStyles.pillTagLabel}>{label}:</span>
+                                <span className={detailStyles.pillTagValue}>{value}</span>
+                              </span>
+                            ) : (
+                              <span className={detailStyles.pillTagValue}>{value}</span>
+                            )}
+                          </span>
+                        );
+                      })}
+
+                      {detail.healer_brief.risk_flags.map((flag) => (
+                        <span key={flag} className={detailStyles.riskPillTag}>
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          {flag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Redesigned Eiva Signals Section */}
               <div className={detailStyles.contextBlock}>
                 <div className={detailStyles.contextHeader}>
-                  <h3 className={detailStyles.contextTitle}>Healie context</h3>
+                  <h3 className={detailStyles.contextTitle}>Eiva Chat Signals</h3>
                   <p className={detailStyles.contextBody}>
-                    Recent signals and booking context for this appointment.
+                    Recent AI chatbot indicators and booking context.
                   </p>
                 </div>
 
                 <div className={detailStyles.contextGrid}>
-                  {detail.healer_brief.since_last_visit ? (
-                    <div className={detailStyles.contextItem}>
-                      <p className={detailStyles.detailLabel}>
-                        Since last visit
-                      </p>
-                      <p className={detailStyles.detailValue}>
-                        {detail.healer_brief.since_last_visit}
-                      </p>
+                  <div className={detailStyles.contextCard}>
+                    <p className={detailStyles.contextCardLabel}>Since Last Visit</p>
+                    <p className={detailStyles.contextCardValue}>
+                      {detail.healer_brief.since_last_visit || "No previous visits"}
+                    </p>
+                  </div>
+
+                  <div className={detailStyles.contextCard}>
+                    <p className={detailStyles.contextCardLabel}>Latest Chat Signal</p>
+                    <div className="mt-1">
+                      {detail.healer_brief.latest_chat_severity ? (
+                        <span
+                          className={`${detailStyles.severityBadge} ${
+                            detail.healer_brief.latest_chat_severity === "high" ||
+                            detail.healer_brief.latest_chat_severity === "critical"
+                              ? detailStyles.severityHigh
+                              : detail.healer_brief.latest_chat_severity === "moderate" ||
+                                detail.healer_brief.latest_chat_severity === "medium"
+                                ? detailStyles.severityModerate
+                                : detailStyles.severityLow
+                          }`}
+                        >
+                          <Activity className="h-3 w-3" />
+                          Risk: {detail.healer_brief.latest_chat_severity}
+                          {detail.healer_brief.latest_chat_escalation ? " • Escalation suggested" : ""}
+                        </span>
+                      ) : (
+                        <p className={detailStyles.contextCardValue} style={{ color: "var(--color-shehealy-muted)" }}>
+                          No recent Eiva signals
+                        </p>
+                      )}
                     </div>
-                  ) : null}
-
-                  <div className={detailStyles.contextItem}>
-                    <p className={detailStyles.detailLabel}>
-                      Latest chat signal
-                    </p>
-                    <p className={detailStyles.detailValue}>
-                      {detail.healer_brief.latest_chat_severity
-                        ? `Risk: ${detail.healer_brief.latest_chat_severity}${
-                            detail.healer_brief.latest_chat_escalation
-                              ? " • escalation suggested"
-                              : ""
-                          }`
-                        : "No recent Eiva signal available"}
-                    </p>
                   </div>
 
-                  <div className={detailStyles.contextItem}>
-                    <p className={detailStyles.detailLabel}>Booking note</p>
-                    <p className={detailStyles.detailValue}>
-                      {detail.appointment.booking_notes?.trim() ||
-                        "No booking note was added."}
-                    </p>
-                  </div>
                 </div>
               </div>
 
@@ -955,26 +1022,19 @@ export default function HealerConsultationDetailPage({
               </p>
             </article>
 
+            {/* Sidebar Column */}
             <div className={detailStyles.sideColumn}>
+              {/* Healie Information Card */}
               <aside className={detailStyles.sideCard}>
                 <div className={detailStyles.sectionHeader}>
-                  <span className={detailStyles.contactIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <circle cx="10" cy="6.25" r="2.75" />
-                      <path d="M4.75 15.5c.75-2.75 2.8-4.25 5.25-4.25s4.5 1.5 5.25 4.25" />
-                    </svg>
-                  </span>
-                  <h2 className={detailStyles.sectionTitle}>
-                    Healie Information
-                  </h2>
+                  <User className="h-4.5 w-4.5" />
+                  <h2 className={detailStyles.sectionTitle}>Healie Context</h2>
                 </div>
 
                 <div className={detailStyles.identityBlock}>
                   <PhotoInitialsAvatar
                     src={detail.appointment.healie_photo_url}
-                    initials={getHealieInitials(
-                      detail.appointment.healie_name,
-                    )}
+                    initials={getHealieInitials(detail.appointment.healie_name)}
                     className={detailStyles.avatar}
                     imageClassName={detailStyles.avatarImage}
                   />
@@ -988,33 +1048,45 @@ export default function HealerConsultationDetailPage({
                   </div>
                 </div>
 
+                {/* Patient Demographics mini-grid */}
+                <div className={detailStyles.demographicsGrid}>
+                  <div className={detailStyles.demographicsItem}>
+                    <p className={detailStyles.demographicsLabel}>Age</p>
+                    <p className={detailStyles.demographicsValue}>
+                      {detail.appointment.healie_age !== null
+                        ? `${detail.appointment.healie_age} yrs`
+                        : "N/A"}
+                    </p>
+                  </div>
+                  <div className={detailStyles.demographicsItem}>
+                    <p className={detailStyles.demographicsLabel}>Gender</p>
+                    <p className={detailStyles.demographicsValue}>
+                      {detail.appointment.healie_gender || "N/A"}
+                    </p>
+                  </div>
+                  <div className={detailStyles.demographicsItem}>
+                    <p className={detailStyles.demographicsLabel}>Care Status</p>
+                    <p className={detailStyles.demographicsValue} style={{ textTransform: "capitalize" }}>
+                      {careStatus.replace(/_/g, " ")}
+                    </p>
+                  </div>
+                </div>
+
                 <div className={detailStyles.contactList}>
                   <div className={detailStyles.contactRow}>
-                    <span
-                      className={detailStyles.contactIcon}
-                      aria-hidden="true"
-                    >
-                      <svg viewBox="0 0 20 20" focusable="false">
-                        <path d="M5.5 3.75h9A1.75 1.75 0 0 1 16.25 5.5v9A1.75 1.75 0 0 1 14.5 16.25h-9A1.75 1.75 0 0 1 3.75 14.5v-9A1.75 1.75 0 0 1 5.5 3.75Z" />
-                        <path d="m4.5 6 5.5 4 5.5-4" />
-                      </svg>
+                    <span className={detailStyles.contactIcon} aria-hidden="true">
+                      <Mail className="h-3.5 w-3.5" />
                     </span>
                     <p className={detailStyles.contactValue}>
                       {detail.appointment.healie_email ?? "Email unavailable"}
                     </p>
                   </div>
                   <div className={detailStyles.contactRow}>
-                    <span
-                      className={detailStyles.contactIcon}
-                      aria-hidden="true"
-                    >
-                      <svg viewBox="0 0 20 20" focusable="false">
-                        <path d="M6.1 4.5h2.15l1.05 2.65-1.6 1.6a11.3 11.3 0 0 0 3.55 3.55l1.6-1.6 2.65 1.05v2.15a1 1 0 0 1-1 1C8.76 14.9 5.1 11.24 5.1 6.5a1 1 0 0 1 1-1Z" />
-                      </svg>
+                    <span className={detailStyles.contactIcon} aria-hidden="true">
+                      <Phone className="h-3.5 w-3.5" />
                     </span>
                     <p className={detailStyles.contactValue}>
-                      {detail.appointment.healie_phone_number ??
-                        "Phone unavailable"}
+                      {detail.appointment.healie_phone_number ?? "Phone unavailable"}
                     </p>
                   </div>
                 </div>
@@ -1024,75 +1096,72 @@ export default function HealerConsultationDetailPage({
                 </Link>
               </aside>
 
+              {/* Prescription and plan history card in Sidebar */}
               <aside className={detailStyles.sideCard}>
                 <div className={detailStyles.sectionHeader}>
-                  <span className={detailStyles.contactIcon} aria-hidden="true">
-                    <svg viewBox="0 0 20 20" focusable="false">
-                      <path d="M6 4.75a2.25 2.25 0 0 1 4.5 0v1.5a2.25 2.25 0 1 1-4.5 0v-1.5ZM12 10.25v1.25a2.75 2.75 0 1 1-5.5 0v-1.25" />
-                      <path d="M11.75 7.75A2.25 2.25 0 1 1 16.25 7v1.5a2.25 2.25 0 1 1-4.5 0v-.75" />
-                    </svg>
-                  </span>
-                  <h2 className={detailStyles.sectionTitle}>
-                    Healer Information
-                  </h2>
+                  <History className="h-4.5 w-4.5 text-shehealy-lilac-500" />
+                  <h2 className={detailStyles.sectionTitle}>Prescription History</h2>
                 </div>
 
-                <div className={detailStyles.identityBlock}>
-                  <PhotoInitialsAvatar
-                    src={detail.appointment.healer_photo_url}
-                    initials={getHealieInitials(
-                      detail.appointment.healer_name,
-                    )}
-                    className={detailStyles.avatar}
-                    imageClassName={detailStyles.avatarImage}
-                  />
-                  <div>
-                    <p className={detailStyles.identityName}>
-                      {detail.appointment.healer_name}
-                    </p>
-                    <p className={detailStyles.identityMeta}>
-                      {formatConsultationModeLabel(detail.appointment.mode)}
-                    </p>
-                  </div>
-                </div>
+                <div className={detailStyles.prescriptionList}>
+                  {detail.prescription_history.length > 0 ? (
+                    detail.prescription_history.map((prescription) => {
+                      const medicationCount = countPrescriptionMedications(
+                        prescription.prescription_text,
+                      );
+                      const historyTimestamp =
+                        getPrescriptionHistoryDisplayTimestamp(prescription);
 
-                <div className={detailStyles.contactList}>
-                  <div className={detailStyles.contactRow}>
-                    <span
-                      className={detailStyles.contactIcon}
-                      aria-hidden="true"
-                    >
-                      <svg viewBox="0 0 20 20" focusable="false">
-                        <path d="M5.5 3.75h9A1.75 1.75 0 0 1 16.25 5.5v9A1.75 1.75 0 0 1 14.5 16.25h-9A1.75 1.75 0 0 1 3.75 14.5v-9A1.75 1.75 0 0 1 5.5 3.75Z" />
-                        <path d="m4.5 6 5.5 4 5.5-4" />
-                      </svg>
-                    </span>
-                    <p className={detailStyles.contactValue}>
-                      {detail.appointment.healer_email ?? "Email unavailable"}
-                    </p>
-                  </div>
-                  <div className={detailStyles.contactRow}>
-                    <span
-                      className={detailStyles.contactIcon}
-                      aria-hidden="true"
-                    >
-                      <svg viewBox="0 0 20 20" focusable="false">
-                        <path d="M10 17s5-4.25 5-8.5A5 5 0 0 0 5 8.5C5 12.75 10 17 10 17Z" />
-                        <circle cx="10" cy="8.5" r="1.75" />
-                      </svg>
-                    </span>
-                    <p className={detailStyles.contactValue}>
-                      {detail.appointment.location_label ??
-                        (detail.appointment.mode === "in_person"
-                          ? "Clinic location pending"
-                          : "Online")}
-                    </p>
-                  </div>
+                      return (
+                        <button
+                          key={prescription.id}
+                          type="button"
+                          className={detailStyles.prescriptionListItem}
+                          onClick={() => openPrescriptionModal(prescription.id)}
+                        >
+                          <div className={styles.prescriptionListItemContent}>
+                            <p className={styles.prescriptionSectionLabel}>
+                              {historyTimestamp
+                                ? formatDateTime(historyTimestamp)
+                                : "Date not available"}
+                            </p>
+                            <p className={styles.sectionBody}>
+                              <span className={detailStyles.historyPreviewText}>
+                                {getPrescriptionPreviewText({
+                                  prescriptionText:
+                                    prescription.prescription_text,
+                                  carePlan: prescription.care_plan,
+                                })}
+                              </span>
+                            </p>
+                            <p className={detailStyles.historyPreviewMeta}>
+                              {medicationCount > 0
+                                ? `${medicationCount} medication${
+                                    medicationCount > 1 ? "s" : ""
+                                  }`
+                                : "Care guidance only"}
+                            </p>
+                          </div>
+                          <span
+                            style={{ color: "var(--color-shehealy-lilac-500)", fontWeight: "bold" }}
+                          >
+                            →
+                          </span>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <article className={styles.itemCard}>
+                      <p className={styles.itemTitle}>
+                        No prescription history yet
+                      </p>
+                      <p className={styles.itemMeta}>
+                        The latest prescription record from each consultation
+                        will appear here.
+                      </p>
+                    </article>
+                  )}
                 </div>
-
-                <Link className={detailStyles.sideCta} href="/healer">
-                  View Healer Profile
-                </Link>
               </aside>
             </div>
           </section>
@@ -1528,78 +1597,6 @@ export default function HealerConsultationDetailPage({
                 )}
               </article>
 
-              <article
-                className={`${styles.panel} ${styles.consultationTimelinePanel} ${detailStyles.workflowPanel}`}
-              >
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.kicker}>History</p>
-                    <h2 className={styles.sectionTitle}>
-                      Prescription and plan history
-                    </h2>
-                  </div>
-                </div>
-
-                <div className={styles.prescriptionList}>
-                  {detail.prescription_history.length > 0 ? (
-                    detail.prescription_history.map((prescription) => {
-                      const medicationCount = countPrescriptionMedications(
-                        prescription.prescription_text,
-                      );
-                      const historyTimestamp =
-                        getPrescriptionHistoryDisplayTimestamp(prescription);
-
-                      return (
-                        <button
-                          key={prescription.id}
-                          type="button"
-                          className={styles.prescriptionListItem}
-                          onClick={() => openPrescriptionModal(prescription.id)}
-                        >
-                          <div className={styles.prescriptionListItemContent}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              {historyTimestamp
-                                ? formatDateTime(historyTimestamp)
-                                : "Date not available"}
-                            </p>
-                            <p className={styles.sectionBody}>
-                              <span className={detailStyles.historyPreviewText}>
-                                {getPrescriptionPreviewText({
-                                  prescriptionText:
-                                    prescription.prescription_text,
-                                  carePlan: prescription.care_plan,
-                                })}
-                              </span>
-                            </p>
-                            <p className={detailStyles.historyPreviewMeta}>
-                              {medicationCount > 0
-                                ? `${medicationCount} medication${
-                                    medicationCount > 1 ? "s" : ""
-                                  }`
-                                : "Care guidance only"}
-                            </p>
-                          </div>
-                          <span
-                            style={{ color: "var(--color-shehealy-muted)" }}
-                          >
-                            →
-                          </span>
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <article className={styles.itemCard}>
-                      <p className={styles.itemTitle}>
-                        No prescription history yet
-                      </p>
-                      <p className={styles.itemMeta}>
-                        The latest prescription record from each consultation
-                        will appear here.
-                      </p>
-                    </article>
-                  )}
-                </div>
-              </article>
             </section>
           </div>
         </>
