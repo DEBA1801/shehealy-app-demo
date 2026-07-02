@@ -4,6 +4,7 @@ import {
   generateEivaAssessmentWelcome,
   generateEivaChatReply,
   applyEivaSafetyOverrides,
+  buildEivaFallbackChatReply,
   type EivaChatResult,
 } from "@/src/features/healie/lib/eiva";
 import { RATE_LIMIT_POLICIES } from "@/src/shared/lib/rateLimit";
@@ -114,19 +115,11 @@ export async function POST(
         });
       } catch (error) {
         console.error("Falling back to default guest EIVA chat reply:", error);
-        // Fallback message definition similar to authenticated flow
-        const fallbackMessage =
-          `I am here with you. What you shared matters, and we can take it one small step at a time.\n\n` +
-          `From your last message, it sounds like this may feel: "${latestUserMessage}".\n\n` +
-          `If it helps, tell me whether this feels most like stress, sadness, overwhelm, or confusion right now, and we can work through that together. If you need more support, I can also nudge you toward a SheHealy healer or another trusted mental health professional in India.`;
-
         result = applyEivaSafetyOverrides(
-          {
-            message: fallbackMessage,
-            severity: "medium",
-            recommend_healer: false,
-            recommend_self_help: true,
-          },
+          buildEivaFallbackChatReply({
+            latestUserMessage,
+            chatHistory: formattedHistory,
+          }),
           latestUserMessage,
         );
       }

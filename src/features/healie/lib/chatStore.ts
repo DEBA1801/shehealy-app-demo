@@ -7,6 +7,8 @@ import {
 } from "@/src/shared/lib/assessmentSummary";
 import {
   applyEivaSafetyOverrides,
+  buildEivaFallbackChatReply,
+  getEivaModelName,
   type EivaChatResult,
   generateEivaAssessmentWelcome,
   generateEivaChatReply,
@@ -69,18 +71,6 @@ function getFallbackWelcome(assessmentSummary: string): EivaChatResult {
   };
 }
 
-function getFallbackChatReply(userMessage: string): EivaChatResult {
-  return {
-    message:
-      `I am here with you. What you shared matters, and we can take it one small step at a time.\n\n` +
-      `From your last message, it sounds like this may feel: "${userMessage}".\n\n` +
-      `If it helps, tell me whether this feels most like stress, sadness, overwhelm, or confusion right now, and we can work through that together. If you need more support, I can also nudge you toward a SheHealy healer or another trusted mental health professional in India.`,
-    severity: "medium",
-    recommend_healer: false,
-    recommend_self_help: true,
-  };
-}
-
 function mapRiskLevel(severity: EivaChatResult["severity"]): string {
   return severity;
 }
@@ -121,7 +111,7 @@ async function insertAssistantMessage(params: {
             recommend_healer: params.result.recommend_healer,
             recommend_self_help: params.result.recommend_self_help,
           },
-          model_name: "gpt-5.2",
+          model_name: getEivaModelName(),
           risk_level: mapRiskLevel(params.result.severity),
           escalation_recommended: params.result.recommend_healer,
         })
@@ -156,7 +146,7 @@ async function updateAssistantMessage(params: {
             recommend_healer: params.result.recommend_healer,
             recommend_self_help: params.result.recommend_self_help,
           },
-          model_name: "gpt-5.2",
+          model_name: getEivaModelName(),
           risk_level: mapRiskLevel(params.result.severity),
           escalation_recommended: params.result.recommend_healer,
         })
@@ -384,7 +374,10 @@ export async function addUserMessageAndRespond(params: {
   } catch (error) {
     console.error("Falling back to default EIVA chat reply:", error);
     result = applyEivaSafetyOverrides(
-      getFallbackChatReply(params.message),
+      buildEivaFallbackChatReply({
+        latestUserMessage: params.message,
+        chatHistory,
+      }),
       params.message,
     );
   }

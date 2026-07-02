@@ -54,6 +54,24 @@ export function applyEivaSafetyOverrides(
 
 type EivaResponseLength = "brief" | "balanced" | "deep";
 
+type EivaResponseStyle = {
+  length: EivaResponseLength;
+  instructions: string;
+  maxOutputTokens: number;
+  reasoning: {
+    effort: "none";
+  };
+  textVerbosity: "low";
+};
+
+export const DEFAULT_EIVA_MODEL = "gpt-5.5";
+
+export function getEivaModelName(): string {
+  const configuredModel = process.env.OPENAI_EIVA_MODEL?.trim();
+
+  return configuredModel || DEFAULT_EIVA_MODEL;
+}
+
 function withOpenAITimeout<T>(
   promise: Promise<T>,
   timeoutMs: number,
@@ -163,6 +181,38 @@ function getLatestUserMessage(
   return "";
 }
 
+function getPreviousUserMessage(
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>,
+): string {
+  let seenLatestUserMessage = false;
+  let latestUserMessage = "";
+
+  for (let index = chatHistory.length - 1; index >= 0; index -= 1) {
+    const entry = chatHistory[index];
+
+    if (entry.role !== "user") {
+      continue;
+    }
+
+    if (!seenLatestUserMessage) {
+      seenLatestUserMessage = true;
+      latestUserMessage = entry.content.trim();
+      continue;
+    }
+
+    const previousUserMessage = entry.content.trim();
+
+    if (
+      previousUserMessage &&
+      previousUserMessage.toLowerCase() !== latestUserMessage.toLowerCase()
+    ) {
+      return previousUserMessage;
+    }
+  }
+
+  return "";
+}
+
 function countWords(text: string): number {
   const trimmed = text.trim();
 
@@ -222,39 +272,128 @@ function inferResponseLength(userMessage: string): EivaResponseLength {
 }
 
 function getLengthInstruction(responseLength: EivaResponseLength): string {
-  switch (responseLength) {
+  const sharedInstructions = [
+    "Conversation style:",
+    "- Write like a warm WhatsApp discussion between two close, thoughtful friends.",
+    "- Use plain everyday language, not a therapy worksheet voice.",
+    "- Prefer one natural follow-up over several suggestions.",
+    "- No headings, labels, numbered sections, or formal structure unless safety requires it.",
+    "- Avoid repeating the same validation phrases across turns.",
+  ].join("\n");
+
+  const lengthInstructions = (() => {
+    switch (responseLength) {
     case "brief":
       return [
         "Response length mode: brief.",
-        "Use 1-2 short sentences by default.",
+        "Use one WhatsApp-style bubble.",
+        "Use one line by default, or 2 very short sentences if needed.",
         "Do not use multiple paragraphs unless safety requires it.",
-        "Do not add a follow-up question unless it is genuinely helpful.",
+        "Do not add a follow-up question unless it is clearly the most helpful next move.",
       ].join("\n");
     case "deep":
       return [
         "Response length mode: deep.",
         "The user likely needs more help unpacking this.",
-        "Use up to 2 short paragraphs or a very short list when it clearly helps.",
+        "Use up to 2 short WhatsApp-style bubbles.",
+        "Use a tiny list only when it clearly helps them choose a next step.",
         "Still stay concise and avoid repetitive reassurance.",
       ].join("\n");
     case "balanced":
       return [
         "Response length mode: balanced.",
-        "Use 2-4 sentences in one short paragraph by default.",
-        "Use a second short paragraph only when it adds clear value.",
+        "Use one short WhatsApp-style bubble by default.",
+        "Use 2-3 short sentences.",
+        "Use a second short bubble only when it adds clear value.",
       ].join("\n");
-  }
+    }
+  })();
+
+  return `${sharedInstructions}\n\n${lengthInstructions}`;
 }
 
 function getMaxOutputTokens(responseLength: EivaResponseLength): number {
   switch (responseLength) {
     case "brief":
-      return 160;
+      return 220;
     case "deep":
-      return 420;
+      return 520;
     case "balanced":
-      return 260;
+      return 340;
   }
+}
+
+export function getEivaResponseStyle(userMessage: string): EivaResponseStyle {
+  const responseLength = inferResponseLength(userMessage);
+
+  return {
+    length: responseLength,
+    instructions: getLengthInstruction(responseLength),
+    maxOutputTokens: getMaxOutputTokens(responseLength),
+    reasoning: {
+      effort: "none",
+    },
+    textVerbosity: "low",
+  };
+}
+
+function excerptForFallback(text: string): string {
+  const compactText = text.replace(/\s+/g, " ").trim();
+
+  if (compactText.length <= 120) {
+    return compactText;
+  }
+
+  return `${compactText.slice(0, 117).trim()}...`;
+}
+
+export function buildEivaChatInput(params: {
+  assessmentSummary: string;
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
+}): string {
+  const historyText = params.chatHistory
+    .map(
+      (entry) => `${entry.role === "user" ? "User" : "Eiva"}: ${entry.content}`,
+    )
+    .join("\n");
+
+  return [
+    `Assessment summary:\n${params.assessmentSummary}`,
+    "Conversation memory instructions:",
+    "Use the conversation history below as the active memory for this session.",
+    "Keep your reply consistent with earlier user details, feelings, events, and Eiva replies.",
+    "Do not invent facts that are not in the assessment summary or conversation history.",
+    "If the latest user message is short or refers to something indirectly, resolve it from the prior turns.",
+    `Conversation so far, oldest to newest:\n${historyText || "No prior conversation yet."}`,
+    "Reply to the latest user message.",
+  ].join("\n\n");
+}
+
+export function buildEivaFallbackChatReply(params: {
+  latestUserMessage: string;
+  chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
+}): EivaChatResult {
+  const currentFocus = excerptForFallback(params.latestUserMessage);
+  const previousUserMessage = getPreviousUserMessage(params.chatHistory);
+  const previousFocus = previousUserMessage
+    ? excerptForFallback(previousUserMessage)
+    : "";
+  const providedName = params.latestUserMessage.match(
+    /\b(?:i am|i'm|my name is)\s+([a-z][a-z'-]*)/i,
+  )?.[1];
+
+  const message = previousFocus
+    ? `I am here with you. I remember you mentioned "${previousFocus}", and now there is also "${currentFocus}".\n\nLet's keep it small: what needs attention first, your body, the conflict, or the next practical step?`
+    : providedName
+      ? `Hi ${providedName}, I am here with you. What would you like to talk about today?`
+      : `I am here with you. What would you like to talk about first?`;
+
+  return {
+    message,
+    severity: "medium",
+    recommend_healer: false,
+    recommend_self_help: true,
+  };
 }
 
 export async function generateEivaChatReply(params: {
@@ -263,17 +402,12 @@ export async function generateEivaChatReply(params: {
 }): Promise<EivaChatResult> {
   const openai = getOpenAIClient();
   const latestUserMessage = getLatestUserMessage(params.chatHistory);
-  const responseLength = inferResponseLength(latestUserMessage);
-
-  const historyText = params.chatHistory
-    .map(
-      (entry) => `${entry.role === "user" ? "User" : "Eiva"}: ${entry.content}`,
-    )
-    .join("\n");
+  const responseStyle = getEivaResponseStyle(latestUserMessage);
 
   const response = await withOpenAITimeout(
     openai.responses.parse({
-      model: "gpt-5.2",
+      model: getEivaModelName(),
+      reasoning: responseStyle.reasoning,
       instructions: `You are Eiva, a compassionate emotional support assistant for women using SheHealy.
 
 Your tone must always be:
@@ -294,7 +428,7 @@ Rules:
 - You may use an occasional light emoji when it feels natural and human.
 - Keep emoji use sparse: usually 0-1 emoji, and never in serious safety-heavy moments.
 
-${getLengthInstruction(responseLength)}
+${responseStyle.instructions}
 
 
 Safety rules:
@@ -313,11 +447,12 @@ Geography and support context:
 - If a precise local resource is not configured in the app, use India-compatible, general wording instead of inventing specific external organizations.
 
 Return valid JSON only.`,
-      input: `Assessment summary:\n${params.assessmentSummary}\n\nConversation so far:\n${historyText}`,
+      input: buildEivaChatInput(params),
       text: {
         format: getStructuredFormat(),
+        verbosity: responseStyle.textVerbosity,
       },
-      max_output_tokens: getMaxOutputTokens(responseLength),
+      max_output_tokens: responseStyle.maxOutputTokens,
     }),
     20000,
   );

@@ -4,6 +4,7 @@ import OpenAI from "openai";
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
 import { getAssessmentSession } from "@/src/features/healie/lib/assessmentFlow";
+import { getEivaModelName } from "@/src/features/healie/lib/eiva";
 import {
   HealieAuthError,
   requireHealieFeatureAccess,
@@ -94,7 +95,7 @@ async function generateEivaMessage(context: string): Promise<string> {
 
   const response = await withTimeout(
     openai.responses.create({
-      model: "gpt-5.2",
+      model: getEivaModelName(),
       instructions: `You are Eiva, a compassionate and empathetic mental health assistant designed for women.
 
 Your tone must be:
