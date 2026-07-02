@@ -48,7 +48,7 @@ type AuthPageProps = {
   typeHint?: string;
 };
 
-type FieldIconName = "healer" | "email" | "healie" | "user";
+type FieldIconName = "healer" | "email" | "healie" | "user" | "lock";
 
 type OtpRequestResponse =
   | {
@@ -159,6 +159,38 @@ function FieldIcon({ name }: { name: FieldIconName }) {
     );
   }
 
+  if (name === "lock") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M8 10V8a4 4 0 1 1 8 0v2"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <rect
+          x="5"
+          y="10"
+          width="14"
+          height="10"
+          rx="2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+        <path
+          d="M12 13.5v3"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -178,28 +210,103 @@ function FieldIcon({ name }: { name: FieldIconName }) {
   );
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  if (open) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: "20px", height: "20px" }}>
+        <path
+          d="M12 5C7 5 2.73 8.11 1 12.46c1.73 4.35 6 7.54 11 7.54s9.27-3.19 11-7.54C21.27 8.11 17 5 12 5Z"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.7"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r="2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: "20px", height: "20px" }}>
+      <path
+        d="M3 3l18 18"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+        fill="none"
+      />
+      <path
+        d="M10.584 10.587A2.5 2.5 0 0 0 12 15c1.38 0 2.5-1.12 2.5-2.5 0-.554-.184-1.063-.5-1.482"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M9.513 5.73c.881-.36 1.86-.57 2.987-.57 5 0 9.27 3.11 11 7.46-.595 1.494-1.635 2.793-2.974 3.75M5.106 7.697C4.054 8.84 3.264 10.24 2.905 11.82c1.73 4.35 6 7.54 11 7.54.844 0 1.663-.053 2.458-.153"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.7"
+      />
+    </svg>
+  );
+}
+
 function LoadingSpinner() {
   return <span className={styles.loadingSpinner} aria-hidden="true" />;
 }
 
-function getModeSummary(mode: AuthMode): {
+function getModeSummary(mode: AuthMode, authMethod: "otp" | "password"): {
   title: string;
   subtitle: string;
   stepLabel: string;
+  formTitle: string;
 } {
   if (mode === "signin") {
-    return {
-      title: "Sign-in",
-      subtitle: "Use your email to receive a secure one-time code.",
-      stepLabel: "Email code",
-    };
+    if (authMethod === "otp") {
+      return {
+        title: "Sign-in",
+        subtitle: "Use your email to receive a secure one-time code.",
+        stepLabel: "Email code",
+        formTitle: "Check your inbox",
+      };
+    } else {
+      return {
+        title: "Sign-in",
+        subtitle: "Enter your password to sign in to your account.",
+        stepLabel: "Password Access",
+        formTitle: "Welcome back",
+      };
+    }
   }
 
-  return {
-    title: "Sign-up",
-    subtitle: "Create your account and verify your email with a 6-digit code.",
-    stepLabel: "Email verification",
-  };
+  if (authMethod === "otp") {
+    return {
+      title: "Sign-up",
+      subtitle: "Create your account and verify your email with a 6-digit code.",
+      stepLabel: "Email verification",
+      formTitle: "It only takes a minute",
+    };
+  } else {
+    return {
+      title: "Sign-up",
+      subtitle: "Create your account and choose a secure password.",
+      stepLabel: "Password Creation",
+      formTitle: "It only takes a minute",
+    };
+  }
 }
 
 type RoleSelectStepProps = {
@@ -289,7 +396,12 @@ type RoleAuthStepProps = {
   error: string | null;
   info: string | null;
   mode: AuthMode;
-  modeSummary: ReturnType<typeof getModeSummary>;
+  modeSummary: {
+    title: string;
+    subtitle: string;
+    stepLabel: string;
+    formTitle: string;
+  };
   onBack: () => void;
   onModeChange: (nextMode: "signin" | "signup") => void;
   showBackButton: boolean;
@@ -339,7 +451,7 @@ function RoleAuthStep({
             <p className={styles.stepTag}>{modeSummary.stepLabel}</p>
             <h1 className={styles.pageTitle}>{modeSummary.title}</h1>
             <h2 className={styles.formTitle}>
-              {mode === "signup" ? "It only takes a minute" : "Check your inbox"}
+              {modeSummary.formTitle}
             </h2>
             <p className={styles.formSubtext}>{modeSummary.subtitle}</p>
           </>
@@ -425,6 +537,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const authSuccessRouteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [authMethod, setAuthMethod] = useState<"otp" | "password">("otp");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   const markTouched = (field: string) => {
@@ -437,10 +553,12 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       identifier: true,
       phoneNumber: true,
       otpCode: true,
+      password: true,
     });
   };
 
   const isFullNameInvalid = touched.fullName && !fullName.trim();
+  const isPasswordInvalid = touched.password && password.length < 6;
 
   const isPhoneNumberInvalid =
     touched.phoneNumber &&
@@ -456,8 +574,8 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   }, [touched.identifier, identifier]);
 
   const modeSummary = useMemo(
-    () => getModeSummary(mode),
-    [mode],
+    () => getModeSummary(mode, authMethod),
+    [mode, authMethod],
   );
 
   useEffect(() => {
@@ -531,6 +649,8 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     setInfo(null);
     setTouched({});
     setAuthSuccessToast(null);
+    setPassword("");
+    setShowPassword(false);
   }, [mode, userType]);
 
   useEffect(() => {
@@ -806,6 +926,82 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     }
   }
 
+  async function handlePasswordSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    markAllTouched();
+    setPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const normalizedEmail = getNormalizedEmailOrThrow();
+      if (!password) {
+        throw new Error("Please enter your password.");
+      }
+
+      if (mode === "signup") {
+        if (!fullName.trim()) {
+          throw new Error("Please add your full name before continuing.");
+        }
+        if (phoneNumber.trim() && !normalizeOtpPhoneNumber(phoneNumber)) {
+          throw new Error("Please enter a valid phone number or leave it blank.");
+        }
+        if (userType === "healie" && !healieConsentAccepted) {
+          throw new Error("Please accept the healie consent checkbox to create your account.");
+        }
+        if (password.length < 6) {
+          throw new Error("Password must be at least 6 characters long.");
+        }
+      }
+
+      const endpoint = mode === "signup" ? "/api/auth/password/signup" : "/api/auth/password/signin";
+
+      const payload: Record<string, any> = {
+        role: userType,
+        email: normalizedEmail,
+        password,
+        next_path: resolvedNextPath,
+      };
+
+      if (mode === "signup") {
+        payload.full_name = fullName.trim();
+        payload.phone_number = phoneNumber.trim() || null;
+      }
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || `Failed to ${mode === "signup" ? "sign up" : "sign in"}.`);
+      }
+
+      await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+      });
+
+      setAuthSuccessToast(mode === "signup" ? "Account created. Redirecting you now." : "Signed in. Redirecting you now.");
+      authSuccessRouteTimeoutRef.current = setTimeout(() => {
+        router.replace(data.destination);
+      }, AUTH_SUCCESS_ROUTE_DELAY_MS);
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : `Failed to ${mode === "signup" ? "sign up" : "sign in"}.`,
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
   function handleRoleSelection(nextUserType: AuthUserType) {
     setUserType(nextUserType);
     setAuthStepDirection("forward");
@@ -898,142 +1094,375 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                     otpStep={otpStep}
                     maskedDestination={maskedDestination}
                   >
+                    {/* Method selector removed for cleaner toggle links below the form actions */}
+
                     {otpStep === "identify" ? (
-                    <form className={styles.form} onSubmit={handleOtpStart}>
-                      {mode === "signup" ? (
-                        <label className={styles.field}>
-                          <span className={styles.label}>Full name</span>
-                          <div className={styles.inputShell}>
-                            <span className={styles.inputIcon}>
-                              <FieldIcon name="user" />
-                            </span>
-                            <input
-                              className={`${styles.input} ${styles.inputWithIcon}`}
-                              type="text"
-                              autoComplete="name"
-                              value={fullName}
-                              onChange={(event) =>
-                                setFullName(event.target.value)
-                              }
-                              onBlur={() => markTouched("fullName")}
-                              placeholder={
-                                userType === "healer"
-                                  ? "Dr. Jane Doe"
-                                  : "Your full name"
-                              }
-                              disabled={pending}
-                              required
-                              aria-invalid={isFullNameInvalid ? "true" : "false"}
-                              aria-describedby={isFullNameInvalid ? "fullName-error" : undefined}
-                            />
-                          </div>
-                          {isFullNameInvalid && (
-                            <div className={styles.errorMsg} id="fullName-error" role="alert">
-                              <span aria-hidden="true">⚠️</span> Please enter your full name.
+                      authMethod === "otp" ? (
+                        <form className={styles.form} onSubmit={handleOtpStart}>
+                          {mode === "signup" ? (
+                            <label className={styles.field}>
+                              <span className={styles.label}>Full name</span>
+                              <div className={styles.inputShell}>
+                                <span className={styles.inputIcon}>
+                                  <FieldIcon name="user" />
+                                </span>
+                                <input
+                                  className={`${styles.input} ${styles.inputWithIcon}`}
+                                  type="text"
+                                  autoComplete="name"
+                                  value={fullName}
+                                  onChange={(event) =>
+                                    setFullName(event.target.value)
+                                  }
+                                  onBlur={() => markTouched("fullName")}
+                                  placeholder={
+                                    userType === "healer"
+                                      ? "Dr. Jane Doe"
+                                      : "Your full name"
+                                  }
+                                  disabled={pending}
+                                  required
+                                  aria-invalid={isFullNameInvalid ? "true" : "false"}
+                                  aria-describedby={isFullNameInvalid ? "fullName-error" : undefined}
+                                />
+                              </div>
+                              {isFullNameInvalid && (
+                                <div className={styles.errorMsg} id="fullName-error" role="alert">
+                                  <span aria-hidden="true">⚠️</span> Please enter your full name.
+                                </div>
+                              )}
+                            </label>
+                          ) : null}
+
+                          <label className={styles.field}>
+                            <span className={styles.label}>Email address</span>
+                            <div className={styles.inputShell}>
+                              <span className={styles.inputIcon}>
+                                <FieldIcon name="email" />
+                              </span>
+                              <input
+                                className={`${styles.input} ${styles.inputWithIcon}`}
+                                type="email"
+                                autoComplete="email"
+                                value={identifier}
+                                onChange={(event) =>
+                                  setIdentifier(event.target.value)
+                                }
+                                onBlur={() => markTouched("identifier")}
+                                placeholder="you@example.com"
+                                disabled={pending}
+                                required
+                                aria-invalid={isIdentifierInvalid ? "true" : "false"}
+                                aria-describedby={isIdentifierInvalid ? "identifier-error" : undefined}
+                              />
                             </div>
-                          )}
-                        </label>
-                      ) : null}
+                            {isIdentifierInvalid && (
+                              <div className={styles.errorMsg} id="identifier-error" role="alert">
+                                <span aria-hidden="true">!</span> Please enter a valid email address.
+                              </div>
+                            )}
+                          </label>
 
-                      <label className={styles.field}>
-                        <span className={styles.label}>Email address</span>
-                        <div className={styles.inputShell}>
-                          <span className={styles.inputIcon}>
-                            <FieldIcon name="email" />
-                          </span>
-                          <input
-                            className={`${styles.input} ${styles.inputWithIcon}`}
-                            type="email"
-                            autoComplete="email"
-                            value={identifier}
-                            onChange={(event) =>
-                              setIdentifier(event.target.value)
-                            }
-                            onBlur={() => markTouched("identifier")}
-                            placeholder="you@example.com"
-                            disabled={pending}
-                            required
-                            aria-invalid={isIdentifierInvalid ? "true" : "false"}
-                            aria-describedby={isIdentifierInvalid ? "identifier-error" : undefined}
-                          />
-                        </div>
-                        {isIdentifierInvalid && (
-                          <div className={styles.errorMsg} id="identifier-error" role="alert">
-                            <span aria-hidden="true">!</span> Please enter a valid email address.
-                          </div>
-                        )}
-                      </label>
+                          {mode === "signup" ? (
+                            <label className={styles.field}>
+                              <span className={styles.label}>Phone number (optional)</span>
+                              <div className={styles.inputShell}>
+                                <span className={styles.inputIcon}>
+                                  <FieldIcon name="user" />
+                                </span>
+                                <input
+                                  className={`${styles.input} ${styles.inputWithIcon}`}
+                                  type="tel"
+                                  autoComplete="tel"
+                                  value={phoneNumber}
+                                  onChange={(event) =>
+                                    setPhoneNumber(event.target.value)
+                                  }
+                                  onBlur={() => markTouched("phoneNumber")}
+                                  placeholder="+91 98765 43210"
+                                  disabled={pending}
+                                  aria-invalid={isPhoneNumberInvalid ? "true" : "false"}
+                                  aria-describedby={isPhoneNumberInvalid ? "phoneNumber-error" : undefined}
+                                />
+                              </div>
+                              {isPhoneNumberInvalid && (
+                                <div className={styles.errorMsg} id="phoneNumber-error" role="alert">
+                                  <span aria-hidden="true">!</span> Please enter a valid phone number or leave it blank.
+                                </div>
+                              )}
+                            </label>
+                          ) : null}
 
-                      {mode === "signup" ? (
-                        <label className={styles.field}>
-                          <span className={styles.label}>Phone number (optional)</span>
-                          <div className={styles.inputShell}>
-                            <span className={styles.inputIcon}>
-                              <FieldIcon name="user" />
-                            </span>
-                            <input
-                              className={`${styles.input} ${styles.inputWithIcon}`}
-                              type="tel"
-                              autoComplete="tel"
-                              value={phoneNumber}
-                              onChange={(event) =>
-                                setPhoneNumber(event.target.value)
-                              }
-                              onBlur={() => markTouched("phoneNumber")}
-                              placeholder="+91 98765 43210"
+                          <p className={styles.formSubtext}>
+                            We&apos;ll send a 6-digit verification code to your email.
+                          </p>
+
+                          {mode === "signup" && userType === "healie" ? (
+                            <label className={styles.checkboxRow}>
+                              <input
+                                className={styles.checkbox}
+                                type="checkbox"
+                                checked={healieConsentAccepted}
+                                onChange={(event) =>
+                                  setHealieConsentAccepted(event.target.checked)
+                                }
+                                disabled={pending}
+                              />
+                              <span className={styles.checkboxText}>
+                                I agree that Eiva can use my information to
+                                support AI support, secure storage, and future care
+                                continuity.
+                              </span>
+                            </label>
+                          ) : null}
+
+                          <div className={styles.actions}>
+                            <button
+                              className={styles.primaryButton}
+                              type="submit"
                               disabled={pending}
-                              aria-invalid={isPhoneNumberInvalid ? "true" : "false"}
-                              aria-describedby={isPhoneNumberInvalid ? "phoneNumber-error" : undefined}
-                            />
+                            >
+                              <span className={styles.buttonContent}>
+                                {pending ? <LoadingSpinner /> : null}
+                                <span>
+                                  {pending ? "Sending code..." : "Send code"}
+                                </span>
+                              </span>
+                            </button>
                           </div>
-                          {isPhoneNumberInvalid && (
-                            <div className={styles.errorMsg} id="phoneNumber-error" role="alert">
-                              <span aria-hidden="true">!</span> Please enter a valid phone number or leave it blank.
-                            </div>
-                          )}
-                        </label>
-                      ) : null}
 
-                      <p className={styles.formSubtext}>
-                        We&apos;ll send a 6-digit verification code to your email.
-                      </p>
-
-                      {mode === "signup" && userType === "healie" ? (
-                        <label className={styles.checkboxRow}>
-                          <input
-                            className={styles.checkbox}
-                            type="checkbox"
-                            checked={healieConsentAccepted}
-                            onChange={(event) =>
-                              setHealieConsentAccepted(event.target.checked)
-                            }
+                          <button
+                            type="button"
+                            className={styles.secondaryLink}
+                            onClick={() => setAuthMethod("password")}
                             disabled={pending}
-                          />
-                          <span className={styles.checkboxText}>
-                            I agree that Eiva can use my information to
-                            support AI support, secure storage, and future care
-                            continuity.
-                          </span>
-                        </label>
-                      ) : null}
+                          >
+                            {mode === "signup" ? "Sign up with password instead" : "Sign in with password instead"}
+                          </button>
+                        </form>
+                      ) : (
+                        <form className={styles.form} onSubmit={handlePasswordSubmit}>
+                          {mode === "signup" ? (
+                            <label className={styles.field}>
+                              <span className={styles.label}>Full name</span>
+                              <div className={styles.inputShell}>
+                                <span className={styles.inputIcon}>
+                                  <FieldIcon name="user" />
+                                </span>
+                                <input
+                                  className={`${styles.input} ${styles.inputWithIcon}`}
+                                  type="text"
+                                  autoComplete="name"
+                                  value={fullName}
+                                  onChange={(event) =>
+                                    setFullName(event.target.value)
+                                  }
+                                  onBlur={() => markTouched("fullName")}
+                                  placeholder={
+                                    userType === "healer"
+                                      ? "Dr. Jane Doe"
+                                      : "Your full name"
+                                  }
+                                  disabled={pending}
+                                  required
+                                  aria-invalid={isFullNameInvalid ? "true" : "false"}
+                                  aria-describedby={isFullNameInvalid ? "fullName-error" : undefined}
+                                />
+                              </div>
+                              {isFullNameInvalid && (
+                                <div className={styles.errorMsg} id="fullName-error" role="alert">
+                                  <span aria-hidden="true">⚠️</span> Please enter your full name.
+                                </div>
+                              )}
+                            </label>
+                          ) : null}
 
-                      <div className={styles.actions}>
-                        <button
-                          className={styles.primaryButton}
-                          type="submit"
-                          disabled={pending}
-                        >
-                          <span className={styles.buttonContent}>
-                            {pending ? <LoadingSpinner /> : null}
-                            <span>
-                              {pending ? "Sending code..." : "Send code"}
-                            </span>
-                          </span>
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <form className={styles.form} onSubmit={handleOtpVerify}>
+                          <label className={styles.field}>
+                            <span className={styles.label}>Email address</span>
+                            <div className={styles.inputShell}>
+                              <span className={styles.inputIcon}>
+                                <FieldIcon name="email" />
+                              </span>
+                              <input
+                                className={`${styles.input} ${styles.inputWithIcon}`}
+                                type="email"
+                                autoComplete="username"
+                                value={identifier}
+                                onChange={(event) =>
+                                  setIdentifier(event.target.value)
+                                }
+                                onBlur={() => markTouched("identifier")}
+                                placeholder="you@example.com"
+                                disabled={pending}
+                                required
+                                aria-invalid={isIdentifierInvalid ? "true" : "false"}
+                                aria-describedby={isIdentifierInvalid ? "identifier-error" : undefined}
+                              />
+                            </div>
+                            {isIdentifierInvalid && (
+                              <div className={styles.errorMsg} id="identifier-error" role="alert">
+                                <span aria-hidden="true">!</span> Please enter a valid email address.
+                              </div>
+                            )}
+                          </label>
+
+                          <label className={styles.field}>
+                            <span className={styles.label}>Password</span>
+                            <div className={styles.inputShell} style={{ position: "relative" }}>
+                              <span className={styles.inputIcon}>
+                                <FieldIcon name="lock" />
+                              </span>
+                              <input
+                                className={`${styles.input} ${styles.inputWithIcon}`}
+                                type={showPassword ? "text" : "password"}
+                                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                                value={password}
+                                onChange={(event) =>
+                                  setPassword(event.target.value)
+                                }
+                                onBlur={() => markTouched("password")}
+                                placeholder={mode === "signup" ? "Choose a strong password" : "Enter your password"}
+                                disabled={pending}
+                                required
+                                aria-invalid={isPasswordInvalid ? "true" : "false"}
+                                aria-describedby={isPasswordInvalid ? "password-error" : undefined}
+                              />
+                              <button
+                                type="button"
+                                className={styles.passwordToggle}
+                                onClick={() => setShowPassword((currentValue) => !currentValue)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                disabled={pending}
+                                style={{
+                                  position: "absolute",
+                                  right: "12px",
+                                  top: "50%",
+                                  transform: "translateY(-50%)",
+                                  background: "transparent",
+                                  border: "none",
+                                  color: "var(--color-text-secondary, #64748b)",
+                                  cursor: "pointer",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  padding: 0,
+                                }}
+                              >
+                                <EyeIcon open={showPassword} />
+                              </button>
+                            </div>
+                            {isPasswordInvalid && (
+                              <div className={styles.errorMsg} id="password-error" role="alert">
+                                <span aria-hidden="true">!</span> Password must be at least 6 characters.
+                              </div>
+                            )}
+                          </label>
+
+                          {mode === "signup" ? (
+                            <label className={styles.field}>
+                              <span className={styles.label}>Phone number (optional)</span>
+                              <div className={styles.inputShell}>
+                                <span className={styles.inputIcon}>
+                                  <FieldIcon name="user" />
+                                </span>
+                                <input
+                                  className={`${styles.input} ${styles.inputWithIcon}`}
+                                  type="tel"
+                                  autoComplete="tel"
+                                  value={phoneNumber}
+                                  onChange={(event) =>
+                                    setPhoneNumber(event.target.value)
+                                  }
+                                  onBlur={() => markTouched("phoneNumber")}
+                                  placeholder="+91 98765 43210"
+                                  disabled={pending}
+                                  aria-invalid={isPhoneNumberInvalid ? "true" : "false"}
+                                  aria-describedby={isPhoneNumberInvalid ? "phoneNumber-error" : undefined}
+                                />
+                              </div>
+                              {isPhoneNumberInvalid && (
+                                <div className={styles.errorMsg} id="phoneNumber-error" role="alert">
+                                  <span aria-hidden="true">!</span> Please enter a valid phone number or leave it blank.
+                                </div>
+                              )}
+                            </label>
+                          ) : null}
+
+                          {mode === "signup" && userType === "healie" ? (
+                            <label className={styles.checkboxRow}>
+                              <input
+                                className={styles.checkbox}
+                                type="checkbox"
+                                checked={healieConsentAccepted}
+                                onChange={(event) =>
+                                  setHealieConsentAccepted(event.target.checked)
+                                }
+                                disabled={pending}
+                              />
+                              <span className={styles.checkboxText}>
+                                I agree that Eiva can use my information to
+                                support AI support, secure storage, and future care
+                                continuity.
+                              </span>
+                            </label>
+                          ) : null}
+
+                          {authSuccessToast ? (
+                            <div
+                              className={styles.authSuccessToast}
+                              role="status"
+                              aria-live="polite"
+                              style={{ marginTop: "1rem" }}
+                            >
+                              <span className={styles.authSuccessToastIcon} aria-hidden="true">
+                                <svg viewBox="0 0 20 20" focusable="false">
+                                  <path
+                                    d="m5 10.2 3.1 3.1L15.2 6"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2.2"
+                                  />
+                                </svg>
+                              </span>
+                              <span>{authSuccessToast}</span>
+                            </div>
+                          ) : null}
+
+                          <div className={styles.actions}>
+                            <button
+                              className={styles.primaryButton}
+                              type="submit"
+                              disabled={pending}
+                            >
+                              <span className={styles.buttonContent}>
+                                {pending ? <LoadingSpinner /> : null}
+                                <span>
+                                  {pending
+                                    ? mode === "signup"
+                                      ? "Creating account..."
+                                      : "Signing in..."
+                                    : mode === "signup"
+                                    ? "Sign-up with password"
+                                    : "Sign-in with password"}
+                                </span>
+                              </span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            className={styles.secondaryLink}
+                            onClick={() => setAuthMethod("otp")}
+                            disabled={pending}
+                          >
+                            {mode === "signup" ? "Sign up with OTP instead" : "Sign in with secure code (OTP) instead"}
+                          </button>
+                        </form>
+                      )
+                    ) : (
+                      <form className={styles.form} onSubmit={handleOtpVerify}>
                       <label className={styles.field}>
                         <span className={styles.label}>
                           Enter your verification code
