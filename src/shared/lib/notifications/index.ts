@@ -10,6 +10,7 @@ import {
   getEmailProviderName,
   getEmailReplyToAddress,
   getResendWebhookSecret,
+  isHealerEmailDeliveryDisabled,
 } from '@/src/shared/lib/notifications/config';
 import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
 import {
@@ -801,6 +802,20 @@ function mapRowToListItem(
 export async function queueEmailNotification<TTemplateKey extends EmailTemplateKey>(
   input: QueueEmailNotificationInput<TTemplateKey>
 ): Promise<QueueEmailNotificationResult> {
+  if (input.recipientRole === 'healer' && isHealerEmailDeliveryDisabled()) {
+    logEmailEvent('warn', 'Skipped email notification because delivery disabled for healer accounts.', {
+      idempotencyKey: input.idempotencyKey,
+      templateKey: input.templateKey,
+      toEmail: input.toEmail,
+    });
+
+    return {
+      queued: false,
+      recordId: null,
+      duplicate: false,
+    };
+  }
+
   const rendered = renderEmailTemplate(input.templateKey, input.payload);
   const payload = {
     template_key: input.templateKey,

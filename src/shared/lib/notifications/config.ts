@@ -1,6 +1,11 @@
 const DEFAULT_APP_BASE_URL = 'http://localhost:3000';
 const DEFAULT_PROVIDER_NAME = 'resend';
 
+function isTruthyEnvFlag(value: string | undefined): boolean {
+  const normalized = value?.trim().toLowerCase();
+  return normalized === '1' || normalized === 'true' || normalized === 'yes';
+}
+
 function normalizeUrl(value: string | undefined): string {
   const trimmed = value?.trim();
 
@@ -53,6 +58,18 @@ export function getAdminAlertEmails(): string[] {
     .split(',')
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
+}
+
+export function isHealerEmailDeliveryDisabled(): boolean {
+  return isTruthyEnvFlag(process.env.DISABLE_HEALER_EMAIL_DELIVERY);
+}
+
+export function isHealerLoginOtpEmailDisabled(): boolean {
+  return isTruthyEnvFlag(process.env.DISABLE_HEALER_LOGIN_OTP_EMAIL);
+}
+
+export function isHealerSignupOtpEmailDisabled(): boolean {
+  return isTruthyEnvFlag(process.env.DISABLE_HEALER_SIGNUP_OTP_EMAIL);
 }
 
 export function assertEmailDispatchConfiguration(): {

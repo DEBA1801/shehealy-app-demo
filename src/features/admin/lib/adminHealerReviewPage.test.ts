@@ -63,3 +63,20 @@ test("buildHealerReadinessAudit handles missing photo as optional reminder", () 
   assert.equal(audit.missingFieldLabels[0], "Photo (optional)");
 });
 
+test("buildHealerReadinessAudit treats a zero draft fee as incomplete", () => {
+  const audit = buildHealerReadinessAudit({
+    terminated: false,
+    verification_status: "pending",
+    is_accepting_healies: false,
+    consultation_modes: ["video"],
+    fee_amount: 0,
+    specialization_names: [],
+    readiness: {
+      ready_for_directory: false,
+      missing_fields: ["fee_amount"],
+    },
+  });
+
+  assert.equal(audit.checks[2]?.passed, false);
+  assert.match(audit.checks[2]?.detail ?? "", /Add a fee/);
+});

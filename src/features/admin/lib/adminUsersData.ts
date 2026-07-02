@@ -387,8 +387,8 @@ async function updateUserProfileRecord(params: {
           verification_status: 'pending',
           verified_at: null,
           is_accepting_healies: false,
-          fee_amount: null,
-          fee_currency: null,
+          fee_amount: 0,
+          fee_currency: 'INR',
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'user_id' }

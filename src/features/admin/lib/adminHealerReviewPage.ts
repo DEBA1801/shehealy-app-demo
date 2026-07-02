@@ -73,6 +73,7 @@ export function buildHealerAvailabilityBoard(
 export function buildHealerReadinessAudit(
   healer: HealerReadinessAuditInput,
 ): HealerReadinessAudit {
+  const hasListedFee = healer.fee_amount !== null && healer.fee_amount > 0;
   const checks: HealerReadinessAuditCheck[] = [
     {
       label: "Directory readiness",
@@ -91,9 +92,9 @@ export function buildHealerReadinessAudit(
     },
     {
       label: "Consultation fee listed",
-      passed: healer.fee_amount !== null,
+      passed: hasListedFee,
       detail:
-        healer.fee_amount !== null
+        hasListedFee
           ? "Healies can see a consultation charge before booking."
           : "Add a fee before publishing this profile broadly.",
     },

@@ -35,6 +35,30 @@ test('otp request route sends email codes only', () => {
   assert.doesNotMatch(requestRoute, /selected_channel/);
 });
 
+test('otp request route can temporarily block healer signup emails', () => {
+  const requestRoute = readRoute('app/api/auth/otp/request/route.ts');
+  const guardIndex = requestRoute.indexOf('isHealerSignupOtpEmailDisabled');
+  const otpSendIndex = requestRoute.indexOf('signInWithOtp');
+
+  assert.ok(guardIndex > -1);
+  assert.ok(otpSendIndex > -1);
+  assert.ok(guardIndex < otpSendIndex);
+  assert.match(requestRoute, /role === 'healer'/);
+  assert.match(requestRoute, /resolvedMode === 'signup'/);
+});
+
+test('otp request route can temporarily block healer login emails', () => {
+  const requestRoute = readRoute('app/api/auth/otp/request/route.ts');
+  const guardIndex = requestRoute.indexOf('isHealerLoginOtpEmailDisabled');
+  const otpSendIndex = requestRoute.indexOf('signInWithOtp');
+
+  assert.ok(guardIndex > -1);
+  assert.ok(otpSendIndex > -1);
+  assert.ok(guardIndex < otpSendIndex);
+  assert.match(requestRoute, /role === 'healer'/);
+  assert.match(requestRoute, /resolvedMode === 'signin'/);
+});
+
 test('otp verify route verifies email codes only and keeps phone profile-only', () => {
   const verifyRoute = readRoute('app/api/auth/otp/verify/route.ts');
 

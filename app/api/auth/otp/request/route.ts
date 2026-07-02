@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { supabasePublicServer } from '@/lib/supabase-public-server';
 import {
+  isHealerLoginOtpEmailDisabled,
+  isHealerSignupOtpEmailDisabled,
+} from '@/src/shared/lib/notifications/config';
+import {
   ensureOtpSignupIsAllowed,
   normalizeOtpOptionalContacts,
   prepareOtpRequest,
@@ -99,6 +103,34 @@ export async function POST(
 
   if (resolvedMode === 'signup' && !fullName) {
     return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
+  }
+
+  if (
+    role === 'healer' &&
+    resolvedMode === 'signup' &&
+    isHealerSignupOtpEmailDisabled()
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          'Healer account creation emails are temporarily disabled. Please try again later.',
+      },
+      { status: 503 }
+    );
+  }
+
+  if (
+    role === 'healer' &&
+    resolvedMode === 'signin' &&
+    isHealerLoginOtpEmailDisabled()
+  ) {
+    return NextResponse.json(
+      {
+        error:
+          'Healer login emails are temporarily disabled. Please try again later.',
+      },
+      { status: 503 }
+    );
   }
 
   try {
