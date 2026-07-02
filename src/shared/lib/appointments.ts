@@ -212,6 +212,9 @@ type ConsultationNoteLookup = {
   clinical_observations: string | null;
   care_plan: string | null;
   follow_up_at: string | null;
+  prescription_status: 'draft' | 'finalized';
+  finalized_at: string | null;
+  prescription_sent_at: string | null;
   updated_at: string;
 };
 
@@ -583,9 +586,10 @@ async function getConsultationNoteByAppointmentId(
       supabaseServer
         .from('healer_consultation_notes')
         .select(
-          'appointment_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, updated_at'
+          'appointment_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, prescription_status, finalized_at, prescription_sent_at, updated_at'
         )
         .eq('appointment_id', appointmentId)
+        .eq('prescription_status', 'finalized')
         .maybeSingle<ConsultationNoteLookup>())(),
     8000
   );

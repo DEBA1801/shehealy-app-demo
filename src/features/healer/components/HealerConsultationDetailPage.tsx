@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Calendar,
   Clock,
   Video,
   MapPin,
-  FileText,
   User,
   MessageSquare,
   AlertTriangle,
@@ -16,7 +15,6 @@ import {
   Phone,
   Activity,
   ChevronLeft,
-  Briefcase,
   ClipboardList,
   History,
 } from "lucide-react";
@@ -30,31 +28,20 @@ import {
   type HealerAppointmentStatusValue,
   type HealerAppointmentStatusVariant,
 } from "../lib/healerAppointmentStatus.ts";
-import type {
-  HealerCareStatus,
-  HealerConsultationDetail,
-} from "../lib/healerPortal.ts";
+import type { HealerConsultationDetail } from "../lib/healerPortal.ts";
 import { hasInitialConsultationDetailData } from "../lib/healerPortalInitialState.ts";
 import {
-  buildFollowUpPresetDateIso,
-  createMedicationRow,
   formatAppointmentStatusLabel,
   formatAppointmentTimeRange,
   formatCareStatusLabel,
   formatConsultationModeLabel,
   formatDateOnly,
   formatDateTime,
-  formatMedicationRows,
-  formatOutcomeLabel,
   formatHealieDemographics,
   getAppointmentNotes,
   getHealieInitials,
   getVisitReason,
-  parseMedicationRows,
-  type FollowUpPresetId,
-  type MedicationRow,
 } from "../lib/healerConsultationDetailHelpers.ts";
-import { getConsultationPrimarySubmitLabel } from "../lib/consultationSaveAction.ts";
 import {
   countPrescriptionMedications,
   getPrescriptionPreviewText,
@@ -184,74 +171,20 @@ export default function HealerConsultationDetailPage({
   initialDetail = null,
 }: HealerConsultationDetailPageProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const workflowSectionRef = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(
     !hasInitialConsultationDetailData(initialDetail),
   );
-  const [saving, setSaving] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-  const [showSuccessState, setShowSuccessState] = useState(false);
   const [detail, setDetail] = useState<HealerConsultationDetail | null>(
     initialDetail,
   );
-  const [noteText, setNoteText] = useState(
-    initialDetail?.note?.note_text ?? "",
-  );
-  const [followUpPlan, setFollowUpPlan] = useState(
-    initialDetail?.note?.follow_up_plan ?? "",
-  );
-  const [presentingConcern, setPresentingConcern] = useState(
-    initialDetail?.note?.presenting_concern ?? "",
-  );
-  const [clinicalObservations, setClinicalObservations] = useState(
-    initialDetail?.note?.clinical_observations ?? "",
-  );
-  const [carePlan, setCarePlan] = useState(
-    initialDetail?.note?.care_plan ?? "",
-  );
-  const [followUpPreset, setFollowUpPreset] = useState<FollowUpPresetId>("");
-  const [careStatus, setCareStatus] = useState<HealerCareStatus>(
-    initialDetail?.care_status?.status ?? "ongoing_care",
-  );
-  const [careStatusNote, setCareStatusNote] = useState(
-    initialDetail?.care_status?.notes ?? "",
-  );
-  const [medicationRows, setMedicationRows] = useState<MedicationRow[]>([
-    ...parseMedicationRows(initialDetail?.note?.prescription_text ?? null),
-  ]);
   const [selectedPrescriptionId, setSelectedPrescriptionId] = useState<
     string | null
   >(null);
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [pendingStatusConfirmation, setPendingStatusConfirmation] =
     useState<PendingStatusConfirmation | null>(null);
-
-  function resetPrescriptionFormState() {
-    setNoteText("");
-    setFollowUpPlan("");
-    setPresentingConcern("");
-    setClinicalObservations("");
-    setCarePlan("");
-    setMedicationRows([createMedicationRow()]);
-    setFollowUpPreset("");
-  }
-
-  function hasSavedPrescriptionContent(
-    note: HealerConsultationDetail["note"] | null | undefined,
-  ) {
-    return Boolean(
-      note?.note_text?.trim() ||
-      note?.prescription_text?.trim() ||
-      note?.follow_up_plan?.trim() ||
-      note?.presenting_concern?.trim() ||
-      note?.clinical_observations?.trim() ||
-      note?.care_plan?.trim() ||
-      note?.follow_up_at,
-    );
-  }
 
   function applyDetailState(
     data: HealerConsultationDetail,
@@ -263,17 +196,6 @@ export default function HealerConsultationDetailPage({
       return;
     }
 
-    setNoteText(data.note?.note_text ?? "");
-    setFollowUpPlan(data.note?.follow_up_plan ?? "");
-    setPresentingConcern(data.note?.presenting_concern ?? "");
-    setClinicalObservations(data.note?.clinical_observations ?? "");
-    setCarePlan(data.note?.care_plan ?? "");
-    setMedicationRows(
-      parseMedicationRows(data.note?.prescription_text ?? null),
-    );
-    setFollowUpPreset("");
-    setCareStatus(data.care_status?.status ?? "ongoing_care");
-    setCareStatusNote(data.care_status?.notes ?? "");
   }
 
   async function fetchDetail(options?: {
@@ -364,17 +286,6 @@ export default function HealerConsultationDetailPage({
     };
   }, [appointmentId]);
 
-  useEffect(() => {
-    if (loading || !detail || searchParams.get("mode") !== "edit") {
-      return;
-    }
-
-    workflowSectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }, [detail, loading, searchParams]);
-
   const selectedPrescription =
     detail?.prescription_history.find(
       (entry) => entry.id === selectedPrescriptionId,
@@ -397,9 +308,6 @@ export default function HealerConsultationDetailPage({
         canReschedule: detail.appointment.can_reschedule,
       })
     : [];
-  const prescriptionFormLocked = detail?.appointment.status === "no_show";
-  const prescriptionFormDisabled =
-    !detail?.notes_available || prescriptionFormLocked;
   const videoJoinHref =
     detail?.video_access.can_join && detail.video_access.join_path
       ? detail.video_access.join_path
@@ -480,13 +388,6 @@ export default function HealerConsultationDetailPage({
     setPendingStatusConfirmation(null);
   }
 
-  function scrollToWorkflow() {
-    workflowSectionRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }
-
   async function updateAppointmentStatus(params: {
     nextStatus: HealerAppointmentStatusValue;
     actionId: string;
@@ -517,8 +418,6 @@ export default function HealerConsultationDetailPage({
 
       applyDetailState(updatedDetail, { syncForm: false });
       setStatusNotice(params.successMessage);
-      setShowSuccessState(false);
-      setSaveState("idle");
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -528,120 +427,6 @@ export default function HealerConsultationDetailPage({
     } finally {
       setPendingActionId(null);
     }
-  }
-
-  async function persistConsultation(options?: { markComplete?: boolean }) {
-    if (!detail) {
-      return;
-    }
-
-    if (detail.appointment.status === "no_show") {
-      setError("Prescription editing is disabled for unattended appointments.");
-      return;
-    }
-
-    setSaving(true);
-    setPendingActionId(options?.markComplete ? "complete-visit" : null);
-    setSaveState("idle");
-    setError(null);
-    setStatusNotice(null);
-    setShowSuccessState(false);
-
-    try {
-      const shouldClearPrescriptionFormAfterSave = !hasSavedPrescriptionContent(
-        detail.note,
-      );
-      const followUpAtIso = buildFollowUpPresetDateIso(
-        followUpPreset,
-        detail?.appointment.starts_at ?? null,
-      );
-      const formattedPrescriptionText = formatMedicationRows(medicationRows);
-
-      const data = (await clientAuthedFetchJson(
-        `/api/healer/appointments/${appointmentId}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          onMissingSession: () => {
-            window.location.href = `/auth?type=healer&next=${encodeURIComponent(`/healer/consultations/${appointmentId}`)}`;
-          },
-          defaultErrorMessage: "Failed to save consultation.",
-          body: JSON.stringify({
-            status: detail.appointment.status,
-            note_text: noteText,
-            prescription_text: formattedPrescriptionText,
-            follow_up_plan: followUpPlan,
-            presenting_concern: presentingConcern,
-            clinical_observations: clinicalObservations,
-            care_plan: carePlan,
-            follow_up_at: followUpAtIso,
-            appointment_outcome: detail?.note?.appointment_outcome ?? null,
-            care_status: careStatus,
-            care_status_note: careStatusNote,
-            next_review_due_at: followUpAtIso,
-          }),
-        },
-      )) as HealerConsultationDetail;
-
-      applyDetailState(data, {
-        syncForm: !shouldClearPrescriptionFormAfterSave,
-      });
-
-      if (shouldClearPrescriptionFormAfterSave) {
-        resetPrescriptionFormState();
-      }
-
-      setSaveState("saved");
-
-      if (options?.markComplete && data.appointment.status === "confirmed") {
-        const completedDetail = (await clientAuthedFetchJson(
-          `/api/healer/appointments/${appointmentId}`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            onMissingSession: () => {
-              window.location.href = `/auth?type=healer&next=${encodeURIComponent(`/healer/consultations/${appointmentId}`)}`;
-            },
-            defaultErrorMessage: "Failed to update appointment status.",
-            body: JSON.stringify({
-              status: "completed",
-            }),
-          },
-        )) as HealerConsultationDetail;
-
-        applyDetailState(completedDetail, { syncForm: false });
-        setStatusNotice("Consultation marked as completed.");
-      }
-
-      window.setTimeout(() => {
-        setShowSuccessState(true);
-      }, 500);
-    } catch (caughtError) {
-      setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : "Something went wrong while saving the consultation.",
-      );
-    } finally {
-      setSaving(false);
-      setPendingActionId(null);
-    }
-  }
-
-  async function saveConsultation(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await persistConsultation({
-      markComplete: detail?.appointment.status === "confirmed",
-    });
-  }
-
-  function handleEditAgain() {
-    setShowSuccessState(false);
-    setSaveState("idle");
   }
 
   return (
@@ -765,16 +550,7 @@ export default function HealerConsultationDetailPage({
                       }
 
                       if (action.id === "open_notes") {
-                        return (
-                          <button
-                            key={action.id}
-                            className={styles.primaryButton}
-                            type="button"
-                            onClick={scrollToWorkflow}
-                          >
-                            {action.label}
-                          </button>
-                        );
+                        return null;
                       }
 
                       return (
@@ -901,16 +677,6 @@ export default function HealerConsultationDetailPage({
                 <div className={detailStyles.notesContentCompact}>
                   <div className={detailStyles.compactNotesTextWrapper}>
                     <p className={detailStyles.notesText}>{displayClinicalNotes}</p>
-                    {!detail.note?.presenting_concern && !detail.note?.clinical_observations && !detail.note?.care_plan && (
-                      <button
-                        type="button"
-                        className={detailStyles.notesWorkflowLink}
-                        onClick={scrollToWorkflow}
-                        style={{ display: "inline-block", marginTop: "4px" }}
-                      >
-                        Start clinical workflow &rarr;
-                      </button>
-                    )}
                   </div>
 
                   {/* Intake answers & risk tags rendered horizontally */}
@@ -1067,7 +833,7 @@ export default function HealerConsultationDetailPage({
                   <div className={detailStyles.demographicsItem}>
                     <p className={detailStyles.demographicsLabel}>Care Status</p>
                     <p className={detailStyles.demographicsValue} style={{ textTransform: "capitalize" }}>
-                      {careStatus.replace(/_/g, " ")}
+                      {(detail.care_status?.status ?? "ongoing_care").replace(/_/g, " ")}
                     </p>
                   </div>
                 </div>
@@ -1166,439 +932,6 @@ export default function HealerConsultationDetailPage({
             </div>
           </section>
 
-          <div className={detailStyles.workflowStack}>
-            <section
-              ref={workflowSectionRef}
-              id="consultation-workflow"
-              className={`${styles.consultationWorkspace} ${detailStyles.workflowGrid}`}
-            >
-              <article
-                className={`${styles.panel} ${styles.consultationWorkflowPanel} ${detailStyles.workflowPanel}`}
-              >
-                <div className={styles.panelHeader}>
-                  <div>
-                    <p className={styles.kicker}>Clinical workflow</p>
-                    <p className={styles.sectionBody}>
-                      Please update as per the current consultation.
-                    </p>
-                  </div>
-                </div>
-
-                {showSuccessState ? (
-                  <section
-                    className={`${styles.infoCard} ${styles.successCard} ${detailStyles.inlineNotice}`}
-                  >
-                    <h2 className={styles.sectionTitle}>Consultation saved</h2>
-                    <p className={styles.sectionBody}>
-                      Clinical notes, care status, and the follow-up plan were
-                      saved successfully.
-                    </p>
-                    <div className={styles.detailListCompact}>
-                      <div className={styles.detailRowCompact}>
-                        <span className={styles.detailLabel}>Saved status</span>
-                        <span className={styles.detailValue}>
-                          {formatAppointmentStatusLabel(detail)}
-                        </span>
-                      </div>
-                      <div className={styles.detailRowCompact}>
-                        <span className={styles.detailLabel}>Care status</span>
-                        <span className={styles.detailValue}>
-                          {formatCareStatusLabel(
-                            detail.care_status?.status ?? null,
-                          )}
-                        </span>
-                      </div>
-                      <div className={styles.detailRowCompact}>
-                        <span className={styles.detailLabel}>Outcome</span>
-                        <span className={styles.detailValue}>
-                          {formatOutcomeLabel(
-                            detail.note?.appointment_outcome ?? null,
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                    <div className={styles.inlineActions}>
-                      <button
-                        className={styles.secondaryButton}
-                        type="button"
-                        onClick={handleEditAgain}
-                      >
-                        Edit again
-                      </button>
-                    </div>
-                  </section>
-                ) : (
-                  <form
-                    className={styles.formStack}
-                    onSubmit={saveConsultation}
-                  >
-                    <div
-                      className={`${styles.consultationUtilityStrip} ${detailStyles.workflowToolbar}`.trim()}
-                    >
-                      <label className={styles.toolbarField}>
-                        <span className={styles.inputLabel}>Care status</span>
-                        <select
-                          className={styles.input}
-                          value={careStatus}
-                          onChange={(event) =>
-                            setCareStatus(
-                              event.target.value as HealerCareStatus,
-                            )
-                          }
-                        >
-                          <option value="new_healie">New healie</option>
-                          <option value="ongoing_care">Ongoing care</option>
-                          <option value="high_attention">High attention</option>
-                          <option value="awaiting_response">
-                            Awaiting response
-                          </option>
-                          <option value="completed_care">Completed care</option>
-                        </select>
-                      </label>
-                    </div>
-
-                    {!detail.notes_available ? (
-                      <section className={styles.statusNotice}>
-                        <div className={styles.statusNoticeHeader}>
-                          <p className={styles.statusNoticeTitle}>
-                            Notes unavailable
-                          </p>
-                        </div>
-                        <p className={styles.statusNoticeBody}>
-                          Appointment actions remain available above, but
-                          structured notes are unavailable until the
-                          `healer_consultation_notes` table exists in Supabase.
-                        </p>
-                      </section>
-                    ) : null}
-
-                    {prescriptionFormLocked ? (
-                      <section className={styles.statusNotice}>
-                        <div className={styles.statusNoticeHeader}>
-                          <p className={styles.statusNoticeTitle}>
-                            Prescription locked
-                          </p>
-                        </div>
-                        <p className={styles.statusNoticeBody}>
-                          This appointment is marked unattended, so prescription
-                          editing is disabled.
-                        </p>
-                      </section>
-                    ) : null}
-
-                    <article
-                      aria-disabled={prescriptionFormLocked}
-                      className={`${styles.prescriptionPad} ${
-                        prescriptionFormLocked
-                          ? detailStyles.prescriptionPadLocked
-                          : ""
-                      }`.trim()}
-                    >
-                      <header className={styles.prescriptionHeader}>
-                        <div className={styles.prescriptionBrandBlock}>
-                          <p className={styles.prescriptionLetterhead}>
-                            SheHealy
-                          </p>
-                        </div>
-                        <div className={styles.prescriptionMeta}>
-                          <p className={styles.prescriptionMetaLine}>
-                            Healie: {detail.appointment.healie_name}
-                          </p>
-                          <p className={styles.prescriptionMetaLine}>
-                            Consultation:{" "}
-                            {formatDateTime(detail.appointment.starts_at)}
-                          </p>
-                        </div>
-                      </header>
-
-                      <div className={styles.prescriptionSectionStack}>
-                        <section
-                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
-                        >
-                          <div className={detailStyles.workflowSectionHeader}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Present Concerns &amp; Diagnosis
-                            </p>
-                          </div>
-                          <div className={detailStyles.workflowFieldStack}>
-                            <label className={detailStyles.workflowField}>
-                              <span className={detailStyles.workflowFieldLabel}>
-                                Present concerns
-                              </span>
-                              <textarea
-                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                                value={presentingConcern}
-                                onChange={(event) =>
-                                  setPresentingConcern(event.target.value)
-                                }
-                                placeholder="Summarize what the healie is presenting with today."
-                                disabled={prescriptionFormDisabled}
-                              />
-                            </label>
-                            <label className={detailStyles.workflowField}>
-                              <span className={detailStyles.workflowFieldLabel}>
-                                Diagnosis
-                              </span>
-                              <textarea
-                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                                value={clinicalObservations}
-                                onChange={(event) =>
-                                  setClinicalObservations(event.target.value)
-                                }
-                                placeholder="Record observations, working diagnosis, or clinical impressions."
-                                disabled={prescriptionFormDisabled}
-                              />
-                            </label>
-                          </div>
-                        </section>
-
-                        <section
-                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
-                        >
-                          <div className={detailStyles.workflowSectionHeader}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Care Plan &amp; Additional Notes
-                            </p>
-                          </div>
-                          <div className={detailStyles.workflowFieldStack}>
-                            <label className={detailStyles.workflowField}>
-                              <span className={detailStyles.workflowFieldLabel}>
-                                Care plan
-                              </span>
-                              <textarea
-                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                                value={carePlan}
-                                onChange={(event) =>
-                                  setCarePlan(event.target.value)
-                                }
-                                placeholder="Outline the care plan for this healie."
-                                disabled={prescriptionFormDisabled}
-                              />
-                            </label>
-                            <label className={detailStyles.workflowField}>
-                              <span className={detailStyles.workflowFieldLabel}>
-                                Additional notes
-                              </span>
-                              <textarea
-                                className={`${styles.textarea} ${styles.prescriptionTextarea}`}
-                                value={noteText}
-                                onChange={(event) =>
-                                  setNoteText(event.target.value)
-                                }
-                                placeholder="Add any extra consultation notes that should stay with the visit."
-                                disabled={prescriptionFormDisabled}
-                              />
-                            </label>
-                          </div>
-                        </section>
-
-                        <section
-                          className={`${styles.prescriptionSection} ${detailStyles.workflowSection}`}
-                        >
-                          <div className={detailStyles.workflowSectionHeader}>
-                            <p className={styles.prescriptionSectionLabel}>
-                              Medication
-                            </p>
-                            <button
-                              type="button"
-                              className={detailStyles.addMedicationButton}
-                              onClick={() =>
-                                setMedicationRows((current) => [
-                                  ...current,
-                                  createMedicationRow(),
-                                ])
-                              }
-                              disabled={prescriptionFormDisabled}
-                              aria-label="Add medication row"
-                            >
-                              <span aria-hidden="true">+</span>
-                            </button>
-                          </div>
-
-                          <div className={detailStyles.medicationTable}>
-                            <div className={detailStyles.medicationHeaderRow}>
-                              <span>Medicine</span>
-                              <span>Dosage</span>
-                              <span>Frequency</span>
-                              <span>Duration</span>
-                            </div>
-
-                            <div className={detailStyles.medicationRows}>
-                              {medicationRows.map((row) => (
-                                <div
-                                  key={row.id}
-                                  className={detailStyles.medicationRow}
-                                >
-                                  <input
-                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
-                                    type="text"
-                                    value={row.medicine}
-                                    onChange={(event) =>
-                                      setMedicationRows((current) =>
-                                        current.map((entry) =>
-                                          entry.id === row.id
-                                            ? {
-                                                ...entry,
-                                                medicine: event.target.value,
-                                              }
-                                            : entry,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Medicine"
-                                    disabled={prescriptionFormDisabled}
-                                  />
-                                  <input
-                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
-                                    type="text"
-                                    value={row.dosage}
-                                    onChange={(event) =>
-                                      setMedicationRows((current) =>
-                                        current.map((entry) =>
-                                          entry.id === row.id
-                                            ? {
-                                                ...entry,
-                                                dosage: event.target.value,
-                                              }
-                                            : entry,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Dosage"
-                                    disabled={prescriptionFormDisabled}
-                                  />
-                                  <input
-                                    className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
-                                    type="text"
-                                    value={row.frequency}
-                                    onChange={(event) =>
-                                      setMedicationRows((current) =>
-                                        current.map((entry) =>
-                                          entry.id === row.id
-                                            ? {
-                                                ...entry,
-                                                frequency: event.target.value,
-                                              }
-                                            : entry,
-                                        ),
-                                      )
-                                    }
-                                    placeholder="Frequency"
-                                    disabled={prescriptionFormDisabled}
-                                  />
-                                  <div
-                                    className={
-                                      detailStyles.medicationDurationWrap
-                                    }
-                                  >
-                                    <input
-                                      className={`${styles.input} ${detailStyles.medicationInput}`.trim()}
-                                      type="text"
-                                      value={row.duration}
-                                      onChange={(event) =>
-                                        setMedicationRows((current) =>
-                                          current.map((entry) =>
-                                            entry.id === row.id
-                                              ? {
-                                                  ...entry,
-                                                  duration: event.target.value,
-                                                }
-                                              : entry,
-                                          ),
-                                        )
-                                      }
-                                      placeholder="Duration"
-                                      disabled={prescriptionFormDisabled}
-                                    />
-                                    {medicationRows.length > 1 ? (
-                                      <button
-                                        type="button"
-                                        className={
-                                          detailStyles.removeMedicationButton
-                                        }
-                                        onClick={() =>
-                                          setMedicationRows((current) =>
-                                            current.filter(
-                                              (entry) => entry.id !== row.id,
-                                            ),
-                                          )
-                                        }
-                                        disabled={prescriptionFormDisabled}
-                                        aria-label="Remove medication row"
-                                      >
-                                        ×
-                                      </button>
-                                    ) : null}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </section>
-                      </div>
-
-                      <div className={styles.prescriptionFooter}>
-                        <label className={styles.prescriptionDateField}>
-                          <span className={styles.prescriptionSectionLabel}>
-                            Follow-up timeline
-                          </span>
-                          <select
-                            className={styles.input}
-                            value={followUpPreset}
-                            onChange={(event) =>
-                              setFollowUpPreset(
-                                event.target.value as FollowUpPresetId,
-                              )
-                            }
-                            disabled={prescriptionFormDisabled}
-                          >
-                            <option value="">Not-required</option>
-                            <option value="7_days">7 days</option>
-                            <option value="1_month">1 month</option>
-                            <option value="3_months">3 months</option>
-                            <option value="6_months">6 months</option>
-                            <option value="1_year">1 year</option>
-                          </select>
-                          {followUpPreset ? (
-                            <p className={detailStyles.followUpHint}>
-                              Follow-up will be scheduled for{" "}
-                              {formatDateTime(
-                                buildFollowUpPresetDateIso(
-                                  followUpPreset,
-                                  detail.appointment.starts_at,
-                                ),
-                              )}
-                              .
-                            </p>
-                          ) : (
-                            <p className={detailStyles.followUpHint}>
-                              Optional. Choose a timeline only if this
-                              consultation needs a follow-up.
-                            </p>
-                          )}
-                        </label>
-                      </div>
-                    </article>
-
-                    <div className={styles.inlineActions}>
-                      <button
-                        className={styles.primaryButton}
-                        type="submit"
-                        disabled={saving || prescriptionFormDisabled}
-                      >
-                        {getConsultationPrimarySubmitLabel({
-                          appointmentStatus: detail.appointment.status,
-                          saveState,
-                          saving,
-                        })}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </article>
-
-            </section>
-          </div>
         </>
       ) : null}
 

@@ -152,6 +152,8 @@ export type HealerAppointmentOutcome =
   | "self_help_plan_given"
   | "urgent_review_needed";
 
+export type HealerPrescriptionStatus = "draft" | "finalized";
+
 export type HealerHealieBrief = {
   summary: string | null;
   risk_flags: string[];
@@ -208,6 +210,9 @@ export type HealerConsultationNote = {
   care_plan: string | null;
   follow_up_at: string | null;
   appointment_outcome: HealerAppointmentOutcome | null;
+  prescription_status: HealerPrescriptionStatus;
+  finalized_at: string | null;
+  prescription_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -486,6 +491,9 @@ type ConsultationNoteRecord = {
   care_plan: string | null;
   follow_up_at: string | null;
   appointment_outcome: HealerAppointmentOutcome | null;
+  prescription_status: HealerPrescriptionStatus;
+  finalized_at: string | null;
+  prescription_sent_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -789,6 +797,7 @@ async function persistSentPrescriptionAsConsultationNote(params: {
   const prescriptionText = formatPrescriptionTextFromMedicationPayload(
     params.medications,
   );
+  const finalizedAt = new Date().toISOString();
 
   const { data, error } = await withTimeout(
     (async () =>
@@ -823,13 +832,16 @@ async function persistSentPrescriptionAsConsultationNote(params: {
             follow_up_at:
               params.followUpAt ?? existingNote?.follow_up_at ?? null,
             appointment_outcome: existingNote?.appointment_outcome ?? null,
+            prescription_status: "finalized",
+            finalized_at: finalizedAt,
+            prescription_sent_at: finalizedAt,
           },
           {
             onConflict: "appointment_id",
           },
         )
         .select(
-          "id, appointment_id, healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, prescription_status, finalized_at, prescription_sent_at, created_at, updated_at",
         )
         .single<ConsultationNoteRecord>())(),
     8000,
@@ -1792,7 +1804,7 @@ async function listConsultationNotesByHealieIds(
       supabaseServer
         .from("healer_consultation_notes")
         .select(
-          "id, appointment_id, healer_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, healer_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, prescription_status, finalized_at, prescription_sent_at, created_at, updated_at",
         )
         .eq("healer_user_id", healerUserId)
         .in("healie_user_id", healieUserIds)
@@ -1873,7 +1885,7 @@ async function listConsultationNotesByAppointmentIds(
       supabaseServer
         .from("healer_consultation_notes")
         .select(
-          "id, appointment_id, healer_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, healer_user_id:healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, prescription_status, finalized_at, prescription_sent_at, created_at, updated_at",
         )
         .eq("healer_user_id", healerUserId)
         .in("appointment_id", appointmentIds)
@@ -3380,7 +3392,7 @@ async function getConsultationNoteByAppointmentId(
       supabaseServer
         .from("healer_consultation_notes")
         .select(
-          "id, appointment_id, healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, created_at, updated_at",
+          "id, appointment_id, healer_user_id, healie_user_id, note_text, prescription_text, follow_up_plan, presenting_concern, clinical_observations, care_plan, follow_up_at, appointment_outcome, prescription_status, finalized_at, prescription_sent_at, created_at, updated_at",
         )
         .eq("appointment_id", appointmentId)
         .maybeSingle<ConsultationNoteRecord>())(),
@@ -3619,6 +3631,9 @@ export async function getHealerConsultationDetail(params: {
           care_plan: noteResult.note.care_plan,
           follow_up_at: noteResult.note.follow_up_at,
           appointment_outcome: noteResult.note.appointment_outcome,
+          prescription_status: noteResult.note.prescription_status ?? "draft",
+          finalized_at: noteResult.note.finalized_at ?? null,
+          prescription_sent_at: noteResult.note.prescription_sent_at ?? null,
           created_at: noteResult.note.created_at,
           updated_at: noteResult.note.updated_at,
         }
@@ -3785,6 +3800,7 @@ export async function saveHealerConsultationDetail(params: {
   followUpTaskNotes?: string | null | undefined;
   followUpTaskType?: HealerFollowUpTaskType | null | undefined;
   followUpTaskStatus?: HealerFollowUpTaskStatus | null | undefined;
+  prescriptionStatus?: HealerPrescriptionStatus | null | undefined;
 }): Promise<HealerConsultationDetail> {
   const appointment = await getHealerConsultationDetail({
     healerUserId: params.healerUserId,
@@ -3874,6 +3890,21 @@ export async function saveHealerConsultationDetail(params: {
             care_plan: params.carePlan?.trim() || null,
             follow_up_at: params.followUpAt ?? null,
             appointment_outcome: params.appointmentOutcome ?? null,
+            prescription_status:
+              params.prescriptionStatus ??
+              (params.status === "completed" ? "finalized" : "draft"),
+            finalized_at:
+              (params.prescriptionStatus ??
+                (params.status === "completed" ? "finalized" : "draft")) ===
+              "finalized"
+                ? new Date().toISOString()
+                : null,
+            prescription_sent_at:
+              (params.prescriptionStatus ??
+                (params.status === "completed" ? "finalized" : "draft")) ===
+              "finalized"
+                ? new Date().toISOString()
+                : null,
           },
           {
             onConflict: "appointment_id",
@@ -4148,7 +4179,53 @@ export async function saveHealerConsultationDetail(params: {
         ...updatedDetail,
         notes_available: false,
         note: null,
-      };
+    };
+}
+
+export async function saveHealerPrescriptionDraft(params: {
+  healerUserId: string;
+  appointmentId: string;
+  noteText?: string | null | undefined;
+  prescriptionText?: string | null | undefined;
+  followUpPlan?: string | null | undefined;
+  presentingConcern?: string | null | undefined;
+  clinicalObservations?: string | null | undefined;
+  carePlan?: string | null | undefined;
+  followUpAt?: string | null | undefined;
+  careStatus?: HealerCareStatus | null | undefined;
+  careStatusNote?: string | null | undefined;
+  nextReviewDueAt?: string | null | undefined;
+}): Promise<HealerConsultationDetail> {
+  const detail = await getHealerConsultationDetail({
+    healerUserId: params.healerUserId,
+    appointmentId: params.appointmentId,
+  });
+
+  return saveHealerConsultationDetail({
+    healerUserId: params.healerUserId,
+    appointmentId: params.appointmentId,
+    status: detail.appointment.status as
+      | "payment_pending"
+      | "requested"
+      | "confirmed"
+      | "completed"
+      | "cancelled"
+      | "no_show"
+      | "payment_failed"
+      | "payment_expired",
+    noteText: params.noteText,
+    prescriptionText: params.prescriptionText,
+    followUpPlan: params.followUpPlan,
+    presentingConcern: params.presentingConcern,
+    clinicalObservations: params.clinicalObservations,
+    carePlan: params.carePlan,
+    followUpAt: params.followUpAt,
+    appointmentOutcome: detail.note?.appointment_outcome ?? null,
+    careStatus: params.careStatus,
+    careStatusNote: params.careStatusNote,
+    nextReviewDueAt: params.nextReviewDueAt,
+    prescriptionStatus: "draft",
+  });
 }
 
 export async function sendHealerPrescriptionToHealie(params: {
@@ -4219,6 +4296,27 @@ export async function sendHealerPrescriptionToHealie(params: {
       medications,
     },
   );
+
+  if (detail.appointment.status !== "completed") {
+    const { error: appointmentError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("appointments")
+          .update({
+            status: "completed",
+          })
+          .eq("id", params.appointmentId)
+          .eq("healer_user_id", params.healerUserId))(),
+      8000,
+    );
+
+    if (appointmentError) {
+      throw new Error(
+        appointmentError.message || "Failed to complete the consultation.",
+      );
+    }
+  }
+
   const prescriptionEvent = await getPrescriptionNotificationEvent({
     healieUserId: detail.appointment.healie_user_id,
     appointmentId: params.appointmentId,

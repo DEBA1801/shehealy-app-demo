@@ -321,6 +321,12 @@
   box-shadow: -24px 0 60px rgba(37, 27, 24, 0.22);
 }
 
+.drawerForm {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 .drawerHeader,
 .drawerFooter {
   display: flex;
@@ -338,6 +344,13 @@
   align-items: center;
   border-top: 1px solid rgba(66, 43, 37, 0.1);
   background: rgba(255, 250, 245, 0.96);
+}
+
+.drawerFooterActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .drawerTitle {
@@ -424,6 +437,81 @@
   font-weight: 700;
 }
 
+.drawerSuccess {
+  display: flex;
+  min-height: 260px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid rgba(49, 84, 72, 0.16);
+  border-radius: 8px;
+  background: #f4faf6;
+  padding: 28px;
+  text-align: center;
+}
+
+.drawerSuccessTitle {
+  margin: 0;
+  color: #315448;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.prescriptionPreview {
+  border: 1px solid rgba(66, 43, 37, 0.14);
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 22px;
+  color: #2f2623;
+  box-shadow: 0 16px 36px rgba(37, 27, 24, 0.08);
+}
+
+.prescriptionPreviewHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid rgba(66, 43, 37, 0.12);
+  padding-bottom: 16px;
+}
+
+.prescriptionPreviewHeader h3,
+.prescriptionPreviewHeader p,
+.prescriptionPreviewBlock p,
+.prescriptionPreviewGrid p {
+  margin: 0;
+}
+
+.prescriptionPreviewGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 0;
+}
+
+.prescriptionPreviewBlock {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid rgba(66, 43, 37, 0.08);
+  padding: 14px 0 0;
+  margin-top: 14px;
+}
+
+.previewMedicationRows {
+  display: grid;
+  gap: 8px;
+}
+
+.previewMedicationRow {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 0.8fr 0.8fr;
+  gap: 8px;
+  border-radius: 8px;
+  background: #fffaf5;
+  padding: 10px;
+  font-size: 0.86rem;
+}
+
 @media (max-width: 900px) {
   .header,
   .roomPanel {
@@ -454,6 +542,24 @@
 
   .stage {
     min-height: 460px;
+  }
+
+  .drawerFooter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .drawerFooterActions {
+    justify-content: stretch;
+  }
+
+  .drawerFooterActions button {
+    flex: 1 1 100%;
+  }
+
+  .prescriptionPreviewGrid,
+  .previewMedicationRow {
+    grid-template-columns: 1fr;
   }
 
   .localMedia {

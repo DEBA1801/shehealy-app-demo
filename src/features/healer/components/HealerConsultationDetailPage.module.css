@@ -1307,3 +1307,215 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Read-Only Summary Card */
+.summaryCardContainer {
+  margin-top: 8px;
+}
+
+.summaryCard {
+  border: 1px solid var(--color-shehealy-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(174, 135, 239, 0.04),
+      transparent 35%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.99) 0%,
+      rgba(253, 250, 255, 0.98) 100%
+    );
+  box-shadow: 0 16px 36px var(--color-shehealy-shadow-soft);
+  padding: 24px;
+}
+
+.summaryCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.summaryCardTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-shehealy-lilac-800);
+  margin: 0;
+  flex: 1;
+}
+
+.summaryEditButton {
+  background: var(--color-shehealy-lilac-50);
+  border: 1px solid var(--color-shehealy-lilac-200);
+  border-radius: 10px;
+  color: var(--color-shehealy-lilac-800);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.summaryEditButton:hover {
+  background: #fff;
+  border-color: var(--color-shehealy-lilac-400);
+  box-shadow: 0 2px 8px rgba(109, 87, 146, 0.08);
+}
+
+.summaryContent {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .summaryGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summarySubTitle {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-shehealy-muted);
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.summaryText {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--color-shehealy-ink-light);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.summaryDivider {
+  height: 1px;
+  background: var(--color-shehealy-line-soft);
+}
+
+.summaryBottomSection {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .summaryBottomSection {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryMetaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(174, 135, 239, 0.02);
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.summaryMetaRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.summaryMetaLabel {
+  font-weight: 600;
+  color: var(--color-shehealy-muted);
+}
+
+.summaryMetaValue {
+  font-weight: 700;
+  color: var(--color-shehealy-ink);
+}
+
+.summaryMedicationsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summaryMedTable {
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 14px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.summaryMedHeader {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--color-shehealy-lilac-50);
+  border-bottom: 1px solid var(--color-shehealy-line-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-shehealy-muted);
+  letter-spacing: 0.05em;
+}
+
+.summaryMedRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.summaryMedRow {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr 1fr 1fr;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(109, 87, 146, 0.04);
+  font-size: 0.82rem;
+  color: var(--color-shehealy-ink-light);
+}
+
+.summaryMedRow:last-child {
+  border-bottom: none;
+}
+
+.summaryMedName {
+  font-weight: 600;
+  color: var(--color-shehealy-ink);
+}
+
+.summaryEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.summaryEmptyText {
+  font-size: 0.9rem;
+  color: var(--color-shehealy-muted);
+  margin: 0;
+  line-height: 1.5;
+}
