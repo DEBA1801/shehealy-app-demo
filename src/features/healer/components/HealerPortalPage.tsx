@@ -40,7 +40,7 @@ export type HealerMeResponse =
         slug: string;
         photo_path: string | null;
         photo_url: string | null;
-        license_number: string;
+        license_number: string | null;
         years_experience: number;
         bio: string;
         languages: string[];

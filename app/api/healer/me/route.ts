@@ -26,7 +26,7 @@ type HealerMeResponse =
         photo_path: string | null;
         photo_url: string | null;
         phone_number: string | null;
-        license_number: string;
+        license_number: string | null;
         years_experience: number;
         bio: string;
         languages: string[];

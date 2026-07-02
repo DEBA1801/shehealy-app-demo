@@ -34,7 +34,7 @@ export type HealerProfileRecord = {
   slug: string;
   photo_path?: string | null;
   phone_number: string | null;
-  license_number: string;
+  license_number: string | null;
   years_experience: number;
   bio: string;
   languages: string[];
@@ -524,7 +524,7 @@ export async function upsertHealerProfile(params: {
     ...(healerProfilesSupportPhoneNumber
       ? { phone_number: params.phoneNumber.trim() }
       : {}),
-    license_number: params.licenseNumber.trim(),
+    license_number: params.licenseNumber.trim() || null,
     years_experience: params.yearsExperience,
     bio: params.bio.trim(),
     languages: params.languages,
@@ -588,7 +588,7 @@ export async function upsertHealerProfile(params: {
                 ...(healerProfilesSupportPhoneNumber
                   ? { phone_number: params.phoneNumber.trim() }
                   : {}),
-                license_number: params.licenseNumber.trim(),
+                license_number: params.licenseNumber.trim() || null,
                 years_experience: params.yearsExperience,
                 bio: params.bio.trim(),
                 languages: params.languages,

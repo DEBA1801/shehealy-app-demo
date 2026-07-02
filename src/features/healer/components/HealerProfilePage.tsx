@@ -39,7 +39,7 @@ type HealerMeResponse =
         photo_path: string | null;
         photo_url: string | null;
         phone_number: string | null;
-        license_number: string;
+        license_number: string | null;
         years_experience: number;
         bio: string;
         languages: string[];
@@ -151,7 +151,7 @@ function mapProfileToFormValue(
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
     phoneNumber: profile.phone_number ?? "",
-    licenseNumber: profile.license_number,
+    licenseNumber: profile.license_number ?? "",
     yearsExperience: String(profile.years_experience ?? ""),
     bio: profile.bio,
     languages: profile.languages.join(", "),
