@@ -120,6 +120,37 @@
   z-index: 1;
 }
 
+.feeBadge {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: var(--color-shehealy-lilac-500);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  box-shadow: 0 4px 10px rgba(174, 135, 239, 0.16);
+  z-index: 2;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card:hover .feeBadge {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(174, 135, 239, 0.25);
+  background: #9d73e7;
+}
+
+.feeBadgeLabel {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
+}
+
 .cardTop {
   display: flex;
   align-items: flex-start;

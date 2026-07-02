@@ -3,7 +3,13 @@ import { Brain, Award } from "lucide-react";
 
 import styles from "@/src/features/healie/components/HealerListingPage.module.css";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
-import { listHealers } from "@/src/shared/lib/healers";
+import { listHealers, type HealerRecord } from "@/src/shared/lib/healers";
+
+function formatFee(healer: HealerRecord): string {
+  if (healer.feeAmount === null || healer.feeAmount === 0) return "Free";
+  const symbol = healer.feeCurrency === "INR" || !healer.feeCurrency ? "₹" : "$";
+  return `${symbol}${healer.feeAmount}`;
+}
 
 export default async function HealerListingPage({ isPortal = true }: { isPortal?: boolean }) {
   const healers = await listHealers();
@@ -41,6 +47,13 @@ export default async function HealerListingPage({ isPortal = true }: { isPortal?
                   href={isPortal ? `/healie/healers/${healer.id}` : `/healers/${healer.id}`}
                   aria-label={`View profile of ${healer.name}`}
                 />
+
+                <div className={styles.feeBadge}>
+                  <span className={styles.feeBadgeAmount}>{formatFee(healer)}</span>
+                  {healer.feeAmount !== null && healer.feeAmount !== 0 && (
+                    <span className={styles.feeBadgeLabel}> / session</span>
+                  )}
+                </div>
                 
                 <div className={styles.cardTop}>
                   <div className={styles.identity}>
