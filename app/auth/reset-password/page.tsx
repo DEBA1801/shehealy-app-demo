@@ -23,6 +23,23 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     async function checkSession() {
       try {
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const searchParams = new URLSearchParams(window.location.search);
+
+        const errorDescription = hashParams.get("error_description") || searchParams.get("error_description");
+        const errorMsg = hashParams.get("error") || searchParams.get("error");
+
+        if (errorDescription || errorMsg) {
+          setError(
+            errorDescription
+              ? decodeURIComponent(errorDescription.replace(/\+/g, " "))
+              : `Access Denied: ${errorMsg || "Invalid reset link"}`
+          );
+          setLoading(false);
+          setSessionChecked(true);
+          return;
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
           setError("Invalid or expired password reset link. Please request a new one.");
@@ -187,6 +204,24 @@ export default function ResetPasswordPage() {
             {error ? (
               <div className={`${styles.statusCard} ${styles.errorCard}`}>
                 {error}
+              </div>
+            ) : null}
+
+            {error ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginTop: "1.5rem" }}>
+                <a
+                  href="/auth"
+                  className={styles.primaryButton}
+                  style={{
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "100%",
+                  }}
+                >
+                  Go to Sign-in
+                </a>
               </div>
             ) : null}
 
