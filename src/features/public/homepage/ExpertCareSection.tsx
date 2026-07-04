@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
@@ -41,6 +41,106 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+
+  // Touch and drag support for all viewports (touch & mouse dragging)
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragStartX = useRef(0);
+  const dragStartY = useRef(0);
+  const isDragging = useRef(false);
+  const isSwipeDirectionChecked = useRef(false);
+  const wasDragging = useRef(false);
+  const isMouseDown = useRef(false);
+
+  const startDrag = (clientX: number, clientY: number) => {
+    if (totalItems <= 1 || isAnimating) return;
+    dragStartX.current = clientX;
+    dragStartY.current = clientY;
+    isDragging.current = false;
+    isSwipeDirectionChecked.current = false;
+    wasDragging.current = false;
+  };
+
+  const moveDrag = (clientX: number, clientY: number) => {
+    if (totalItems <= 1 || isAnimating) return;
+    const diffX = clientX - dragStartX.current;
+    const diffY = clientY - dragStartY.current;
+
+    // Check swipe direction once per gesture
+    if (!isSwipeDirectionChecked.current) {
+      // If the movement is mostly vertical, let the default page scroll happen
+      if (Math.abs(diffY) > Math.abs(diffX) && Math.abs(diffY) > 10) {
+        return;
+      }
+      if (Math.abs(diffX) > 10) {
+        isSwipeDirectionChecked.current = true;
+        isDragging.current = true;
+        wasDragging.current = true;
+        setIsTransitioning(false); // disable transition while dragging so it follows cursor instantly
+      }
+    }
+
+    if (isDragging.current) {
+      setDragOffset(diffX);
+    }
+  };
+
+  const endDrag = () => {
+    if (totalItems <= 1 || !isDragging.current) {
+      isDragging.current = false;
+      isSwipeDirectionChecked.current = false;
+      return;
+    }
+
+    const threshold = cardWidth / 4;
+    setIsTransitioning(true);
+
+    if (dragOffset < -threshold) {
+      handleNext();
+    } else if (dragOffset > threshold) {
+      handlePrev();
+    }
+
+    setDragOffset(0);
+    isDragging.current = false;
+    isSwipeDirectionChecked.current = false;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+  };
+
+  const handleTouchEnd = () => {
+    endDrag();
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return; // Only drag on left click
+    isMouseDown.current = true;
+    startDrag(e.clientX, e.clientY);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isMouseDown.current) return;
+    moveDrag(e.clientX, e.clientY);
+  };
+
+  const handleMouseUp = () => {
+    if (!isMouseDown.current) return;
+    isMouseDown.current = false;
+    endDrag();
+  };
+
+  const handleDotClick = (index: number) => {
+    if (isAnimating) return;
+    setIsAnimating(true);
+    setIsTransitioning(true);
+    setActiveIndex(totalItems + index);
+    setTimeout(() => setIsAnimating(false), 550);
+  };
 
   const handleNext = () => {
     if (totalItems <= 1 || isAnimating) return;
@@ -99,8 +199,8 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
   
   // Center translation calculation
   const centerOffset = totalItems > 1 
-    ? `50vw - ${activeIndex * (cardWidth + cardGap)}px - ${cardWidth / 2}px`
-    : `50vw - ${cardWidth / 2}px`;
+    ? `50vw - ${activeIndex * (cardWidth + cardGap)}px - ${cardWidth / 2}px + ${dragOffset}px`
+    : `50vw - ${cardWidth / 2}px + ${dragOffset}px`;
 
   return (
     <SectionReveal
@@ -161,12 +261,20 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
         {/* Carousel Slider: Full Bleed Container */}
         <div className="relative w-screen left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] overflow-hidden py-6">
           <div
-            className={`flex ${isTransitioning ? "transition-transform duration-500 ease-out" : ""}`}
+            className={`flex touch-pan-y cursor-grab active:cursor-grabbing ${isTransitioning ? "transition-transform duration-500 ease-out" : ""}`}
             style={{
               transform: `translate3d(calc(${centerOffset}), 0, 0)`,
               gap: `${cardGap}px`,
               justifyContent: totalItems === 1 ? "center" : "flex-start"
             }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
           >
             {extendedHealers.map((healer, idx) => {
               const isFocused = totalItems > 1 ? idx === activeIndex : true;
@@ -174,6 +282,7 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
                 <div
                   key={`${healer.slug}-${idx}`}
                   onClick={() => {
+                    if (wasDragging.current) return;
                     if (totalItems > 1 && !isFocused) {
                       setIsAnimating(true);
                       setIsTransitioning(true);
@@ -181,7 +290,7 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
                       setTimeout(() => setIsAnimating(false), 550);
                     }
                   }}
-                  className="shrink-0 rounded-[2.2rem] border border-white/60 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.06)] backdrop-blur-xl overflow-hidden relative group aspect-[3/4.2] select-none cursor-pointer transition-all duration-500 ease-out"
+                  className="shrink-0 rounded-[2.2rem] border border-white/60 bg-white/70 shadow-[0_16px_45px_rgba(114,92,149,0.06)] backdrop-blur-xl overflow-hidden relative group aspect-[3/4.2] select-none cursor-grab active:cursor-grabbing transition-all duration-500 ease-out"
                   style={{
                     width: `${cardWidth}px`,
                     opacity: 1,
@@ -216,6 +325,11 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
                         href={`/healers/${healer.slug}`}
                         className="inline-flex min-h-10 items-center justify-center rounded-full bg-white text-shehealy-ink hover:bg-white/90 active:scale-95 transition px-6 text-xs font-bold shadow-md cursor-pointer"
                         onClick={(e) => {
+                          if (wasDragging.current) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            return;
+                          }
                           // Prevent triggering the card click activeIndex setter
                           e.stopPropagation();
                         }}
@@ -229,6 +343,27 @@ export function ExpertCareSection({ healers = [] }: ExpertCareSectionProps) {
             })}
           </div>
         </div>
+
+        {/* Navigation Dots */}
+        {totalItems > 1 && (
+          <div className="flex justify-center items-center gap-2.5 mt-8">
+            {finalHealers.map((_, index) => {
+              const isActive = (activeIndex % totalItems) === index;
+              return (
+                <button
+                  key={index}
+                  onClick={() => handleDotClick(index)}
+                  className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                    isActive
+                      ? "bg-shehealy-rose-text w-6"
+                      : "bg-shehealy-rose-100 hover:bg-shehealy-rose-200"
+                  }`}
+                  aria-label={`Go to slide ${index + 1}`}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </SectionReveal>
   );
