@@ -20,7 +20,9 @@ export default async function HealerListingPage({ isPortal = true }: { isPortal?
       <div className={styles.layout}>
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
-            <h1 className={styles.title}>Meet our Dedicated Team of Therapists</h1>
+            <h1 className={styles.title}>
+              Meet our Dedicated <br /> Team of <span className={styles.highlight}>Therapists</span>
+            </h1>
             <p className={styles.body}>
               Connect with skilled Psychologists or Psychiatrists who truly listen and support your journey.
             </p>
@@ -54,7 +56,7 @@ export default async function HealerListingPage({ isPortal = true }: { isPortal?
                     <span className={styles.feeBadgeLabel}> / session</span>
                   )}
                 </div>
-                
+
                 <div className={styles.cardTop}>
                   <div className={styles.identity}>
                     <ProfilePhoto

@@ -11,24 +11,26 @@
   gap: 32px;
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Hero Section with Support Banner Background */
 .hero {
   position: relative;
   text-align: center;
-  padding: 56px 40px;
-  background: linear-gradient(
-    135deg,
-    var(--color-shehealy-rose-100) 0%,
-    var(--color-shehealy-lilac-100) 50%,
-    var(--color-shehealy-lilac-200) 100%
-  );
-  border-radius: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(82, 67, 112, 0.08);
-  box-shadow: 0 10px 40px rgba(109, 87, 146, 0.04);
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .title {
@@ -40,6 +42,27 @@
   color: var(--color-shehealy-ink);
   max-width: 25ch;
   margin: 0 auto;
+}
+
+.highlight {
+  background: linear-gradient(
+    135deg,
+    var(--color-shehealy-lilac-500) 0%,
+    #d157a5 50%,
+    var(--color-shehealy-lilac-500) 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  display: inline-block;
+  animation: shine 4s linear infinite;
+}
+
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
 }
 
 .body {
@@ -90,7 +113,7 @@
 /* Grid Layout */
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 
@@ -122,8 +145,8 @@
 
 .feeBadge {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 12px;
+  right: 12px;
   background: var(--color-shehealy-lilac-500);
   color: #ffffff;
   font-size: 0.82rem;
@@ -158,7 +181,7 @@
 
 .identity {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 24px;
   width: 100%;
 }
@@ -182,6 +205,7 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  margin-top: 25px; /* Shift text down to prevent overlap with top-right fee badge */
 }
 
 .name {
@@ -296,16 +320,19 @@
   line-height: 1.5;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1040px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
   .grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .hero {
-    padding: 36px 20px;
-  }
   
   .card {
     padding: 24px;
@@ -316,6 +343,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
+  }
+
+  .infoCol {
+    margin-top: 0;
   }
 
   .profileImg {
