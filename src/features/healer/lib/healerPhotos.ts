@@ -1,4 +1,4 @@
-import { supabaseServer } from '@/lib/supabase-server';
+import { supabaseServer } from '../../../../lib/supabase-server.ts';
 
 export const HEALER_PROFILE_PHOTO_BUCKET = 'healer-profile-photos';
 export const MAX_HEALER_PROFILE_PHOTO_BYTES = 2 * 1024 * 1024;
@@ -45,6 +45,14 @@ export function getHealerProfilePhotoVariantPaths(userId: string): string[] {
     getHealerProfilePhotoPath({ userId, extension })
   );
 }
+
+export function evictHealerProfilePhotoSignedUrls(userId: string): void {
+  const variantPaths = getHealerProfilePhotoVariantPaths(userId);
+  for (const path of variantPaths) {
+    signedUrlCache.delete(path);
+  }
+}
+
 
 export async function createHealerProfilePhotoSignedUrl(
   photoPath: string | null | undefined

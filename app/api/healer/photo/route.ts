@@ -15,6 +15,7 @@ import {
   getHealerProfilePhotoVariantPaths,
   isAllowedHealerPhotoMimeType,
   MAX_HEALER_PROFILE_PHOTO_BYTES,
+  evictHealerProfilePhotoSignedUrls,
 } from '@/src/features/healer/lib/healerPhotos';
 
 type HealerPhotoUploadResponse =
@@ -64,6 +65,8 @@ export async function POST(
       userId: user.id,
       extension,
     });
+
+    evictHealerProfilePhotoSignedUrls(user.id);
 
     await supabaseServer.storage
       .from(HEALER_PROFILE_PHOTO_BUCKET)
