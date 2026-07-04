@@ -64,7 +64,7 @@ type HealerFeeLookup = {
 };
 
 function normalizeCurrency(value: string | null | undefined): string {
-  return value?.trim().toUpperCase() || 'INR';
+  return 'INR';
 }
 
 function toPositiveNumber(value: number | string | null | undefined): number {

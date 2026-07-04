@@ -41,6 +41,7 @@ import {
   type AppointmentPaymentSummary,
   type AppointmentPaymentCheckout,
 } from '@/src/shared/lib/payments/appointmentPayments';
+import { normalizeAppointmentPaymentCurrency } from '@/src/shared/lib/payments/currency';
 import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
 import {
   ensureAppointmentVideoRoom,
@@ -1251,7 +1252,9 @@ export async function createAppointment(params: {
   }
 
   const normalizedPriceAmount = healerProfile?.fee_amount ?? null;
-  const normalizedCurrency = healerProfile?.fee_currency?.trim() || null;
+  const normalizedCurrency = normalizeAppointmentPaymentCurrency(
+    healerProfile?.fee_currency
+  );
   const couponPreview =
     params.couponCode && normalizedPriceAmount && normalizedPriceAmount > 0
       ? await previewAppointmentCoupon({

@@ -41,6 +41,32 @@ test('calculateCouponPricing applies a percentage coupon', () => {
   );
 });
 
+test('calculateCouponPricing normalizes legacy non-INR currencies to INR', () => {
+  assert.deepEqual(
+    calculateCouponPricing({
+      baseAmount: 1200,
+      currency: 'GBP',
+      coupon: {
+        id: 'coupon-legacy',
+        code: 'SAVE10',
+        normalizedCode: 'SAVE10',
+        status: 'active',
+        discountType: 'percentage',
+        discountValue: 10,
+        currency: null,
+        expiresAt: null,
+        maxRedemptions: null,
+      },
+    }),
+    {
+      baseAmount: 1200,
+      discountAmount: 120,
+      finalAmount: 1080,
+      currency: 'INR',
+    }
+  );
+});
+
 test('calculateCouponPricing clamps flat coupons at zero', () => {
   assert.deepEqual(
     calculateCouponPricing({

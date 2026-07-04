@@ -25,6 +25,7 @@ import {
   type RazorpayPayment,
 } from '@/src/shared/lib/payments/razorpay';
 import { calculateHealerEarningsSplit } from '@/src/shared/lib/payments/earningsSplit';
+import { normalizeAppointmentPaymentCurrency } from '@/src/shared/lib/payments/currency';
 
 export const PAYMENT_HOLD_MINUTES = 15;
 
@@ -165,10 +166,6 @@ function getPaymentExpiry(): string {
 
 function buildReceipt(appointmentId: string): string {
   return `appt_${appointmentId.replace(/-/g, '').slice(0, 35)}`;
-}
-
-function normalizeCurrency(currency: string | null | undefined): string {
-  return currency?.trim().toUpperCase() || 'INR';
 }
 
 function paymentAppointmentToVideoConsultationAppointment(
@@ -312,7 +309,7 @@ export async function createAppointmentPayment(params: {
     typeof params.discountAmount === 'number'
       ? amountToSubunits(params.discountAmount)
       : null;
-  const currency = normalizeCurrency(params.currency);
+  const currency = normalizeAppointmentPaymentCurrency(params.currency);
   const receipt = buildReceipt(params.appointmentId);
   const expiresAt = getPaymentExpiry();
   const notes = {
