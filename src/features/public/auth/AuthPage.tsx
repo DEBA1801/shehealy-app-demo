@@ -268,12 +268,21 @@ function LoadingSpinner() {
   return <span className={styles.loadingSpinner} aria-hidden="true" />;
 }
 
-function getModeSummary(mode: AuthMode, authMethod: "otp" | "password"): {
+function getModeSummary(mode: AuthMode, authMethod: "otp" | "password" | "forgot"): {
   title: string;
   subtitle: string;
   stepLabel: string;
   formTitle: string;
 } {
+  if (authMethod === "forgot") {
+    return {
+      title: "Reset password",
+      subtitle: "Enter your email address to receive a password reset link.",
+      stepLabel: "Reset Password",
+      formTitle: "Reset password",
+    };
+  }
+
   if (mode === "signin") {
     if (authMethod === "otp") {
       return {
@@ -537,7 +546,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const authSuccessRouteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [authMethod, setAuthMethod] = useState<"otp" | "password">("otp");
+  const [authMethod, setAuthMethod] = useState<"otp" | "password" | "forgot">("otp");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -1002,6 +1011,45 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
     }
   }
 
+  async function handleResetSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    markTouched("identifier");
+    setPending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const normalizedEmail = getNormalizedEmailOrThrow();
+
+      const response = await fetch("/api/auth/password/reset-request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          role: userType,
+          email: normalizedEmail,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "Failed to send reset link.");
+      }
+
+      setInfo("We sent a password reset link to your email address.");
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to request password reset.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
   function handleRoleSelection(nextUserType: AuthUserType) {
     setUserType(nextUserType);
     setAuthStepDirection("forward");
@@ -1240,7 +1288,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             {mode === "signup" ? "Sign up with password instead" : "Sign in with password instead"}
                           </button>
                         </form>
-                      ) : (
+                      ) : authMethod === "password" ? (
                         <form className={styles.form} onSubmit={handlePasswordSubmit}>
                           {mode === "signup" ? (
                             <label className={styles.field}>
@@ -1358,6 +1406,18 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             )}
                           </label>
 
+                          {mode === "signin" ? (
+                            <button
+                              type="button"
+                              className={styles.secondaryLink}
+                              onClick={() => setAuthMethod("forgot")}
+                              style={{ marginTop: "6px", display: "inline-block" }}
+                              disabled={pending}
+                            >
+                              Forgot password?
+                            </button>
+                          ) : null}
+
                           {mode === "signup" ? (
                             <label className={styles.field}>
                               <span className={styles.label}>Phone number (optional)</span>
@@ -1458,6 +1518,59 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             disabled={pending}
                           >
                             {mode === "signup" ? "Sign up with OTP instead" : "Sign in with secure code (OTP) instead"}
+                          </button>
+                        </form>
+                      ) : (
+                        <form className={styles.form} onSubmit={handleResetSubmit}>
+                          <label className={styles.field}>
+                            <span className={styles.label}>Email address</span>
+                            <div className={styles.inputShell}>
+                              <span className={styles.inputIcon}>
+                                <FieldIcon name="email" />
+                              </span>
+                              <input
+                                className={`${styles.input} ${styles.inputWithIcon}`}
+                                type="email"
+                                autoComplete="username"
+                                value={identifier}
+                                onChange={(event) =>
+                                  setIdentifier(event.target.value)
+                                }
+                                onBlur={() => markTouched("identifier")}
+                                placeholder="you@example.com"
+                                disabled={pending}
+                                required
+                                aria-invalid={isIdentifierInvalid ? "true" : "false"}
+                                aria-describedby={isIdentifierInvalid ? "identifier-error" : undefined}
+                              />
+                            </div>
+                            {isIdentifierInvalid && (
+                              <div className={styles.errorMsg} id="identifier-error" role="alert">
+                                <span aria-hidden="true">!</span> Please enter a valid email address.
+                              </div>
+                            )}
+                          </label>
+
+                          <div className={styles.actions}>
+                            <button
+                              className={styles.primaryButton}
+                              type="submit"
+                              disabled={pending}
+                            >
+                              <span className={styles.buttonContent}>
+                                {pending ? <LoadingSpinner /> : null}
+                                <span>{pending ? "Sending link..." : "Send reset link"}</span>
+                              </span>
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            className={styles.secondaryLink}
+                            onClick={() => setAuthMethod("password")}
+                            disabled={pending}
+                          >
+                            Back to Sign-in
                           </button>
                         </form>
                       )

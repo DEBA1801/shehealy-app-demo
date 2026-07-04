@@ -22,3 +22,13 @@ test('password auth routes exist for signup and signin flows', () => {
   assert.match(signinRoute, /syncAuthUserRole/);
   assert.match(signinRoute, /resolveOtpAuthenticatedDestination/);
 });
+
+test('password reset request route exists and calls resetPasswordForEmail', () => {
+  const resetRoute = readRoute('app/api/auth/password/reset-request/route.ts');
+
+  assert.match(resetRoute, /export async function POST/);
+  assert.match(resetRoute, /resetPasswordForEmail/);
+  assert.match(resetRoute, /lookupOtpAccountsByIdentifier/);
+  assert.match(resetRoute, /nextUrl\.origin/);
+});
+
