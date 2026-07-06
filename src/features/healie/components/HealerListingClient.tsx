@@ -498,9 +498,7 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
           {totalPages > 1 && (
             <div className={styles.paginationBar}>
               <div className={styles.paginationInfo}>
-                Showing <span className={styles.bold}>{rangeStart}</span> to{' '}
-                <span className={styles.bold}>{rangeEnd}</span> of{' '}
-                <span className={styles.bold}>{totalItems}</span> healers
+                Showing {rangeStart} to {rangeEnd} of {totalItems} healers
               </div>
               <div className={styles.paginationControls}>
                 <button
