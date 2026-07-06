@@ -1,25 +1,53 @@
+export const HEALER_SALUTATION_OPTIONS = ['Mr', 'Ms', 'Mrs', 'Dr'] as const;
+
+export type HealerSalutation = (typeof HEALER_SALUTATION_OPTIONS)[number];
+
+const HEALER_SALUTATION_SET = new Set<string>(HEALER_SALUTATION_OPTIONS);
+const NAME_PREFIX_PATTERN = /^(?:(?:dr|mr|ms|mrs)\.?\s+|healer\s+)/i;
+
+export function normalizeHealerSalutation(
+  salutation: string | null | undefined,
+): HealerSalutation {
+  const trimmed = salutation?.trim();
+
+  return trimmed && HEALER_SALUTATION_SET.has(trimmed)
+    ? (trimmed as HealerSalutation)
+    : 'Dr';
+}
+
+function stripHealerNamePrefix(name: string): string {
+  let normalized = name.trim();
+
+  while (NAME_PREFIX_PATTERN.test(normalized)) {
+    normalized = normalized.replace(NAME_PREFIX_PATTERN, '').trim();
+  }
+
+  return normalized;
+}
+
+function formatSalutationPrefix(salutation: HealerSalutation): string {
+  return salutation === 'Dr' ? 'Dr.' : salutation;
+}
+
 export function formatHealerDisplayName(
   name: string | null | undefined,
-  fallback = 'SheHealy healer'
+  fallback = 'SheHealy healer',
+  salutation?: string | null,
 ): string {
-  const trimmed = name?.trim();
+  const trimmed = stripHealerNamePrefix(name ?? '');
 
   if (!trimmed) {
     return fallback;
   }
 
-  if (/^(dr\.?|healer)\s+/i.test(trimmed)) {
-    return trimmed.replace(/^healer\s+/i, 'Dr. ');
-  }
-
-  return `Dr. ${trimmed}`;
+  return `${formatSalutationPrefix(normalizeHealerSalutation(salutation))} ${trimmed}`;
 }
 
 export function getHealerDisplayInitials(
   name: string | null | undefined,
   fallback = 'HL'
 ): string {
-  const trimmed = name?.trim();
+  const trimmed = stripHealerNamePrefix(name ?? '');
 
   if (!trimmed) {
     return fallback;
@@ -27,7 +55,7 @@ export function getHealerDisplayInitials(
 
   const parts = trimmed
     .split(/\s+/)
-    .filter((part) => !/^(dr|healer)\.?$/i.test(part));
+    .filter((part) => !/^(dr|mr|ms|mrs|healer)\.?$/i.test(part));
 
   if (parts.length === 0) {
     return fallback;

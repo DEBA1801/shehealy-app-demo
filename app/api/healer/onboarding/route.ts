@@ -9,8 +9,10 @@ import {
 } from '@/src/features/healer/lib/healerAuth';
 import { sanitizeHealerProfileConsultationModes } from '@/src/features/healer/lib/healerConsultationModes';
 import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
+import { normalizeHealerSalutation } from '@/src/shared/lib/healerName';
 
 type HealerOnboardingRequestBody = {
+  salutation?: unknown;
   full_name?: unknown;
   photo_path?: unknown;
   phone_number?: unknown;
@@ -47,6 +49,9 @@ export async function POST(
   }
 
   const fullName = typeof body.full_name === 'string' ? body.full_name.trim() : '';
+  const salutation = normalizeHealerSalutation(
+    typeof body.salutation === 'string' ? body.salutation : null
+  );
   const licenseNumber =
     typeof body.license_number === 'string' ? body.license_number.trim() : '';
   const phoneNumber = normalizeOtpPhoneNumber(
@@ -118,6 +123,13 @@ export async function POST(
 
   if (!fullName) {
     return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
+  }
+
+  if (salutation === 'Dr' && !licenseNumber) {
+    return NextResponse.json(
+      { error: 'License/RCI Number is required when using Dr.' },
+      { status: 400 }
+    );
   }
 
   if (!phoneNumber) {
@@ -215,6 +227,7 @@ export async function POST(
 
     await upsertHealerProfile({
       userId: user.id,
+      salutation,
       fullName,
       photoPath,
       phoneNumber,

@@ -1165,7 +1165,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                   onBlur={() => markTouched("fullName")}
                                   placeholder={
                                     userType === "healer"
-                                      ? "Dr. Jane Doe"
+                                      ? "Jane Doe"
                                       : "Your full name"
                                   }
                                   disabled={pending}
@@ -1308,7 +1308,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                                   onBlur={() => markTouched("fullName")}
                                   placeholder={
                                     userType === "healer"
-                                      ? "Dr. Jane Doe"
+                                      ? "Jane Doe"
                                       : "Your full name"
                                   }
                                   disabled={pending}

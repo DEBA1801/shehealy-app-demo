@@ -18,6 +18,7 @@ import {
   getClientSession,
 } from "@/src/shared/lib/clientSession";
 import { formatHealerDisplayName as formatHealerDisplayName } from "@/src/shared/lib/healerName";
+import type { HealerSalutation } from "@/src/shared/lib/healerName";
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from "@/src/shared/lib/toast";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
@@ -39,6 +40,7 @@ type HealerMeResponse =
         photo_path: string | null;
         photo_url: string | null;
         phone_number: string | null;
+        salutation: HealerSalutation;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -147,6 +149,7 @@ function mapProfileToFormValue(
     profile.specializations[0];
 
   return {
+    salutation: profile.salutation,
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
@@ -574,6 +577,7 @@ export default function HealerProfilePage() {
   const healerDisplayName = formatHealerDisplayName(
     healer?.user.full_name,
     "Healer profile",
+    healer?.profile?.salutation,
   );
 
   const settingsSummary = useMemo(() => {
@@ -725,6 +729,7 @@ export default function HealerProfilePage() {
         },
         body: JSON.stringify({
           full_name: value.fullName.trim(),
+          salutation: value.salutation,
           photo_path: value.photoPath,
           phone_number: value.phoneNumber.trim(),
           license_number: value.licenseNumber.trim(),
@@ -766,6 +771,7 @@ export default function HealerProfilePage() {
                 ? {
                     ...current.profile,
                     phone_number: value.phoneNumber.trim(),
+                    salutation: value.salutation,
                     license_number: value.licenseNumber.trim(),
                     photo_path: value.photoPath,
                     photo_url: value.photoUrl,

@@ -23,6 +23,7 @@ export default async function HealerRoute() {
       slug: profile.slug,
       photo_path: profile.photo_path ?? null,
       photo_url: null,
+      salutation: profile.salutation,
       license_number: profile.license_number,
       years_experience: profile.years_experience,
       bio: profile.bio,

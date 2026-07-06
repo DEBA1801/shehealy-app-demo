@@ -11,6 +11,7 @@ import {
   parseHealerEducation,
 } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoSignedUrl } from "@/src/features/healer/lib/healerPhotos";
+import type { HealerSalutation } from "@/src/shared/lib/healerName";
 
 type HealerMeResponse =
   | {
@@ -26,6 +27,7 @@ type HealerMeResponse =
         photo_path: string | null;
         photo_url: string | null;
         phone_number: string | null;
+        salutation: HealerSalutation;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -108,6 +110,7 @@ export async function GET(
                 photo_path: healerProfile.photo_path ?? null,
                 photo_url: photoUrl,
                 phone_number: healerProfile.phone_number ?? null,
+                salutation: healerProfile.salutation,
                 license_number: "",
                 years_experience: 0,
                 bio: "",
@@ -163,6 +166,7 @@ export async function GET(
               photo_path: profile.photo_path ?? null,
               photo_url: photoUrl,
               phone_number: profile.phone_number ?? null,
+              salutation: profile.salutation,
               license_number: profile.license_number,
               years_experience: profile.years_experience,
               bio: profile.bio,

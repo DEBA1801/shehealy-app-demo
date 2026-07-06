@@ -26,6 +26,7 @@ import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 import { sanitizeHealerProfileConsultationModes } from '../lib/healerConsultationModes.ts';
 import { beautifyErrorMessage } from '../lib/healerError';
 import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
+import type { HealerSalutation } from '@/src/shared/lib/healerName';
 import styles from './HealerAuthPage.module.css';
 
 type HealerMeResponse =
@@ -42,6 +43,7 @@ type HealerMeResponse =
         photo_path: string | null;
         photo_url: string | null;
         phone_number: string | null;
+        salutation: HealerSalutation;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -137,6 +139,7 @@ function createHealerProfileFormValue(
     profile.specializations.find((entry) => entry.is_primary) ?? profile.specializations[0];
 
   return {
+    salutation: profile.salutation,
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
@@ -289,6 +292,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
         defaultErrorMessage: 'Failed to save your healer profile.',
         body: JSON.stringify({
           full_name: value.fullName.trim(),
+          salutation: value.salutation,
           photo_path: value.photoPath,
           phone_number: value.phoneNumber.trim(),
           license_number: value.licenseNumber.trim(),

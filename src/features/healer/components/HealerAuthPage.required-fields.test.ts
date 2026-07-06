@@ -21,3 +21,24 @@ test("healer onboarding opts into required field markers", () => {
   assert.match(editor, /The fields marked as \* are mandatory\./);
   assert.match(editor, /renderLabel\("Mobile number", true\)/);
 });
+
+test("healer profile editor makes License/RCI mandatory only for Dr salutation", () => {
+  const editor = readFileSync(editorPath, "utf8");
+
+  assert.match(editor, /HEALER_SALUTATION_OPTIONS/);
+  assert.match(editor, /salutation === "Dr"/);
+  assert.match(editor, /renderLabel\("License\/RCI Number", value\.salutation === "Dr"\)/);
+  assert.match(editor, /License\/RCI Number is required when using Dr\./);
+});
+
+test("healer onboarding API validates License/RCI for Dr salutation", () => {
+  const route = readFileSync(
+    path.join(process.cwd(), "app/api/healer/onboarding/route.ts"),
+    "utf8",
+  );
+
+  assert.match(route, /salutation\?: unknown/);
+  assert.match(route, /normalizeHealerSalutation/);
+  assert.match(route, /salutation === 'Dr' && !licenseNumber/);
+  assert.match(route, /License\/RCI Number is required when using Dr\./);
+});

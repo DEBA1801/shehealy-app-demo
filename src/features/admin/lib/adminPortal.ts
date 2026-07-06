@@ -6,7 +6,11 @@ import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healer
 import { parseHealerEducation } from '@/src/features/healer/lib/healerAuth';
 import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 import { invalidateHealerDirectoryCache } from '@/src/shared/lib/healers';
-import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
+import {
+  formatHealerDisplayName,
+  normalizeHealerSalutation,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
 import { getHealerRecurringAvailabilityRule } from '@/src/shared/lib/healerRecurringAvailability';
 import {
   queueHealerReviewOutcomeNotification,
@@ -31,6 +35,7 @@ type RawHealerProfile = {
   user_id: string;
   slug: string | null;
   photo_path: string | null;
+  salutation: HealerSalutation | null;
   license_number: string | null;
   years_experience: number | null;
   bio: string | null;
@@ -170,6 +175,10 @@ function deriveHealerReadiness(
     missingFields.push('Bio');
   }
 
+  if (normalizeHealerSalutation(healer.salutation) === 'Dr' && !healer.license_number?.trim()) {
+    missingFields.push('License/RCI Number');
+  }
+
   if (!healer.fee_amount || !healer.fee_currency) {
     missingFields.push('Fee');
   }
@@ -237,6 +246,7 @@ function normalizeHealerRecord(params: {
     email: params.email ?? null,
     slug: buildHealerSlug(profile.user_id, profile.slug),
     photo_path: profile.photo_path,
+    salutation: normalizeHealerSalutation(profile.salutation),
     license_number: profile.license_number?.trim() || 'Not provided',
     years_experience: profile.years_experience ?? 0,
     bio: profile.bio?.trim() || '',
@@ -272,6 +282,7 @@ function toAdminHealerListItem(params: {
     full_name: healer.full_name,
     slug: healer.slug,
     photo_path: healer.photo_path,
+    salutation: healer.salutation,
     license_number: healer.license_number,
     verification_status: healer.verification_status,
     is_accepting_healies: healer.is_accepting_healies,
@@ -517,7 +528,7 @@ async function getHealerProfiles(params?: {
   let query = supabaseServer
     .from('healer_profiles')
     .select(
-      'user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
+      'user_id, slug, photo_path, salutation, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
     )
     .order('created_at', { ascending: false });
 
@@ -852,7 +863,8 @@ async function buildAdminHealerRecords(
       profile: entry,
       fullName: formatHealerDisplayName(
         profiles.get(entry.user_id)?.full_name,
-        'Healer'
+        'Healer',
+        entry.salutation,
       ),
       email: profiles.get(entry.user_id)?.email ?? null,
       specializationNames: specializationsByHealer.get(entry.user_id) ?? [],
@@ -886,7 +898,8 @@ async function buildAdminHealerListItems(
       profile: entry,
       fullName: formatHealerDisplayName(
         profiles.get(entry.user_id)?.full_name,
-        'Healer'
+        'Healer',
+        entry.salutation,
       ),
       specializationNames: specializationsByHealer.get(entry.user_id) ?? [],
       performance: performanceMap.get(entry.user_id),
@@ -1125,10 +1138,14 @@ export async function mutateAdminHealer(params: {
   reason?: string | null;
 }): Promise<void> {
   const normalizedReason = params.reason?.trim() ?? null;
-  const healerLookups = await getUserLookups([params.healerUserId]);
+  const [healerLookups, healerProfilesForName] = await Promise.all([
+    getUserLookups([params.healerUserId]),
+    getHealerProfiles({ healerUserIds: [params.healerUserId] }),
+  ]);
   const healerName = formatHealerDisplayName(
     healerLookups.get(params.healerUserId)?.full_name,
-    'Healer'
+    'Healer',
+    healerProfilesForName[0]?.salutation,
   );
 
   if ((params.action === 'terminate' || params.action === 'restore') && !normalizedReason) {

@@ -6,7 +6,11 @@ import type { HealerConsultationMode } from "@/src/features/healer/lib/healerCon
 import { parseHealerEducation, type HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
 import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
-import { formatHealerDisplayName } from "@/src/shared/lib/healerName";
+import {
+  formatHealerDisplayName,
+  normalizeHealerSalutation,
+  type HealerSalutation,
+} from "@/src/shared/lib/healerName";
 import {
   getBookableSlotWindow,
   isWithinBookableSlotWindow,
@@ -75,6 +79,7 @@ type HealerProfileRecord = {
   user_id: string;
   slug: string;
   photo_path: string | null;
+  salutation: HealerSalutation;
   license_number: string | null;
   years_experience: number | null;
   bio: string | null;
@@ -197,6 +202,7 @@ const FALLBACK_HEALER_CONTENT: Record<string, HealerContent> = {
 };
 
 const HEALER_DIRECTORY_CACHE_TAG = "healer-directory";
+let healerDirectoryProfilesSupportSalutation = true;
 
 type LoadHealerSlotsOptions = {
   refreshAvailability?: boolean;
@@ -212,6 +218,44 @@ function isMissingHealerPhotoColumnError(
     message.includes("photo_path") &&
     (message.includes("column") || message.includes("schema cache"))
   );
+}
+
+function isMissingHealerSalutationColumnError(
+  error: { message?: string } | null | undefined,
+): boolean {
+  const message = error?.message?.toLowerCase() ?? "";
+
+  return (
+    message.includes("salutation") &&
+    (message.includes("column") || message.includes("schema cache"))
+  );
+}
+
+function getHealerProfileSelectColumns(includePhotoPath: boolean): string {
+  return [
+    "user_id",
+    "slug",
+    ...(includePhotoPath ? ["photo_path"] : []),
+    ...(healerDirectoryProfilesSupportSalutation ? ["salutation"] : []),
+    "license_number",
+    "years_experience",
+    "bio",
+    "languages",
+    "education",
+    "consultation_modes",
+    "is_accepting_healies",
+    "fee_amount",
+    "fee_currency",
+  ].join(", ");
+}
+
+function normalizeHealerProfileRecord(
+  profile: HealerProfileRecord,
+): HealerProfileRecord {
+  return {
+    ...profile,
+    salutation: normalizeHealerSalutation(profile.salutation),
+  };
 }
 
 function formatDateTime(dateString: string): string {
@@ -406,9 +450,7 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
     (async () =>
       supabaseServer
         .from("healer_profiles")
-        .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-        )
+        .select(getHealerProfileSelectColumns(true))
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
         .order("created_at", { ascending: false }))(),
@@ -416,14 +458,17 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
   );
 
   if (error) {
+    if (isMissingHealerSalutationColumnError(error)) {
+      healerDirectoryProfilesSupportSalutation = false;
+      return loadHealerProfiles();
+    }
+
     if (isMissingHealerPhotoColumnError(error)) {
       const fallbackResponse = await withTimeout(
         (async () =>
           supabaseServer
             .from("healer_profiles")
-            .select(
-              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-            )
+            .select(getHealerProfileSelectColumns(false))
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
             .order("created_at", { ascending: false }))(),
@@ -431,26 +476,33 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       );
 
       if (fallbackResponse.error) {
+        if (isMissingHealerSalutationColumnError(fallbackResponse.error)) {
+          healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfiles();
+        }
+
         throw new Error(
           fallbackResponse.error.message || "Failed to load healer profiles.",
         );
       }
 
       return (
-        (fallbackResponse.data ?? []) as Omit<
+        (fallbackResponse.data ?? []) as unknown as Omit<
           HealerProfileRecord,
           "photo_path"
         >[]
       ).map((entry) => ({
         ...entry,
         photo_path: null,
-      }));
+      })).map(normalizeHealerProfileRecord);
     }
 
     throw new Error(error.message || "Failed to load healer profiles.");
   }
 
-  return (data ?? []) as HealerProfileRecord[];
+  return ((data ?? []) as unknown as HealerProfileRecord[]).map(
+    normalizeHealerProfileRecord,
+  );
 }
 
 async function loadHealerProfileById(
@@ -460,9 +512,7 @@ async function loadHealerProfileById(
     (async () =>
       supabaseServer
         .from("healer_profiles")
-        .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-        )
+        .select(getHealerProfileSelectColumns(true))
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
         .eq("slug", healerId)
@@ -471,14 +521,17 @@ async function loadHealerProfileById(
   );
 
   if (slugError) {
+    if (isMissingHealerSalutationColumnError(slugError)) {
+      healerDirectoryProfilesSupportSalutation = false;
+      return loadHealerProfileById(healerId);
+    }
+
     if (isMissingHealerPhotoColumnError(slugError)) {
       const fallbackBySlug = await withTimeout(
         (async () =>
           supabaseServer
             .from("healer_profiles")
-            .select(
-              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-            )
+            .select(getHealerProfileSelectColumns(false))
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
             .eq("slug", healerId)
@@ -487,16 +540,21 @@ async function loadHealerProfileById(
       );
 
       if (fallbackBySlug.error) {
+        if (isMissingHealerSalutationColumnError(fallbackBySlug.error)) {
+          healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileById(healerId);
+        }
+
         throw new Error(
           fallbackBySlug.error.message || "Failed to load the healer profile.",
         );
       }
 
       if (fallbackBySlug.data) {
-        return {
+        return normalizeHealerProfileRecord({
           ...fallbackBySlug.data,
           photo_path: null,
-        };
+        });
       }
     } else {
       throw new Error(
@@ -506,16 +564,14 @@ async function loadHealerProfileById(
   }
 
   if (profileBySlug) {
-    return profileBySlug;
+    return normalizeHealerProfileRecord(profileBySlug);
   }
 
   const { data: profileByUserId, error: userIdError } = await withTimeout(
     (async () =>
       supabaseServer
         .from("healer_profiles")
-        .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-        )
+        .select(getHealerProfileSelectColumns(true))
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
         .eq("user_id", healerId)
@@ -524,14 +580,17 @@ async function loadHealerProfileById(
   );
 
   if (userIdError) {
+    if (isMissingHealerSalutationColumnError(userIdError)) {
+      healerDirectoryProfilesSupportSalutation = false;
+      return loadHealerProfileById(healerId);
+    }
+
     if (isMissingHealerPhotoColumnError(userIdError)) {
       const fallbackByUserId = await withTimeout(
         (async () =>
           supabaseServer
             .from("healer_profiles")
-            .select(
-              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-            )
+            .select(getHealerProfileSelectColumns(false))
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
             .eq("user_id", healerId)
@@ -540,6 +599,11 @@ async function loadHealerProfileById(
       );
 
       if (fallbackByUserId.error) {
+        if (isMissingHealerSalutationColumnError(fallbackByUserId.error)) {
+          healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileById(healerId);
+        }
+
         throw new Error(
           fallbackByUserId.error.message ||
             "Failed to load the healer profile.",
@@ -547,10 +611,10 @@ async function loadHealerProfileById(
       }
 
       return fallbackByUserId.data
-        ? {
+        ? normalizeHealerProfileRecord({
             ...fallbackByUserId.data,
             photo_path: null,
-          }
+          })
         : null;
     }
 
@@ -559,7 +623,7 @@ async function loadHealerProfileById(
     );
   }
 
-  return profileByUserId ?? null;
+  return profileByUserId ? normalizeHealerProfileRecord(profileByUserId) : null;
 }
 
 async function loadHealerProfileByUserId(
@@ -569,9 +633,7 @@ async function loadHealerProfileByUserId(
     (async () =>
       supabaseServer
         .from("healer_profiles")
-        .select(
-          "user_id, slug, photo_path, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-        )
+        .select(getHealerProfileSelectColumns(true))
         .eq("verification_status", "verified")
         .eq("is_accepting_healies", true)
         .eq("user_id", healerUserId)
@@ -580,14 +642,17 @@ async function loadHealerProfileByUserId(
   );
 
   if (error) {
+    if (isMissingHealerSalutationColumnError(error)) {
+      healerDirectoryProfilesSupportSalutation = false;
+      return loadHealerProfileByUserId(healerUserId);
+    }
+
     if (isMissingHealerPhotoColumnError(error)) {
       const fallbackByUserId = await withTimeout(
         (async () =>
           supabaseServer
             .from("healer_profiles")
-            .select(
-              "user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, is_accepting_healies, fee_amount, fee_currency",
-            )
+            .select(getHealerProfileSelectColumns(false))
             .eq("verification_status", "verified")
             .eq("is_accepting_healies", true)
             .eq("user_id", healerUserId)
@@ -596,6 +661,11 @@ async function loadHealerProfileByUserId(
       );
 
       if (fallbackByUserId.error) {
+        if (isMissingHealerSalutationColumnError(fallbackByUserId.error)) {
+          healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileByUserId(healerUserId);
+        }
+
         throw new Error(
           fallbackByUserId.error.message ||
             "Failed to load the healer profile.",
@@ -603,17 +673,17 @@ async function loadHealerProfileByUserId(
       }
 
       return fallbackByUserId.data
-        ? {
+        ? normalizeHealerProfileRecord({
             ...fallbackByUserId.data,
             photo_path: null,
-          }
+          })
         : null;
     }
 
     throw new Error(error.message || "Failed to load the healer profile.");
   }
 
-  return data ?? null;
+  return data ? normalizeHealerProfileRecord(data) : null;
 }
 
 async function loadProfiles(
@@ -922,7 +992,7 @@ async function buildHealerRecord(
   return {
     id: profile.slug,
     userId: profile.user_id,
-    name: formatHealerDisplayName(person?.full_name, profile.slug),
+    name: formatHealerDisplayName(person?.full_name, profile.slug, profile.salutation),
     slug: profile.slug,
     photoUrl,
     title: content.title ?? "SheHealy healer",
@@ -1029,6 +1099,7 @@ export async function getHealerAppointmentDetailByUserId(
     name: formatHealerDisplayName(
       profilesById.get(healerProfile.user_id)?.full_name,
       healerProfile.slug,
+      healerProfile.salutation,
     ),
     title: content.title ?? "SheHealy healer",
     specialization: specializationNames[0] ?? content.specialization,

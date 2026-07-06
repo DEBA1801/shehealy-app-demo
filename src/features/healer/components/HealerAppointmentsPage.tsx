@@ -593,7 +593,7 @@ export default function HealerAppointmentsPage({
     };
   }, [openActionMenuId, updateActionMenuPosition]);
 
-  const healerName = appointmentsData?.healer_name ?? "Dr. SheHealy";
+  const healerName = appointmentsData?.healer_name ?? "SheHealy healer";
   const appointments = appointmentsData?.appointments ?? [];
   const modeOptions = Array.from(
     new Set(appointments.map((appointment) => appointment.consultation_mode)),

@@ -23,7 +23,10 @@ import {
   clientAuthedFetchJson,
   getClientSession,
 } from "@/src/shared/lib/clientSession";
-import { formatHealerDisplayName as formatHealerDisplayName } from "@/src/shared/lib/healerName";
+import {
+  formatHealerDisplayName as formatHealerDisplayName,
+  type HealerSalutation,
+} from "@/src/shared/lib/healerName";
 
 type OverviewTabId = "schedule" | "healies";
 
@@ -40,6 +43,7 @@ export type HealerMeResponse =
         slug: string;
         photo_path: string | null;
         photo_url: string | null;
+        salutation: HealerSalutation;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -578,6 +582,7 @@ export default function HealerPortalPage({
   const healerDisplayName = formatHealerDisplayName(
     healer?.user.full_name,
     "Healer",
+    healer?.profile?.salutation,
   );
 
   const todaySummary = useMemo(() => {

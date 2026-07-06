@@ -25,7 +25,10 @@ import {
   type HealerConsultationMode,
   type HealerEducationEntry,
 } from '@/src/shared/lib/healers';
-import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
+import {
+  formatHealerDisplayName,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
 import { invalidateAdminWorkspaceCache } from '@/src/features/admin/lib/adminPortal';
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
 import { previewAppointmentCoupon } from '@/src/shared/lib/discountCoupons';
@@ -171,6 +174,7 @@ type HealerProfileLookup = {
   user_id: string;
   slug: string;
   photo_path: string | null;
+  salutation: HealerSalutation;
   years_experience: number | null;
   fee_amount: number | null;
   fee_currency: string | null;
@@ -1018,7 +1022,7 @@ async function enrichAppointments(
           (async () =>
             supabaseServer
               .from('healer_profiles')
-              .select('user_id, slug, photo_path, years_experience, fee_amount, fee_currency')
+              .select('user_id, slug, photo_path, salutation, years_experience, fee_amount, fee_currency')
               .in('user_id', healerIds))(),
           8000
         )
@@ -1060,7 +1064,11 @@ async function enrichAppointments(
       healie_user_id: entry.healie_user_id,
       healer_user_id: entry.healer_user_id,
       healer_slug: healerProfile?.slug ?? null,
-      healer_name: formatHealerDisplayName(profile?.full_name),
+      healer_name: formatHealerDisplayName(
+        profile?.full_name,
+        undefined,
+        healerProfile?.salutation,
+      ),
       healer_photo_url: healerProfile
         ? createHealerProfilePhotoProxyUrl(healerProfile.slug, healerProfile.photo_path)
         : null,

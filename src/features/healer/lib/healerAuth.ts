@@ -9,6 +9,10 @@ import {
 import { queueHealerReviewSubmittedNotifications } from '@/src/shared/lib/notifications';
 import { syncAuthUserPhoneNumber } from '@/src/shared/lib/authOtpServer';
 import {
+  normalizeHealerSalutation,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
+import {
   invalidateHealerDirectoryCache,
   type HealerConsultationMode,
 } from '@/src/shared/lib/healers';
@@ -34,6 +38,7 @@ export type HealerProfileRecord = {
   slug: string;
   photo_path?: string | null;
   phone_number: string | null;
+  salutation: HealerSalutation;
   license_number: string | null;
   years_experience: number;
   bio: string;
@@ -126,6 +131,7 @@ let activeSpecializationsCache:
 
 let activeSpecializationsPromise: Promise<MedicalSpecializationRecord[]> | null = null;
 let healerProfilesSupportPhoneNumber = true;
+let healerProfilesSupportSalutation = true;
 
 function isMissingHealerPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
@@ -143,6 +149,17 @@ function isMissingHealerPhoneColumnError(error: {
 
   return (
     message.includes('phone_number') &&
+    (message.includes('column') || message.includes('schema cache'))
+  );
+}
+
+function isMissingHealerSalutationColumnError(error: {
+  message?: string;
+} | null | undefined): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+
+  return (
+    message.includes('salutation') &&
     (message.includes('column') || message.includes('schema cache'))
   );
 }
@@ -228,6 +245,7 @@ export async function getHealerProfileByUserId(
     'slug',
     'photo_path',
     ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
+    ...(healerProfilesSupportSalutation ? ['salutation'] : []),
     'license_number',
     'years_experience',
     'bio',
@@ -255,6 +273,11 @@ export async function getHealerProfileByUserId(
   );
 
   if (error) {
+    if (isMissingHealerSalutationColumnError(error)) {
+      healerProfilesSupportSalutation = false;
+      return getHealerProfileByUserId(userId);
+    }
+
     if (isMissingHealerPhoneColumnError(error)) {
       healerProfilesSupportPhoneNumber = false;
       return getHealerProfileByUserId(userId);
@@ -270,6 +293,7 @@ export async function getHealerProfileByUserId(
                 'user_id',
                 'slug',
                 ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
+                ...(healerProfilesSupportSalutation ? ['salutation'] : []),
                 'license_number',
                 'years_experience',
                 'bio',
@@ -298,6 +322,11 @@ export async function getHealerProfileByUserId(
           return getHealerProfileByUserId(userId);
         }
 
+        if (isMissingHealerSalutationColumnError(fallbackResponse.error)) {
+          healerProfilesSupportSalutation = false;
+          return getHealerProfileByUserId(userId);
+        }
+
         throw new Error(
           fallbackResponse.error.message || 'Failed to load the healer profile.'
         );
@@ -308,6 +337,7 @@ export async function getHealerProfileByUserId(
             ...fallbackResponse.data,
             photo_path: null,
             phone_number: fallbackResponse.data.phone_number ?? null,
+            salutation: normalizeHealerSalutation(fallbackResponse.data.salutation),
           }
         : null;
     }
@@ -315,7 +345,13 @@ export async function getHealerProfileByUserId(
     throw new Error(error.message || 'Failed to load the healer profile.');
   }
 
-  return data ? { ...data, phone_number: data.phone_number ?? null } : null;
+  return data
+    ? {
+        ...data,
+        phone_number: data.phone_number ?? null,
+        salutation: normalizeHealerSalutation(data.salutation),
+      }
+    : null;
 }
 
 export async function listActiveMedicalSpecializations(): Promise<
@@ -468,6 +504,7 @@ async function updateHealerUserMetadata(params: {
 
 export async function upsertHealerProfile(params: {
   userId: string;
+  salutation: HealerSalutation;
   fullName: string;
   photoPath: string | null;
   phoneNumber: string;
@@ -524,6 +561,7 @@ export async function upsertHealerProfile(params: {
     ...(healerProfilesSupportPhoneNumber
       ? { phone_number: params.phoneNumber.trim() }
       : {}),
+    ...(healerProfilesSupportSalutation ? { salutation: params.salutation } : {}),
     license_number: params.licenseNumber.trim() || null,
     years_experience: params.yearsExperience,
     bio: params.bio.trim(),
@@ -541,6 +579,7 @@ export async function upsertHealerProfile(params: {
     'slug',
     'photo_path',
     ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
+    ...(healerProfilesSupportSalutation ? ['salutation'] : []),
     'license_number',
     'years_experience',
     'bio',
@@ -571,6 +610,11 @@ export async function upsertHealerProfile(params: {
   );
 
   if (error) {
+    if (isMissingHealerSalutationColumnError(error)) {
+      healerProfilesSupportSalutation = false;
+      return upsertHealerProfile(params);
+    }
+
     if (isMissingHealerPhoneColumnError(error)) {
       healerProfilesSupportPhoneNumber = false;
       return upsertHealerProfile(params);
@@ -587,6 +631,9 @@ export async function upsertHealerProfile(params: {
                 slug: existingProfile?.slug ?? generatedSlug,
                 ...(healerProfilesSupportPhoneNumber
                   ? { phone_number: params.phoneNumber.trim() }
+                  : {}),
+                ...(healerProfilesSupportSalutation
+                  ? { salutation: params.salutation }
                   : {}),
                 license_number: params.licenseNumber.trim() || null,
                 years_experience: params.yearsExperience,
@@ -605,7 +652,26 @@ export async function upsertHealerProfile(params: {
               }
             )
             .select(
-              'user_id, slug, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, rating_average, rating_count, created_at, updated_at'
+              [
+                'user_id',
+                'slug',
+                ...(healerProfilesSupportSalutation ? ['salutation'] : []),
+                'license_number',
+                'years_experience',
+                'bio',
+                'languages',
+                'education',
+                'consultation_modes',
+                'verification_status',
+                'verified_at',
+                'is_accepting_healies',
+                'fee_amount',
+                'fee_currency',
+                'rating_average',
+                'rating_count',
+                'created_at',
+                'updated_at',
+              ].join(', ')
             )
             .single<Omit<HealerProfileRecord, 'photo_path'>>())(),
         8000
@@ -614,6 +680,11 @@ export async function upsertHealerProfile(params: {
       if (fallbackResponse.error) {
         if (isMissingHealerPhoneColumnError(fallbackResponse.error)) {
           healerProfilesSupportPhoneNumber = false;
+          return upsertHealerProfile(params);
+        }
+
+        if (isMissingHealerSalutationColumnError(fallbackResponse.error)) {
+          healerProfilesSupportSalutation = false;
           return upsertHealerProfile(params);
         }
 
@@ -634,6 +705,7 @@ export async function upsertHealerProfile(params: {
         ...fallbackResponse.data,
         photo_path: null,
         phone_number: fallbackResponse.data.phone_number ?? null,
+        salutation: normalizeHealerSalutation(fallbackResponse.data.salutation),
       };
     } else {
       throw new Error(error.message || 'Failed to save the healer portal profile.');
@@ -642,6 +714,7 @@ export async function upsertHealerProfile(params: {
     savedProfile = {
       ...data,
       phone_number: data.phone_number ?? null,
+      salutation: normalizeHealerSalutation(data.salutation),
     };
   }
 
@@ -704,4 +777,3 @@ export function parseHealerEducation(education: unknown): HealerEducationEntry[]
     }))
     .filter((entry) => entry.school_college || entry.degree || entry.passing_year);
 }
-

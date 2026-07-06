@@ -9,8 +9,13 @@ import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 import type { HealerConsultationMode } from "../lib/healerConsultationModes.ts";
 import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import { normalizeOtpPhoneNumber } from "@/src/shared/lib/authOtp.ts";
+import {
+  HEALER_SALUTATION_OPTIONS,
+  type HealerSalutation,
+} from "@/src/shared/lib/healerName";
 
 export type HealerProfileFormValue = {
+  salutation: HealerSalutation;
   fullName: string;
   photoPath: string | null;
   photoUrl: string | null;
@@ -320,6 +325,7 @@ export function createEmptyHealerProfileFormValue(
   fullName = "",
 ): HealerProfileFormValue {
   return {
+    salutation: "Dr",
     fullName,
     photoPath: null,
     photoUrl: null,
@@ -342,6 +348,10 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
 
   if (!value.fullName.trim()) {
     errors.push("Please enter your full name.");
+  }
+
+  if (value.salutation === "Dr" && !value.licenseNumber.trim()) {
+    errors.push("License/RCI Number is required when using Dr.");
   }
 
   const normalizedPhone = normalizeOtpPhoneNumber(value.phoneNumber);
@@ -713,6 +723,26 @@ export default function HealerProfileEditor({
 
         <div className={styles.grid}>
           <label className={styles.field}>
+            {renderLabel("Salutation", true)}
+            <select
+              className={styles.input}
+              value={value.salutation}
+              onChange={(event) =>
+                setValue((current) => ({
+                  ...current,
+                  salutation: event.target.value as HealerSalutation,
+                }))
+              }
+            >
+              {HEALER_SALUTATION_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option === "Dr" ? "Dr." : option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className={styles.field}>
             {renderLabel("Full name", true)}
             <input
               className={styles.input}
@@ -724,15 +754,16 @@ export default function HealerProfileEditor({
                   fullName: event.target.value,
                 }))
               }
-              placeholder="Dr. Jane Doe"
+              placeholder="Jane Doe"
             />
           </label>
 
           <label className={styles.field}>
-            {renderLabel("License/RCI Number")}
+            {renderLabel("License/RCI Number", value.salutation === "Dr")}
             <input
               className={styles.input}
               value={value.licenseNumber}
+              required={value.salutation === "Dr"}
               autoCorrect="off"
               autoCapitalize="none"
               onChange={(event) =>

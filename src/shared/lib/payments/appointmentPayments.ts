@@ -1,7 +1,10 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
-import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
+import {
+  formatHealerDisplayName,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
 import {
   queueAppointmentRequestedNotification,
   queueAppointmentStatusChangedNotification,
@@ -948,7 +951,7 @@ async function queueConfirmedNotifications(params: {
   appointment: PaymentAppointmentRecord;
   previousStatus: string;
 }): Promise<void> {
-  const [healerProfileResult, healieProfileResult] = await Promise.all([
+  const [healerProfileResult, healerSalutationResult, healieProfileResult] = await Promise.all([
     withTimeout(
       (async () =>
         supabaseServer
@@ -956,6 +959,15 @@ async function queueConfirmedNotifications(params: {
           .select('full_name')
           .eq('id', params.appointment.healer_user_id)
           .maybeSingle<{ full_name: string | null }>())(),
+      8000
+    ),
+    withTimeout(
+      (async () =>
+        supabaseServer
+          .from('healer_profiles')
+          .select('salutation')
+          .eq('user_id', params.appointment.healer_user_id)
+          .maybeSingle<{ salutation: HealerSalutation | null }>())(),
       8000
     ),
     withTimeout(
@@ -973,11 +985,21 @@ async function queueConfirmedNotifications(params: {
     throw new Error(healerProfileResult.error.message || 'Failed to load healer name.');
   }
 
+  if (healerSalutationResult.error) {
+    throw new Error(
+      healerSalutationResult.error.message || 'Failed to load healer salutation.'
+    );
+  }
+
   if (healieProfileResult.error) {
     throw new Error(healieProfileResult.error.message || 'Failed to load healie name.');
   }
 
-  const healerName = formatHealerDisplayName(healerProfileResult.data?.full_name);
+  const healerName = formatHealerDisplayName(
+    healerProfileResult.data?.full_name,
+    undefined,
+    healerSalutationResult.data?.salutation,
+  );
   const healieName = healieProfileResult.data?.full_name?.trim() || null;
 
   await queueAppointmentStatusChangedNotification({

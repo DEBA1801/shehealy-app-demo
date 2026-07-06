@@ -65,7 +65,10 @@ import {
   upsertHealerRecurringAvailabilityRule,
   type HealerRecurringAvailabilityRule,
 } from "@/src/shared/lib/healerRecurringAvailability";
-import { formatHealerDisplayName } from "@/src/shared/lib/healerName";
+import {
+  formatHealerDisplayName,
+  type HealerSalutation,
+} from "@/src/shared/lib/healerName";
 import {
   getUserDirectoryEntries,
   type UserDirectoryEntry,
@@ -650,6 +653,36 @@ async function getAuthUsers(
   userIds: string[],
 ): Promise<Map<string, AuthUserLookup>> {
   return getUserDirectoryEntries(userIds);
+}
+
+async function getHealerSalutations(
+  userIds: string[],
+): Promise<Map<string, HealerSalutation>> {
+  const uniqueUserIds = [...new Set(userIds.filter(Boolean))];
+
+  if (uniqueUserIds.length === 0) {
+    return new Map();
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from("healer_profiles")
+        .select("user_id, salutation")
+        .in("user_id", uniqueUserIds))(),
+    8000,
+  );
+
+  if (error) {
+    throw new Error(error.message || "Failed to load healer salutations.");
+  }
+
+  return new Map(
+    ((data ?? []) as Array<{
+      user_id: string;
+      salutation: HealerSalutation;
+    }>).map((entry) => [entry.user_id, entry.salutation]),
+  );
 }
 
 async function getHealieConsultationProfiles(
@@ -3124,7 +3157,7 @@ async function buildHealerAppointmentsIndex(
   }
 
   const healieIds = [...appointmentsByHealie.keys()];
-  const [profiles, authUsers, consultationProfiles, workflow, healerDirectory] =
+  const [profiles, authUsers, consultationProfiles, workflow, healerDirectory, healerSalutations] =
     await Promise.all([
       getProfiles(healieIds),
       getAuthUsers(healieIds),
@@ -3134,12 +3167,15 @@ async function buildHealerAppointmentsIndex(
         healieUserIds: healieIds,
       }),
       getAuthUsers([healerUserId]),
+      getHealerSalutations([healerUserId]),
     ]);
   const healiePhotoUrlById =
     await createHealiePhotoUrlById(consultationProfiles);
 
   const healerName = formatHealerDisplayName(
     healerDirectory.get(healerUserId)?.full_name ?? null,
+    undefined,
+    healerSalutations.get(healerUserId),
   );
   const now = Date.now();
   const healieNameById = new Map<string, string>();
@@ -3581,6 +3617,8 @@ export async function getHealerConsultationDetail(params: {
         healerAuthUser?.full_name?.trim() ||
           healerProfile?.full_name?.trim() ||
           "SheHealy healer",
+        undefined,
+        healerListingProfile?.salutation,
       ),
       healer_email: healerAuthUser?.email ?? null,
       healer_photo_url: healerPhotoUrl,
@@ -3686,6 +3724,7 @@ export async function getHealerAppointmentRescheduleData(params: {
     healieAppointments,
     workflow,
     currentSlot,
+    healerSalutations,
   ] = await Promise.all([
     getProfiles([data.healie_user_id, params.healerUserId]),
     getAuthUsers([data.healie_user_id, params.healerUserId]),
@@ -3720,6 +3759,7 @@ export async function getHealerAppointmentRescheduleData(params: {
           return slotData ?? null;
         })
       : Promise.resolve(null),
+    getHealerSalutations([params.healerUserId]),
   ]);
 
   const healieName =
@@ -3733,6 +3773,8 @@ export async function getHealerAppointmentRescheduleData(params: {
     authUsers.get(params.healerUserId)?.full_name?.trim() ||
       profiles.get(params.healerUserId)?.full_name?.trim() ||
       "SheHealy healer",
+    undefined,
+    healerSalutations.get(params.healerUserId),
   );
   const careStatus = workflow.careStatusesByHealie.get(data.healie_user_id);
   const followUpTasks =
@@ -4091,9 +4133,14 @@ export async function saveHealerConsultationDetail(params: {
     appointmentId: params.appointmentId,
   });
 
-  const healerProfiles = await getProfiles([params.healerUserId]);
+  const [healerProfiles, healerSalutations] = await Promise.all([
+    getProfiles([params.healerUserId]),
+    getHealerSalutations([params.healerUserId]),
+  ]);
   const healerName = formatHealerDisplayName(
     healerProfiles.get(params.healerUserId)?.full_name,
+    undefined,
+    healerSalutations.get(params.healerUserId),
   );
 
   if (appointment.appointment.status !== updatedDetail.appointment.status) {
@@ -4587,9 +4634,10 @@ export async function rescheduleHealerAppointment(params: {
   invalidateHealerWorkspaceCache(params.healerUserId);
   invalidateAdminWorkspaceCache();
 
-  const [profiles, authUsers] = await Promise.all([
+  const [profiles, authUsers, healerSalutations] = await Promise.all([
     getProfiles([appointment.healie_user_id, params.healerUserId]),
     getAuthUsers([appointment.healie_user_id, params.healerUserId]),
+    getHealerSalutations([params.healerUserId]),
   ]);
 
   const healieName =
@@ -4600,6 +4648,8 @@ export async function rescheduleHealerAppointment(params: {
     authUsers.get(params.healerUserId)?.full_name?.trim() ||
       profiles.get(params.healerUserId)?.full_name?.trim() ||
       "SheHealy healer",
+    undefined,
+    healerSalutations.get(params.healerUserId),
   );
 
   try {
@@ -4747,6 +4797,7 @@ export async function listHealersForAdmin(): Promise<
     user_id: string;
     full_name: string;
     slug: string;
+    salutation: HealerSalutation;
     license_number: string;
     years_experience: number;
     verification_status: "pending" | "verified" | "rejected";
@@ -4761,7 +4812,7 @@ export async function listHealersForAdmin(): Promise<
       supabaseServer
         .from("healer_profiles")
         .select(
-          "user_id, slug, license_number, years_experience, verification_status, is_accepting_healies, fee_amount, fee_currency",
+          "user_id, slug, salutation, license_number, years_experience, verification_status, is_accepting_healies, fee_amount, fee_currency",
         )
         .order("created_at", { ascending: false }))(),
     8000,
@@ -4776,6 +4827,7 @@ export async function listHealersForAdmin(): Promise<
   const healerProfiles = (data ?? []) as Array<{
     user_id: string;
     slug: string;
+    salutation: HealerSalutation;
     license_number: string;
     years_experience: number;
     verification_status: "pending" | "verified" | "rejected";
@@ -4793,6 +4845,7 @@ export async function listHealersForAdmin(): Promise<
     full_name: formatHealerDisplayName(
       profiles.get(entry.user_id)?.full_name,
       "Healer",
+      entry.salutation,
     ),
     terminated: !entry.is_accepting_healies,
   }));

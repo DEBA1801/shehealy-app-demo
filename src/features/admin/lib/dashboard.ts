@@ -16,7 +16,10 @@ import {
   filterDashboardHealieProfiles,
   type DashboardHealieProfileLookup,
 } from '@/src/features/admin/lib/dashboardHealieMetrics';
-import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
+import {
+  formatHealerDisplayName,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 
 export type DashboardPeriodType = 'today' | '7days' | '30days' | '90days' | 'custom';
@@ -226,6 +229,7 @@ type ProfileLookup = {
 
 type Healer = {
   user_id: string;
+  salutation: HealerSalutation | null;
   fee_amount: number | null;
   fee_currency: string | null;
   rating_average?: number | null;
@@ -659,6 +663,7 @@ function buildActivityFeed(params: {
   consultations: ConsultationLookup[];
   payments: PaymentLookup[];
   recentHealies: DashboardHealieProfileLookup[];
+  healerProfilesById: Map<string, Healer>;
   profilesById: Map<string, ProfileLookup>;
 }): ActivityLog[] {
   const activities: ActivityLog[] = [];
@@ -682,7 +687,8 @@ function buildActivityFeed(params: {
   for (const consultation of params.consultations) {
     const healerName = formatHealerDisplayName(
       params.profilesById.get(consultation.healer_user_id)?.full_name,
-      undefined
+      undefined,
+      params.healerProfilesById.get(consultation.healer_user_id)?.salutation,
     );
 
     activities.push({
@@ -696,7 +702,8 @@ function buildActivityFeed(params: {
   for (const appointment of params.appointments) {
     const healerName = formatHealerDisplayName(
       params.profilesById.get(appointment.healer_user_id)?.full_name,
-      undefined
+      undefined,
+      params.healerProfilesById.get(appointment.healer_user_id)?.salutation,
     );
     const healieName =
       params.profilesById.get(appointment.healie_user_id)?.full_name?.trim() ?? 'A healie';
@@ -936,7 +943,7 @@ export async function getAdminDashboardData(params: {
         ? supabaseServer
             .from('healer_profiles')
             .select(
-              'user_id, fee_amount, fee_currency, rating_average, verification_status'
+              'user_id, salutation, fee_amount, fee_currency, rating_average, verification_status'
             )
             .in('user_id', healerIdsArray)
         : Promise.resolve({ data: [], error: null }),
@@ -1033,7 +1040,8 @@ export async function getAdminDashboardData(params: {
         id: healerUserId,
         name: formatHealerDisplayName(
           profilesById.get(healerUserId)?.full_name,
-          undefined
+          undefined,
+          profile?.salutation,
         ),
         specialty: buildHealerSpecialty({
           specializationName: specializationByHealerId.get(healerUserId) ?? null,
@@ -1083,7 +1091,8 @@ export async function getAdminDashboardData(params: {
       id: appointment.id,
       healerName: formatHealerDisplayName(
         profilesById.get(appointment.healer_user_id)?.full_name,
-        undefined
+        undefined,
+        healerProfilesById.get(appointment.healer_user_id)?.salutation,
       ),
       healieName:
         profilesById.get(appointment.healie_user_id)?.full_name?.trim() ??
@@ -1097,6 +1106,7 @@ export async function getAdminDashboardData(params: {
       consultations: recentConsultations,
       payments: paymentRows,
       recentHealies,
+      healerProfilesById,
       profilesById,
     }),
     statusItems: [

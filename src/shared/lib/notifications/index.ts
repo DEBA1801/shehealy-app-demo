@@ -12,7 +12,10 @@ import {
   getResendWebhookSecret,
   isHealerEmailDeliveryDisabled,
 } from '@/src/shared/lib/notifications/config';
-import { formatHealerDisplayName } from '@/src/shared/lib/healerName';
+import {
+  formatHealerDisplayName,
+  type HealerSalutation,
+} from '@/src/shared/lib/healerName';
 import {
   buildPrescriptionPdfBuffer,
   buildPrescriptionPdfFilename,
@@ -319,6 +322,33 @@ async function getDisplayNameForUser(userId: string, fallback: string): Promise<
   }
 
   return (await getProfileName(userId)) ?? fallback;
+}
+
+async function getHealerSalutation(userId: string): Promise<HealerSalutation | null> {
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('healer_profiles')
+        .select('salutation')
+        .eq('user_id', userId)
+        .maybeSingle<{ salutation: HealerSalutation | null }>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load healer salutation.');
+  }
+
+  return data?.salutation ?? null;
+}
+
+async function getHealerDisplayNameForUser(userId: string): Promise<string> {
+  const [name, salutation] = await Promise.all([
+    getDisplayNameForUser(userId, ''),
+    getHealerSalutation(userId),
+  ]);
+
+  return formatHealerDisplayName(name, 'SheHealy healer', salutation);
 }
 
 async function listAdminAlertUserContacts(): Promise<AuthUserContact[]> {
@@ -2441,10 +2471,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
         getAuthUserContact(appointment.healie_user_id),
         getAuthUserContact(appointment.healer_user_id),
       ]);
-      const healerName = await getDisplayNameForUser(
-        appointment.healer_user_id,
-        'SheHealy healer'
-      );
+      const healerName = await getHealerDisplayNameForUser(appointment.healer_user_id);
       const healieName =
         healie?.full_name ??
         (await getDisplayNameForUser(appointment.healie_user_id, 'SheHealy healie'));
@@ -2508,7 +2535,7 @@ async function queueDueAppointmentReminderNotifications(): Promise<void> {
           toEmail: healer.email,
           payload: {
             audience: 'healer',
-            recipient_name: formatHealerDisplayName(healer.full_name ?? healerName),
+            recipient_name: healerName,
             counterpart_name: healieName,
             starts_at: appointment.starts_at,
             consultation_mode: appointment.mode,

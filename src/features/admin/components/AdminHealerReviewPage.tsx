@@ -816,7 +816,9 @@ export default function AdminHealerReviewPage({
     const primarySpecialization =
       healerDetail.specialization_names[0] ?? "General practice";
     const licenseDisplay = healerDetail.license_number?.trim() || "Not provided";
-    const heroCredentials = `License/RCI Number: ${licenseDisplay} • ${healerDetail.years_experience} years experience`;
+    const salutationDisplay =
+      healerDetail.salutation === "Dr" ? "Dr." : healerDetail.salutation;
+    const heroCredentials = `Salutation: ${salutationDisplay} • License/RCI Number: ${licenseDisplay} • ${healerDetail.years_experience} years experience`;
     const practiceContext = formatScheduleLocation(
       recurringAvailability,
       healerDetail,
@@ -953,7 +955,11 @@ export default function AdminHealerReviewPage({
                 {detailPhotoUrl ? (
                   <img
                     src={detailPhotoUrl}
-                    alt={formatHealerDisplayName(healerDetail.full_name)}
+                    alt={formatHealerDisplayName(
+                      healerDetail.full_name,
+                      "Healer",
+                      healerDetail.salutation,
+                    )}
                     className={styles.detailAvatar}
                   />
                 ) : (
@@ -973,7 +979,11 @@ export default function AdminHealerReviewPage({
                 <div className={styles.healerHeroIdentity}>
                   <div className={styles.healerHeroTitleRow}>
                     <h1 className={styles.detailTitle}>
-                      {formatHealerDisplayName(healerDetail.full_name)}
+                      {formatHealerDisplayName(
+                        healerDetail.full_name,
+                        "Healer",
+                        healerDetail.salutation,
+                      )}
                     </h1>
                     <span className={styles.healerSpecialtyBadge}>
                       {primarySpecialization}
@@ -1334,6 +1344,7 @@ export default function AdminHealerReviewPage({
                               full_name: healerDetail.full_name,
                               slug: healerDetail.slug,
                               photo_path: healerDetail.photo_path,
+                              salutation: healerDetail.salutation,
                               license_number: healerDetail.license_number,
                               verification_status:
                                 healerDetail.verification_status,
@@ -1601,7 +1612,11 @@ export default function AdminHealerReviewPage({
             >
               <p className={styles.modalLabel}>Healer access control</p>
               <h2 id="terminate-healer-title" className={styles.sectionTitle}>
-                Terminate {formatHealerDisplayName(terminateTarget.full_name)}?
+                Terminate {formatHealerDisplayName(
+                  terminateTarget.full_name,
+                  "Healer",
+                  terminateTarget.salutation,
+                )}?
               </h2>
               <p className={styles.sectionBody}>
                 This will remove the healer from accepting healie bookings and log the
@@ -1826,6 +1841,8 @@ export default function AdminHealerReviewPage({
                                   src={photoUrl}
                                   alt={formatHealerDisplayName(
                                     healer.full_name,
+                                    "Healer",
+                                    healer.salutation,
                                   )}
                                   className={styles.avatar}
                                 />
@@ -1842,7 +1859,11 @@ export default function AdminHealerReviewPage({
                           <td>
                             <div className={styles.nameCell}>
                               <span className={styles.nameValue}>
-                                {formatHealerDisplayName(healer.full_name)}
+                                {formatHealerDisplayName(
+                                  healer.full_name,
+                                  "Healer",
+                                  healer.salutation,
+                                )}
                               </span>
                             </div>
                           </td>
@@ -1888,6 +1909,8 @@ export default function AdminHealerReviewPage({
                                 }
                                 aria-label={`Open actions for ${formatHealerDisplayName(
                                   healer.full_name,
+                                  "Healer",
+                                  healer.salutation,
                                 )}`}
                                 onClick={() =>
                                   setActionMenuHealerId((current) =>
@@ -1908,6 +1931,8 @@ export default function AdminHealerReviewPage({
                                       role="menu"
                                       aria-label={`Healer actions for ${formatHealerDisplayName(
                                         healer.full_name,
+                                        "Healer",
+                                        healer.salutation,
                                       )}`}
                                       style={{
                                         top: actionMenuPosition?.top ?? 0,
@@ -1994,7 +2019,11 @@ export default function AdminHealerReviewPage({
           >
             <p className={styles.modalLabel}>Healer access control</p>
               <h2 id="terminate-healer-title" className={styles.sectionTitle}>
-              Terminate {formatHealerDisplayName(terminateTarget.full_name)}?
+              Terminate {formatHealerDisplayName(
+                terminateTarget.full_name,
+                "Healer",
+                terminateTarget.salutation,
+              )}?
             </h2>
             <p className={styles.sectionBody}>
               This will remove the healer from accepting healie bookings and log the
