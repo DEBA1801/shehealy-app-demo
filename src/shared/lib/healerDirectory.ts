@@ -1,4 +1,4 @@
-import { revalidateTag, unstable_cache } from "next/cache";
+import { revalidateTag } from "next/cache";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
@@ -103,6 +103,7 @@ type SlotRecord = {
 };
 
 const CONSULTATION_SLOT_DURATION_MINUTES = 60;
+const HEALER_SLOT_QUERY_PAGE_SIZE = 1000;
 
 type HealerSpecializationAssignmentRecord = {
   healer_user_id: string;
@@ -196,7 +197,6 @@ const FALLBACK_HEALER_CONTENT: Record<string, HealerContent> = {
 };
 
 const HEALER_DIRECTORY_CACHE_TAG = "healer-directory";
-const HEALER_DIRECTORY_REVALIDATE_SECONDS = 60;
 
 type LoadHealerSlotsOptions = {
   refreshAvailability?: boolean;
@@ -666,28 +666,42 @@ async function loadHealerSlots(
 
   const slotWindow = getBookableSlotWindow();
 
-  const { data, error } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("healer_availability_slots")
-        .select(
-          "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
-        )
-        .in("healer_user_id", uniqueHealerUserIds)
-        .eq("status", "available")
-        .gte("starts_at", slotWindow.startsAtIso)
-        .lte("starts_at", slotWindow.endsAtIso)
-        .order("starts_at", { ascending: true }))(),
-    8000,
-  );
+  const slots: SlotRecord[] = [];
+  let offset = 0;
 
-  if (error) {
-    throw new Error(
-      error.message || "Failed to load healer availability slots.",
+  while (true) {
+    const { data, error } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("healer_availability_slots")
+          .select(
+            "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+          )
+          .in("healer_user_id", uniqueHealerUserIds)
+          .eq("status", "available")
+          .gte("starts_at", slotWindow.startsAtIso)
+          .lte("starts_at", slotWindow.endsAtIso)
+          .order("starts_at", { ascending: true })
+          .range(offset, offset + HEALER_SLOT_QUERY_PAGE_SIZE - 1))(),
+      8000,
     );
+
+    if (error) {
+      throw new Error(
+        error.message || "Failed to load healer availability slots.",
+      );
+    }
+
+    const page = (data ?? []) as SlotRecord[];
+    slots.push(...page);
+
+    if ((data ?? []).length < HEALER_SLOT_QUERY_PAGE_SIZE) {
+      break;
+    }
+
+    offset += HEALER_SLOT_QUERY_PAGE_SIZE;
   }
 
-  const slots = (data ?? []) as SlotRecord[];
   const normalizedSlots = options.normalizeLegacySlots
     ? (await normalizeLegacyAvailableSlots(slots)).slots
     : slots;
@@ -865,15 +879,6 @@ async function buildHealerById(
   return healer ?? null;
 }
 
-const getCachedHealerDirectory = unstable_cache(
-  async () => buildHealerDirectory(),
-  ["healer-directory"],
-  {
-    revalidate: HEALER_DIRECTORY_REVALIDATE_SECONDS,
-    tags: [HEALER_DIRECTORY_CACHE_TAG],
-  },
-);
-
 async function buildHealerRecord(
   profile: HealerProfileRecord,
   person: ProfileRecord | undefined,
@@ -947,7 +952,7 @@ async function buildHealerRecord(
 }
 
 export async function listHealers(): Promise<HealerRecord[]> {
-  return getCachedHealerDirectory();
+  return buildHealerDirectory();
 }
 
 export async function getHealerById(
