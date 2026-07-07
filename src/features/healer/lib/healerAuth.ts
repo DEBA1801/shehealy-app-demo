@@ -13,6 +13,10 @@ import {
   type HealerSalutation,
 } from '@/src/shared/lib/healerName';
 import {
+  normalizeHealerSpecialization,
+  type HealerSpecialization,
+} from '@/src/shared/lib/healerSpecialization';
+import {
   invalidateHealerDirectoryCache,
   type HealerConsultationMode,
 } from '@/src/shared/lib/healers';
@@ -39,6 +43,7 @@ export type HealerProfileRecord = {
   photo_path?: string | null;
   phone_number: string | null;
   salutation: HealerSalutation;
+  specialization: HealerSpecialization | null;
   license_number: string | null;
   years_experience: number;
   bio: string;
@@ -132,6 +137,7 @@ let activeSpecializationsCache:
 let activeSpecializationsPromise: Promise<MedicalSpecializationRecord[]> | null = null;
 let healerProfilesSupportPhoneNumber = true;
 let healerProfilesSupportSalutation = true;
+let healerProfilesSupportSpecialization = true;
 
 function isMissingHealerPhotoColumnError(error: { message?: string } | null | undefined): boolean {
   const message = error?.message?.toLowerCase() ?? '';
@@ -160,6 +166,17 @@ function isMissingHealerSalutationColumnError(error: {
 
   return (
     message.includes('salutation') &&
+    (message.includes('column') || message.includes('schema cache'))
+  );
+}
+
+function isMissingHealerSpecializationColumnError(error: {
+  message?: string;
+} | null | undefined): boolean {
+  const message = error?.message?.toLowerCase() ?? '';
+
+  return (
+    message.includes('specialization') &&
     (message.includes('column') || message.includes('schema cache'))
   );
 }
@@ -246,6 +263,7 @@ export async function getHealerProfileByUserId(
     'photo_path',
     ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
     ...(healerProfilesSupportSalutation ? ['salutation'] : []),
+    ...(healerProfilesSupportSpecialization ? ['specialization'] : []),
     'license_number',
     'years_experience',
     'bio',
@@ -278,6 +296,11 @@ export async function getHealerProfileByUserId(
       return getHealerProfileByUserId(userId);
     }
 
+    if (isMissingHealerSpecializationColumnError(error)) {
+      healerProfilesSupportSpecialization = false;
+      return getHealerProfileByUserId(userId);
+    }
+
     if (isMissingHealerPhoneColumnError(error)) {
       healerProfilesSupportPhoneNumber = false;
       return getHealerProfileByUserId(userId);
@@ -294,6 +317,7 @@ export async function getHealerProfileByUserId(
                 'slug',
                 ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
                 ...(healerProfilesSupportSalutation ? ['salutation'] : []),
+                ...(healerProfilesSupportSpecialization ? ['specialization'] : []),
                 'license_number',
                 'years_experience',
                 'bio',
@@ -327,6 +351,11 @@ export async function getHealerProfileByUserId(
           return getHealerProfileByUserId(userId);
         }
 
+        if (isMissingHealerSpecializationColumnError(fallbackResponse.error)) {
+          healerProfilesSupportSpecialization = false;
+          return getHealerProfileByUserId(userId);
+        }
+
         throw new Error(
           fallbackResponse.error.message || 'Failed to load the healer profile.'
         );
@@ -338,6 +367,9 @@ export async function getHealerProfileByUserId(
             photo_path: null,
             phone_number: fallbackResponse.data.phone_number ?? null,
             salutation: normalizeHealerSalutation(fallbackResponse.data.salutation),
+            specialization: normalizeHealerSpecialization(
+              fallbackResponse.data.specialization
+            ),
           }
         : null;
     }
@@ -350,6 +382,7 @@ export async function getHealerProfileByUserId(
         ...data,
         phone_number: data.phone_number ?? null,
         salutation: normalizeHealerSalutation(data.salutation),
+        specialization: normalizeHealerSpecialization(data.specialization),
       }
     : null;
 }
@@ -505,6 +538,7 @@ async function updateHealerUserMetadata(params: {
 export async function upsertHealerProfile(params: {
   userId: string;
   salutation: HealerSalutation;
+  specialization: HealerSpecialization;
   fullName: string;
   photoPath: string | null;
   phoneNumber: string;
@@ -562,6 +596,9 @@ export async function upsertHealerProfile(params: {
       ? { phone_number: params.phoneNumber.trim() }
       : {}),
     ...(healerProfilesSupportSalutation ? { salutation: params.salutation } : {}),
+    ...(healerProfilesSupportSpecialization
+      ? { specialization: params.specialization }
+      : {}),
     license_number: params.licenseNumber.trim() || null,
     years_experience: params.yearsExperience,
     bio: params.bio.trim(),
@@ -580,6 +617,7 @@ export async function upsertHealerProfile(params: {
     'photo_path',
     ...(healerProfilesSupportPhoneNumber ? ['phone_number'] : []),
     ...(healerProfilesSupportSalutation ? ['salutation'] : []),
+    ...(healerProfilesSupportSpecialization ? ['specialization'] : []),
     'license_number',
     'years_experience',
     'bio',
@@ -615,6 +653,11 @@ export async function upsertHealerProfile(params: {
       return upsertHealerProfile(params);
     }
 
+    if (isMissingHealerSpecializationColumnError(error)) {
+      healerProfilesSupportSpecialization = false;
+      return upsertHealerProfile(params);
+    }
+
     if (isMissingHealerPhoneColumnError(error)) {
       healerProfilesSupportPhoneNumber = false;
       return upsertHealerProfile(params);
@@ -634,6 +677,9 @@ export async function upsertHealerProfile(params: {
                   : {}),
                 ...(healerProfilesSupportSalutation
                   ? { salutation: params.salutation }
+                  : {}),
+                ...(healerProfilesSupportSpecialization
+                  ? { specialization: params.specialization }
                   : {}),
                 license_number: params.licenseNumber.trim() || null,
                 years_experience: params.yearsExperience,
@@ -656,6 +702,7 @@ export async function upsertHealerProfile(params: {
                 'user_id',
                 'slug',
                 ...(healerProfilesSupportSalutation ? ['salutation'] : []),
+                ...(healerProfilesSupportSpecialization ? ['specialization'] : []),
                 'license_number',
                 'years_experience',
                 'bio',
@@ -688,6 +735,11 @@ export async function upsertHealerProfile(params: {
           return upsertHealerProfile(params);
         }
 
+        if (isMissingHealerSpecializationColumnError(fallbackResponse.error)) {
+          healerProfilesSupportSpecialization = false;
+          return upsertHealerProfile(params);
+        }
+
         throw new Error(
           fallbackResponse.error.message || 'Failed to save the healer portal profile.'
         );
@@ -706,6 +758,9 @@ export async function upsertHealerProfile(params: {
         photo_path: null,
         phone_number: fallbackResponse.data.phone_number ?? null,
         salutation: normalizeHealerSalutation(fallbackResponse.data.salutation),
+        specialization: normalizeHealerSpecialization(
+          fallbackResponse.data.specialization
+        ),
       };
     } else {
       throw new Error(error.message || 'Failed to save the healer portal profile.');
@@ -715,6 +770,7 @@ export async function upsertHealerProfile(params: {
       ...data,
       phone_number: data.phone_number ?? null,
       salutation: normalizeHealerSalutation(data.salutation),
+      specialization: normalizeHealerSpecialization(data.specialization),
     };
   }
 

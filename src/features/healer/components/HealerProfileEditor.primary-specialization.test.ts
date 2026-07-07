@@ -7,11 +7,44 @@ const sourcePath = path.join(
   process.cwd(),
   "src/features/healer/components/HealerProfileEditor.tsx",
 );
+const cssPath = path.join(
+  process.cwd(),
+  "src/features/healer/components/HealerProfileEditor.module.css",
+);
 
 test("healer profile editor keeps primary specialization only in the clinical focus section", () => {
   const source = readFileSync(sourcePath, "utf8");
 
   assert.match(source, /Clinical focus and availability/);
+  assert.match(source, /renderLabel\("Expertise", true\)/);
+  assert.doesNotMatch(source, /renderLabel\("Mental health specializations", true\)/);
   assert.equal((source.match(/name=\"primary-specialization\"/g) ?? []).length, 1);
   assert.equal((source.match(/Primary specialization/g) ?? []).length, 0);
+});
+
+test("healer role specialization uses compact radio controls", () => {
+  const source = readFileSync(sourcePath, "utf8");
+  const css = readFileSync(cssPath, "utf8");
+
+  assert.match(source, /styles\.specializationRadioGroup/);
+  assert.match(source, /styles\.specializationRadioOption/);
+  assert.match(
+    css,
+    /\.specializationRadioGroup\s*\{[\s\S]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/,
+  );
+  assert.match(css, /\.specializationRadioOption\s*\{[\s\S]*min-height: 44px/);
+});
+
+test("healer identity row treats salutation as a compact name prefix", () => {
+  const source = readFileSync(sourcePath, "utf8");
+  const css = readFileSync(cssPath, "utf8");
+
+  assert.match(source, /styles\.namePrefixRow/);
+  assert.match(source, /styles\.salutationField/);
+  assert.match(source, /styles\.salutationSelect/);
+  assert.match(
+    css,
+    /\.namePrefixRow\s*\{[\s\S]*grid-template-columns: minmax\(58px, 72px\) minmax\(0, 1fr\)/,
+  );
+  assert.match(css, /\.namePrefixRow\s*\{[\s\S]*grid-column: 1 \/ -1/);
 });

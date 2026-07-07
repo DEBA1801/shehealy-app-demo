@@ -29,7 +29,7 @@ export async function generateMetadata({
   }
   return {
     title: `${healer.name} | SheHealy`,
-    description: `${healer.name} - ${healer.title} in ${healer.city}. Specializing in ${healer.specialization}.`,
+    description: `${healer.name} - ${healer.title} in ${healer.city}. Expertise in ${healer.expertise}.`,
   };
 }
 

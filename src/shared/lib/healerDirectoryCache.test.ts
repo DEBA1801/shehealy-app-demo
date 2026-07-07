@@ -19,3 +19,9 @@ test('healer slot loading paginates availability queries past Supabase default l
   );
   assert.match(source, /if \(\(data \?\? \[\]\)\.length < HEALER_SLOT_QUERY_PAGE_SIZE\)/);
 });
+
+test('public healer directory exposes the role specialization separately from expertise tags', () => {
+  assert.match(source, /specialization: HealerSpecialization \| null/);
+  assert.match(source, /expertise: string/);
+  assert.match(source, /formatHealerSpecialization\(profile\.specialization\)/);
+});

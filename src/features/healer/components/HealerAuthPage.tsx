@@ -27,6 +27,7 @@ import { sanitizeHealerProfileConsultationModes } from '../lib/healerConsultatio
 import { beautifyErrorMessage } from '../lib/healerError';
 import type { HealerEducationEntry } from '@/src/features/healer/lib/healerAuth';
 import type { HealerSalutation } from '@/src/shared/lib/healerName';
+import type { HealerSpecialization } from '@/src/shared/lib/healerSpecialization';
 import styles from './HealerAuthPage.module.css';
 
 type HealerMeResponse =
@@ -44,6 +45,7 @@ type HealerMeResponse =
         photo_url: string | null;
         phone_number: string | null;
         salutation: HealerSalutation;
+        specialization: HealerSpecialization | null;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -140,6 +142,7 @@ function createHealerProfileFormValue(
 
   return {
     salutation: profile.salutation,
+    specialization: profile.specialization ?? "",
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
@@ -293,6 +296,7 @@ export default function HealerAuthPage({ nextPath }: HealerAuthPageProps) {
         body: JSON.stringify({
           full_name: value.fullName.trim(),
           salutation: value.salutation,
+          specialization: value.specialization,
           photo_path: value.photoPath,
           phone_number: value.phoneNumber.trim(),
           license_number: value.licenseNumber.trim(),

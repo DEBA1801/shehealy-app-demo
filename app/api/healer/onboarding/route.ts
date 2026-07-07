@@ -10,9 +10,11 @@ import {
 import { sanitizeHealerProfileConsultationModes } from '@/src/features/healer/lib/healerConsultationModes';
 import { normalizeOtpPhoneNumber } from '@/src/shared/lib/authOtp';
 import { normalizeHealerSalutation } from '@/src/shared/lib/healerName';
+import { normalizeHealerSpecialization } from '@/src/shared/lib/healerSpecialization';
 
 type HealerOnboardingRequestBody = {
   salutation?: unknown;
+  specialization?: unknown;
   full_name?: unknown;
   photo_path?: unknown;
   phone_number?: unknown;
@@ -52,6 +54,7 @@ export async function POST(
   const salutation = normalizeHealerSalutation(
     typeof body.salutation === 'string' ? body.salutation : null
   );
+  const specialization = normalizeHealerSpecialization(body.specialization);
   const licenseNumber =
     typeof body.license_number === 'string' ? body.license_number.trim() : '';
   const phoneNumber = normalizeOtpPhoneNumber(
@@ -123,6 +126,13 @@ export async function POST(
 
   if (!fullName) {
     return NextResponse.json({ error: 'Please enter your full name.' }, { status: 400 });
+  }
+
+  if (!specialization) {
+    return NextResponse.json(
+      { error: 'Please select your specialization.' },
+      { status: 400 }
+    );
   }
 
   if (salutation === 'Dr' && !licenseNumber) {
@@ -228,6 +238,7 @@ export async function POST(
     await upsertHealerProfile({
       userId: user.id,
       salutation,
+      specialization,
       fullName,
       photoPath,
       phoneNumber,

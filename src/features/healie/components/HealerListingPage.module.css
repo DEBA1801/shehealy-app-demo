@@ -217,6 +217,20 @@
   line-height: 1.2;
 }
 
+.specializationText {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: -2px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .roleRow,
 .experienceRow {
   display: flex;
@@ -274,28 +288,11 @@
   font-weight: 500;
 }
 
-/* Mint / Soft Teal tag styling matching screenshot */
-.tagRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.72rem;
-  font-weight: 600;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--color-shehealy-accent); /* brand soft accent background */
-  color: var(--color-shehealy-rose-text); /* brand rose-text */
-  line-height: 1.4;
-  transition: all 0.2s ease;
-}
-
-.card:hover .tag {
-  background: var(--color-shehealy-accent-strong);
+.expertiseText {
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 /* Empty States */
@@ -941,4 +938,3 @@
     justify-content: center;
   }
 }
-

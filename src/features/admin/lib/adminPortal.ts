@@ -11,6 +11,7 @@ import {
   normalizeHealerSalutation,
   type HealerSalutation,
 } from '@/src/shared/lib/healerName';
+import { normalizeHealerSpecialization } from '@/src/shared/lib/healerSpecialization';
 import { getHealerRecurringAvailabilityRule } from '@/src/shared/lib/healerRecurringAvailability';
 import {
   queueHealerReviewOutcomeNotification,
@@ -36,6 +37,7 @@ type RawHealerProfile = {
   slug: string | null;
   photo_path: string | null;
   salutation: HealerSalutation | null;
+  specialization: string | null;
   license_number: string | null;
   years_experience: number | null;
   bio: string | null;
@@ -179,6 +181,10 @@ function deriveHealerReadiness(
     missingFields.push('License/RCI Number');
   }
 
+  if (!healer.specialization?.trim()) {
+    missingFields.push('Specialization');
+  }
+
   if (!healer.fee_amount || !healer.fee_currency) {
     missingFields.push('Fee');
   }
@@ -196,7 +202,7 @@ function deriveHealerReadiness(
   }
 
   if (specializationNames.length === 0) {
-    missingFields.push('Specialization');
+    missingFields.push('Expertise');
   }
 
   if (!hasAvailability) {
@@ -247,6 +253,7 @@ function normalizeHealerRecord(params: {
     slug: buildHealerSlug(profile.user_id, profile.slug),
     photo_path: profile.photo_path,
     salutation: normalizeHealerSalutation(profile.salutation),
+    specialization: normalizeHealerSpecialization(profile.specialization),
     license_number: profile.license_number?.trim() || 'Not provided',
     years_experience: profile.years_experience ?? 0,
     bio: profile.bio?.trim() || '',
@@ -283,6 +290,7 @@ function toAdminHealerListItem(params: {
     slug: healer.slug,
     photo_path: healer.photo_path,
     salutation: healer.salutation,
+    specialization: healer.specialization,
     license_number: healer.license_number,
     verification_status: healer.verification_status,
     is_accepting_healies: healer.is_accepting_healies,
@@ -528,7 +536,7 @@ async function getHealerProfiles(params?: {
   let query = supabaseServer
     .from('healer_profiles')
     .select(
-      'user_id, slug, photo_path, salutation, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
+      'user_id, slug, photo_path, salutation, specialization, license_number, years_experience, bio, languages, education, consultation_modes, verification_status, verified_at, is_accepting_healies, fee_amount, fee_currency, admin_review_reason, admin_reviewed_by, admin_reviewed_at'
     )
     .order('created_at', { ascending: false });
 

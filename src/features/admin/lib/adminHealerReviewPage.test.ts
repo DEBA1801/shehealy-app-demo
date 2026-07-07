@@ -28,6 +28,7 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
     is_accepting_healies: true,
     consultation_modes: ["video"],
     fee_amount: null,
+    specialization: null,
     specialization_names: [],
     readiness: {
       ready_for_directory: false,
@@ -39,9 +40,12 @@ test("buildHealerReadinessAudit summarizes missing fields and completion", () =>
   assert.equal(audit.statusLabel, "Needs attention");
   assert.equal(audit.missingFieldLabels[0], "Bio (optional)");
   assert.equal(audit.missingFieldLabels[2], "Availability");
-  assert.match(audit.checks[5]?.detail ?? "", /discover and book this healer/);
-  assert.equal(audit.checks[6]?.passed, false);
-  assert.match(audit.checks[6]?.detail ?? "", /Availability hours must be set up/);
+  const intakeCheck = audit.checks.find((check) => check.label === "Directory intake open");
+  const availabilityCheck = audit.checks.find((check) => check.label === "Availability setup");
+
+  assert.match(intakeCheck?.detail ?? "", /discover and book this healer/);
+  assert.equal(availabilityCheck?.passed, false);
+  assert.match(availabilityCheck?.detail ?? "", /Availability hours must be set up/);
 });
 
 test("buildHealerReadinessAudit handles missing photo as optional reminder", () => {
@@ -51,6 +55,7 @@ test("buildHealerReadinessAudit handles missing photo as optional reminder", () 
     is_accepting_healies: true,
     consultation_modes: ["video"],
     fee_amount: 100,
+    specialization: "Psychologist",
     specialization_names: ["Anxiety"],
     readiness: {
       ready_for_directory: true, // photo is not in mandatory list
@@ -70,6 +75,7 @@ test("buildHealerReadinessAudit treats a zero draft fee as incomplete", () => {
     is_accepting_healies: false,
     consultation_modes: ["video"],
     fee_amount: 0,
+    specialization: null,
     specialization_names: [],
     readiness: {
       ready_for_directory: false,
@@ -79,4 +85,28 @@ test("buildHealerReadinessAudit treats a zero draft fee as incomplete", () => {
 
   assert.equal(audit.checks[2]?.passed, false);
   assert.match(audit.checks[2]?.detail ?? "", /Add a fee/);
+});
+
+test("buildHealerReadinessAudit reports missing role specialization", () => {
+  const audit = buildHealerReadinessAudit({
+    terminated: false,
+    verification_status: "pending",
+    is_accepting_healies: true,
+    consultation_modes: ["video"],
+    fee_amount: 100,
+    specialization: null,
+    specialization_names: ["Anxiety"],
+    readiness: {
+      ready_for_directory: false,
+      missing_fields: ["Specialization"],
+    },
+  });
+
+  assert.equal(audit.statusLabel, "Needs attention");
+  assert.equal(audit.missingFieldLabels[0], "Specialization");
+  assert.equal(audit.checks.some((check) => check.label === "Specialization"), true);
+  assert.equal(
+    audit.checks.find((check) => check.label === "Specialization")?.passed,
+    false,
+  );
 });

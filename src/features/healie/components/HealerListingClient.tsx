@@ -455,6 +455,11 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
                     />
                     <div className={styles.infoCol}>
                       <h2 className={styles.name}>{healer.name}</h2>
+                      {healer.specialization ? (
+                        <p className={styles.specializationText}>
+                          {healer.specialization}
+                        </p>
+                      ) : null}
 
                       <div className={styles.roleRow}>
                         <Brain className={styles.roleIcon} size={15} />
@@ -481,13 +486,9 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
 
                   <div className={styles.expertiseBlock}>
                     <span className={styles.metaLabel}>EXPERTISE:</span>
-                    <div className={styles.tagRow}>
-                      {healer.focusAreas.map((focus) => (
-                        <span key={focus} className={styles.tag}>
-                          {focus}
-                        </span>
-                      ))}
-                    </div>
+                    <span className={styles.expertiseText}>
+                      {healer.focusAreas.join(', ')}
+                    </span>
                   </div>
                 </div>
               </article>

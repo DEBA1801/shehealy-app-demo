@@ -836,7 +836,7 @@ export default function AdminHealerReviewPage({
       },
       {
         icon: "specialty",
-        label: "Specializations",
+        label: "Expertise",
         value:
           healerDetail.specialization_names.length > 0
             ? healerDetail.specialization_names.join(", ")
@@ -1345,6 +1345,7 @@ export default function AdminHealerReviewPage({
                               slug: healerDetail.slug,
                               photo_path: healerDetail.photo_path,
                               salutation: healerDetail.salutation,
+                              specialization: healerDetail.specialization,
                               license_number: healerDetail.license_number,
                               verification_status:
                                 healerDetail.verification_status,

@@ -12,6 +12,10 @@ import {
   type HealerSalutation,
 } from "@/src/shared/lib/healerName";
 import {
+  formatHealerSpecialization,
+  type HealerSpecialization,
+} from "@/src/shared/lib/healerSpecialization";
+import {
   getBookableSlotWindow,
   isWithinBookableSlotWindow,
 } from "@/src/shared/lib/healerSlotWindow";
@@ -40,7 +44,8 @@ export type HealerRecord = {
   slug: string;
   photoUrl: string | null;
   title: string;
-  specialization: string;
+  specialization: HealerSpecialization | null;
+  expertise: string;
   focusAreas: string[];
   experienceYears: number;
   languages: HealerLanguage[];
@@ -64,7 +69,8 @@ export type HealerAppointmentDetailRecord = {
   slug: string;
   name: string;
   title: string;
-  specialization: string;
+  specialization: HealerSpecialization | null;
+  expertise: string;
   experienceYears: number;
   languages: HealerLanguage[];
   education: HealerEducationEntry[];
@@ -80,6 +86,7 @@ type HealerProfileRecord = {
   slug: string;
   photo_path: string | null;
   salutation: HealerSalutation;
+  specialization: HealerSpecialization | null;
   license_number: string | null;
   years_experience: number | null;
   bio: string | null;
@@ -203,6 +210,7 @@ const FALLBACK_HEALER_CONTENT: Record<string, HealerContent> = {
 
 const HEALER_DIRECTORY_CACHE_TAG = "healer-directory";
 let healerDirectoryProfilesSupportSalutation = true;
+let healerDirectoryProfilesSupportSpecialization = true;
 
 type LoadHealerSlotsOptions = {
   refreshAvailability?: boolean;
@@ -231,12 +239,24 @@ function isMissingHealerSalutationColumnError(
   );
 }
 
+function isMissingHealerSpecializationColumnError(
+  error: { message?: string } | null | undefined,
+): boolean {
+  const message = error?.message?.toLowerCase() ?? "";
+
+  return (
+    message.includes("specialization") &&
+    (message.includes("column") || message.includes("schema cache"))
+  );
+}
+
 function getHealerProfileSelectColumns(includePhotoPath: boolean): string {
   return [
     "user_id",
     "slug",
     ...(includePhotoPath ? ["photo_path"] : []),
     ...(healerDirectoryProfilesSupportSalutation ? ["salutation"] : []),
+    ...(healerDirectoryProfilesSupportSpecialization ? ["specialization"] : []),
     "license_number",
     "years_experience",
     "bio",
@@ -255,6 +275,7 @@ function normalizeHealerProfileRecord(
   return {
     ...profile,
     salutation: normalizeHealerSalutation(profile.salutation),
+    specialization: formatHealerSpecialization(profile.specialization),
   };
 }
 
@@ -463,6 +484,11 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       return loadHealerProfiles();
     }
 
+    if (isMissingHealerSpecializationColumnError(error)) {
+      healerDirectoryProfilesSupportSpecialization = false;
+      return loadHealerProfiles();
+    }
+
     if (isMissingHealerPhotoColumnError(error)) {
       const fallbackResponse = await withTimeout(
         (async () =>
@@ -478,6 +504,11 @@ async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
       if (fallbackResponse.error) {
         if (isMissingHealerSalutationColumnError(fallbackResponse.error)) {
           healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfiles();
+        }
+
+        if (isMissingHealerSpecializationColumnError(fallbackResponse.error)) {
+          healerDirectoryProfilesSupportSpecialization = false;
           return loadHealerProfiles();
         }
 
@@ -526,6 +557,11 @@ async function loadHealerProfileById(
       return loadHealerProfileById(healerId);
     }
 
+    if (isMissingHealerSpecializationColumnError(slugError)) {
+      healerDirectoryProfilesSupportSpecialization = false;
+      return loadHealerProfileById(healerId);
+    }
+
     if (isMissingHealerPhotoColumnError(slugError)) {
       const fallbackBySlug = await withTimeout(
         (async () =>
@@ -542,6 +578,11 @@ async function loadHealerProfileById(
       if (fallbackBySlug.error) {
         if (isMissingHealerSalutationColumnError(fallbackBySlug.error)) {
           healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileById(healerId);
+        }
+
+        if (isMissingHealerSpecializationColumnError(fallbackBySlug.error)) {
+          healerDirectoryProfilesSupportSpecialization = false;
           return loadHealerProfileById(healerId);
         }
 
@@ -585,6 +626,11 @@ async function loadHealerProfileById(
       return loadHealerProfileById(healerId);
     }
 
+    if (isMissingHealerSpecializationColumnError(userIdError)) {
+      healerDirectoryProfilesSupportSpecialization = false;
+      return loadHealerProfileById(healerId);
+    }
+
     if (isMissingHealerPhotoColumnError(userIdError)) {
       const fallbackByUserId = await withTimeout(
         (async () =>
@@ -601,6 +647,11 @@ async function loadHealerProfileById(
       if (fallbackByUserId.error) {
         if (isMissingHealerSalutationColumnError(fallbackByUserId.error)) {
           healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileById(healerId);
+        }
+
+        if (isMissingHealerSpecializationColumnError(fallbackByUserId.error)) {
+          healerDirectoryProfilesSupportSpecialization = false;
           return loadHealerProfileById(healerId);
         }
 
@@ -647,6 +698,11 @@ async function loadHealerProfileByUserId(
       return loadHealerProfileByUserId(healerUserId);
     }
 
+    if (isMissingHealerSpecializationColumnError(error)) {
+      healerDirectoryProfilesSupportSpecialization = false;
+      return loadHealerProfileByUserId(healerUserId);
+    }
+
     if (isMissingHealerPhotoColumnError(error)) {
       const fallbackByUserId = await withTimeout(
         (async () =>
@@ -663,6 +719,11 @@ async function loadHealerProfileByUserId(
       if (fallbackByUserId.error) {
         if (isMissingHealerSalutationColumnError(fallbackByUserId.error)) {
           healerDirectoryProfilesSupportSalutation = false;
+          return loadHealerProfileByUserId(healerUserId);
+        }
+
+        if (isMissingHealerSpecializationColumnError(fallbackByUserId.error)) {
+          healerDirectoryProfilesSupportSpecialization = false;
           return loadHealerProfileByUserId(healerUserId);
         }
 
@@ -969,7 +1030,7 @@ async function buildHealerRecord(
   const specializationNames = specializations
     .map((entry) => entry.name.trim())
     .filter(Boolean);
-  const specializationLabel = specializationNames[0] ?? content.specialization;
+  const expertise = specializationNames[0] ?? content.specialization;
   const focusAreas =
     specializationNames.length > 0 ? specializationNames : content.focusAreas;
 
@@ -996,7 +1057,8 @@ async function buildHealerRecord(
     slug: profile.slug,
     photoUrl,
     title: content.title ?? "SheHealy healer",
-    specialization: specializationLabel,
+    specialization: formatHealerSpecialization(profile.specialization),
+    expertise,
     focusAreas,
     experienceYears: profile.years_experience ?? 0,
     languages: profile.languages ?? [],
@@ -1102,7 +1164,8 @@ export async function getHealerAppointmentDetailByUserId(
       healerProfile.salutation,
     ),
     title: content.title ?? "SheHealy healer",
-    specialization: specializationNames[0] ?? content.specialization,
+    specialization: formatHealerSpecialization(healerProfile.specialization),
+    expertise: specializationNames[0] ?? content.specialization,
     experienceYears: healerProfile.years_experience ?? 0,
     languages: healerProfile.languages ?? [],
     education: parseHealerEducation(healerProfile.education),

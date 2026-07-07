@@ -15,3 +15,11 @@ test("admin healer readiness requires License/RCI only for Dr salutation", () =>
   assert.match(source, /!healer\.license_number\?\.trim\(\)/);
   assert.match(source, /missingFields\.push\('License\/RCI Number'\)/);
 });
+
+test("admin healer readiness blocks approval when role specialization is missing", () => {
+  const source = readFileSync(adminPortalPath, "utf8");
+
+  assert.match(source, /specialization: string \| null/);
+  assert.match(source, /!healer\.specialization\?\.trim\(\)/);
+  assert.match(source, /missingFields\.push\('Specialization'\)/);
+});

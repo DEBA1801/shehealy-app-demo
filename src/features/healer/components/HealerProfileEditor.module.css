@@ -308,6 +308,14 @@
   gap: 24px;
 }
 
+.namePrefixRow {
+  display: grid;
+  grid-template-columns: minmax(58px, 72px) minmax(0, 1fr);
+  grid-column: 1 / -1;
+  gap: 16px;
+  align-items: end;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -351,6 +359,14 @@
   padding: 0 18px;
 }
 
+.salutationField {
+  min-width: 0;
+}
+
+.salutationSelect {
+  padding-inline: 10px 8px;
+}
+
 .textarea {
   min-height: 150px;
   padding: 18px;
@@ -380,6 +396,53 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   max-width: 480px;
+}
+
+.specializationRadioGroup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.specializationRadioOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--color-shehealy-line-strong);
+  border-radius: 12px;
+  background: white;
+  color: var(--color-shehealy-ink);
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.specializationRadioOption span {
+  min-width: 0;
+}
+
+.specializationRadioOption .radio {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+}
+
+.specializationRadioOption:hover {
+  border-color: var(--color-shehealy-lilac-300);
+  background: var(--color-shehealy-lilac-50);
+  box-shadow: 0 3px 10px var(--color-shehealy-shadow-soft);
+}
+
+.specializationRadioOptionSelected {
+  border-color: var(--color-shehealy-lilac-400);
+  background: var(--color-shehealy-accent-soft);
+  box-shadow: 0 3px 10px rgba(174, 135, 239, 0.08);
 }
 
 .specializationsGrid {
@@ -736,10 +799,16 @@
 @media (max-width: 768px) {
   .grid,
   .optionGrid,
+  .specializationRadioGroup,
   .specializationsGrid,
   .selectionColumns,
   .educationItem {
     grid-template-columns: 1fr;
+  }
+
+  .namePrefixRow {
+    grid-template-columns: minmax(58px, 72px) minmax(0, 1fr);
+    gap: 12px;
   }
 
   .optionGrid,

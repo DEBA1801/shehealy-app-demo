@@ -149,6 +149,11 @@ export default async function PortalHealerProfilePage({
             />
             <div className={styles.headerInfo}>
               <h1 className={styles.name}>{healer.name}</h1>
+              {healer.specialization ? (
+                <p className={styles.specializationText}>
+                  {healer.specialization}
+                </p>
+              ) : null}
 
               <div className={styles.metaRow}>
                 <div className={styles.metaItem}>
@@ -171,11 +176,10 @@ export default async function PortalHealerProfilePage({
               </div>
 
               <div className={styles.expertiseRow}>
-                {healer.focusAreas.map((focus) => (
-                  <span key={focus} className={styles.tag}>
-                    {focus}
-                  </span>
-                ))}
+                <span className={styles.expertiseLabel}>Expertise:</span>
+                <span className={styles.expertiseText}>
+                  {healer.focusAreas.join(', ')}
+                </span>
               </div>
             </div>
           </section>

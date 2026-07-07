@@ -138,6 +138,11 @@ export default async function HealerProfilePage({
           />
           <div className={styles.infoCol}>
             <h1 className={styles.name}>{healer.name}</h1>
+            {healer.specialization ? (
+              <p className={styles.specializationText}>
+                {healer.specialization}
+              </p>
+            ) : null}
             
             <div className={styles.metaRow}>
               <div className={styles.roleRow}>
@@ -163,13 +168,9 @@ export default async function HealerProfilePage({
 
             <div className={styles.expertiseInlineRow}>
               <span className={styles.expertiseLabel}>EXPERTISE:</span>
-              <div className={styles.expertiseTagsInline}>
-                {healer.focusAreas.map((focus) => (
-                  <span key={focus} className={styles.tagCompact}>
-                    {focus}
-                  </span>
-                ))}
-              </div>
+              <span className={styles.expertiseText}>
+                {healer.focusAreas.join(", ")}
+              </span>
             </div>
 
             <div className={styles.availabilityRow}>

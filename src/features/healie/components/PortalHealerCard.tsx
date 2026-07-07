@@ -46,7 +46,6 @@ export default function PortalHealerCard({ healer }: PortalHealerCardProps) {
   const hasSlots = healer.slots.length > 0;
   const nextSlot = hasSlots ? healer.slots[0] : null;
   const feeDisplay = formatFee(healer);
-  const visibleTags = healer.focusAreas.slice(0, 3);
 
   return (
     <article className={styles.card}>
@@ -64,6 +63,11 @@ export default function PortalHealerCard({ healer }: PortalHealerCardProps) {
 
         <div className={styles.infoCol}>
           <h2 className={styles.name}>{healer.name}</h2>
+          {healer.specialization ? (
+            <p className={styles.specializationText}>
+              {healer.specialization}
+            </p>
+          ) : null}
 
           <div className={styles.metaLine}>
             <Brain className={styles.metaIcon} size={13} />
@@ -86,17 +90,7 @@ export default function PortalHealerCard({ healer }: PortalHealerCardProps) {
         </div>
       </div>
 
-      {/* Middle: Focus area tags */}
-      <div className={styles.tagRow}>
-        {visibleTags.map((focus) => (
-          <span key={focus} className={styles.tag}>
-            {focus}
-          </span>
-        ))}
-        {healer.focusAreas.length > 3 && (
-          <span className={styles.tag}>+{healer.focusAreas.length - 3}</span>
-        )}
-      </div>
+      <p className={styles.expertiseText}>{healer.focusAreas.join(', ')}</p>
 
       {/* Bottom: Fee, Next slot, Actions */}
       <div className={styles.cardBottom}>

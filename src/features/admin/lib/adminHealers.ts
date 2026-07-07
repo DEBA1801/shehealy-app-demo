@@ -1,5 +1,6 @@
 import type { HealerConsultationMode, HealerEducationEntry } from '@/src/shared/lib/healers';
 import type { HealerSalutation } from '@/src/shared/lib/healerName';
+import type { HealerSpecialization } from '@/src/shared/lib/healerSpecialization';
 
 export type AdminEntityType =
   | 'healer'
@@ -71,6 +72,7 @@ export type AdminHealerRecord = {
   slug: string;
   photo_path: string | null;
   salutation: HealerSalutation;
+  specialization: HealerSpecialization | null;
   license_number: string;
   years_experience: number;
   bio: string;
@@ -97,6 +99,7 @@ export type AdminHealerListItem = {
   slug: string;
   photo_path: string | null;
   salutation: HealerSalutation;
+  specialization: HealerSpecialization | null;
   license_number: string;
   verification_status: AdminHealerVerificationStatus;
   is_accepting_healies: boolean;

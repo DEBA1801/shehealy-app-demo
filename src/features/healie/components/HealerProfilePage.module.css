@@ -79,6 +79,20 @@
   line-height: 1.2;
 }
 
+.specializationText {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  margin: -2px 0 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--color-shehealy-accent);
+  color: var(--color-shehealy-rose-text);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .metaRow {
   display: flex;
   flex-wrap: wrap;
@@ -465,11 +479,11 @@
   flex-shrink: 0;
 }
 
-.expertiseTagsInline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
+.expertiseText {
+  color: var(--color-shehealy-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.6;
 }
 
 /* Trust Banner Section */
@@ -543,5 +557,3 @@
   color: #8fa89e; /* soft sage green matching the leaf theme */
   flex-shrink: 0;
 }
-
-

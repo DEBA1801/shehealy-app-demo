@@ -13,9 +13,14 @@ import {
   HEALER_SALUTATION_OPTIONS,
   type HealerSalutation,
 } from "@/src/shared/lib/healerName";
+import {
+  HEALER_SPECIALIZATION_OPTIONS,
+  type HealerSpecialization,
+} from "@/src/shared/lib/healerSpecialization";
 
 export type HealerProfileFormValue = {
   salutation: HealerSalutation;
+  specialization: HealerSpecialization | "";
   fullName: string;
   photoPath: string | null;
   photoUrl: string | null;
@@ -326,6 +331,7 @@ export function createEmptyHealerProfileFormValue(
 ): HealerProfileFormValue {
   return {
     salutation: "Dr",
+    specialization: "",
     fullName,
     photoPath: null,
     photoUrl: null,
@@ -348,6 +354,10 @@ function getValidationErrors(value: HealerProfileFormValue): string[] {
 
   if (!value.fullName.trim()) {
     errors.push("Please enter your full name.");
+  }
+
+  if (!value.specialization) {
+    errors.push("Please select your specialization.");
   }
 
   if (value.salutation === "Dr" && !value.licenseNumber.trim()) {
@@ -722,41 +732,74 @@ export default function HealerProfileEditor({
         </div>
 
         <div className={styles.grid}>
-          <label className={styles.field}>
-            {renderLabel("Salutation", true)}
-            <select
-              className={styles.input}
-              value={value.salutation}
-              onChange={(event) =>
-                setValue((current) => ({
-                  ...current,
-                  salutation: event.target.value as HealerSalutation,
-                }))
-              }
-            >
-              {HEALER_SALUTATION_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option === "Dr" ? "Dr." : option}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.namePrefixRow}>
+            <label className={`${styles.field} ${styles.salutationField}`}>
+              {renderLabel("Salutation", true)}
+              <select
+                className={`${styles.input} ${styles.salutationSelect}`}
+                value={value.salutation}
+                onChange={(event) =>
+                  setValue((current) => ({
+                    ...current,
+                    salutation: event.target.value as HealerSalutation,
+                  }))
+                }
+              >
+                {HEALER_SALUTATION_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === "Dr" ? "Dr." : option}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className={styles.field}>
-            {renderLabel("Full name", true)}
-            <input
-              className={styles.input}
-              value={value.fullName}
-              autoComplete="name"
-              onChange={(event) =>
-                setValue((current) => ({
-                  ...current,
-                  fullName: event.target.value,
-                }))
-              }
-              placeholder="Jane Doe"
-            />
-          </label>
+            <label className={styles.field}>
+              {renderLabel("Full name", true)}
+              <input
+                className={styles.input}
+                value={value.fullName}
+                autoComplete="name"
+                onChange={(event) =>
+                  setValue((current) => ({
+                    ...current,
+                    fullName: event.target.value,
+                  }))
+                }
+                placeholder="Jane Doe"
+              />
+            </label>
+          </div>
+
+          <div className={styles.field}>
+            {renderLabel("Specialization", true)}
+            <div className={styles.specializationRadioGroup}>
+              {HEALER_SPECIALIZATION_OPTIONS.map((option) => (
+                <label
+                  key={option}
+                  className={`${styles.specializationRadioOption} ${
+                    value.specialization === option
+                      ? styles.specializationRadioOptionSelected
+                      : ""
+                  }`}
+                >
+                  <input
+                    className={styles.radio}
+                    type="radio"
+                    name="healer-specialization"
+                    value={option}
+                    checked={value.specialization === option}
+                    onChange={() =>
+                      setValue((current) => ({
+                        ...current,
+                        specialization: option,
+                      }))
+                    }
+                  />
+                  <span>{option}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
           <label className={styles.field}>
             {renderLabel("License/RCI Number", value.salutation === "Dr")}
@@ -1045,7 +1088,7 @@ export default function HealerProfileEditor({
 
         <div className={styles.practiceContainer}>
           <div className={styles.field}>
-            {renderLabel("Mental health specializations", true)}
+            {renderLabel("Expertise", true)}
             <div className={styles.specializationsGrid}>
               {specializationOptions.map((option) => {
                 const selected = value.specializationIds.includes(option.id);

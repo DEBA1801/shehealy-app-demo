@@ -19,6 +19,7 @@ import {
 } from "@/src/shared/lib/clientSession";
 import { formatHealerDisplayName as formatHealerDisplayName } from "@/src/shared/lib/healerName";
 import type { HealerSalutation } from "@/src/shared/lib/healerName";
+import type { HealerSpecialization } from "@/src/shared/lib/healerSpecialization";
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from "@/src/shared/lib/toast";
 import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
 
@@ -41,6 +42,7 @@ type HealerMeResponse =
         photo_url: string | null;
         phone_number: string | null;
         salutation: HealerSalutation;
+        specialization: HealerSpecialization | null;
         license_number: string | null;
         years_experience: number;
         bio: string;
@@ -150,6 +152,7 @@ function mapProfileToFormValue(
 
   return {
     salutation: profile.salutation,
+    specialization: profile.specialization ?? "",
     fullName,
     photoPath: profile.photo_path,
     photoUrl: profile.photo_url,
@@ -258,7 +261,7 @@ function renderVerificationStatusIcon(status: string): ReactNode {
 
 function renderProfileCardTitleIcon(label: string): ReactNode {
   switch (label) {
-    case "Primary specialization":
+    case "Primary expertise":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <path d="M10 3.2v13.6M3.2 10h13.6" />
@@ -330,7 +333,7 @@ function renderProfileCardTitleIcon(label: string): ReactNode {
           <path d="M6.8 7.4h6.4M6.8 10h6.4M6.8 12.6h4.1" />
         </svg>
       );
-    case "Specializations":
+    case "Expertise":
       return (
         <svg viewBox="0 0 20 20" focusable="false" aria-hidden="true">
           <path d="M10 3.2 12 7l4.2.6-3.1 3 .8 4.2L10 12.8l-3.8 2 .7-4.2-3.1-3L8 7l2-3.8Z" />
@@ -588,7 +591,7 @@ export default function HealerProfilePage() {
     const primarySpecialization =
       healer.profile.specializations.find((entry) => entry.is_primary)?.name ??
       healer.profile.specializations[0]?.name ??
-      "Specialization not set";
+      "Expertise not set";
     const consultationModes = sanitizeHealerProfileConsultationModes(
       healer.profile.consultation_modes,
     )
@@ -615,7 +618,7 @@ export default function HealerProfilePage() {
     const primarySpecialization =
       healer.profile.specializations.find((entry) => entry.is_primary)?.name ??
       healer.profile.specializations[0]?.name ??
-      "Specialization not set";
+      "Expertise not set";
     const languages =
       healer.profile.languages
         .map((entry) => entry.trim())
@@ -628,7 +631,7 @@ export default function HealerProfilePage() {
 
     return [
       {
-        label: "Primary specialization",
+        label: "Primary expertise",
         value: primarySpecialization,
       },
       {
@@ -730,6 +733,7 @@ export default function HealerProfilePage() {
         body: JSON.stringify({
           full_name: value.fullName.trim(),
           salutation: value.salutation,
+          specialization: value.specialization,
           photo_path: value.photoPath,
           phone_number: value.phoneNumber.trim(),
           license_number: value.licenseNumber.trim(),
@@ -772,6 +776,7 @@ export default function HealerProfilePage() {
                     ...current.profile,
                     phone_number: value.phoneNumber.trim(),
                     salutation: value.salutation,
+                    specialization: value.specialization || null,
                     license_number: value.licenseNumber.trim(),
                     photo_path: value.photoPath,
                     photo_url: value.photoUrl,
@@ -1259,14 +1264,14 @@ export default function HealerProfilePage() {
                     </div>
                   </article>
 
-                  {/* Specializations list card */}
+                  {/* Expertise list card */}
                   <article className={styles.card}>
                     <div className={styles.profileViewBioBlock}>
                       <p className={styles.profileDetailTitle}>
                         <span className={styles.profileDetailIcon} aria-hidden="true">
-                          {renderProfileCardTitleIcon("Specializations")}
+                          {renderProfileCardTitleIcon("Expertise")}
                         </span>
-                        <span>Specializations & Focus Areas</span>
+                        <span>Expertise & Focus Areas</span>
                       </p>
                       <div className={styles.settingsSummaryRow}>
                         {specializationNames.length > 0 ? (
@@ -1277,7 +1282,7 @@ export default function HealerProfilePage() {
                           ))
                         ) : (
                           <span className={styles.settingsSummaryChip}>
-                            Specialization not set
+                            Expertise not set
                           </span>
                         )}
                       </div>

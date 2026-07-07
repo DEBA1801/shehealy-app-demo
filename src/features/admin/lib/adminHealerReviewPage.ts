@@ -12,6 +12,7 @@ type HealerReadinessAuditInput = Pick<
   | "fee_amount"
   | "is_accepting_healies"
   | "readiness"
+  | "specialization"
   | "specialization_names"
   | "terminated"
   | "verification_status"
@@ -99,12 +100,19 @@ export function buildHealerReadinessAudit(
           : "Add a fee before publishing this profile broadly.",
     },
     {
-      label: "Specialties added",
+      label: "Specialization",
+      passed: Boolean(healer.specialization),
+      detail: healer.specialization
+        ? "The healer has selected a public role specialization."
+        : "Select whether this healer is a psychiatrist, psychologist, or emotional support listener.",
+    },
+    {
+      label: "Expertise added",
       passed: healer.specialization_names.length > 0,
       detail:
         healer.specialization_names.length > 0
-          ? "The profile includes at least one specialty."
-          : "Add a specialty so healies can discover the healer by expertise.",
+          ? "The profile includes at least one expertise tag."
+          : "Add expertise so healies can discover the healer by focus area.",
     },
     {
       label: "Consult modes enabled",
