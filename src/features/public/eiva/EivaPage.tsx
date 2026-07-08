@@ -877,12 +877,7 @@ export function EivaPage() {
 
         <div className="relative mx-auto max-w-7xl px-6 pb-0 pt-4 sm:px-8 lg:px-10">
           <PublicSiteHeader
-            navLinks={
-              publicMarketingNavLinks as unknown as {
-                label: string;
-                href: string;
-              }[]
-            }
+            navLinks={publicMarketingNavLinks}
             currentPath="/eiva"
           />
 

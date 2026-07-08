@@ -35,6 +35,26 @@ test("healer role specialization uses compact radio controls", () => {
   assert.match(css, /\.specializationRadioOption\s*\{[\s\S]*min-height: 44px/);
 });
 
+test("healer role specialization appears in listing before bio summary", () => {
+  const source = readFileSync(sourcePath, "utf8");
+
+  const listingIndex = source.indexOf('<p className={styles.sectionEyebrow}>Listing</p>');
+  const specializationIndex = source.indexOf('renderLabel("Specialization", true)');
+  const bioIndex = source.indexOf('renderLabel("Bio and services summary")');
+
+  assert.notEqual(listingIndex, -1);
+  assert.notEqual(specializationIndex, -1);
+  assert.notEqual(bioIndex, -1);
+  assert.ok(
+    listingIndex < specializationIndex,
+    "Specialization should be inside the listing section.",
+  );
+  assert.ok(
+    specializationIndex < bioIndex,
+    "Specialization should appear before the bio summary field.",
+  );
+});
+
 test("healer identity row treats salutation as a compact name prefix", () => {
   const source = readFileSync(sourcePath, "utf8");
   const css = readFileSync(cssPath, "utf8");

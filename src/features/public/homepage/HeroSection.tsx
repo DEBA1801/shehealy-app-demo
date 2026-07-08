@@ -135,12 +135,7 @@ export function HeroSection() {
 
       <div className="relative w-full max-w-none flex flex-col px-10 sm:px-24 lg:px-36 xl:px-48 pb-14 pt-6">
         <PublicSiteHeader
-          navLinks={
-            publicMarketingNavLinks as unknown as {
-              label: string;
-              href: string;
-            }[]
-          }
+          navLinks={publicMarketingNavLinks}
         />
 
         <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-18 mt-8">

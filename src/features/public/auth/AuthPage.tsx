@@ -1081,7 +1081,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
       <main className={styles.shell}>
         <div className={styles.layout}>
           <PublicSiteHeader
-            navLinks={publicHomepageNavLinks.map((link) => ({ ...link }))}
+            navLinks={publicHomepageNavLinks}
             currentPath="/auth?type=healie"
           />
 

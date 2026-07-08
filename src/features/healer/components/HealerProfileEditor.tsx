@@ -770,37 +770,6 @@ export default function HealerProfileEditor({
             </label>
           </div>
 
-          <div className={styles.field}>
-            {renderLabel("Specialization", true)}
-            <div className={styles.specializationRadioGroup}>
-              {HEALER_SPECIALIZATION_OPTIONS.map((option) => (
-                <label
-                  key={option}
-                  className={`${styles.specializationRadioOption} ${
-                    value.specialization === option
-                      ? styles.specializationRadioOptionSelected
-                      : ""
-                  }`}
-                >
-                  <input
-                    className={styles.radio}
-                    type="radio"
-                    name="healer-specialization"
-                    value={option}
-                    checked={value.specialization === option}
-                    onChange={() =>
-                      setValue((current) => ({
-                        ...current,
-                        specialization: option,
-                      }))
-                    }
-                  />
-                  <span>{option}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
           <label className={styles.field}>
             {renderLabel("License/RCI Number", value.salutation === "Dr")}
             <input
@@ -926,6 +895,37 @@ export default function HealerProfileEditor({
             Summarize your practice clearly so healies can quickly understand
             your fit.
           </p>
+        </div>
+
+        <div className={styles.field}>
+          {renderLabel("Specialization", true)}
+          <div className={styles.specializationRadioGroup}>
+            {HEALER_SPECIALIZATION_OPTIONS.map((option) => (
+              <label
+                key={option}
+                className={`${styles.specializationRadioOption} ${
+                  value.specialization === option
+                    ? styles.specializationRadioOptionSelected
+                    : ""
+                }`}
+              >
+                <input
+                  className={styles.radio}
+                  type="radio"
+                  name="healer-specialization"
+                  value={option}
+                  checked={value.specialization === option}
+                  onChange={() =>
+                    setValue((current) => ({
+                      ...current,
+                      specialization: option,
+                    }))
+                  }
+                />
+                <span>{option}</span>
+              </label>
+            ))}
+          </div>
         </div>
 
         <label className={styles.field}>

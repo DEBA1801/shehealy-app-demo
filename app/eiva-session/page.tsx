@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
-import HealiePortalHeader from "@/src/features/healie/components/HealiePortalHeader";
+import {
+  PublicSiteHeader,
+  publicMarketingNavLinks,
+} from "@/src/features/public/homepage/PublicSiteHeader";
 import {
   getAssessmentSession,
   getFlowQuestionById,
@@ -124,19 +127,27 @@ async function EivaSessionRouteContent({
 
 export default function EivaSessionRoute(props: EivaSessionRouteProps) {
   return (
-    <>
-      <HealiePortalHeader />
-      <Suspense
-        fallback={
-          <ChatScreenLoadingState
-            eyebrow="Eiva Session"
-            title="Preparing your guided check-in"
-            body="Restoring your session and getting your next question ready."
-          />
-        }
-      >
-        <EivaSessionRouteContent {...props} />
-      </Suspense>
-    </>
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <div className="mx-auto w-[min(100%,1180px)] px-6 pt-7 sm:px-8 [&_header]:mb-4">
+        <PublicSiteHeader
+          navLinks={publicMarketingNavLinks}
+          currentPath="/eiva-session"
+          forcePublicNav
+        />
+      </div>
+      <div className="min-h-0 flex-1">
+        <Suspense
+          fallback={
+            <ChatScreenLoadingState
+              eyebrow="Eiva Session"
+              title="Preparing your guided check-in"
+              body="Restoring your session and getting your next question ready."
+            />
+          }
+        >
+          <EivaSessionRouteContent {...props} />
+        </Suspense>
+      </div>
+    </div>
   );
 }

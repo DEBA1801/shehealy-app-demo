@@ -1239,7 +1239,14 @@ export default function EivaChatPage({
       <div className={styles.layout}>
         <aside className={styles.rail}>
           <div>
-            <p className={styles.eyebrow}>EIVA</p>
+            <div className={styles.railHeader}>
+              <p className={styles.eyebrow}>EIVA</p>
+              {guestMode ? (
+                <span className={styles.guestCounterBadge}>
+                  {limitReached ? "Preview Limit Reached" : "Guest Preview"}
+                </span>
+              ) : null}
+            </div>
             <section
               className={`${styles.moodMeterCard} ${getMoodToneClass(moodMeter.tone)}`}
               aria-label={`Mood meter score ${moodMeter.score} out of 100`}
@@ -1269,7 +1276,6 @@ export default function EivaChatPage({
           <div className={styles.metaStack}>
             {guestMode ? (
               <div className={`${styles.statusCard} ${styles.statusNeutral}`}>
-                <h2 className={styles.statusTitle}>Guest Preview</h2>
                 <p className={styles.statusText}>
                   You are previewing EIVA. Log in or sign up to save this session and unlock unlimited chat.
                 </p>
@@ -1316,27 +1322,13 @@ export default function EivaChatPage({
         </aside>
 
         <section className={styles.chatCard}>
-          <header className={styles.chatHeader}>
-            <div>
-              <h2 className={styles.chatTitle}>
-                {chatSession?.title ?? "EIVA support chat"}
-              </h2>
-              <p className={styles.chatSubtext}>
-                Supportive guidance, gentle reflection, and escalation when
-                extra help feels important.
-              </p>
-            </div>
-
-            {guestMode ? (
-              <span className={styles.guestCounterBadge}>
-                {limitReached ? "Preview Limit Reached" : "Guest Preview"}
-              </span>
-            ) : latestAssistantMessage?.content_json?.severity ? (
+          {!guestMode && latestAssistantMessage?.content_json?.severity ? (
+            <header className={styles.chatHeader}>
               <span className={styles.pill}>
                 Severity: {latestAssistantMessage.content_json.severity}
               </span>
-            ) : null}
-          </header>
+            </header>
+          ) : null}
 
           <div className={styles.messages} ref={messagesContainerRef}>
             {loading ? (

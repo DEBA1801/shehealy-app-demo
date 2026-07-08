@@ -793,11 +793,9 @@ export default function EivaSessionPage({
           <EivaMascotCard />
 
           <p className={styles.heroEyebrow}>Eiva Session</p>
-          <h1 className={styles.heroTitle}>A gentle check-in before the chat</h1>
+          <h1 className={styles.heroTitle}>Eiva assessment</h1>
           <p className={styles.heroSubtitle}>
-            Begin with a calm emotional check-in so Eiva has context, then
-            continue into the full AI conversation with a gentler starting
-            point.
+            Let&apos;s answer a few questions so EIVA can understand you better.
           </p>
 
           <div className={styles.heroActions}>

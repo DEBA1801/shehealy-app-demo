@@ -283,12 +283,7 @@ export function StressAnxietyPage() {
 
         <div className="relative mx-auto flex min-h-[90vh] w-full max-w-7xl flex-col px-6 pb-14 pt-6 sm:px-8 lg:px-10">
           <PublicSiteHeader
-            navLinks={
-              publicMarketingNavLinks as unknown as {
-                label: string;
-                href: string;
-              }[]
-            }
+            navLinks={publicMarketingNavLinks}
             currentPath="/services/stress-anxiety"
           />
 

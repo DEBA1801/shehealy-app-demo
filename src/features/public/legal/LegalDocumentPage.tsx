@@ -116,12 +116,7 @@ export default function LegalDocumentPage({
 
         <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col px-6 pb-16 pt-6 sm:px-8 lg:px-10">
           <PublicSiteHeader
-            navLinks={
-              publicMarketingNavLinks as unknown as {
-                label: string;
-                href: string;
-              }[]
-            }
+            navLinks={publicMarketingNavLinks}
           />
 
           <article className="mx-auto w-full max-w-6xl">

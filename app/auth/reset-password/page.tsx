@@ -188,7 +188,7 @@ export default function ResetPasswordPage() {
       <main className={styles.shell}>
         <div className={styles.layout}>
           <PublicSiteHeader
-            navLinks={publicHomepageNavLinks.map((link) => ({ ...link }))}
+            navLinks={publicHomepageNavLinks}
             currentPath="/auth"
           />
 

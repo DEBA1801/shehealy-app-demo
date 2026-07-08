@@ -1,11 +1,14 @@
 .shell {
-  min-height: 100vh;
-  padding: 32px 20px 48px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px 20px 12px;
   --eiva-rail-top-offset: 108px;
   --eiva-rail-bottom-gap: 24px;
 }
 
 .layout {
+  height: 100%;
+  min-height: 0;
   width: min(100%, 1160px);
   margin: 0 auto;
   display: grid;
@@ -22,20 +25,25 @@
 }
 
 .rail {
-  position: sticky;
-  top: var(--eiva-rail-top-offset);
-  max-height: calc(
-    100vh - var(--eiva-rail-top-offset) - var(--eiva-rail-bottom-gap)
-  );
-  overflow-y: auto;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
   padding: 26px;
   display: grid;
   gap: 18px;
   align-content: start;
 }
 
+.railHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--color-shehealy-lilac-500);
   font-size: 0.68rem;
   font-weight: 700;
@@ -312,34 +320,25 @@
 }
 
 .chatCard {
-  height: calc(100dvh - 80px);
-  max-height: calc(100dvh - 80px);
+  height: 100%;
+  max-height: 100%;
   min-height: 0;
-  padding: 18px;
+  position: relative;
+  padding: 14px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 8px;
   overflow: hidden;
 }
 
 .chatHeader {
+  grid-row: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
   align-items: center;
-  padding: 10px 10px 0;
-}
-
-.chatTitle {
-  margin: 0;
-  font-size: 1.33rem;
-}
-
-.chatSubtext {
-  margin: 6px 0 0;
-  color: var(--color-shehealy-muted);
-  font-size: 0.90rem;
+  padding: 6px 6px 0;
 }
 
 .pill {
@@ -355,11 +354,12 @@
 }
 
 .messages {
+  grid-row: 2;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 12px 8px 16px;
+  gap: 10px;
+  padding: 8px 6px 10px;
   min-height: 0;
   scroll-behavior: smooth;
   overscroll-behavior-y: contain;
@@ -387,7 +387,7 @@
 .messageRowHealie {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
 }
 
 .messageRowAssistant {
@@ -430,11 +430,11 @@
 .messageBubbleAssistant,
 .messageBubbleHealie {
   width: 100%;
-  padding: 14px 16px;
-  line-height: 1.65;
+  padding: 11px 13px;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   transition: box-shadow 200ms ease;
 }
 
@@ -458,9 +458,9 @@
 
 .messageMeta {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
   color: var(--color-shehealy-muted);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -544,7 +544,7 @@
 
 .messageContent {
   display: grid;
-  gap: 12px;
+  gap: 9px;
 }
 
 .messageParagraph {
@@ -555,7 +555,7 @@
   margin: 0;
   padding-left: 1.35rem;
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .messageListItem {
@@ -620,27 +620,28 @@
 }
 
 .composer {
+  grid-row: 3;
   border-top: 1px solid var(--color-shehealy-line-soft);
-  padding: 12px 8px 6px;
+  padding: 8px 6px 2px;
 }
 
 .inputWrap {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .textArea {
   width: 100%;
-  min-height: 96px;
+  min-height: 72px;
   max-height: 200px;
-  padding: 14px 16px;
+  padding: 11px 13px;
   border: 1.5px solid var(--color-shehealy-line-strong);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--color-shehealy-surface-card-strong);
   color: var(--color-shehealy-ink);
   font: inherit;
-  font-size: 0.92rem;
-  line-height: 1.6;
+  font-size: 0.90rem;
+  line-height: 1.45;
   resize: none;
   transition: border-color 200ms ease, box-shadow 200ms ease;
 }
@@ -660,20 +661,20 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
 }
 
 .helperText {
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.86rem;
-  line-height: 1.5;
+  font-size: 0.78rem;
+  line-height: 1.35;
 }
 
 .buttonRow {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -682,9 +683,9 @@
   appearance: none;
   border: 0;
   border-radius: 999px;
-  min-height: 46px;
-  padding: 0 18px;
-  font-size: 0.87rem;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -852,16 +853,16 @@
 
   .chatCard {
     order: 1;
-    height: min(720px, calc(100dvh - 40px));
-    max-height: calc(100dvh - 40px);
+    height: 100%;
+    max-height: 100%;
   }
 
   .rail {
     order: 2;
     position: static;
     top: auto;
-    max-height: none;
-    overflow-y: visible;
+    max-height: 100%;
+    overflow: hidden;
     gap: 14px;
   }
 
@@ -876,7 +877,7 @@
 
 @media (max-width: 640px) {
   .shell {
-    padding: 18px 14px 32px;
+    padding: 10px 14px 12px;
   }
 
   .rail,
@@ -904,14 +905,14 @@
   }
 
   .chatCard {
-    height: calc(100dvh - 50px);
-    max-height: calc(100dvh - 50px);
-    padding: 14px;
-    gap: 12px;
+    height: 100%;
+    max-height: 100%;
+    padding: 12px;
+    gap: 8px;
   }
 
   .chatHeader {
-    padding: 8px 6px 0;
+    padding: 6px 4px 0;
     flex-direction: column;
     align-items: flex-start;
   }
@@ -921,7 +922,6 @@
   }
 
   .body,
-  .chatSubtext,
   .helperText,
   .statusText {
     font-size: 0.87rem;
@@ -934,17 +934,17 @@
   }
 
   .messages {
-    gap: 10px;
-    padding: 4px 2px;
+    gap: 8px;
+    padding: 4px 2px 6px;
   }
 
   .messageBubbleAssistant {
-    padding: 12px 14px;
+    padding: 10px 12px;
     border-radius: 4px 12px 12px 12px;
   }
 
   .messageBubbleHealie {
-    padding: 12px 14px;
+    padding: 10px 12px;
     border-radius: 12px 12px 4px 12px;
   }
 
@@ -980,12 +980,12 @@
   }
 
   .composer {
-    padding: 8px 2px 2px;
+    padding: 6px 2px 2px;
   }
 
   .textArea {
-    min-height: 96px;
-    padding: 14px 15px;
+    min-height: 68px;
+    padding: 10px 12px;
     border-radius: 10px;
   }
 
@@ -1027,8 +1027,11 @@
 
 /* Guest preview and limits styling */
 .guestCounterBadge {
-  display: inline-block;
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 30px;
+  padding: 0 10px;
   background: #f3effa;
   color: #5e4d9b;
   font-size: 0.75rem;

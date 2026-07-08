@@ -26,8 +26,9 @@ export type NavLink = {
 };
 
 type PublicSiteHeaderProps = {
-  navLinks?: NavLink[];
+  navLinks?: readonly NavLink[];
   currentPath?: string;
+  forcePublicNav?: boolean;
 };
 
 /* ── Rich service data shared by all nav arrays ───────────────────────── */
@@ -521,12 +522,18 @@ function MobileNavDropdown({
 export function PublicSiteHeader({
   navLinks = defaultNavLinks,
   currentPath,
+  forcePublicNav = false,
 }: PublicSiteHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [auth, setAuth] = useState<AuthState>({ status: 'unknown' });
 
   useEffect(() => {
+    if (forcePublicNav) {
+      setAuth({ status: 'signed-out' });
+      return;
+    }
+
     let active = true;
 
     async function checkSession() {
@@ -555,7 +562,7 @@ export function PublicSiteHeader({
     return () => {
       active = false;
     };
-  }, []);
+  }, [forcePublicNav]);
 
   const isSignedIn = auth.status === 'signed-in';
   const resolvedNavLinks = isSignedIn ? authenticatedNavLinks : navLinks;
@@ -569,7 +576,7 @@ export function PublicSiteHeader({
   );
 
   return (
-    <header className="relative z-50 mb-10 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl">
+    <header className="relative left-1/2 z-50 mb-10 w-[calc(100vw-5rem)] -translate-x-1/2 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl sm:w-[calc(100vw-12rem)] lg:w-[calc(100vw-18rem)] xl:w-[calc(100vw-24rem)]">
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/"

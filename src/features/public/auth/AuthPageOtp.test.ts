@@ -88,6 +88,16 @@ test('public auth page reuses the shared public site header', () => {
   assert.doesNotMatch(source, /const \[mobileMenuOpen, setMobileMenuOpen\]/);
 });
 
+test('public site header owns the homepage-width visual frame globally', () => {
+  const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
+
+  assert.match(headerSource, /w-\[calc\(100vw-5rem\)\]/);
+  assert.match(headerSource, /sm:w-\[calc\(100vw-12rem\)\]/);
+  assert.match(headerSource, /lg:w-\[calc\(100vw-18rem\)\]/);
+  assert.match(headerSource, /xl:w-\[calc\(100vw-24rem\)\]/);
+  assert.doesNotMatch(headerSource, /max-w-\[1180px\]/);
+});
+
 test('public auth page updates visible healie copy to healie language', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 

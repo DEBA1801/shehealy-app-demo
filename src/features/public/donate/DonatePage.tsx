@@ -425,12 +425,7 @@ export function DonatePage() {
         {/* Navigation Header */}
         <div className="relative mx-auto w-full max-w-7xl px-6 pt-6 sm:px-8 lg:px-10">
           <PublicSiteHeader
-            navLinks={
-              publicMarketingNavLinks as unknown as {
-                label: string;
-                href: string;
-              }[]
-            }
+            navLinks={publicMarketingNavLinks}
             currentPath="/donate"
           />
         </div>
