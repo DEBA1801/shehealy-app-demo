@@ -11,23 +11,28 @@ type PortalHealerFiltersProps = {
   healers: HealerRecord[];
 };
 
-type FilterOverlay = 'expertise' | 'language' | null;
+type FilterOverlay = 'expertise' | 'language' | 'specialization' | null;
 
 function extractFilterOptions(healers: HealerRecord[]) {
   const focusAreasSet = new Set<string>();
   const languagesSet = new Set<string>();
   const modesSet = new Set<string>();
+  const specializationsSet = new Set<string>();
 
   for (const healer of healers) {
     for (const area of healer.focusAreas) focusAreasSet.add(area);
     for (const lang of healer.languages) languagesSet.add(lang);
     for (const mode of healer.consultationModes) modesSet.add(mode);
+    if (healer.specialization) {
+      specializationsSet.add(healer.specialization);
+    }
   }
 
   return {
     focusAreas: [...focusAreasSet].sort(),
     languages: [...languagesSet].sort(),
     modes: [...modesSet].sort(),
+    specializations: [...specializationsSet].sort(),
   };
 }
 
@@ -45,6 +50,7 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
   const [selectedFocusAreas, setSelectedFocusAreas] = useState<Set<string>>(new Set());
   const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
   const [selectedModes, setSelectedModes] = useState<Set<string>>(new Set());
+  const [selectedSpecializations, setSelectedSpecializations] = useState<Set<string>>(new Set());
   const [openOverlay, setOpenOverlay] = useState<FilterOverlay>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
 
@@ -77,7 +83,8 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
   const hasActiveFilters =
     selectedFocusAreas.size > 0 ||
     selectedLanguages.size > 0 ||
-    selectedModes.size > 0;
+    selectedModes.size > 0 ||
+    selectedSpecializations.size > 0;
 
   const filteredHealers = useMemo(() => {
     return healers.filter((healer) => {
@@ -102,9 +109,16 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
         return false;
       }
 
+      if (
+        selectedSpecializations.size > 0 &&
+        (!healer.specialization || !selectedSpecializations.has(healer.specialization))
+      ) {
+        return false;
+      }
+
       return true;
     });
-  }, [healers, selectedFocusAreas, selectedLanguages, selectedModes]);
+  }, [healers, selectedFocusAreas, selectedLanguages, selectedModes, selectedSpecializations]);
 
   function toggleFilter(
     set: Set<string>,
@@ -124,6 +138,7 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
     setSelectedFocusAreas(new Set());
     setSelectedLanguages(new Set());
     setSelectedModes(new Set());
+    setSelectedSpecializations(new Set());
     setOpenOverlay(null);
   }
 
@@ -139,6 +154,77 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
     <>
       {/* Filter Bar */}
       <div ref={filterBarRef} className={styles.filterBar}>
+        {options.specializations.length > 0 && (
+          <div className={styles.filterMenu}>
+            <button
+              type="button"
+              className={
+                selectedSpecializations.size > 0
+                  ? styles.filterTriggerActive
+                  : styles.filterTrigger
+              }
+              aria-expanded={openOverlay === 'specialization'}
+              aria-controls="healer-specialization-filter"
+              onClick={() => toggleOverlay('specialization')}
+            >
+              <span>Specialization</span>
+              <span className={styles.filterTriggerMeta}>
+                {getCountLabel(selectedSpecializations.size)}
+              </span>
+              <ChevronDown
+                className={styles.filterTriggerIcon}
+                size={14}
+                aria-hidden="true"
+              />
+            </button>
+
+            {openOverlay === 'specialization' && (
+              <div
+                id="healer-specialization-filter"
+                className={styles.filterOverlay}
+                role="group"
+                aria-label="Specialization filters"
+              >
+                <div className={styles.overlayHeader}>
+                  <span>Choose specialization</span>
+                  {selectedSpecializations.size > 0 && (
+                    <button
+                      type="button"
+                      className={styles.overlayClearBtn}
+                      onClick={() => setSelectedSpecializations(new Set())}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                <div className={styles.overlayChipGroup}>
+                  {options.specializations.map((spec) => (
+                    <button
+                      key={spec}
+                      type="button"
+                      className={
+                        selectedSpecializations.has(spec) ? styles.chipActive : styles.chip
+                      }
+                      onClick={() =>
+                        toggleFilter(selectedSpecializations, setSelectedSpecializations, spec)
+                      }
+                    >
+                      {spec}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className={styles.overlayDoneBtn}
+                  onClick={() => setOpenOverlay(null)}
+                >
+                  Done
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className={styles.filterMenu}>
           <button
             type="button"

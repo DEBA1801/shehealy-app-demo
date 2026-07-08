@@ -13,21 +13,26 @@ type HealerListingClientProps = {
   isPortal?: boolean;
 };
 
-type FilterOverlay = 'expertise' | 'language' | 'sort' | null;
+type FilterOverlay = 'expertise' | 'language' | 'specialization' | 'sort' | null;
 type SortOption = 'default' | 'charges-asc' | 'charges-desc';
 
 function extractFilterOptions(healers: HealerRecord[]) {
   const focusAreasSet = new Set<string>();
   const languagesSet = new Set<string>();
+  const specializationsSet = new Set<string>();
 
   for (const healer of healers) {
     for (const area of healer.focusAreas) focusAreasSet.add(area);
     for (const lang of healer.languages) languagesSet.add(lang);
+    if (healer.specialization) {
+      specializationsSet.add(healer.specialization);
+    }
   }
 
   return {
     focusAreas: [...focusAreasSet].sort(),
     languages: [...languagesSet].sort(),
+    specializations: [...specializationsSet].sort(),
   };
 }
 
@@ -42,6 +47,7 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
   const [showFilters, setShowFilters] = useState(false);
   const [selectedFocusAreas, setSelectedFocusAreas] = useState<Set<string>>(new Set());
   const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
+  const [selectedSpecializations, setSelectedSpecializations] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [currentPage, setCurrentPage] = useState(1);
   const [openOverlay, setOpenOverlay] = useState<FilterOverlay>(null);
@@ -77,9 +83,9 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
   // Reset page when filters, sorting, or search query change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedFocusAreas, selectedLanguages, sortBy, searchQuery]);
+  }, [selectedFocusAreas, selectedLanguages, selectedSpecializations, sortBy, searchQuery]);
 
-  const hasActiveFilters = selectedFocusAreas.size > 0 || selectedLanguages.size > 0 || sortBy !== 'default';
+  const hasActiveFilters = selectedFocusAreas.size > 0 || selectedLanguages.size > 0 || selectedSpecializations.size > 0 || sortBy !== 'default';
 
   // Apply filters and search query
   const filteredHealers = useMemo(() => {
@@ -91,10 +97,19 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
         const matchesTitle = healer.title.toLowerCase().includes(query);
         const matchesFocus = healer.focusAreas.some((area) => area.toLowerCase().includes(query));
         const matchesLang = healer.languages.some((lang) => lang.toLowerCase().includes(query));
+        const matchesSpecialization = healer.specialization?.toLowerCase().includes(query) ?? false;
 
-        if (!matchesName && !matchesTitle && !matchesFocus && !matchesLang) {
+        if (!matchesName && !matchesTitle && !matchesFocus && !matchesLang && !matchesSpecialization) {
           return false;
         }
+      }
+
+      // Specialization filter
+      if (
+        selectedSpecializations.size > 0 &&
+        (!healer.specialization || !selectedSpecializations.has(healer.specialization))
+      ) {
+        return false;
       }
 
       // Expertise filter
@@ -115,7 +130,7 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
 
       return true;
     });
-  }, [healers, searchQuery, selectedFocusAreas, selectedLanguages]);
+  }, [healers, searchQuery, selectedFocusAreas, selectedLanguages, selectedSpecializations]);
 
   // Apply sorting
   const sortedHealers = useMemo(() => {
@@ -162,6 +177,7 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
   function clearAll() {
     setSelectedFocusAreas(new Set());
     setSelectedLanguages(new Set());
+    setSelectedSpecializations(new Set());
     setSortBy('default');
     setOpenOverlay(null);
     setCurrentPage(1);
@@ -229,7 +245,10 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
           <span>Filters</span>
           {hasActiveFilters && (
             <span className={styles.filterBadge}>
-              {(selectedFocusAreas.size > 0 ? 1 : 0) + (selectedLanguages.size > 0 ? 1 : 0) + (sortBy !== 'default' ? 1 : 0)}
+              {(selectedFocusAreas.size > 0 ? 1 : 0) +
+                (selectedLanguages.size > 0 ? 1 : 0) +
+                (selectedSpecializations.size > 0 ? 1 : 0) +
+                (sortBy !== 'default' ? 1 : 0)}
             </span>
           )}
         </button>
@@ -238,6 +257,65 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
       {/* Filter Bar (Hidden behind icon, toggles slide-in view) */}
       {showFilters && (
         <div ref={filterBarRef} className={styles.filterBar}>
+          {options.specializations.length > 0 && (
+            <div className={styles.filterMenu}>
+              <button
+                type="button"
+                className={selectedSpecializations.size > 0 ? styles.filterTriggerActive : styles.filterTrigger}
+                aria-expanded={openOverlay === 'specialization'}
+                aria-controls="healer-specialization-filter"
+                onClick={() => toggleOverlay('specialization')}
+              >
+                <span>Specialization</span>
+                <span className={styles.filterTriggerMeta}>
+                  {getCountLabel(selectedSpecializations.size)}
+                </span>
+                <ChevronDown className={styles.filterTriggerIcon} size={14} aria-hidden="true" />
+              </button>
+
+              {openOverlay === 'specialization' && (
+                <div
+                  id="healer-specialization-filter"
+                  className={styles.filterOverlay}
+                  role="group"
+                  aria-label="Specialization filters"
+                >
+                  <div className={styles.overlayHeader}>
+                    <span>Choose specialization</span>
+                    {selectedSpecializations.size > 0 && (
+                      <button
+                        type="button"
+                        className={styles.overlayClearBtn}
+                        onClick={() => setSelectedSpecializations(new Set())}
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <div className={styles.overlayChipGroup}>
+                    {options.specializations.map((spec) => (
+                      <button
+                        key={spec}
+                        type="button"
+                        className={selectedSpecializations.has(spec) ? styles.chipActive : styles.chip}
+                        onClick={() => toggleFilter(selectedSpecializations, setSelectedSpecializations, spec)}
+                      >
+                        {spec}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.overlayDoneBtn}
+                    onClick={() => setOpenOverlay(null)}
+                  >
+                    Done
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className={styles.filterMenu}>
             <button
               type="button"
