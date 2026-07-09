@@ -6,6 +6,10 @@ type LoadingCopy = {
   body: string;
 };
 
+type SpinnerLoadingCopy = {
+  label?: string;
+};
+
 function LoadingLine({ className }: { className: string }) {
   return <div className={`${styles.line} ${className}`} />;
 }
@@ -46,6 +50,21 @@ function LoadingHero({ eyebrow, title: _title, body }: LoadingCopy) {
         <p className={styles.body}>{body}</p>
       </div>
     </section>
+  );
+}
+
+export function SimpleSpinnerLoadingState({
+  label = 'Loading SheHealy',
+}: SpinnerLoadingCopy) {
+  return (
+    <main className={styles.spinnerShell}>
+      <div className={styles.spinnerWrap} role="status" aria-label={label}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{label}</span>
+      </div>
+    </main>
   );
 }
 
