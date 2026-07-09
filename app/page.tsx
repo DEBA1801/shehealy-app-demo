@@ -14,8 +14,10 @@ import {
 } from "@/src/features/public/homepage";
 import { listHealers } from "@/src/shared/lib/healers";
 
+const HOMEPAGE_EXPERT_HEALER_LIMIT = 8;
+
 export default async function HomePage() {
-  const healers = await listHealers();
+  const healers = await listHealers({ limit: HOMEPAGE_EXPERT_HEALER_LIMIT });
 
   return (
     <HomeSessionGate>

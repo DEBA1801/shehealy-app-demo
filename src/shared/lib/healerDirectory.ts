@@ -114,6 +114,10 @@ type SlotRecord = {
   meeting_provider: string | null;
 };
 
+type ListHealersOptions = {
+  limit?: number;
+};
+
 const CONSULTATION_SLOT_DURATION_MINUTES = 60;
 const HEALER_SLOT_QUERY_PAGE_SIZE = 1000;
 
@@ -466,50 +470,58 @@ function formatModeLabel(mode: HealerConsultationMode): string {
   }
 }
 
-async function loadHealerProfiles(): Promise<HealerProfileRecord[]> {
+async function loadHealerProfiles(
+  options: ListHealersOptions = {},
+): Promise<HealerProfileRecord[]> {
+  const query = supabaseServer
+    .from("healer_profiles")
+    .select(getHealerProfileSelectColumns(true))
+    .eq("verification_status", "verified")
+    .eq("is_accepting_healies", true)
+    .order("created_at", { ascending: false });
+
   const { data, error } = await withTimeout(
     (async () =>
-      supabaseServer
-        .from("healer_profiles")
-        .select(getHealerProfileSelectColumns(true))
-        .eq("verification_status", "verified")
-        .eq("is_accepting_healies", true)
-        .order("created_at", { ascending: false }))(),
+      options.limit && options.limit > 0 ? query.limit(options.limit) : query)(),
     8000,
   );
 
   if (error) {
     if (isMissingHealerSalutationColumnError(error)) {
       healerDirectoryProfilesSupportSalutation = false;
-      return loadHealerProfiles();
+      return loadHealerProfiles(options);
     }
 
     if (isMissingHealerSpecializationColumnError(error)) {
       healerDirectoryProfilesSupportSpecialization = false;
-      return loadHealerProfiles();
+      return loadHealerProfiles(options);
     }
 
     if (isMissingHealerPhotoColumnError(error)) {
+      const fallbackQuery = supabaseServer
+        .from("healer_profiles")
+        .select(getHealerProfileSelectColumns(false))
+        .eq("verification_status", "verified")
+        .eq("is_accepting_healies", true)
+        .order("created_at", { ascending: false });
+
       const fallbackResponse = await withTimeout(
         (async () =>
-          supabaseServer
-            .from("healer_profiles")
-            .select(getHealerProfileSelectColumns(false))
-            .eq("verification_status", "verified")
-            .eq("is_accepting_healies", true)
-            .order("created_at", { ascending: false }))(),
+          options.limit && options.limit > 0
+            ? fallbackQuery.limit(options.limit)
+            : fallbackQuery)(),
         8000,
       );
 
       if (fallbackResponse.error) {
         if (isMissingHealerSalutationColumnError(fallbackResponse.error)) {
           healerDirectoryProfilesSupportSalutation = false;
-          return loadHealerProfiles();
+          return loadHealerProfiles(options);
         }
 
         if (isMissingHealerSpecializationColumnError(fallbackResponse.error)) {
           healerDirectoryProfilesSupportSpecialization = false;
-          return loadHealerProfiles();
+          return loadHealerProfiles(options);
         }
 
         throw new Error(
@@ -988,8 +1000,10 @@ export function invalidateHealerDirectoryCache(): void {
   revalidateTag(HEALER_DIRECTORY_CACHE_TAG, "max");
 }
 
-async function buildHealerDirectory(): Promise<HealerRecord[]> {
-  const healerProfiles = await loadHealerProfiles();
+async function buildHealerDirectory(
+  options: ListHealersOptions = {},
+): Promise<HealerRecord[]> {
+  const healerProfiles = await loadHealerProfiles(options);
   return hydrateHealerRecords(healerProfiles);
 }
 
@@ -1083,8 +1097,10 @@ async function buildHealerRecord(
   };
 }
 
-export async function listHealers(): Promise<HealerRecord[]> {
-  return buildHealerDirectory();
+export async function listHealers(
+  options: ListHealersOptions = {},
+): Promise<HealerRecord[]> {
+  return buildHealerDirectory(options);
 }
 
 export async function getHealerById(

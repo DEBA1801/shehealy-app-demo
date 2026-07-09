@@ -7,7 +7,7 @@ const source = readFileSync(new URL('./healerDirectory.ts', import.meta.url), 'u
 test('public healer directory loads fresh records instead of persistent cached records', () => {
   assert.match(
     source,
-    /export async function listHealers\(\): Promise<HealerRecord\[]> \{\s*return buildHealerDirectory\(\);\s*\}/
+    /export async function listHealers\(\s*options: ListHealersOptions = \{},\s*\): Promise<HealerRecord\[]> \{\s*return buildHealerDirectory\(options\);\s*\}/
   );
 });
 

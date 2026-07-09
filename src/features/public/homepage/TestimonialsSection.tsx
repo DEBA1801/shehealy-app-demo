@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 
@@ -8,17 +9,20 @@ const testimonials = [
   {
     quote: "I was struggling with severe anxiety and self-doubt after my career transition. The therapy sessions helped me understand my triggers and learn mindfulness techniques. Today, I feel much more grounded and in control of my life.",
     name: "Aisha Iyer",
-    city: "Mumbai"
+    city: "Mumbai",
+    avatar: "/images/testimonials/aisha-iyer-generated.png"
   },
   {
     quote: "After years of putting my family's needs before mine, I was facing severe emotional burnout and depression. Speaking with my therapist at SheHealy was the first time I felt truly heard. It has completely changed how I prioritize my mental well-being.",
     name: "Priya Nair",
-    city: "Chennai"
+    city: "Chennai",
+    avatar: "/images/testimonials/priya-nair-generated.png"
   },
   {
     quote: "I used to spiral into overthinking and panic attacks whenever work stress piled up. The guided reflection exercises and professional counseling gave me practical tools to manage my stress levels before they became overwhelming.",
     name: "Divya Sen",
-    city: "New Delhi"
+    city: "New Delhi",
+    avatar: "/images/testimonials/divya-sen-generated.png"
   }
 ];
 
@@ -215,13 +219,24 @@ export function TestimonialsSection() {
                     <div className="my-6 border-t border-shehealy-line/60" />
 
                     {/* Author info */}
-                    <div>
-                      <p className="font-display font-bold text-shehealy-ink text-sm sm:text-base">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-shehealy-muted mt-1">
-                        {item.city}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-white bg-shehealy-rose-50 shadow-[0_8px_18px_rgba(114,92,149,0.12)] ring-1 ring-shehealy-rose-border/80">
+                        <Image
+                          src={item.avatar}
+                          alt={`${item.name} portrait`}
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-display font-bold text-shehealy-ink text-sm sm:text-base">
+                          {item.name}
+                        </p>
+                        <p className="text-xs text-shehealy-muted mt-1">
+                          {item.city}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 );
