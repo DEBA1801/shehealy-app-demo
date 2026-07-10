@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronLeft,
@@ -123,7 +123,6 @@ const approaches: Approach[] = [
 ];
 
 export function ApproachSection() {
-  const router = useRouter();
   const [activeModalItem, setActiveModalItem] = useState<Approach | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -316,7 +315,7 @@ export function ApproachSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6"
             onClick={() => setActiveModalItem(null)}
           >
             <motion.div
@@ -324,7 +323,7 @@ export function ApproachSection() {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.92, y: 15 }}
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="relative bg-white/95 rounded-[2rem] border border-white/60 shadow-[0_30px_70px_rgba(49,41,63,0.22)] overflow-hidden max-w-3xl w-full flex flex-col md:flex-row backdrop-blur-xl"
+              className="relative bg-white/95 rounded-[2rem] border border-white/60 shadow-[0_30px_70px_rgba(49,41,63,0.22)] overflow-hidden max-w-6xl w-full flex flex-col md:flex-row backdrop-blur-xl"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Close Button */}
@@ -349,10 +348,10 @@ export function ApproachSection() {
               </div>
 
               {/* Right Column: Information Content */}
-              <div className="w-full md:w-[58%] p-6 sm:p-8 md:p-10 flex flex-col justify-between max-h-[80vh] md:max-h-[520px] overflow-y-auto">
-                <div className="space-y-6">
+              <div className="w-full md:w-[58%] p-5 sm:p-7 md:p-8 lg:p-10 flex flex-col justify-between">
+                <div className="space-y-4 lg:space-y-5">
                   <div>
-                    <h3 className="hidden md:block font-display text-2xl font-bold text-shehealy-ink leading-tight mb-4">
+                    <h3 className="hidden md:block font-display text-2xl lg:text-3xl font-bold text-shehealy-ink leading-tight mb-3">
                       {activeModalItem.title}
                     </h3>
                     <p className="text-sm sm:text-base text-shehealy-muted leading-relaxed">
@@ -384,17 +383,15 @@ export function ApproachSection() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-5 border-t border-shehealy-line flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div className="mt-5 pt-5 border-t border-shehealy-line flex flex-col sm:flex-row gap-4 items-center justify-between">
                   <span className="text-xs text-shehealy-muted italic">Professional & Evidence-based</span>
-                  <button
-                    onClick={() => {
-                      setActiveModalItem(null);
-                      router.push("/eiva-session");
-                    }}
+                  <Link
+                    href="/healers"
+                    onClick={() => setActiveModalItem(null)}
                     className="w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-shehealy-rose-300 hover:bg-shehealy-rose-200 px-6 py-2.5 text-sm font-bold text-shehealy-rose-text shadow-sm transition duration-200"
                   >
-                    Start Your Path
-                  </button>
+                    Browse Healers
+                  </Link>
                 </div>
               </div>
             </motion.div>

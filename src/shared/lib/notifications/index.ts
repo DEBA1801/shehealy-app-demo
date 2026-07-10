@@ -93,6 +93,18 @@ type UserDirectoryContact = {
   full_name: string | null;
 };
 
+export type QueueContactInquiryEmailParams = {
+  name: string;
+  email: string;
+  countryCode: string;
+  phoneNumber: string;
+  subject: string;
+  remarks: string;
+  submittedAt: string;
+  toEmail?: string | null;
+  idempotencyKey: string;
+};
+
 type AppointmentLookup = {
   id: string;
   healie_user_id: string;
@@ -920,6 +932,27 @@ export async function queueEmailNotification<TTemplateKey extends EmailTemplateK
     recordId: data.id,
     duplicate: false,
   };
+}
+
+export async function queueContactInquiryEmail(
+  params: QueueContactInquiryEmailParams
+): Promise<QueueEmailNotificationResult> {
+  return queueEmailNotification({
+    templateKey: 'contact_inquiry_submitted',
+    recipientRole: 'admin',
+    recipientUserId: null,
+    toEmail: params.toEmail?.trim() || 'info@shehealy.com',
+    payload: {
+      name: params.name,
+      email: params.email,
+      country_code: params.countryCode,
+      phone_number: params.phoneNumber,
+      subject: params.subject,
+      remarks: params.remarks,
+      submitted_at: params.submittedAt,
+    },
+    idempotencyKey: params.idempotencyKey,
+  });
 }
 
 async function listPendingEmailNotifications(

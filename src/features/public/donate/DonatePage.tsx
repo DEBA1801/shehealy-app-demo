@@ -36,17 +36,17 @@ const presets = [
   {
     amount: 1000,
     description: "Subsidize a Session",
-    details: "Contributes to a subsidized, professional mental health or physiotherapy consultation for a woman experiencing financial hardship."
+    details: "Contributes to a subsidized, professional mental health consultation for a woman experiencing financial hardship."
   },
   {
     amount: 2500,
     description: "Sponsor a Full Consultation",
-    details: "Sponsors a complete specialized consultation (Gynecology, Psychiatry, or Physiotherapy) for a woman from an underserved community."
+    details: "Sponsors a complete mental health consultation with a qualified professional for a woman from an underserved community."
   },
   {
     amount: 5000,
     description: "Fund Community Outreach",
-    details: "Funds a local health workshop, educational sessions, and digital outreach to break taboos and educate women about reproductive and mental health."
+    details: "Funds mental health workshops, educational sessions, and digital outreach to break stigma and help women seek support earlier."
   }
 ];
 
@@ -90,7 +90,7 @@ const impactGoals = [
     id: "subsidized",
     title: "Subsidized Consultations",
     shortDescription: "We cover consultation and session fees for women facing financial crisis, ensuring expert care is never denied.",
-    longDescription: "Many women in underserved communities or facing economic hardship choose to ignore critical symptoms because consultation fees are out of reach. By sponsoring this goal, you directly finance appointments with certified Gynecologists, Psychiatrists, and Physiotherapists. We work with an auditing board to allocate these funds where the need is most urgent.",
+    longDescription: "Many women in underserved communities or facing economic hardship delay mental health support because consultation fees are out of reach. By sponsoring this goal, you directly finance appointments with qualified psychiatrists, psychologists, and emotional support listeners. We work with an auditing board to allocate these funds where the need is most urgent.",
     stats: "Program reporting is shared as verified results become available",
     recommendedPreset: 1000,
     icon: Users,
@@ -113,8 +113,8 @@ const impactGoals = [
   {
     id: "outreach",
     title: "Outreach Workshops",
-    shortDescription: "Funding local health education seminars and breaking age-old taboos surrounding reproductive and mental health.",
-    longDescription: "Taboos around menstruation, intimacy, and psychiatric wellness keep women suffering in silence. SheHealy conducts grassroot-level workshops in schools, community halls, and rural clinics, distributing hygiene supplies and conducting screening camps. Your contribution funds the travel, resources, and clinical staff for these camps.",
+    shortDescription: "Funding local mental health education seminars and breaking age-old taboos around emotional support.",
+    longDescription: "Stigma around stress, anxiety, depression, relationships, and psychiatric wellness keeps women suffering in silence. SheHealy conducts grassroot-level workshops in schools, community halls, and rural clinics, sharing mental health resources and pathways to care. Your contribution funds the travel, materials, and professional support needed for these programs.",
     stats: "Outreach results will be reported after each verified program",
     recommendedPreset: 5000,
     icon: Gift,

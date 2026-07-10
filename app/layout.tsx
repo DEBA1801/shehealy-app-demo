@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'SheHealy',
-  description: 'Women-focused digital healthcare platform',
+  description: 'Women-focused digital mental health platform',
 };
 
 export default function RootLayout({

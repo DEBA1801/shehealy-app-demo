@@ -54,7 +54,7 @@ export function FAQSection() {
             FAQs
           </p>
           <h2 className="font-display text-4xl font-semibold leading-[1.1] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl text-balance">
-            Your Questions, Answered
+            Answers to a few commonly asked questions
           </h2>
           <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg max-w-2xl mx-auto text-pretty">
             Everything you need to know about SheHealy.

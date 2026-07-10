@@ -22,7 +22,8 @@ export type EmailTemplateKey =
   | 'healie_cancellation_requested'
   | 'appointment_cancellation_request_declined'
   | 'urgent_healie_case_opened'
-  | 'appointment_exception_opened';
+  | 'appointment_exception_opened'
+  | 'contact_inquiry_submitted';
 
 export type EmailRecipientRole = 'healer' | 'healie' | 'admin';
 
@@ -226,6 +227,15 @@ export type EmailNotificationPayloadMap = {
     healer_name: string;
     admin_appointment_url: string;
     summary: string;
+  };
+  contact_inquiry_submitted: {
+    name: string;
+    email: string;
+    country_code: string;
+    phone_number: string;
+    subject: string;
+    remarks: string;
+    submitted_at: string;
   };
 };
 

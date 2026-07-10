@@ -14,6 +14,8 @@ export const RATE_LIMIT_POLICIES = {
   authenticatedAiUser: { limit: 30, windowSeconds: 60 * 60 },
   waitlistIp: { limit: 5, windowSeconds: 60 * 60 },
   waitlistEmail: { limit: 3, windowSeconds: 24 * 60 * 60 },
+  contactIp: { limit: 5, windowSeconds: 60 * 60 },
+  contactEmail: { limit: 3, windowSeconds: 24 * 60 * 60 },
   donationIp: { limit: 10, windowSeconds: 60 * 60 },
   donationEmail: { limit: 5, windowSeconds: 24 * 60 * 60 },
   donationVerifyIp: { limit: 20, windowSeconds: 60 * 60 },

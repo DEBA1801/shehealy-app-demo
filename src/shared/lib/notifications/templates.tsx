@@ -1054,6 +1054,44 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'contact_inquiry_submitted': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['contact_inquiry_submitted'];
+      const phoneLabel = `${typedPayload.country_code} ${typedPayload.phone_number}`;
+
+      return {
+        templateKey,
+        subject: `New SheHealy contact inquiry: ${typedPayload.subject}`,
+        textFallback: `New SheHealy contact inquiry from ${typedPayload.name}. Email: ${typedPayload.email}. Phone: ${phoneLabel}. Subject: ${typedPayload.subject}. Remarks: ${typedPayload.remarks}. Submitted at: ${formatNotificationDateTime(typedPayload.submitted_at)}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`New contact inquiry from ${typedPayload.name}.`}
+            eyebrow="Contact inquiry"
+            heading="New contact form submission"
+            intro="Someone submitted the SheHealy contact form. Their details and remarks are below."
+          >
+            {card(
+              'Contact details',
+              detailList([
+                { label: 'Name', value: typedPayload.name },
+                { label: 'Email', value: typedPayload.email },
+                { label: 'Phone', value: phoneLabel },
+                {
+                  label: 'Submitted at',
+                  value: formatNotificationDateTime(typedPayload.submitted_at),
+                },
+              ]),
+              'soft'
+            )}
+            {card('Subject', paragraph(typedPayload.subject))}
+            {card('Remarks', paragraph(typedPayload.remarks), 'soft')}
+            {actionReminder(
+              'Reply to the sender using the email address included above, or follow up by phone if needed.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     default: {
       const exhaustiveCheck: never = templateKey;
       throw new Error(`Unsupported email template: ${exhaustiveCheck}`);

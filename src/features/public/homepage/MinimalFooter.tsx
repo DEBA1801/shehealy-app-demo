@@ -17,7 +17,7 @@ const quickLinks = [
   { label: "Terms & Conditions", href: "/terms-and-conditions" },
   { label: "Refund Policy", href: "/refund-policy" },
   { label: "Support Our Cause", href: "/donate" },
-  { label: "Contact", href: "#" },
+  { label: "Contact", href: "/contact" },
 ] as const;
 
 function FacebookIcon() {
@@ -174,10 +174,11 @@ export function MinimalFooter() {
               />
             </Link>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
-              Founded in 2025 by Dr. Geetika and Dr. Devesh Rawat, our mission
-              is to empower women by offering expert medical consultations in a
-              safe, private, and compassionate environment, ensuring
-              personalized care without hesitation.
+              Founded in 2025 By Dr. Geetika (PT) and Dr.Devesh Rawat (
+              Bsc.Psych M.D), SheHealy is Committed to empower women by
+              offering compassionate and Empathetic Mental Health And Emotional
+              Care in a safe, private and compassionate environment, ensuring
+              personalised care without hesitation.
             </p>
             <div className="flex flex-wrap gap-3">
               {socialLinks.map((link) => {
@@ -268,19 +269,18 @@ export function MinimalFooter() {
 
           <div className="space-y-5">
             <h2 className="font-display text-2xl font-semibold tracking-[-0.04em] text-shehealy-ink">
-              Make an Appointment
+              Book an Appointment
             </h2>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
-              Easily schedule an online appointment for physiotherapy,
-              gynecology consultations, general physician care, or mental
-              health support. Get expert medical advice from the comfort of your
-              home.
+              Easily Schedule an online appointment for any time Mental Health
+              Support and Emotional care by Experts. Get expert medical advice
+              from the comfort of your home.
             </p>
             <Link
-              href="/auth?type=healie"
+              href="/healers"
               className="inline-flex min-h-12 items-center justify-center rounded-full bg-shehealy-ink px-6 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#241b32]"
             >
-              Book Appointment
+              Browse Healers
             </Link>
           </div>
         </div>

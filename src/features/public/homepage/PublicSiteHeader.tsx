@@ -838,6 +838,7 @@ export const publicHomepageNavLinks = [
     children: servicesChildren,
   },
   { label: 'Our Healers', href: '/healers' },
+  { label: 'Contact', href: '/contact' },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;
@@ -851,6 +852,7 @@ export const publicMarketingNavLinks = [
     children: servicesChildren,
   },
   { label: 'Our Healers', href: '/healers' },
+  { label: 'Contact', href: '/contact' },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;

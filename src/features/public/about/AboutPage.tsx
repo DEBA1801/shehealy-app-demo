@@ -70,13 +70,13 @@ const supportThemes: SupportTheme[] = [
   },
   {
     title: "We make care easier to reach",
-    body: "Through online consultations across mental health, physiotherapy, gynecology, and general physician care, we bring expert support closer to your daily life and your schedule.",
+    body: "Through accessible online psychotherapy, mental health care, and emotional support, we bring care closer to your daily life and your schedule.",
     modalTitle: "Good care should be easier to reach",
     modalBody:
-      "Getting care should not require extra emotional effort. By offering online consultations across mental health, physiotherapy, gynecology, and general physician care, we make it easier to seek expert help from home and on a schedule that feels manageable. Access matters, especially when asking for care already feels hard.",
+      "Getting care should not require extra emotional effort. By offering online psychotherapy, mental health care, and emotional support, we make it easier to seek expert help from home and on a schedule that feels manageable. Access matters, especially when asking for support already feels hard.",
     modalHighlights: [
       "Online access helps care fit more naturally into real life.",
-      "You can reach support across multiple health needs in one ecosystem.",
+      "You can reach mental health support in one focused ecosystem.",
       "We remove friction so the next step feels easier to take.",
     ],
   },
@@ -90,8 +90,8 @@ const founderStories = [
     imageSrc: "/about-founders/Dr-Devesh.png",
     imageAlt: "Portrait of Dr. Devesh Rawat",
     heading: "A vision shaped by medicine, community care, and digital health",
-    quote: "We are bridging the gap between clinical excellence and digital access, ensuring that quality healthcare is never out of reach for women.",
-    body: "Devesh began his medical journey with an MBBS degree and served as a Junior Resident Healer focusing on community care. Moving to Germany and Austria, he pursued a Master’s in Entrepreneurship in Digital Health, co-founding SheHealy to transform women's digital healthcare in India.",
+    quote: "We are bridging the gap between clinical excellence and digital access, ensuring that quality mental healthcare is never out of reach for women.",
+    body: "Devesh began his medical journey with an MBBS degree and served as a Junior Resident Healer focusing on community care. Moving to Germany and Austria, he pursued a Master’s in Entrepreneurship in Digital Health, co-founding SheHealy to transform women's digital mental healthcare in India.",
     highlights: [
       "MBBS & Residency in Community Care",
       "M.Sc. in Digital Health (Austria)",
@@ -317,12 +317,12 @@ export function AboutPage() {
                   }}
                   className="mt-8 font-display text-4xl sm:text-5xl md:text-6xl font-semibold leading-[1.05] tracking-[-0.05em] text-white max-w-3xl"
                 >
-                  Safe, Sensitive Care Crafted for Your Complete Well-being
+                  Safe, Sensitive care crafted for your complete Mental and Emotional well being.
                 </motion.h1>
 
                 {/* Compelling description copy */}
                 <p className="mt-6 text-base sm:text-lg leading-relaxed text-white/95 max-w-2xl">
-                  Accessible online therapy, physical health, and gynecological support for women seeking lasting wellness. We believe in providing structured care that fits your life, respects your boundaries, and honors your journey.
+                  Accessible online psychotherapy, Mental Health and Emotional support for women seeking lasting Emotional wellness
                 </p>
 
                 {/* Styled centered CTA buttons */}
@@ -556,10 +556,10 @@ export function AboutPage() {
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/healers"
+                  href="/contact"
                   className="inline-flex min-h-14 items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32]"
                 >
-                  Find a Healer
+                  Contact Us
                 </Link>
               </div>
             </div>
@@ -609,7 +609,7 @@ export function AboutPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(32,24,44,0.46)] px-4 py-8 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[rgba(32,24,44,0.46)] px-4 py-6 backdrop-blur-md"
             onClick={() => setActiveSupportTheme(null)}
           >
             <motion.div
@@ -620,11 +620,11 @@ export function AboutPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="about-theme-modal-title"
-              className="relative w-full max-w-2xl overflow-hidden rounded-[2.3rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,240,252,0.94))] shadow-[0_28px_90px_rgba(49,41,63,0.24)]"
+              className="relative w-full max-w-5xl overflow-hidden rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(248,240,252,0.94))] shadow-[0_28px_90px_rgba(49,41,63,0.24)]"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,232,241,0.8),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(221,205,255,0.72),transparent_30%)]" />
-              <div className="relative px-6 py-6 sm:px-8 sm:py-8">
+              <div className="relative px-5 py-5 sm:px-7 sm:py-6 lg:px-8">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-shehealy-lilac-500">
@@ -632,7 +632,7 @@ export function AboutPage() {
                     </p>
                     <h3
                       id="about-theme-modal-title"
-                      className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.05em] text-shehealy-ink sm:text-4xl"
+                      className="mt-3 font-display text-2xl font-semibold leading-tight tracking-[-0.04em] text-shehealy-ink sm:text-3xl"
                     >
                       {activeSupportTheme.modalTitle}
                     </h3>
@@ -647,19 +647,19 @@ export function AboutPage() {
                   </button>
                 </div>
 
-                <p className="mt-6 text-base leading-8 text-shehealy-muted sm:text-lg">
+                <p className="mt-5 text-sm leading-7 text-shehealy-muted sm:text-base">
                   {activeSupportTheme.modalBody}
                 </p>
 
-                <div className="mt-8 space-y-3">
+                <div className="mt-6 grid gap-3 lg:grid-cols-3">
                   {activeSupportTheme.modalHighlights.map((highlight) => (
                     <div
                       key={highlight}
-                      className="rounded-[1.4rem] border border-white/65 bg-white/62 px-4 py-4 shadow-sm backdrop-blur-md"
+                      className="rounded-[1.25rem] border border-white/65 bg-white/62 px-4 py-3 shadow-sm backdrop-blur-md"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-shehealy-lilac-400" />
-                        <p className="text-sm leading-7 text-shehealy-muted sm:text-base">
+                        <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-shehealy-lilac-400" />
+                        <p className="text-sm leading-6 text-shehealy-muted">
                           {highlight}
                         </p>
                       </div>
@@ -667,7 +667,7 @@ export function AboutPage() {
                   ))}
                 </div>
 
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-6 flex flex-col gap-3 border-t border-white/70 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm leading-6 text-shehealy-muted">
                     This is the heart of what SheHealy is trying to make feel
                     easier.

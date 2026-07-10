@@ -30,6 +30,7 @@ const ACTIVE_TEMPLATE_KEYS = [
   'appointment_cancellation_request_declined',
   'urgent_healie_case_opened',
   'appointment_exception_opened',
+  'contact_inquiry_submitted',
 ] as const;
 
 test('active email templates are defined, rendered, and previewed', () => {

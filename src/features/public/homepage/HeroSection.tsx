@@ -186,7 +186,7 @@ export function HeroSection() {
               >
                 <Link
                   href="/eiva-session"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#ae87ef] px-8 text-base font-semibold text-white shadow-[0_22px_40px_rgba(174,135,239,0.25)] transition duration-300 hover:bg-[#976ce0] hover:shadow-[0_28px_50px_rgba(174,135,239,0.38)] group"
+                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-8 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.05)] transition duration-300 hover:bg-white hover:border-[#ae87ef]/50 group"
                 >
                   Talk to EIVA
                 </Link>
@@ -198,7 +198,7 @@ export function HeroSection() {
               >
                 <Link
                   href="/healers"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-8 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.05)] transition duration-300 hover:bg-white hover:border-[#ae87ef]/50"
+                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#ae87ef] px-8 text-base font-semibold text-white shadow-[0_22px_40px_rgba(174,135,239,0.25)] transition duration-300 hover:bg-[#976ce0] hover:shadow-[0_28px_50px_rgba(174,135,239,0.38)]"
                 >
                   Book a consultation
                 </Link>
