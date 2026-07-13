@@ -72,12 +72,21 @@ const servicesChildren: ServiceChild[] = [
   },
 ];
 
+const contactChildren = [
+  { label: 'Contact Us', href: '/contact' },
+  { label: 'Privacy Policy', href: '/privacy-policy' },
+  { label: 'Terms & Conditions', href: '/terms-and-conditions' },
+  { label: 'Terms of Use', href: '/term-of-use' },
+  { label: 'Refund Policy', href: '/refund-policy' },
+] as const;
+
 const defaultNavLinks: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
   { label: 'Our Healers', href: '/healers' },
+  { label: 'Contact', children: contactChildren },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ];
@@ -88,6 +97,7 @@ const authenticatedNavLinks: NavLink[] = [
   { label: 'Eiva', href: '/eiva' },
   { label: 'Services', children: servicesChildren },
   { label: 'Our Healers', href: '/healers' },
+  { label: 'Contact', children: contactChildren },
 ];
 
 function resolveRoleFromSession(session: {
@@ -426,6 +436,8 @@ function MobileNavDropdown({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
         className={`flex w-full items-center justify-between rounded-[1rem] px-4 py-3 text-sm font-semibold transition cursor-pointer ${
           isOpen || isAnyActive
             ? 'bg-white/80 text-shehealy-ink shadow-sm'
@@ -708,7 +720,7 @@ export function PublicSiteHeader({
               href={auth.dashboardHref}
               className="ml-1 inline-flex items-center gap-2 rounded-full bg-shehealy-lilac-500 px-5 py-2 text-sm font-semibold text-white shadow-[0_4px_18px_rgba(174,135,239,0.35)] transition hover:bg-shehealy-lilac-600 hover:shadow-[0_6px_24px_rgba(174,135,239,0.45)]"
             >
-              <span>Go to Dashboard</span>
+              <span>Dashboard</span>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                 <path d="M5.5 3L9.5 7l-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -814,7 +826,7 @@ export function PublicSiteHeader({
                 onClick={() => setMobileMenuOpen(false)}
                 className="mt-1 flex items-center justify-center gap-2 rounded-[1rem] bg-shehealy-lilac-500 px-4 py-3 text-sm font-semibold text-white shadow-[0_4px_18px_rgba(174,135,239,0.35)] transition hover:bg-shehealy-lilac-600"
               >
-                <span>Go to Dashboard</span>
+                <span>Dashboard</span>
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                   <path d="M5.5 3L9.5 7l-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -838,7 +850,7 @@ export const publicHomepageNavLinks = [
     children: servicesChildren,
   },
   { label: 'Our Healers', href: '/healers' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Contact', children: contactChildren },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;
@@ -852,7 +864,7 @@ export const publicMarketingNavLinks = [
     children: servicesChildren,
   },
   { label: 'Our Healers', href: '/healers' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Contact', children: contactChildren },
   { label: 'Healie Access', href: '/auth?type=healie' },
   { label: 'Healer Sign In', href: '/healer/auth' },
 ] as const;

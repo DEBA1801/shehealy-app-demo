@@ -260,7 +260,7 @@ export const privacyDocument: LegalDocument = {
 
 export const termsDocument: LegalDocument = {
   title: 'Terms of Use',
-  effectiveDate: 'June 29, 2026',
+  effectiveDate: 'July 13, 2026',
   isPublished: true,
   summary:
     'These Terms govern access to shehealy.com, EIVA, SheHealy consultations, educational content, and related wellness features.',
@@ -409,6 +409,39 @@ export const termsDocument: LegalDocument = {
             'Your healer may recommend in-person assessment if clinically necessary.',
             'SheHealy is not liable for clinical outcomes where technical limitations affected the consultation.',
           ],
+        },
+      ],
+    },
+    {
+      heading: '2.10A Google Calendar Integration for Healers',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Eligible healers may optionally connect a Google Account to synchronize confirmed SheHealy appointments with a calendar selected by the healer. The integration is not required to use the healer portal. By choosing to connect it and approving Google\'s authorization screen, the healer authorizes SheHealy to use the permissions described below only for this feature.',
+        },
+        {
+          type: 'list',
+          items: [
+            'The https://www.googleapis.com/auth/calendar.calendarlist.readonly scope is used to read calendar identifiers, names, primary-calendar status, and access roles so the healer can select a destination calendar.',
+            'The https://www.googleapis.com/auth/calendar.events scope permits calendar-event access and is used by SheHealy to create, update, move, and delete private events managed by SheHealy for confirmed, rescheduled, or cancelled consultations.',
+            'SheHealy does not request the userinfo.email or userinfo.profile scopes and does not use the Google UserInfo API to access the healer\'s Google profile or public personal information.',
+            'The primary-calendar identifier returned through the Calendar API may be the same as the healer\'s Google Account email address.',
+            'A synchronized event may include appointment date and time, consultation mode, the healie\'s first name, an applicable in-person location, a private SheHealy appointment identifier, and a link to the appointment in the healer portal.',
+            'The healer must connect only a Google Account and calendar that they are authorized to use and must keep their Google Account secure.',
+            'The healer may disable synchronization or disconnect Google Calendar through the healer portal and may also revoke access through their Google Account settings.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'Disconnecting stops future synchronization and clears SheHealy\'s stored OAuth credentials and selected-calendar details. It does not necessarily remove events that were already created in Google Calendar; the healer remains responsible for reviewing or deleting those existing events where appropriate. Appointment records retained independently within SheHealy remain governed by these Terms and the SheHealy Privacy Policy.',
+        },
+        {
+          type: 'paragraph',
+          text: 'Google Calendar is a third-party service provided by Google. Its availability, security, authorization process, and service changes are outside SheHealy\'s control and are subject to Google\'s applicable terms and policies. SheHealy does not guarantee uninterrupted synchronization and is not responsible for delays or failures caused by Google, internet connectivity, expired or revoked authorization, calendar permissions, or changes made directly in Google Calendar. Healers should verify critical appointment details within the SheHealy healer portal.',
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy handles information received from Google APIs as described in the SheHealy Privacy Policy and in accordance with the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy.',
         },
       ],
     },

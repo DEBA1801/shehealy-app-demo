@@ -79,6 +79,25 @@ test('public marketing entry points use healie language', () => {
   assert.match(authSource, /Eiva/);
 });
 
+test('public navigation exposes contact and legal documents under the Contact menu', () => {
+  const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
+
+  assert.match(headerSource, /label: 'Contact', children: contactChildren/);
+  assert.match(headerSource, /label: 'Contact Us', href: '\/contact'/);
+  assert.match(headerSource, /label: 'Privacy Policy', href: '\/privacy-policy'/);
+  assert.match(headerSource, /label: 'Terms & Conditions', href: '\/terms-and-conditions'/);
+  assert.match(headerSource, /label: 'Terms of Use', href: '\/term-of-use'/);
+  assert.match(headerSource, /label: 'Refund Policy', href: '\/refund-policy'/);
+  assert.doesNotMatch(headerSource, /label: 'T&C'/);
+});
+
+test('signed-in public navigation uses the concise Dashboard label', () => {
+  const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
+
+  assert.match(headerSource, />Dashboard</);
+  assert.doesNotMatch(headerSource, /Go to Dashboard/);
+});
+
 test('public auth page reuses the shared public site header', () => {
   const source = readSource('src/features/public/auth/AuthPage.tsx');
 
