@@ -147,7 +147,7 @@ export const privacyDocument: LegalDocument = {
         },
         {
           type: 'paragraph',
-          text: 'When a healer connects Google Calendar, SheHealy accesses and processes the Google account identifier associated with the primary calendar, calendar identifiers and names, the granted scope list, and OAuth access and refresh tokens. A synchronized event may contain the consultation date and time, consultation mode, the healie\'s first name, an in-person location when applicable, a private SheHealy appointment identifier, and a link back to the healer\'s SheHealy appointment page. Events created by the integration are marked private.',
+          text: 'When a healer connects Google Calendar, SheHealy accesses and processes the calendar identifier associated with the primary calendar, which may be the same as the healer\'s Google Account email address, calendar identifiers and names, the granted scope list, and OAuth access and refresh tokens. SheHealy does not request the userinfo.email or userinfo.profile scopes and does not use the Google UserInfo API to access the healer\'s Google profile, public personal information, or separate Google Account profile details. A synchronized event may contain the consultation date and time, consultation mode, the healie\'s first name, an in-person location when applicable, a private SheHealy appointment identifier, and a link back to the healer\'s SheHealy appointment page. Events created by the integration are marked private.',
         },
         {
           type: 'paragraph',
@@ -679,6 +679,7 @@ export const termsConditionsDocument: LegalDocument = {
           items: [
             'The calendar.calendarlist.readonly scope is used to read calendar identifiers, names, primary-calendar status, and access roles so the healer can select a destination calendar.',
             'The calendar.events scope permits calendar-event access and is used by SheHealy to create, update, move, and delete private events managed by SheHealy for confirmed, rescheduled, or cancelled consultations.',
+            'SheHealy does not request the userinfo.email or userinfo.profile scopes and does not use the Google UserInfo API to access the healer\'s Google profile or public personal information.',
             'A synchronized event may include appointment date and time, consultation mode, the healie\'s first name, an applicable in-person location, and a link to the appointment in the healer portal.',
             'The healer must connect only a Google Account and calendar that they are authorized to use and must keep their Google Account secure.',
             'The healer may disable synchronization or disconnect Google Calendar through the healer portal and may also revoke access through their Google Account settings.',
