@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
+import HealiePortalHeader from "@/src/features/healie/components/HealiePortalHeader";
 import {
   PublicSiteHeader,
   publicMarketingNavLinks,
@@ -100,14 +101,14 @@ import { getAccessTokenFromRequestCookies } from "@/src/shared/lib/serverSupabas
 
 async function EivaSessionRouteContent({
   searchParams,
-}: EivaSessionRouteProps) {
+  accessToken,
+}: EivaSessionRouteProps & { accessToken: string | null }) {
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const sessionId = resolvedSearchParams?.session_id?.trim();
   const nextPath = sessionId
     ? `/eiva-session?session_id=${encodeURIComponent(sessionId)}`
     : "/eiva-session";
 
-  const accessToken = await getAccessTokenFromRequestCookies();
   if (!accessToken) {
     return <EivaSessionPage guestMode={true} />;
   }
@@ -125,16 +126,24 @@ async function EivaSessionRouteContent({
   );
 }
 
-export default function EivaSessionRoute(props: EivaSessionRouteProps) {
+export default async function EivaSessionRoute({
+  searchParams,
+}: EivaSessionRouteProps) {
+  const accessToken = await getAccessTokenFromRequestCookies();
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <div className="mx-auto w-[min(100%,1180px)] px-6 pt-7 sm:px-8 [&_header]:mb-4">
-        <PublicSiteHeader
-          navLinks={publicMarketingNavLinks}
-          currentPath="/eiva-session"
-          forcePublicNav
-        />
-      </div>
+      {accessToken ? (
+        <HealiePortalHeader />
+      ) : (
+        <div className="mx-auto w-[min(100%,1180px)] px-6 pt-7 sm:px-8 [&_header]:mb-4">
+          <PublicSiteHeader
+            navLinks={publicMarketingNavLinks}
+            currentPath="/eiva-session"
+            forcePublicNav
+          />
+        </div>
+      )}
       <div className="min-h-0 flex-1">
         <Suspense
           fallback={
@@ -145,7 +154,10 @@ export default function EivaSessionRoute(props: EivaSessionRouteProps) {
             />
           }
         >
-          <EivaSessionRouteContent {...props} />
+          <EivaSessionRouteContent
+            searchParams={searchParams}
+            accessToken={accessToken}
+          />
         </Suspense>
       </div>
     </div>

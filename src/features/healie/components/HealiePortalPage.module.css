@@ -188,23 +188,35 @@
 }
 
 .summaryMetricCard {
-  border: 1px solid var(--color-shehealy-line);
-  border-radius: 10px;
-  padding: 22px;
-  background: linear-gradient(
-    180deg,
-    var(--color-shehealy-surface-start) 0%,
-    var(--color-shehealy-surface-end) 100%
-  );
-  box-shadow: 0 24px 80px var(--color-shehealy-shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 20px;
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 15px 35px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.summaryMetricCard:hover {
+  transform: translateY(-3px) translateZ(0);
+  border-color: rgba(174, 135, 239, 0.22);
+  background: #ffffff;
+  box-shadow: 0 18px 35px rgba(109, 87, 146, 0.08);
 }
 
 .summaryMetricValue {
   margin: 0;
   color: var(--color-shehealy-ink);
-  font-size: clamp(1.52rem, 3.2vw, 2.47rem);
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 2.5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 
 .loadingHeader,
@@ -361,14 +373,17 @@
 .consultationTabRail {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: fit-content;
   max-width: 100%;
-  padding: 4px;
-  border: 1px solid rgba(82, 67, 112, 0.08);
-  border-radius: 12px;
-  background: rgba(247, 242, 255, 0.6);
-  box-shadow: 0 10px 30px var(--color-shehealy-shadow-soft);
+  padding: 6px;
+  border: 1px solid rgba(174, 135, 239, 0.16);
+  border-radius: 14px;
+  background: rgba(247, 242, 255, 0.75);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    0 10px 30px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
   overflow-x: auto;
 }
 
@@ -376,21 +391,18 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 0 18px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: var(--color-shehealy-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    box-shadow 180ms ease;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .consultationTabButton:hover {
@@ -401,22 +413,30 @@
 .consultationTabButtonActive,
 .consultationTabButtonActive:hover {
   background: white;
-  color: var(--color-shehealy-ink);
-  box-shadow: 0 4px 12px rgba(109, 87, 146, 0.08);
+  color: var(--color-shehealy-lilac-500);
+  box-shadow:
+    0 4px 15px rgba(174, 135, 239, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
 .consultationTabCount {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: 8px;
-  background: rgba(174, 135, 239, 0.12);
-  color: inherit;
-  font-size: 0.76rem;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(174, 135, 239, 0.1);
+  color: var(--color-shehealy-muted);
+  font-size: 0.72rem;
   font-weight: 700;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.consultationTabButtonActive .consultationTabCount {
+  background: rgba(174, 135, 239, 0.2);
+  color: var(--color-shehealy-lilac-500);
 }
 
 .consultationTabButtonActive .consultationTabCount {
@@ -452,14 +472,12 @@
 .consultationTableInteractiveRow {
   cursor: pointer;
   outline: none;
-  transition:
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .consultationTableInteractiveRow:hover,
 .consultationTableInteractiveRow:focus-visible {
-  background: rgba(174, 135, 239, 0.08);
+  background: rgba(247, 242, 255, 0.45);
   box-shadow: inset 3px 0 0 var(--color-shehealy-lilac-500);
 }
 
@@ -477,10 +495,11 @@
   width: 42px;
   height: 42px;
   flex: 0 0 42px;
-  border-radius: 8px;
-  background: var(--color-shehealy-accent-soft);
-  color: var(--color-shehealy-ink);
-  font-size: 0.80rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(174, 135, 239, 0.16);
+  background: rgba(174, 135, 239, 0.08);
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.82rem;
   font-weight: 700;
 }
 
@@ -514,41 +533,47 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 0.70rem;
+  min-height: 28px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  letter-spacing: 0.02em;
 }
 
 .modeBadge {
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-muted);
+  border: 1px solid rgba(82, 67, 112, 0.04);
 }
 
 .statusPending {
-  background: rgba(253, 193, 78, 0.16);
-  border: 1px solid rgba(221, 163, 18, 0.28);
-  color: #9b6a00;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  color: #d97706;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.04);
 }
 
 .statusConfirmed {
-  background: rgba(174, 135, 239, 0.14);
-  border: 1px solid rgba(174, 135, 239, 0.28);
-  color: var(--color-shehealy-lilac-700);
+  background: rgba(174, 135, 239, 0.08);
+  border: 1px solid rgba(174, 135, 239, 0.22);
+  color: var(--color-shehealy-lilac-500);
+  box-shadow: 0 2px 8px rgba(174, 135, 239, 0.04);
 }
 
 .statusCompleted {
-  background: var(--color-shehealy-success-soft);
-  border: 1px solid var(--color-shehealy-success-border);
-  color: #2d7a47;
+  background: rgba(70, 113, 87, 0.08);
+  border: 1px solid rgba(131, 180, 148, 0.22);
+  color: var(--color-shehealy-success-text);
+  box-shadow: 0 2px 8px rgba(70, 113, 87, 0.04);
 }
 
 .statusCancelled {
-  background: var(--color-shehealy-rose-soft);
-  border: 1px solid var(--color-shehealy-rose-border);
+  background: rgba(214, 104, 138, 0.08);
+  border: 1px solid rgba(214, 104, 138, 0.2);
   color: var(--color-shehealy-rose-text);
+  box-shadow: 0 2px 8px rgba(214, 104, 138, 0.04);
 }
 
 .statusDefault {
@@ -913,21 +938,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: 30px;
   padding: 0 14px;
-  background: var(--color-shehealy-ink);
-  color: white;
+  background: linear-gradient(135deg, var(--color-shehealy-lilac-500) 0%, #8958e8 100%);
+  color: white !important;
+  box-shadow: 0 4px 12px rgba(174, 135, 239, 0.25);
   border-radius: 999px;
   text-decoration: none;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  transition: transform 120ms ease, background-color 120ms ease;
-  margin-top: 6px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  margin-top: 8px;
 }
 
 .metricCardAction:hover {
   transform: translateY(-1px);
-  background-color: var(--color-shehealy-muted);
+  box-shadow: 0 6px 15px rgba(174, 135, 239, 0.35);
+  filter: brightness(1.05);
 }
 
 .metricCardDescription {
@@ -939,17 +966,32 @@
 
 /* Checklist Side Card */
 .checklistCard {
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 10px;
-  background: var(--color-shehealy-surface-card);
-  padding: 18px;
+  border: 1px solid rgba(174, 135, 239, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(246, 238, 254, 0.6) 100%
+  );
+  box-shadow:
+    0 10px 25px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  padding: 22px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.checklistCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 15px 30px rgba(109, 87, 146, 0.06);
+  border-color: rgba(174, 135, 239, 0.28);
 }
 
 .checklistTitle {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--color-shehealy-ink);
+  letter-spacing: -0.01em;
 }
 
 .checklistList {
@@ -958,28 +1000,36 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .checklistList li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.85rem;
+  gap: 12px;
+  font-size: 0.88rem;
   color: var(--color-shehealy-muted);
 }
 
 .checkIcon {
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(174, 135, 239, 0.1);
+  font-size: 0.85rem;
   flex-shrink: 0;
 }
 
 .checklistHelpText {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-size: 0.8rem;
   color: var(--color-shehealy-muted);
-  border-top: 1px dashed var(--color-shehealy-line-soft);
-  padding-top: 10px;
+  border-top: 1px dashed rgba(174, 135, 239, 0.16);
+  padding-top: 12px;
+  line-height: 1.4;
 }
 
 @keyframes portalShimmer {
@@ -1416,5 +1466,263 @@
   
   .consultationTimeMode {
     align-items: flex-start;
+  }
+}
+
+/* Redesigned Clean Dashboard Hero */
+.dashboardHeroClean {
+  position: relative;
+  padding: 40px 48px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 28px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(246, 238, 254, 0.72) 40%,
+    rgba(254, 240, 248, 0.68) 100%
+  );
+  box-shadow:
+    0 15px 35px var(--color-shehealy-shadow-soft),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+}
+
+.dashboardHeroClean::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(174, 135, 239, 0.2) 0%, transparent 70%);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.dashboardHeroClean::before {
+  content: '';
+  position: absolute;
+  bottom: -30%;
+  left: -10%;
+  width: 250px;
+  height: 250px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(247, 216, 234, 0.26) 0%, transparent 70%);
+  filter: blur(35px);
+  pointer-events: none;
+}
+
+.dashboardTitle {
+  margin: 0;
+  color: var(--color-shehealy-ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.dashboardBody {
+  margin: 8px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 600px;
+}
+
+.dashboardPulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(174, 135, 239, 0.18);
+  color: var(--color-shehealy-ink);
+  font-size: 0.88rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  width: fit-content;
+  box-shadow: 0 4px 12px rgba(109, 87, 146, 0.04);
+}
+
+.pulseDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.pulseDot::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  border-radius: 50%;
+  animation: statusDotPulse 2s infinite ease-in-out;
+}
+
+@keyframes statusDotPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.pulseDotWarning {
+  background-color: #f59e0b;
+}
+.pulseDotWarning::after {
+  border: 2px solid rgba(245, 158, 11, 0.5);
+}
+
+.pulseDotInfo {
+  background-color: var(--color-shehealy-lilac-500);
+}
+.pulseDotInfo::after {
+  border: 2px solid rgba(174, 135, 239, 0.5);
+}
+
+.pulseDotSuccess {
+  background-color: var(--color-shehealy-success-text);
+}
+.pulseDotSuccess::after {
+  border: 2px solid rgba(131, 180, 148, 0.5);
+}
+
+/* High fidelity button overrides inside hero */
+.primaryAction {
+  background: linear-gradient(135deg, var(--color-shehealy-lilac-500) 0%, #8958e8 100%);
+  color: white !important;
+  box-shadow: 0 8px 25px rgba(174, 135, 239, 0.35);
+  border: none;
+  font-weight: 600;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.primaryAction:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(174, 135, 239, 0.45);
+  filter: brightness(1.05);
+}
+
+.secondaryAction {
+  background: rgba(255, 255, 255, 0.5);
+  border: 1.5px solid rgba(174, 135, 239, 0.2);
+  color: var(--color-shehealy-ink) !important;
+  backdrop-filter: blur(5px);
+  box-shadow: 0 4px 15px var(--color-shehealy-shadow-soft);
+  font-weight: 600;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.secondaryAction:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(174, 135, 239, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(109, 87, 146, 0.08);
+}
+
+/* Line Clamps to reduce text-heavy views */
+.lineClamp3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-clamp: 3;
+}
+
+.lineClamp2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-clamp: 2;
+}
+
+/* Premium quote style wrapper for summary text blocks */
+.itemSummaryQuote {
+  margin: 14px 0;
+  padding: 14px 18px;
+  background: rgba(247, 242, 255, 0.22);
+  border-left: 3px solid var(--color-shehealy-lilac-300);
+  border-radius: 4px 16px 16px 4px;
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--color-shehealy-muted);
+  line-height: 1.6;
+}
+
+/* Make panels look more premium */
+.panel {
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 15px 35px var(--color-shehealy-shadow-soft);
+  border-radius: 24px;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.panel:hover {
+  box-shadow: 0 20px 45px rgba(109, 87, 146, 0.08);
+}
+
+.consultationCard,
+.itemCard {
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(109, 87, 146, 0.02);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.consultationCard:hover,
+.itemCard:hover {
+  transform: translateY(-3px) translateZ(0);
+  border-color: rgba(174, 135, 239, 0.22);
+  background: #ffffff;
+  box-shadow: 0 16px 30px rgba(109, 87, 146, 0.06);
+}
+
+/* Upgrade date badge container */
+.calendarBadge {
+  background: #ffffff !important;
+  border: 1.5px solid rgba(174, 135, 239, 0.22) !important;
+  box-shadow: 0 4px 10px rgba(109, 87, 146, 0.04);
+}
+
+.calendarMonth {
+  background: linear-gradient(135deg, var(--color-shehealy-lilac-500) 0%, #8958e8 100%) !important;
+}
+
+/* Responsive layout adjustments */
+@media (max-width: 868px) {
+  .dashboardHeroClean {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 32px;
+    gap: 24px;
+  }
+
+  .heroActions {
+    width: 100%;
   }
 }

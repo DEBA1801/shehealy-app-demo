@@ -463,7 +463,7 @@ export function WomensWellbeingPage() {
               
               <motion.div variants={heroItemVariants} className="mt-8 flex flex-wrap gap-4">
                 <Link
-                  href="/auth?next=/healie/healers&type=healie"
+                  href="/healers"
                   className="rounded-full bg-shehealy-rose-text px-7 py-3 text-sm font-semibold text-white shadow-[0_4px_18px_rgba(138,95,124,0.35)] transition hover:opacity-95 hover:shadow-[0_6px_24px_rgba(138,95,124,0.45)] hover:-translate-y-0.5 cursor-pointer"
                 >
                   Find Growth Specialist
@@ -973,9 +973,7 @@ export function WomensWellbeingPage() {
       <section className="bg-white border-t border-shehealy-line-soft px-6 py-8 text-center text-xs text-shehealy-muted font-light">
         <div className="mx-auto max-w-4xl">
           <p>
-            <strong>Disclaimer:</strong> SheHealy provides digital supportive care, educational tools, and access 
-            to independent, certified healthcare professionals. SheHealy does not provide clinical diagnoses, 
-            prescribe medications, or replace regular in-person medical/psychiatric evaluations.
+            <strong>Disclaimer:</strong> EIVA provides digital supportive care, educational tools, and access to independent, certified healthcare professionals. EIVA does not provide clinical diagnoses, prescribe medications, or replace regular in-person medical/psychiatric evaluations.
           </p>
         </div>
       </section>

@@ -2,7 +2,7 @@ import type { LegalDocument } from './LegalDocumentPage';
 
 export const privacyDocument: LegalDocument = {
   title: 'Privacy Policy',
-  effectiveDate: 'June 29, 2026',
+  effectiveDate: 'July 13, 2026',
   isPublished: true,
   summary:
     'SheHealy is a women\'s emotional and mental wellness platform operated from India. This policy explains how SheHealy collects, uses, shares, protects, and retains personal data for shehealy.com and EIVA.',
@@ -25,6 +25,10 @@ export const privacyDocument: LegalDocument = {
             ['EIVA conversation content', 'Service delivery, safety monitoring'],
             ['PHQ-9 and GAD-7 screening responses', 'Clinical pre-screening'],
             ['Appointment and booking details', 'Consultation management'],
+            [
+              'Google Calendar connection data for healers',
+              'Optional calendar selection and synchronization of confirmed SheHealy appointments',
+            ],
             ['Device type, browser, IP address', 'Security and service improvement'],
           ],
         },
@@ -118,6 +122,53 @@ export const privacyDocument: LegalDocument = {
       heading: '1.8 Your Content - Ownership and Processing',
       paragraphs: [
         'Users retain full ownership of all personal content they create on SheHealy, including journal entries, EIVA chat messages, mood logs, check-in responses, and voice notes. By using SheHealy, you grant SheHealy a limited, non-exclusive, royalty-free licence to process, store, and use your content solely to deliver and improve the service to you. SheHealy will not use your personal content for advertising, third-party sale, or commercial exploitation. Anonymised and aggregated insights derived from content may be used for platform improvement and research.',
+      ],
+    },
+    {
+      heading: '1.8A Google Calendar Integration and Google User Data',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'SheHealy offers healers an optional Google Calendar integration. Connecting Google Calendar is not required to use the healer portal. SheHealy requests Google authorization only after a healer chooses to connect the integration and Google displays the permissions being requested.',
+        },
+        {
+          type: 'table',
+          headers: ['Google OAuth scope', 'Access and purpose'],
+          rows: [
+            [
+              'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+              'Reads the healer\'s calendar list and calendar metadata, including calendar identifiers, names, primary-calendar status, and access role, so the healer can choose which calendar will receive SheHealy appointments.',
+            ],
+            [
+              'https://www.googleapis.com/auth/calendar.events',
+              'Permits access to calendar events. SheHealy uses this scope to create, update, and delete only the private SheHealy appointment events managed by the integration when a consultation is confirmed, rescheduled, moved to another selected calendar, or cancelled. The integration does not fetch or display the healer\'s existing unrelated event list.',
+            ],
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'When a healer connects Google Calendar, SheHealy accesses and processes the Google account identifier associated with the primary calendar, calendar identifiers and names, the granted scope list, and OAuth access and refresh tokens. A synchronized event may contain the consultation date and time, consultation mode, the healie\'s first name, an in-person location when applicable, a private SheHealy appointment identifier, and a link back to the healer\'s SheHealy appointment page. Events created by the integration are marked private.',
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy uses Google user data solely to provide and maintain the healer-facing Google Calendar synchronization feature. Google user data is not sold, rented, used for advertising or retargeting, used to determine creditworthiness, provided to data brokers or information resellers, or used to train general-purpose or personalized artificial intelligence or machine-learning models.',
+        },
+        {
+          type: 'paragraph',
+          text: 'We do not disclose Google user data to unrelated third parties. Data may be processed by our contracted cloud hosting and infrastructure providers only as necessary to operate and secure the integration, or disclosed where required by applicable law. Human access is restricted to circumstances where the healer has given affirmative permission, access is necessary to investigate a security or technical incident, or disclosure is legally required.',
+        },
+        {
+          type: 'paragraph',
+          text: 'OAuth access and refresh tokens are encrypted at rest and protected in transit. Access is limited to authorized SheHealy systems and personnel with an operational need. We maintain reasonable technical and organizational safeguards designed to prevent unauthorized access, use, alteration, loss, or disclosure.',
+        },
+        {
+          type: 'paragraph',
+          text: 'A healer can stop synchronization from the Google Calendar settings in the SheHealy healer portal and can separately revoke SheHealy access from the security settings of their Google Account. Disconnecting in SheHealy clears the stored OAuth access token, refresh token, token expiry, selected calendar identifier, and selected calendar name, and stops future synchronization. Existing events already created in Google Calendar may remain in that calendar and can be deleted by the healer. Limited connection and synchronization records may be retained for account administration, security, troubleshooting, and legal compliance and are deleted or anonymised when no longer required. A healer may request deletion by emailing info@shehealy.com, subject to applicable legal retention obligations.',
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy\'s use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy.',
+        },
       ],
     },
     {
@@ -554,7 +605,7 @@ export const refundDocument: LegalDocument = {
 
 export const termsConditionsDocument: LegalDocument = {
   title: 'Terms & Conditions',
-  effectiveDate: 'June 29, 2026',
+  effectiveDate: 'July 13, 2026',
   isPublished: true,
   summary:
     'These terms describe SheHealy subscriptions, consultations, practitioner standards, EIVA, confidentiality, platform availability, and account termination. They are governed by the laws of India and apply to global users of shehealy.com.',
@@ -613,6 +664,37 @@ export const termsConditionsDocument: LegalDocument = {
             'Consultation sessions are 50-60 minutes unless otherwise specified.',
             'Clinical records are maintained per Indian medical record guidelines (minimum 7 years).',
           ],
+        },
+      ],
+    },
+    {
+      heading: 'Google Calendar Integration for Healers',
+      blocks: [
+        {
+          type: 'paragraph',
+          text: 'Eligible healers may optionally connect a Google Account to synchronize confirmed SheHealy appointments with a calendar selected by the healer. The integration is not required to use the healer portal. By choosing to connect it and approving Google\'s authorization screen, the healer authorizes SheHealy to use the permissions described below for this feature.',
+        },
+        {
+          type: 'list',
+          items: [
+            'The calendar.calendarlist.readonly scope is used to read calendar identifiers, names, primary-calendar status, and access roles so the healer can select a destination calendar.',
+            'The calendar.events scope permits calendar-event access and is used by SheHealy to create, update, move, and delete private events managed by SheHealy for confirmed, rescheduled, or cancelled consultations.',
+            'A synchronized event may include appointment date and time, consultation mode, the healie\'s first name, an applicable in-person location, and a link to the appointment in the healer portal.',
+            'The healer must connect only a Google Account and calendar that they are authorized to use and must keep their Google Account secure.',
+            'The healer may disable synchronization or disconnect Google Calendar through the healer portal and may also revoke access through their Google Account settings.',
+          ],
+        },
+        {
+          type: 'paragraph',
+          text: 'Disconnecting stops future synchronization and clears SheHealy\'s stored OAuth credentials and selected-calendar details. It does not necessarily remove events that were already created in Google Calendar; the healer remains responsible for reviewing or deleting those existing events where appropriate. Appointment records retained independently within SheHealy remain governed by these Terms and the SheHealy Privacy Policy.',
+        },
+        {
+          type: 'paragraph',
+          text: 'Google Calendar is a third-party service provided by Google. Its availability, security, authorization process, and service changes are outside SheHealy\'s control and are subject to Google\'s applicable terms and policies. SheHealy does not guarantee uninterrupted synchronization and is not responsible for delays or failures caused by Google, internet connectivity, expired or revoked authorization, calendar permissions, or changes made directly in Google Calendar. Healers should verify critical appointment details within the SheHealy healer portal.',
+        },
+        {
+          type: 'paragraph',
+          text: 'SheHealy handles information received from Google APIs as described in the SheHealy Privacy Policy and in accordance with the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy.',
         },
       ],
     },

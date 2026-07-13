@@ -300,7 +300,7 @@ export default function HealieConsultationsIndexPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
+        <section className={`${styles.hero} ${styles.dashboardHeroClean}`}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Consultations</p>
             <h1 className={styles.title}>Your Consultation Hub</h1>

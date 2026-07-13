@@ -197,7 +197,7 @@ export function MentalHealthSupportPage() {
               </motion.p>
               <motion.div variants={heroItemVariants} className="mt-8 flex flex-wrap gap-4">
                 <Link
-                  href="/auth?next=/healie/healers&type=healie"
+                  href="/healers"
                   className="rounded-full bg-shehealy-lilac-500 px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_18px_rgba(174,135,239,0.35)] transition hover:bg-shehealy-lilac-600 hover:shadow-[0_6px_24px_rgba(174,135,239,0.45)]"
                 >
                   Consult a Healer
@@ -434,9 +434,7 @@ export function MentalHealthSupportPage() {
       <section className="bg-white border-t border-shehealy-line-soft px-6 py-8 text-center text-xs text-shehealy-muted">
         <div className="mx-auto max-w-4xl">
           <p>
-            <strong>Disclaimer:</strong> SheHealy provides digital supportive care, educational tools, and access 
-            to independent, certified healthcare professionals. SheHealy does not provide clinical diagnoses, 
-            prescribe medications, or replace regular in-person medical/psychiatric evaluations.
+            <strong>Disclaimer:</strong> EIVA provides digital supportive care, educational tools, and access to independent, certified healthcare professionals. EIVA does not provide clinical diagnoses, prescribe medications, or replace regular in-person medical/psychiatric evaluations.
           </p>
         </div>
       </section>

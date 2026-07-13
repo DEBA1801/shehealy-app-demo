@@ -60,7 +60,7 @@ export default function HealieChatsIndexPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
+        <section className={`${styles.hero} ${styles.dashboardHeroClean}`}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Chats</p>
             <h1 className={styles.title}>Eiva conversation history</h1>
@@ -137,10 +137,12 @@ export default function HealieChatsIndexPage({
                       </span>
                     </div>
 
-                    <p className={styles.itemBody}>
-                      {chat.preview ??
-                        "This conversation is ready to reopen whenever you want to continue with Eiva."}
-                    </p>
+                    <div className={styles.itemSummaryQuote}>
+                      <p className={styles.itemBody}>
+                        {chat.preview ??
+                          "This conversation is ready to reopen whenever you want to continue with Eiva."}
+                      </p>
+                    </div>
 
                     <div className={styles.inlineActions}>
                       <Link

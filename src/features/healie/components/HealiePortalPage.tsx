@@ -343,18 +343,63 @@ export default function HealiePortalPage({
 
   const emptyConsultationState = getConsultationEmptyState(consultationView);
 
+  const wellnessPulseInfo = useMemo(() => {
+    if (!dashboard) {
+      return {
+        text: "Loading your status...",
+        type: "loading",
+      };
+    }
+
+    const activeAssessment = dashboard.recent_assessments.find((a) => a.can_resume);
+    if (activeAssessment) {
+      return {
+        text: "You have an assessment in progress. Resume it to continue building your wellness summary.",
+        type: "assessment",
+      };
+    }
+
+    if (nextAppointment) {
+      const startsAt = new Date(nextAppointment.starts_at);
+      const isToday = startsAt.toDateString() === new Date().toDateString();
+      if (isToday) {
+        return {
+          text: `You have a consultation scheduled today with ${nextAppointment.healer_name} at ${formatTimeLabel(nextAppointment.starts_at)}.`,
+          type: "consultation",
+        };
+      }
+    }
+
+    return {
+      text: "Your wellness journey is looking stable. Take an assessment or start a chat if you need support.",
+      type: "stable",
+    };
+  }, [dashboard, nextAppointment]);
+
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
+        <section className={`${styles.hero} ${styles.dashboardHeroClean}`}>
           <div className={styles.heroCopy}>
-            <p className={styles.eyebrow}>Healie Portal</p>
-            <h1 className={styles.title}>{greeting}</h1>
-            <p className={styles.body}>
-              This is your Eiva home for guided check-ins, Eiva
-              conversations, summaries, and a clearer view of how your support
-              journey is unfolding.
+            <p className={styles.eyebrow}>Your Wellness Hub</p>
+            <h1 className={`${styles.title} ${styles.dashboardTitle}`}>
+              {greeting}
+            </h1>
+            <p className={`${styles.body} ${styles.dashboardBody}`}>
+              Here is your wellness overview and next steps for today.
             </p>
+            <div className={styles.dashboardPulse}>
+              <span
+                className={`${styles.pulseDot} ${
+                  wellnessPulseInfo.type === "assessment"
+                    ? styles.pulseDotWarning
+                    : wellnessPulseInfo.type === "consultation"
+                      ? styles.pulseDotInfo
+                      : styles.pulseDotSuccess
+                }`}
+              />
+              <span>{wellnessPulseInfo.text}</span>
+            </div>
           </div>
 
           <div className={styles.heroActions}>
@@ -645,10 +690,12 @@ export default function HealiePortalPage({
                           </span>
                         </div>
 
-                        <p className={styles.itemBody}>
-                          {assessment.summary ??
-                            "This session is still underway. Resume it to continue building your summary and next steps."}
-                        </p>
+                        <blockquote className={styles.itemSummaryQuote}>
+                          <p className={`${styles.itemBody} ${styles.lineClamp3}`}>
+                            {assessment.summary ??
+                              "This session is still underway. Resume it to continue building your summary and next steps."}
+                          </p>
+                        </blockquote>
 
                         <div className={styles.inlineActions}>
                           {assessment.can_resume ? (
@@ -745,10 +792,12 @@ export default function HealiePortalPage({
                           </span>
                         </div>
 
-                        <p className={styles.itemBody}>
-                          {chat.preview ??
-                            "This chat is ready for you to continue whenever you need support."}
-                        </p>
+                        <div className={styles.itemSummaryQuote}>
+                          <p className={`${styles.itemBody} ${styles.lineClamp2}`}>
+                            {chat.preview ??
+                              "This chat is ready for you to continue whenever you need support."}
+                          </p>
+                        </div>
 
                         <div className={styles.inlineActions}>
                           <Link

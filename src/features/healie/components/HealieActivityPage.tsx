@@ -243,7 +243,7 @@ export default function HealieActivityPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
+        <section className={`${styles.hero} ${styles.dashboardHeroClean}`}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Activity</p>
             <h1 className={styles.title}>Your healie journey activity</h1>

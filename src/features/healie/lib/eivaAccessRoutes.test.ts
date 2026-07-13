@@ -41,13 +41,14 @@ test('EIVA chat session read route enforces chat feature access', () => {
   assert.match(getHandler, /feature:\s*["']chat["']/);
 });
 
-test('public EIVA session route renders the public site header instead of portal navigation', () => {
+test('EIVA session route chooses navigation based on the authenticated session', () => {
   const source = readRoute('app/eiva-session/page.tsx');
 
   assert.match(source, /PublicSiteHeader/);
   assert.match(source, /publicMarketingNavLinks/);
   assert.match(source, /forcePublicNav/);
-  assert.doesNotMatch(source, /HealiePortalHeader/);
+  assert.match(source, /HealiePortalHeader/);
+  assert.match(source, /accessToken\s*\?\s*\(/);
 });
 
 test('guest EIVA chat route can render the public site header instead of portal navigation', () => {

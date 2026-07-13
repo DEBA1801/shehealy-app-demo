@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import PortalHealerCard from './PortalHealerCard';
@@ -16,13 +16,11 @@ type FilterOverlay = 'expertise' | 'language' | 'specialization' | null;
 function extractFilterOptions(healers: HealerRecord[]) {
   const focusAreasSet = new Set<string>();
   const languagesSet = new Set<string>();
-  const modesSet = new Set<string>();
   const specializationsSet = new Set<string>();
 
   for (const healer of healers) {
     for (const area of healer.focusAreas) focusAreasSet.add(area);
     for (const lang of healer.languages) languagesSet.add(lang);
-    for (const mode of healer.consultationModes) modesSet.add(mode);
     if (healer.specialization) {
       specializationsSet.add(healer.specialization);
     }
@@ -31,26 +29,15 @@ function extractFilterOptions(healers: HealerRecord[]) {
   return {
     focusAreas: [...focusAreasSet].sort(),
     languages: [...languagesSet].sort(),
-    modes: [...modesSet].sort(),
     specializations: [...specializationsSet].sort(),
   };
-}
-
-function formatModeLabel(mode: string): string {
-  switch (mode) {
-    case 'voice': return 'Voice';
-    case 'video': return 'Video';
-    case 'chat': return 'Chat';
-    case 'in_person': return 'In-person';
-    default: return mode;
-  }
 }
 
 export default function PortalHealerFilters({ healers }: PortalHealerFiltersProps) {
   const [selectedFocusAreas, setSelectedFocusAreas] = useState<Set<string>>(new Set());
   const [selectedLanguages, setSelectedLanguages] = useState<Set<string>>(new Set());
-  const [selectedModes, setSelectedModes] = useState<Set<string>>(new Set());
   const [selectedSpecializations, setSelectedSpecializations] = useState<Set<string>>(new Set());
+  const [currentPage, setCurrentPage] = useState(1);
   const [openOverlay, setOpenOverlay] = useState<FilterOverlay>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
 
@@ -80,10 +67,13 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
     };
   }, [openOverlay]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedFocusAreas, selectedLanguages, selectedSpecializations]);
+
   const hasActiveFilters =
     selectedFocusAreas.size > 0 ||
     selectedLanguages.size > 0 ||
-    selectedModes.size > 0 ||
     selectedSpecializations.size > 0;
 
   const filteredHealers = useMemo(() => {
@@ -103,13 +93,6 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
       }
 
       if (
-        selectedModes.size > 0 &&
-        !healer.consultationModes.some((mode) => selectedModes.has(mode))
-      ) {
-        return false;
-      }
-
-      if (
         selectedSpecializations.size > 0 &&
         (!healer.specialization || !selectedSpecializations.has(healer.specialization))
       ) {
@@ -118,7 +101,17 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
 
       return true;
     });
-  }, [healers, selectedFocusAreas, selectedLanguages, selectedModes, selectedSpecializations]);
+  }, [healers, selectedFocusAreas, selectedLanguages, selectedSpecializations]);
+
+  const itemsPerPage = 12;
+  const totalItems = filteredHealers.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const currentItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredHealers.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredHealers, currentPage]);
+  const rangeStart = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
+  const rangeEnd = Math.min(currentPage * itemsPerPage, totalItems);
 
   function toggleFilter(
     set: Set<string>,
@@ -137,9 +130,9 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
   function clearAll() {
     setSelectedFocusAreas(new Set());
     setSelectedLanguages(new Set());
-    setSelectedModes(new Set());
     setSelectedSpecializations(new Set());
     setOpenOverlay(null);
+    setCurrentPage(1);
   }
 
   function toggleOverlay(overlay: Exclude<FilterOverlay, null>) {
@@ -367,25 +360,6 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
           </>
         )}
 
-        {options.modes.length > 1 && (
-          <>
-            <div className={styles.filterDivider} />
-            <span className={styles.filterLabel}>Mode</span>
-            <div className={styles.chipGroup}>
-              {options.modes.map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={selectedModes.has(mode) ? styles.chipActive : styles.chip}
-                  onClick={() => toggleFilter(selectedModes, setSelectedModes, mode)}
-                >
-                  {formatModeLabel(mode)}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
         {hasActiveFilters && (
           <>
             <div className={styles.filterDivider} />
@@ -397,12 +371,58 @@ export default function PortalHealerFilters({ healers }: PortalHealerFiltersProp
       </div>
 
       {/* Results */}
-      {filteredHealers.length > 0 ? (
-        <section className={styles.grid}>
-          {filteredHealers.map((healer) => (
-            <PortalHealerCard key={healer.id} healer={healer} />
-          ))}
-        </section>
+      {currentItems.length > 0 ? (
+        <>
+          <section className={styles.grid}>
+            {currentItems.map((healer) => (
+              <PortalHealerCard key={healer.id} healer={healer} />
+            ))}
+          </section>
+
+          {totalPages > 1 && (
+            <div className={styles.paginationBar}>
+              <div className={styles.paginationInfo}>
+                Showing {rangeStart} to {rangeEnd} of {totalItems} healers
+              </div>
+              <div className={styles.paginationControls}>
+                <button
+                  type="button"
+                  className={styles.paginationBtn}
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  aria-label="Previous page"
+                >
+                  <ChevronLeft size={16} />
+                  <span>Prev</span>
+                </button>
+
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    className={page === currentPage ? styles.paginationBtnActive : styles.paginationBtn}
+                    onClick={() => setCurrentPage(page)}
+                    aria-label={`Page ${page}`}
+                    aria-current={page === currentPage ? 'page' : undefined}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className={styles.paginationBtn}
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+                  aria-label="Next page"
+                >
+                  <span>Next</span>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       ) : (
         <section className={styles.emptyState}>
           <Search className={styles.emptyIcon} size={40} strokeWidth={1.5} />

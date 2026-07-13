@@ -81,7 +81,7 @@ export default function HealieReportsIndexPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <section className={styles.hero}>
+        <section className={`${styles.hero} ${styles.dashboardHeroClean}`}>
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>Reports</p>
             <h1 className={styles.title}>
@@ -155,10 +155,12 @@ export default function HealieReportsIndexPage({
                         </span>
                       </div>
 
-                      <p className={styles.itemBody}>
-                        {assessment.summary ??
-                          "Your completed check-in summary will appear here once it is available."}
-                      </p>
+                      <blockquote className={styles.itemSummaryQuote}>
+                        <p className={styles.itemBody}>
+                          {assessment.summary ??
+                            "Your completed check-in summary will appear here once it is available."}
+                        </p>
+                      </blockquote>
 
                       <div className={styles.inlineActions}>
                         <Link
@@ -246,10 +248,12 @@ export default function HealieReportsIndexPage({
                         </span>
                       </div>
 
-                      <p className={styles.itemBody}>
-                        {assessment.summary ??
-                          "Resume this check-in to complete your report and get the clearest next-step guidance."}
-                      </p>
+                      <blockquote className={styles.itemSummaryQuote}>
+                        <p className={styles.itemBody}>
+                          {assessment.summary ??
+                            "Resume this check-in to complete your report and get the clearest next-step guidance."}
+                        </p>
+                      </blockquote>
 
                       <div className={styles.inlineActions}>
                         <Link
