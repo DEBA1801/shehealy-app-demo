@@ -91,6 +91,18 @@ type TwilioAccessTokenConstructor = {
   VideoGrant: new (params: { room: string }) => unknown;
 };
 
+type TwilioRoomInstance = {
+  sid?: string;
+  status?: string;
+};
+
+type TwilioVideoRoomsClient = {
+  (roomSidOrName: string): {
+    fetch: () => Promise<TwilioRoomInstance>;
+  };
+  create: (params: Record<string, unknown>) => Promise<TwilioRoomInstance>;
+};
+
 const TWILIO_MAX_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 function getTimestampMs(value: string | null | undefined): number {
@@ -123,6 +135,10 @@ function hasAppointmentEndTimePassed(params: {
 
 export function buildAppointmentVideoRoomName(appointmentId: string): string {
   return `shehealy-appt-${normalizeAppointmentId(appointmentId)}`;
+}
+
+export function isTwilioRoomReusable(status: string | null | undefined): boolean {
+  return status === 'in-progress';
 }
 
 export function getAppointmentVideoJoinPath(params: {
@@ -363,7 +379,7 @@ async function getAppointmentVideoRoomByAppointmentId(
   return data ?? null;
 }
 
-async function createTwilioRoom(roomName: string): Promise<{ sid: string | null }> {
+async function getTwilioVideoRoomsClient(): Promise<TwilioVideoRoomsClient> {
   const config = assertTwilioVideoConfiguration();
   const twilioModule = (await import('twilio')) as {
     default?: (
@@ -373,9 +389,7 @@ async function createTwilioRoom(roomName: string): Promise<{ sid: string | null 
     ) => {
       video: {
         v1: {
-          rooms: {
-            create: (params: Record<string, unknown>) => Promise<{ sid?: string }>;
-          };
+          rooms: TwilioVideoRoomsClient;
         };
       };
     };
@@ -389,16 +403,83 @@ async function createTwilioRoom(roomName: string): Promise<{ sid: string | null 
   const client = createClient(config.apiKeySid, config.apiKeySecret, {
     accountSid: config.accountSid,
   });
-  const room = await client.video.v1.rooms.create({
+
+  return client.video.v1.rooms;
+}
+
+function isTwilioRoomNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const candidate = error as { code?: unknown; status?: unknown };
+
+  return candidate.status === 404 || candidate.code === 20404;
+}
+
+async function fetchTwilioRoom(
+  rooms: TwilioVideoRoomsClient,
+  roomSidOrName: string
+): Promise<TwilioRoomInstance | null> {
+  try {
+    return await rooms(roomSidOrName).fetch();
+  } catch (error) {
+    if (isTwilioRoomNotFoundError(error)) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+async function createTwilioRoom(
+  rooms: TwilioVideoRoomsClient,
+  roomName: string
+): Promise<TwilioRoomInstance> {
+  return rooms.create({
     uniqueName: roomName,
     type: 'group',
     maxParticipants: 2,
     recordParticipantsOnConnect: false,
   });
+}
 
-  return {
-    sid: room.sid ?? null,
-  };
+async function getOrCreateActiveTwilioRoom(params: {
+  existingRoom: AppointmentVideoRoomRecord | null;
+  roomName: string;
+}): Promise<TwilioRoomInstance> {
+  const rooms = await getTwilioVideoRoomsClient();
+
+  if (params.existingRoom?.room_sid) {
+    const storedRoom = await fetchTwilioRoom(rooms, params.existingRoom.room_sid);
+
+    if (storedRoom && isTwilioRoomReusable(storedRoom.status)) {
+      return storedRoom;
+    }
+  }
+
+  const activeRoom = await fetchTwilioRoom(rooms, params.roomName);
+
+  if (activeRoom && isTwilioRoomReusable(activeRoom.status)) {
+    return activeRoom;
+  }
+
+  try {
+    return await createTwilioRoom(rooms, params.roomName);
+  } catch (creationError) {
+    // A healer and healie can request a replacement simultaneously. The winner
+    // creates the room; the other request reuses that same active room.
+    const concurrentlyCreatedRoom = await fetchTwilioRoom(rooms, params.roomName);
+
+    if (
+      concurrentlyCreatedRoom &&
+      isTwilioRoomReusable(concurrentlyCreatedRoom.status)
+    ) {
+      return concurrentlyCreatedRoom;
+    }
+
+    throw creationError;
+  }
 }
 
 async function upsertAppointmentVideoRoom(params: {
@@ -457,18 +538,17 @@ export async function ensureAppointmentVideoRoom(
 
   const existingRoom = await getAppointmentVideoRoomByAppointmentId(appointment.id);
 
-  if (existingRoom?.room_status === 'created') {
-    return existingRoom;
-  }
-
   const roomName = existingRoom?.room_name ?? buildAppointmentVideoRoomName(appointment.id);
 
   try {
-    const twilioRoom = await createTwilioRoom(roomName);
+    const twilioRoom = await getOrCreateActiveTwilioRoom({
+      existingRoom,
+      roomName,
+    });
     return await upsertAppointmentVideoRoom({
       appointment,
       roomName,
-      roomSid: twilioRoom.sid,
+      roomSid: twilioRoom.sid ?? null,
       roomStatus: 'created',
       lastError: null,
     });

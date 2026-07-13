@@ -9,6 +9,7 @@ import {
   getVideoAccessStateForAppointment,
   getVideoTokenTtlSeconds,
   isAppointmentVideoJoinable,
+  isTwilioRoomReusable,
   shouldAttemptVideoRoomCreationForAppointment,
   type VideoConsultationAppointment,
 } from './videoConsultations.ts';
@@ -37,6 +38,13 @@ test('buildAppointmentVideoRoomName creates a deterministic appointment-owned ro
     buildAppointmentVideoRoomName(baseAppointment.id),
     `shehealy-appt-${baseAppointment.id}`
   );
+});
+
+test('isTwilioRoomReusable only accepts active Twilio rooms', () => {
+  assert.equal(isTwilioRoomReusable('in-progress'), true);
+  assert.equal(isTwilioRoomReusable('completed'), false);
+  assert.equal(isTwilioRoomReusable('failed'), false);
+  assert.equal(isTwilioRoomReusable(null), false);
 });
 
 test('getAppointmentVideoJoinPath returns role-specific portal video paths', () => {

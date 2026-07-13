@@ -25,3 +25,26 @@ test("twilio video room keeps the local preview draggable inside the call stage"
   assert.match(styles, /touch-action:\s*none;/);
   assert.match(styles, /cursor:\s*grab;/);
 });
+
+test("twilio video room surfaces reconnecting and disconnected room states", () => {
+  const source = readSource("src/shared/components/video/TwilioVideoRoom.tsx");
+
+  assert.match(source, /room\.on\("reconnecting"/);
+  assert.match(source, /room\.on\("reconnected"/);
+  assert.match(source, /room\.on\("disconnected"/);
+  assert.match(source, /Connection lost\. You can rejoin the consultation\./);
+  assert.match(source, /Twilio \$\{error\.code\}/);
+  assert.match(source, /roomState === "ended" \|\| roomState === "error"/);
+});
+
+test("twilio-owned media nodes are isolated from React-owned waiting content", () => {
+  const source = readSource("src/shared/components/video/TwilioVideoRoom.tsx");
+  const styles = readSource("src/shared/components/video/ConsultationVideoPage.module.css");
+
+  assert.match(
+    source,
+    /<div className=\{styles\.remoteMedia\} ref=\{remoteMediaRef\} \/>/,
+  );
+  assert.match(source, /<div className=\{styles\.mediaStage\} ref=\{stageRef\}>/);
+  assert.match(styles, /\.waitingState\s*\{[\s\S]*position:\s*absolute;/);
+});

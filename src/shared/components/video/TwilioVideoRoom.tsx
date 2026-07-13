@@ -44,6 +44,11 @@ type TwilioParticipant = {
   on: (event: string, listener: (track: AttachableTrack) => void) => void;
 };
 
+type TwilioRoomError = {
+  code?: number;
+  message?: string;
+};
+
 type TwilioRoom = {
   name: string;
   localParticipant: {
@@ -52,10 +57,16 @@ type TwilioRoom = {
     videoTracks: Map<string, TrackPublication>;
   };
   participants: Map<string, TwilioParticipant>;
-  on: (
-    event: string,
+  on(
+    event: "participantConnected" | "participantDisconnected",
     listener: (participant: TwilioParticipant) => void,
-  ) => void;
+  ): void;
+  on(event: "reconnecting", listener: (error: TwilioRoomError) => void): void;
+  on(event: "reconnected", listener: () => void): void;
+  on(
+    event: "disconnected",
+    listener: (room: TwilioRoom, error?: TwilioRoomError) => void,
+  ): void;
   disconnect: () => void;
 };
 
@@ -168,6 +179,7 @@ export default function TwilioVideoRoom({
   const localMediaRef = useRef<HTMLDivElement | null>(null);
   const remoteMediaRef = useRef<HTMLDivElement | null>(null);
   const roomRef = useRef<TwilioRoom | null>(null);
+  const intentionalDisconnectRef = useRef(false);
   const dragOffsetRef = useRef<PreviewPosition | null>(null);
   const hasDraggedPreviewRef = useRef(false);
   const [roomState, setRoomState] = useState<RoomState>("idle");
@@ -184,6 +196,7 @@ export default function TwilioVideoRoom({
 
   useEffect(() => {
     return () => {
+      intentionalDisconnectRef.current = true;
       stopLocalTracks(roomRef.current);
       roomRef.current?.disconnect();
       roomRef.current = null;
@@ -257,6 +270,13 @@ export default function TwilioVideoRoom({
     }
   }
 
+  function resetRoomMedia(room: TwilioRoom | null): void {
+    stopLocalTracks(room);
+    clearElement(remoteMediaRef.current);
+    clearElement(localMediaRef.current);
+    setRemoteParticipantCount(0);
+  }
+
   async function joinRoom(): Promise<void> {
     if (roomState === "connecting" || roomState === "connected") {
       return;
@@ -265,6 +285,7 @@ export default function TwilioVideoRoom({
     setRoomState("checking");
     setErrorMessage(null);
     setStatusMessage("Checking browser video support.");
+    intentionalDisconnectRef.current = false;
 
     try {
       const Video = (await import("twilio-video")) as {
@@ -329,6 +350,52 @@ export default function TwilioVideoRoom({
           attachParticipant(participant);
         }
       });
+      room.on("reconnecting", (error) => {
+        if (roomRef.current !== room) {
+          return;
+        }
+
+        setRoomState("connecting");
+        setErrorMessage(null);
+        setStatusMessage(
+          error.message
+            ? `Connection interrupted: ${error.message} Reconnecting...`
+            : "Connection interrupted. Reconnecting...",
+        );
+      });
+      room.on("reconnected", () => {
+        if (roomRef.current !== room) {
+          return;
+        }
+
+        setRoomState("connected");
+        setErrorMessage(null);
+        setStatusMessage(`Reconnected to ${room.name}.`);
+      });
+      room.on("disconnected", (disconnectedRoom, error) => {
+        if (roomRef.current !== disconnectedRoom) {
+          return;
+        }
+
+        const intentional = intentionalDisconnectRef.current;
+        intentionalDisconnectRef.current = false;
+        resetRoomMedia(disconnectedRoom);
+        roomRef.current = null;
+
+        if (intentional) {
+          setRoomState("ended");
+          setErrorMessage(null);
+          setStatusMessage("You left the video consultation.");
+          return;
+        }
+
+        const errorCode = error?.code ? ` (Twilio ${error.code})` : "";
+        setRoomState("error");
+        setErrorMessage(
+          `${error?.message || "The video connection ended unexpectedly."}${errorCode}`,
+        );
+        setStatusMessage("Connection lost. You can rejoin the consultation.");
+      });
 
       setRoomState("connected");
       setStatusMessage(`Connected to ${room.name}.`);
@@ -340,20 +407,21 @@ export default function TwilioVideoRoom({
           : "Something went wrong while joining the video consultation.",
       );
       setStatusMessage("Video consultation could not be started.");
-      stopLocalTracks(roomRef.current);
+      intentionalDisconnectRef.current = true;
+      resetRoomMedia(roomRef.current);
       roomRef.current?.disconnect();
       roomRef.current = null;
     }
   }
 
   function leaveRoom(): void {
-    stopLocalTracks(roomRef.current);
-    roomRef.current?.disconnect();
+    const room = roomRef.current;
+    intentionalDisconnectRef.current = true;
+    resetRoomMedia(room);
+    room?.disconnect();
     roomRef.current = null;
-    clearElement(remoteMediaRef.current);
-    clearElement(localMediaRef.current);
-    setRemoteParticipantCount(0);
     setRoomState("ended");
+    setErrorMessage(null);
     setStatusMessage("You left the video consultation.");
   }
 
@@ -438,8 +506,9 @@ export default function TwilioVideoRoom({
 
   return (
     <section className={styles.roomPanel} aria-label="Video consultation room">
-      <div className={styles.stage} ref={stageRef}>
-        <div className={styles.remoteMedia} ref={remoteMediaRef}>
+      <div className={styles.stage}>
+        <div className={styles.mediaStage} ref={stageRef}>
+          <div className={styles.remoteMedia} ref={remoteMediaRef} />
           {!connected || remoteParticipantCount === 0 ? (
             <div className={styles.waitingState}>
               <h2>
@@ -450,26 +519,26 @@ export default function TwilioVideoRoom({
               <p>{statusMessage}</p>
             </div>
           ) : null}
+          <div
+            className={`${styles.localMedia} ${
+              connected ? "" : styles.localMediaHidden
+            } ${draggingPreview ? styles.localMediaDragging : ""}`.trim()}
+            ref={localMediaRef}
+            aria-label="Your camera preview"
+            onPointerDown={startPreviewDrag}
+            onPointerMove={movePreview}
+            onPointerUp={stopPreviewDrag}
+            onPointerCancel={stopPreviewDrag}
+            style={
+              localPreviewPosition
+                ? {
+                    left: `${localPreviewPosition.x}px`,
+                    top: `${localPreviewPosition.y}px`,
+                  }
+                : undefined
+            }
+          />
         </div>
-        <div
-          className={`${styles.localMedia} ${
-            connected ? "" : styles.localMediaHidden
-          } ${draggingPreview ? styles.localMediaDragging : ""}`.trim()}
-          ref={localMediaRef}
-          aria-label="Your camera preview"
-          onPointerDown={startPreviewDrag}
-          onPointerMove={movePreview}
-          onPointerUp={stopPreviewDrag}
-          onPointerCancel={stopPreviewDrag}
-          style={
-            localPreviewPosition
-              ? {
-                  left: `${localPreviewPosition.x}px`,
-                  top: `${localPreviewPosition.y}px`,
-                }
-              : undefined
-          }
-        />
         <div className={styles.controls}>
           {!connected ? (
             <button
@@ -482,7 +551,7 @@ export default function TwilioVideoRoom({
             >
               {busy
                 ? "Connecting..."
-                : roomState === "ended"
+                : roomState === "ended" || roomState === "error"
                   ? "Rejoin"
                   : "Join call"}
             </button>
