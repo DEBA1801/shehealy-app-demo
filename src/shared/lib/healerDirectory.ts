@@ -219,6 +219,7 @@ let healerDirectoryProfilesSupportSpecialization = true;
 type LoadHealerSlotsOptions = {
   refreshAvailability?: boolean;
   normalizeLegacySlots?: boolean;
+  limitPerHealer?: number;
 };
 
 function isMissingHealerPhotoColumnError(
@@ -808,6 +809,39 @@ async function loadHealerSlots(
   }
 
   const slotWindow = getBookableSlotWindow();
+  const limitPerHealer = options.limitPerHealer;
+
+  if (limitPerHealer && limitPerHealer > 0) {
+    const slotResponses = await Promise.all(
+      uniqueHealerUserIds.map(async (healerUserId) => {
+        const { data, error } = await withTimeout(
+          (async () =>
+            supabaseServer
+              .from("healer_availability_slots")
+              .select(
+                "id, healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+              )
+              .eq("healer_user_id", healerUserId)
+              .eq("status", "available")
+              .gte("starts_at", slotWindow.startsAtIso)
+              .lte("starts_at", slotWindow.endsAtIso)
+              .order("starts_at", { ascending: true })
+              .limit(limitPerHealer))(),
+          8000,
+        );
+
+        if (error) {
+          throw new Error(
+            error.message || "Failed to load healer availability slots.",
+          );
+        }
+
+        return [healerUserId, (data ?? []) as SlotRecord[]] as const;
+      }),
+    );
+
+    return new Map(slotResponses.filter(([, slots]) => slots.length > 0));
+  }
 
   const slots: SlotRecord[] = [];
   let offset = 0;
@@ -974,6 +1008,7 @@ async function hydrateHealerRecords(
   options?: {
     refreshAvailability?: boolean;
     normalizeLegacySlots?: boolean;
+    limitPerHealer?: number;
   },
 ): Promise<HealerRecord[]> {
   const healerUserIds = healerProfiles.map((entry) => entry.user_id);
@@ -1004,7 +1039,7 @@ async function buildHealerDirectory(
   options: ListHealersOptions = {},
 ): Promise<HealerRecord[]> {
   const healerProfiles = await loadHealerProfiles(options);
-  return hydrateHealerRecords(healerProfiles);
+  return hydrateHealerRecords(healerProfiles, { limitPerHealer: 1 });
 }
 
 async function buildHealerById(

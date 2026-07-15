@@ -20,6 +20,15 @@ test('healer slot loading paginates availability queries past Supabase default l
   assert.match(source, /if \(\(data \?\? \[\]\)\.length < HEALER_SLOT_QUERY_PAGE_SIZE\)/);
 });
 
+test('healer directory only loads the earliest bookable slot for each healer', () => {
+  assert.match(source, /limitPerHealer\?: number/);
+  assert.match(
+    source,
+    /return hydrateHealerRecords\(healerProfiles, \{ limitPerHealer: 1 \}\)/
+  );
+  assert.match(source, /\.limit\(limitPerHealer\)/);
+});
+
 test('public healer directory exposes the role specialization separately from expertise tags', () => {
   assert.match(source, /specialization: HealerSpecialization \| null/);
   assert.match(source, /expertise: string/);

@@ -6,7 +6,20 @@ import HealerListingClient from "./HealerListingClient";
 
 export default async function HealerListingPage({ isPortal = true }: { isPortal?: boolean }) {
   const healers = await listHealers();
-  const bookableHealers = healers.filter((healer) => healer.slots.length > 0);
+  const bookableHealers = healers
+    .filter((healer) => healer.slots.length > 0)
+    .map((healer) => ({
+      id: healer.id,
+      name: healer.name,
+      photoUrl: healer.photoUrl,
+      title: healer.title,
+      specialization: healer.specialization,
+      focusAreas: healer.focusAreas,
+      experienceYears: healer.experienceYears,
+      languages: healer.languages,
+      feeAmount: healer.feeAmount,
+      feeCurrency: healer.feeCurrency,
+    }));
 
   return (
     <main className={styles.shell}>
@@ -38,5 +51,4 @@ export default async function HealerListingPage({ isPortal = true }: { isPortal?
     </main>
   );
 }
-
 

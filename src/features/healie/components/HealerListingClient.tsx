@@ -9,14 +9,28 @@ import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import styles from './HealerListingPage.module.css';
 
 type HealerListingClientProps = {
-  healers: HealerRecord[];
+  healers: HealerListingRecord[];
   isPortal?: boolean;
 };
+
+type HealerListingRecord = Pick<
+  HealerRecord,
+  | 'id'
+  | 'name'
+  | 'photoUrl'
+  | 'title'
+  | 'specialization'
+  | 'focusAreas'
+  | 'experienceYears'
+  | 'languages'
+  | 'feeAmount'
+  | 'feeCurrency'
+>;
 
 type FilterOverlay = 'expertise' | 'language' | 'specialization' | 'sort' | null;
 type SortOption = 'default' | 'charges-asc' | 'charges-desc';
 
-function extractFilterOptions(healers: HealerRecord[]) {
+function extractFilterOptions(healers: HealerListingRecord[]) {
   const focusAreasSet = new Set<string>();
   const languagesSet = new Set<string>();
   const specializationsSet = new Set<string>();
@@ -36,7 +50,7 @@ function extractFilterOptions(healers: HealerRecord[]) {
   };
 }
 
-function formatFee(healer: HealerRecord): string {
+function formatFee(healer: HealerListingRecord): string {
   if (healer.feeAmount === null || healer.feeAmount === 0) return 'Free';
   const symbol = healer.feeCurrency === 'INR' || !healer.feeCurrency ? '₹' : '$';
   return `${symbol}${healer.feeAmount}`;
