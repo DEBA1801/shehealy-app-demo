@@ -350,11 +350,56 @@
   margin-right: 4px;
 }
 
+/* ---- Testimonials ---- */
+.testimonialsSection {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(340px, 1.2fr);
+  gap: 28px;
+  align-items: center;
+  padding: 28px 24px;
+  overflow: hidden;
+  border: 1px solid rgba(82, 67, 112, 0.06);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 16px rgba(109, 87, 146, 0.02);
+}
+
+.testimonialsIntro {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.testimonialsTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-shehealy-ink);
+}
+
+.testimonialsTitle em {
+  color: var(--color-shehealy-rose-text);
+  font-style: italic;
+}
+
+.testimonialsText {
+  margin: 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 900px) {
   .twoCol {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+
+  .testimonialsSection {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -387,6 +432,10 @@
 
   .availabilityList {
     grid-template-columns: 1fr;
+  }
+
+  .testimonialsSection {
+    padding: 24px 16px;
   }
 
   /* Extra bottom padding for mobile sticky bar */

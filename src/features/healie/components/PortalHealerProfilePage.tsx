@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getHealerRecurringAvailabilityRule } from '@/src/shared/lib/healerRecurringAvailabilityCore';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import HealerBookingCard from '@/src/features/healie/components/HealerBookingCard';
+import ReviewCarousel from '@/src/features/healie/components/ReviewCarousel';
 import { getHealerById } from '@/src/shared/lib/healers';
 import styles from './PortalHealerProfilePage.module.css';
 
@@ -254,6 +255,20 @@ export default async function PortalHealerProfilePage({
               </div>
             </section>
           </div>
+
+          <section className={styles.testimonialsSection}>
+            <div className={styles.testimonialsIntro}>
+              <h2 className={styles.testimonialsTitle}>
+                Sometimes a <em>little reassurance</em> is all we need
+              </h2>
+              <p className={styles.testimonialsText}>
+                Here's how we've helped others find mental clarity, emotional
+                support, and a renewed sense of self. Their experiences inspire
+                us - and we hope they inspire you too.
+              </p>
+            </div>
+            <ReviewCarousel healerName={healer.name} />
+          </section>
         </div>
 
         {/* Right: Healer Booking Card */}
