@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { parsePhoneNumberFromString } from 'libphonenumber-js/min';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { RATE_LIMIT_POLICIES } from '@/src/shared/lib/rateLimit';
@@ -12,18 +13,6 @@ import {
 import { queueContactInquiryEmail } from '@/src/shared/lib/notifications';
 
 const CONTACT_RECIPIENT_EMAIL = process.env.CONTACT_INQUIRY_TO_EMAIL || 'info@shehealy.com';
-
-const COUNTRY_CODES = new Set([
-  '+91',
-  '+1',
-  '+44',
-  '+61',
-  '+65',
-  '+971',
-  '+49',
-  '+41',
-  '+33',
-]);
 
 type ContactRequestBody = {
   name?: unknown;
@@ -42,16 +31,25 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-function normalizePhoneNumber(value: string): string {
-  return value.replace(/[^\d\s-]/g, '').replace(/\s+/g, ' ').trim();
+function parseContactPhoneNumber(body: ContactRequestBody) {
+  const phoneNumber = normalizeText(body.phone_number);
+
+  if (!phoneNumber) {
+    return undefined;
+  }
+
+  const suppliedCallingCode = normalizeText(body.country_code);
+  const internationalNumber = phoneNumber.startsWith('+')
+    ? phoneNumber
+    : `${suppliedCallingCode || '+91'} ${phoneNumber}`;
+
+  return parsePhoneNumberFromString(internationalNumber, { extract: false });
 }
 
 function getValidationError(body: ContactRequestBody): string | null {
   const name = normalizeText(body.name);
   const email = normalizeText(body.email).toLowerCase();
-  const countryCode = normalizeText(body.country_code) || '+91';
-  const phoneNumber = normalizePhoneNumber(normalizeText(body.phone_number));
-  const phoneDigits = phoneNumber.replace(/\D/g, '');
+  const phoneNumber = parseContactPhoneNumber(body);
   const subject = normalizeText(body.subject);
   const remarks = normalizeText(body.remarks);
 
@@ -63,11 +61,7 @@ function getValidationError(body: ContactRequestBody): string | null {
     return 'Please enter a valid email address.';
   }
 
-  if (!COUNTRY_CODES.has(countryCode)) {
-    return 'Please select a valid country code.';
-  }
-
-  if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+  if (!phoneNumber?.isPossible()) {
     return 'Please enter a valid phone number.';
   }
 
@@ -104,10 +98,19 @@ export async function POST(request: NextRequest) {
 
   const name = normalizeText(body.name);
   const email = normalizeText(body.email).toLowerCase();
-  const countryCode = normalizeText(body.country_code) || '+91';
-  const phoneNumber = normalizePhoneNumber(normalizeText(body.phone_number));
+  const parsedPhoneNumber = parseContactPhoneNumber(body);
   const subject = normalizeText(body.subject);
   const remarks = normalizeText(body.remarks);
+
+  if (!parsedPhoneNumber?.isPossible()) {
+    return NextResponse.json(
+      { error: 'Please enter a valid phone number.' },
+      { status: 400 }
+    );
+  }
+
+  const countryCode = `+${parsedPhoneNumber.countryCallingCode}`;
+  const phoneNumber = parsedPhoneNumber.nationalNumber;
 
   try {
     await Promise.all([

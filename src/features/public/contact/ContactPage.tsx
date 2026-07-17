@@ -2,29 +2,18 @@
 
 import { FormEvent, useState } from "react";
 import { Mail, MapPin } from "lucide-react";
+import { isPossiblePhoneNumber } from "react-phone-number-input";
 
+import { InternationalPhoneField } from "@/src/features/public/contact/InternationalPhoneField";
 import {
   MinimalFooter,
   PublicSiteHeader,
   publicMarketingNavLinks,
 } from "@/src/features/public/homepage";
 
-const countryCodes = [
-  { label: "India", value: "+91" },
-  { label: "United States", value: "+1" },
-  { label: "United Kingdom", value: "+44" },
-  { label: "Australia", value: "+61" },
-  { label: "Singapore", value: "+65" },
-  { label: "United Arab Emirates", value: "+971" },
-  { label: "Germany", value: "+49" },
-  { label: "Switzerland", value: "+41" },
-  { label: "France", value: "+33" },
-] as const;
-
 type ContactFormState = {
   name: string;
   email: string;
-  countryCode: string;
   phoneNumber: string;
   subject: string;
   remarks: string;
@@ -33,7 +22,6 @@ type ContactFormState = {
 const initialFormState: ContactFormState = {
   name: "",
   email: "",
-  countryCode: "+91",
   phoneNumber: "",
   subject: "",
   remarks: "",
@@ -56,6 +44,13 @@ export function ContactPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (!isPossiblePhoneNumber(form.phoneNumber)) {
+      setStatus("error");
+      setMessage("Please enter a valid phone number.");
+      return;
+    }
+
     setStatus("submitting");
     setMessage("");
 
@@ -66,7 +61,6 @@ export function ContactPage() {
         body: JSON.stringify({
           name: form.name,
           email: form.email,
-          country_code: form.countryCode,
           phone_number: form.phoneNumber,
           subject: form.subject,
           remarks: form.remarks,
@@ -196,36 +190,18 @@ export function ContactPage() {
                   </label>
 
                   <div className="space-y-2 sm:col-span-2">
-                    <span className="text-sm font-bold text-shehealy-ink">
+                    <label
+                      htmlFor="contact-phone"
+                      className="block text-sm font-bold text-shehealy-ink"
+                    >
                       Phone Number
-                    </span>
-                    <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-                      <select
-                        value={form.countryCode}
-                        onChange={(event) =>
-                          updateField("countryCode", event.target.value)
-                        }
-                        className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm font-semibold text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                        aria-label="Country code"
-                      >
-                        {countryCodes.map((country) => (
-                          <option key={country.value} value={country.value}>
-                            {country.label} {country.value}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        required
-                        type="tel"
-                        value={form.phoneNumber}
-                        onChange={(event) =>
-                          updateField("phoneNumber", event.target.value)
-                        }
-                        className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                        placeholder="96341 79237"
-                        autoComplete="tel-national"
-                      />
-                    </div>
+                    </label>
+                    <InternationalPhoneField
+                      id="contact-phone"
+                      value={form.phoneNumber}
+                      onChange={(value) => updateField("phoneNumber", value)}
+                      disabled={status === "submitting"}
+                    />
                   </div>
 
                   <label className="space-y-2 sm:col-span-2">
