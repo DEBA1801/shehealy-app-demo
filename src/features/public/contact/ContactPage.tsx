@@ -41,9 +41,9 @@ const initialFormState: ContactFormState = {
 
 export function ContactPage() {
   const [form, setForm] = useState<ContactFormState>(initialFormState);
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
-    "idle"
-  );
+  const [status, setStatus] = useState<
+    "idle" | "submitting" | "success" | "error"
+  >("idle");
   const [message, setMessage] = useState("");
 
   const updateField = (field: keyof ContactFormState, value: string) => {
@@ -72,7 +72,10 @@ export function ContactPage() {
           remarks: form.remarks,
         }),
       });
-      const payload = (await response.json()) as { error?: string; success?: boolean };
+      const payload = (await response.json()) as {
+        error?: string;
+        success?: boolean;
+      };
 
       if (!response.ok || !payload.success) {
         throw new Error(payload.error || "Unable to send your message.");
@@ -86,7 +89,7 @@ export function ContactPage() {
       setMessage(
         error instanceof Error
           ? error.message
-          : "Unable to send your message. Please try again."
+          : "Unable to send your message. Please try again.",
       );
     }
   };
@@ -123,7 +126,9 @@ export function ContactPage() {
                         <Mail className="h-5 w-5" />
                       </span>
                       <div>
-                        <p className="text-sm font-bold text-shehealy-ink">Email</p>
+                        <p className="text-sm font-bold text-shehealy-ink">
+                          Email
+                        </p>
                         <a
                           href="mailto:info@shehealy.com"
                           className="mt-1 block text-sm font-medium text-shehealy-muted transition hover:text-shehealy-ink"
@@ -139,10 +144,11 @@ export function ContactPage() {
                         <MapPin className="h-5 w-5" />
                       </span>
                       <div>
-                        <p className="text-sm font-bold text-shehealy-ink">Office</p>
+                        <p className="text-sm font-bold text-shehealy-ink">
+                          Office
+                        </p>
                         <p className="mt-1 text-sm font-medium leading-6 text-shehealy-muted">
-                          H No 15/34 F/F Chajju Pur, East Babar Pur, Shahdara-
-                          110032, Delhi
+                          Delhi, India
                         </p>
                       </div>
                     </div>
@@ -150,116 +156,132 @@ export function ContactPage() {
                 </div>
               </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="rounded-[2rem] border border-white/75 bg-white/82 p-5 shadow-[0_24px_64px_rgba(109,87,146,0.12)] backdrop-blur-xl sm:p-7 lg:p-8"
-            >
-              <div className="grid gap-5 sm:grid-cols-2">
-                <label className="space-y-2">
-                  <span className="text-sm font-bold text-shehealy-ink">Name</span>
-                  <input
-                    required
-                    type="text"
-                    value={form.name}
-                    onChange={(event) => updateField("name", event.target.value)}
-                    className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                    placeholder="Your name"
-                    autoComplete="name"
-                  />
-                </label>
-
-                <label className="space-y-2">
-                  <span className="text-sm font-bold text-shehealy-ink">Email</span>
-                  <input
-                    required
-                    type="email"
-                    value={form.email}
-                    onChange={(event) => updateField("email", event.target.value)}
-                    className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                  />
-                </label>
-
-                <div className="space-y-2 sm:col-span-2">
-                  <span className="text-sm font-bold text-shehealy-ink">
-                    Phone Number
-                  </span>
-                  <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
-                    <select
-                      value={form.countryCode}
-                      onChange={(event) =>
-                        updateField("countryCode", event.target.value)
-                      }
-                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm font-semibold text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                      aria-label="Country code"
-                    >
-                      {countryCodes.map((country) => (
-                        <option key={country.value} value={country.value}>
-                          {country.label} {country.value}
-                        </option>
-                      ))}
-                    </select>
+              <form
+                onSubmit={handleSubmit}
+                className="rounded-[2rem] border border-white/75 bg-white/82 p-5 shadow-[0_24px_64px_rgba(109,87,146,0.12)] backdrop-blur-xl sm:p-7 lg:p-8"
+              >
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <label className="space-y-2">
+                    <span className="text-sm font-bold text-shehealy-ink">
+                      Name
+                    </span>
                     <input
                       required
-                      type="tel"
-                      value={form.phoneNumber}
+                      type="text"
+                      value={form.name}
                       onChange={(event) =>
-                        updateField("phoneNumber", event.target.value)
+                        updateField("name", event.target.value)
                       }
                       className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                      placeholder="96341 79237"
-                      autoComplete="tel-national"
+                      placeholder="Your name"
+                      autoComplete="name"
                     />
+                  </label>
+
+                  <label className="space-y-2">
+                    <span className="text-sm font-bold text-shehealy-ink">
+                      Email
+                    </span>
+                    <input
+                      required
+                      type="email"
+                      value={form.email}
+                      onChange={(event) =>
+                        updateField("email", event.target.value)
+                      }
+                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      placeholder="you@example.com"
+                      autoComplete="email"
+                    />
+                  </label>
+
+                  <div className="space-y-2 sm:col-span-2">
+                    <span className="text-sm font-bold text-shehealy-ink">
+                      Phone Number
+                    </span>
+                    <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+                      <select
+                        value={form.countryCode}
+                        onChange={(event) =>
+                          updateField("countryCode", event.target.value)
+                        }
+                        className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm font-semibold text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                        aria-label="Country code"
+                      >
+                        {countryCodes.map((country) => (
+                          <option key={country.value} value={country.value}>
+                            {country.label} {country.value}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        required
+                        type="tel"
+                        value={form.phoneNumber}
+                        onChange={(event) =>
+                          updateField("phoneNumber", event.target.value)
+                        }
+                        className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                        placeholder="96341 79237"
+                        autoComplete="tel-national"
+                      />
+                    </div>
                   </div>
+
+                  <label className="space-y-2 sm:col-span-2">
+                    <span className="text-sm font-bold text-shehealy-ink">
+                      Subject
+                    </span>
+                    <input
+                      required
+                      type="text"
+                      value={form.subject}
+                      onChange={(event) =>
+                        updateField("subject", event.target.value)
+                      }
+                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      placeholder="How can we help?"
+                    />
+                  </label>
+
+                  <label className="space-y-2 sm:col-span-2">
+                    <span className="text-sm font-bold text-shehealy-ink">
+                      Remarks
+                    </span>
+                    <textarea
+                      required
+                      value={form.remarks}
+                      onChange={(event) =>
+                        updateField("remarks", event.target.value)
+                      }
+                      className="min-h-36 w-full resize-y rounded-2xl border border-shehealy-line bg-white px-4 py-3 text-sm leading-6 text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      placeholder="Write your message"
+                    />
+                  </label>
                 </div>
 
-                <label className="space-y-2 sm:col-span-2">
-                  <span className="text-sm font-bold text-shehealy-ink">Subject</span>
-                  <input
-                    required
-                    type="text"
-                    value={form.subject}
-                    onChange={(event) => updateField("subject", event.target.value)}
-                    className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                    placeholder="How can we help?"
-                  />
-                </label>
+                {message ? (
+                  <div
+                    className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+                      status === "success"
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-red-200 bg-red-50 text-red-700"
+                    }`}
+                    role={status === "error" ? "alert" : "status"}
+                  >
+                    {message}
+                  </div>
+                ) : null}
 
-                <label className="space-y-2 sm:col-span-2">
-                  <span className="text-sm font-bold text-shehealy-ink">Remarks</span>
-                  <textarea
-                    required
-                    value={form.remarks}
-                    onChange={(event) => updateField("remarks", event.target.value)}
-                    className="min-h-36 w-full resize-y rounded-2xl border border-shehealy-line bg-white px-4 py-3 text-sm leading-6 text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
-                    placeholder="Write your message"
-                  />
-                </label>
-              </div>
-
-              {message ? (
-                <div
-                  className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
-                    status === "success"
-                      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                      : "border-red-200 bg-red-50 text-red-700"
-                  }`}
-                  role={status === "error" ? "alert" : "status"}
+                <button
+                  type="submit"
+                  disabled={status === "submitting"}
+                  className="mt-6 inline-flex min-h-13 w-full items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {message}
-                </div>
-              ) : null}
-
-              <button
-                type="submit"
-                disabled={status === "submitting"}
-                className="mt-6 inline-flex min-h-13 w-full items-center justify-center rounded-full bg-shehealy-ink px-7 text-base font-semibold text-white shadow-[0_18px_38px_rgba(49,41,63,0.2)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#241b32] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {status === "submitting" ? "Sending..." : "Send Message"}
-              </button>
-            </form>
-          </div>
+                  {status === "submitting" ? "Sending..." : "Send Message"}
+                </button>
+              </form>
+            </div>
           </section>
         </main>
       </div>

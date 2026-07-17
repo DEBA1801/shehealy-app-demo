@@ -7,7 +7,10 @@ import { isLegalContentApproved } from "@/src/shared/lib/legalContent";
 const socialLinks = [
   { label: "Instagram", href: "https://www.instagram.com/shehealyofficial" },
   { label: "Facebook", href: "https://www.facebook.com/shehealyofficial" },
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/shehealyofficial" },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/company/shehealyofficial",
+  },
 ] as const;
 
 const quickLinks = [
@@ -155,7 +158,6 @@ export function MinimalFooter() {
   return (
     <footer className="border-t border-[#eadfeb] bg-[linear-gradient(180deg,#fff8fb_0%,#fffdfd_42%,#f9f3ff_100%)] px-6 py-14 sm:px-8 lg:px-10">
       <div className="mx-auto max-w-7xl">
-
         {/* Existing Contact & Links Layout */}
         <div className="grid gap-10 md:grid-cols-2 xl:grid-cols-4 xl:gap-8 border-b border-shehealy-line-soft pb-12">
           <div className="space-y-5">
@@ -173,11 +175,11 @@ export function MinimalFooter() {
               />
             </Link>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
-              Founded in 2025 By Dr. Geetika (PT) and Dr.Devesh Rawat (
-              Bsc.Psych M.D), SheHealy is Committed to empower women by
-              offering compassionate and Empathetic Mental Health And Emotional
-              Care in a safe, private and compassionate environment, ensuring
-              personalised care without hesitation.
+              Founded in 2025 By Dr. Geetika and Dr.Devesh Rawat, SheHealy is
+              Committed to empower women by offering compassionate and
+              Empathetic Mental Health And Emotional Care in a safe, private and
+              compassionate environment, ensuring personalised care without
+              hesitation.
             </p>
             <div className="flex flex-wrap gap-3">
               {socialLinks.map((link) => {
@@ -208,10 +210,7 @@ export function MinimalFooter() {
                 <span className="mt-1 inline-flex shrink-0 text-shehealy-ink/70">
                   <LocationIcon />
                 </span>
-                <span>
-                  H No 15/34 F/F Chajju Pur, East Babar Pur, Shahdara- 110032,
-                  Delhi
-                </span>
+                <span>Delhi, India</span>
               </p>
               <a
                 href="mailto:info@shehealy.com"
@@ -287,7 +286,9 @@ export function MinimalFooter() {
         {/* Minimal Copyright Footer */}
         <div className="mt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-semibold text-shehealy-muted">
           <p>SheHealy © 2026. All rights reserved.</p>
-          <p className="text-shehealy-lilac-500">You are joined. You are heard. You matter.</p>
+          <p className="text-shehealy-lilac-500">
+            You are joined. You are heard. You matter.
+          </p>
           <div className="flex gap-4">
             <span>Private & Confidential</span>
             <span>Women First</span>
