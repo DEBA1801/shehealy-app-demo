@@ -174,8 +174,23 @@ export default function AdminHealieDirectoryPage({
   }
 
   return (
-    <div className={styles.layout}>
-      <section className={styles.panel}>
+    <div className={styles.layout} style={{ display: "block" }}>
+      {/* Top Header Block matching the mockup exactly */}
+      <div className={styles.directoryPageHeader} style={{ marginBottom: "24px" }}>
+        <div>
+          <h1 className={styles.directoryPageTitle}>Patients</h1>
+          <p className={styles.directoryPageSubtitle}>Manage your patients and their medical records.</p>
+        </div>
+        <button type="button" className={styles.inviteHealerButton}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: "13px", height: "13px" }}>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Add Patient
+        </button>
+      </div>
+
+      <section className={styles.panel} style={{ marginBottom: "24px" }}>
         <div className={styles.sectionHeader}>
           <div>
             <p className={styles.sectionEyebrow}>Healie operations</p>
@@ -196,7 +211,7 @@ export default function AdminHealieDirectoryPage({
                 <button
                   key={card.key}
                   type="button"
-                  className={`${styles.metricCard} ${card.toneClass} ${
+                  className={`${styles.metricCard} ${styles.metricCardOverview} ${card.toneClass} ${
                     selectedView === card.key
                       ? styles.metricCardOverviewActive
                       : ""
@@ -205,194 +220,266 @@ export default function AdminHealieDirectoryPage({
                     setSelectedView(card.key);
                     setPage(1);
                   }}
+                  style={{ position: "relative" }}
                 >
-                  <p className={styles.metricLabel}>{card.title}</p>
-                  <p className={styles.metricDetail}>{card.detail}</p>
-                  <p className={styles.metricValue}>{card.value}</p>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                    <p className={styles.metricLabel}>{card.title}</p>
+                    <div
+                      className={styles.infoTooltipWrap}
+                      data-tooltip={card.detail}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        style={{ width: "14px", height: "14px", opacity: 0.6 }}
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                    </div>
+                  </div>
+                  <p className={styles.metricValue} style={{ marginTop: "8px" }}>{card.value}</p>
                 </button>
               ))}
         </div>
       </section>
 
       <section className={styles.tableSection}>
-        <div className={styles.tableHeader}>
-          <div className={styles.tableHeaderTop}>
-            <div>
-              <p className={styles.sectionEyebrow}>Healie roster</p>
-              <h2 className={styles.sectionTitle}>
-                {sectionLabels[selectedView]}
-              </h2>
-              <p className={styles.sectionBody}>
-                Search by healie name or email, then open the healie workspace
-                for detailed admin actions.
-              </p>
-            </div>
+        <div className={styles.premiumTableHeader}>
+          <div className={styles.premiumTableHeaderLeft}>
+            <h3>Patients List</h3>
+            <p>A list of all patients in your clinic with their details.</p>
           </div>
-
-          <div className={styles.tableToolbar}>
-            <label className={styles.searchField}>
-              <span className={styles.fieldLabel}>Search healies</span>
+          <div className={styles.premiumTableHeaderRight}>
+            <div className={styles.premiumSearchWrapper}>
+              <div className={styles.searchIconWrapper}>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  style={{ width: "13px", height: "13px" }}
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
               <input
-                className={styles.searchInput}
+                className={styles.premiumSearchInput}
                 type="search"
                 value={searchValue}
                 onChange={(event) => {
                   setSearchValue(event.target.value);
                   setPage(1);
                 }}
-                placeholder="Search by healie name or email"
+                placeholder="Search patients..."
               />
-            </label>
+            </div>
+            <button type="button" className={styles.premiumFilterButton}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "13px", height: "13px" }}>
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+              Filters
+            </button>
+            <button type="button" className={styles.premiumExportButton} aria-label="Export data">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "14px", height: "14px" }}>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
           </div>
         </div>
 
         {error ? (
-          <div className={styles.errorBanner}>
+          <div className={styles.errorBanner} style={{ marginBottom: "16px" }}>
             <p className={styles.noticeTitle}>Healie workspace error</p>
             <p className={styles.helperText}>{error}</p>
           </div>
         ) : null}
 
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
+        <div className={styles.premiumTableWrap}>
+          <table className={styles.premiumTable}>
             <thead>
               <tr>
-                <th>Healie</th>
-                <th>Last activity</th>
-                <th>Profile</th>
-                <th>Safety</th>
-                <th>Support</th>
+                <th>Name</th>
+                <th>Recent Activity</th>
+                <th>Profile completeness</th>
+                <th>Safety Assessment</th>
+                <th>Access Status</th>
+                <th style={{ width: "60px", textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
+                Array.from({ length: 5 }, (_, index) => (
+                  <tr key={index}>
+                    <td colSpan={6}>
+                      <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+                        <div className={styles.skeletonAvatar} style={{ width: "36px", height: "36px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+                        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
+                          <div className={styles.skeletonText} style={{ width: "30%", height: "12px" }} />
+                          <div className={styles.skeletonText} style={{ width: "20%", height: "8px" }} />
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : roster.items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className={styles.emptyCell}>
-                    <AdminInlineLoader label="Loading healies" />
-                  </td>
-                </tr>
-              ) : null}
-
-              {roster.items.length === 0 && !loading ? (
-                <tr>
-                  <td colSpan={5} className={styles.emptyCell}>
+                  <td colSpan={6} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-text-muted)" }}>
                     No healies match this view yet.
                   </td>
                 </tr>
-              ) : null}
-
-              {!loading
-                ? roster.items.map((item) => (
-                    <tr
-                      key={item.user_id}
-                      className={styles.tableRow}
-                      onMouseEnter={() => warmHealieWorkspace(item.user_id)}
-                      onPointerDown={() => warmHealieWorkspace(item.user_id)}
-                      onClick={() => {
-                        warmHealieWorkspace(item.user_id);
-                        router.push(`/admin/healies/${item.user_id}`);
-                      }}
-                    >
-                      <td>
-                        <div className={styles.nameCell}>
-                          <div className={styles.avatarCell}>
-                            {item.photo_url ? (
-                              <img
-                                src={item.photo_url}
-                                alt={item.full_name}
-                                className={styles.avatar}
-                              />
-                            ) : (
-                              <span className={styles.avatarFallback}>
-                                {getInitials(item.full_name)}
-                              </span>
-                            )}
+              ) : (
+                roster.items.map((item) => (
+                  <tr
+                    key={item.user_id}
+                    className={styles.premiumTableRow}
+                    onClick={() => {
+                      warmHealieWorkspace(item.user_id);
+                      router.push(`/admin/healies/${item.user_id}`);
+                    }}
+                  >
+                    {/* Col 1: Identity */}
+                    <td>
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        {item.photo_url ? (
+                          <img
+                            src={item.photo_url}
+                            alt={item.full_name}
+                            className={styles.healieRowAvatar}
+                            style={{ width: "36px", height: "36px" }}
+                          />
+                        ) : (
+                          <div className={styles.healieRowAvatarFallback} style={{ width: "36px", height: "36px", fontSize: "0.78rem" }}>
+                            {getInitials(item.full_name)}
                           </div>
-                          <div className={styles.nameCell}>
-                            <p className={styles.nameValue}>{item.full_name}</p>
-                            <p className={styles.detailMeta}>
-                              {item.email ?? "Email unavailable"}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td>
-                        <p className={styles.nameValue}>
-                          {formatActivity(item.last_activity_at)}
-                        </p>
-                        <p className={styles.detailMeta}>
-                          Created {formatActivity(item.created_at)}
-                        </p>
-                      </td>
-                      <td>
-                        <div className={styles.statusCell}>
-                          <span
-                            className={`${styles.statusBadge} ${
-                              item.consultation_profile_complete
-                                ? styles.statusVerified
-                                : styles.statusPending
-                            }`.trim()}
-                          >
-                            {item.consultation_profile_complete
-                              ? "Complete"
-                              : "Needs details"}
+                        )}
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
+                          <span style={{ fontWeight: 700, color: "var(--admin-text-strong)", fontSize: "0.86rem" }}>
+                            {item.full_name}
+                          </span>
+                          <span style={{ fontSize: "0.74rem", color: "var(--admin-text-muted)" }}>
+                            {item.email ?? "No email"}
                           </span>
                         </div>
-                        <p className={styles.detailMeta}>
-                          {item.consultation_profile_complete
-                            ? "Ready for booking support."
-                            : item.missing_profile_fields.join(", ")}
-                        </p>
-                      </td>
-                      <td>
-                        <div className={styles.statusCell}>
-                          <span
-                            className={`${styles.statusBadge} ${getSafetyToneClass(
-                              {
-                                riskStatus: item.controls.risk_status,
-                                manualReviewRequired:
-                                  item.controls.manual_review_required,
-                              },
-                              styles,
-                            )}`.trim()}
-                          >
+                      </div>
+                    </td>
+
+                    {/* Col 2: Activity logs */}
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                        <div className={styles.healieMetaItem}>
+                          <svg className={styles.healieMetaIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                          </svg>
+                          <span>Active {formatActivity(item.last_activity_at)}</span>
+                        </div>
+                        <div className={styles.healieMetaItemSub}>
+                          Joined {formatActivity(item.created_at)}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 3: Profile Status */}
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                          <span className={`${styles.statusDot} ${item.consultation_profile_complete ? styles.dotGreen : styles.dotAmber}`} />
+                          <span className={styles.healieProfileStatusText}>
+                            {item.consultation_profile_complete ? "Complete" : "Details Required"}
+                          </span>
+                        </div>
+                        {!item.consultation_profile_complete && item.missing_profile_fields.length > 0 && (
+                          <div className={styles.healieMissingFieldsRow}>
+                            {item.missing_profile_fields.slice(0, 2).map((field, idx) => (
+                              <span key={idx} className={styles.healieFieldBadge}>{field}</span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+
+                    {/* Col 4: Safety & Risk Review */}
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <span
+                          className={`${styles.healieSafetyBadge} ${
+                            item.controls.risk_status === "flagged"
+                              ? styles.safetyUrgent
+                              : item.controls.manual_review_required
+                                ? styles.safetyReview
+                                : styles.safetyClear
+                          }`}
+                        >
+                          <span>
                             {getSafetyLabel({
                               riskStatus: item.controls.risk_status,
-                              manualReviewRequired:
-                                item.controls.manual_review_required,
+                              manualReviewRequired: item.controls.manual_review_required,
                             })}
                           </span>
+                        </span>
+                        <div className={styles.healieSafetySubtext}>
+                          {item.latest_chat_escalation ? (
+                            <span style={{ color: "#fca5a5" }}>Urgent escalation</span>
+                          ) : (
+                            <span>No active signals</span>
+                          )}
                         </div>
-                        <p className={styles.detailMeta}>
-                          {item.latest_chat_escalation
-                            ? "Recent Eiva activity suggested escalation."
-                            : item.latest_chat_severity
-                              ? `Latest chat severity: ${item.latest_chat_severity}.`
-                              : "No active safety signal on the latest chat."}
-                        </p>
-                      </td>
-                      <td>
-                        <div className={styles.statusCell}>
-                          <span
-                            className={`${styles.statusBadge} ${getAccessToneClass(
-                              item.controls.access_status,
-                              styles,
-                            )}`.trim()}
-                          >
-                            {item.controls.access_status === "suspended"
-                              ? "Access paused"
-                              : "Active"}
-                          </span>
+                      </div>
+                    </td>
+
+                    {/* Col 5: Access status & Support signals */}
+                    <td>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <span
+                          className={`${styles.premiumPillBadge} ${
+                            item.controls.access_status === "suspended"
+                              ? styles.pillRejected
+                              : styles.pillVerified
+                          }`}
+                        >
+                          {item.controls.access_status === "suspended" ? "Paused" : "Active"}
+                        </span>
+                        <div className={styles.healieSupportSubtext}>
+                          {item.failed_notification_count > 0 ? (
+                            <span className={styles.failedNotifIndicator}>
+                              Failed notification
+                            </span>
+                          ) : (
+                            <span>{item.upcoming_appointment_count} upcoming consultations</span>
+                          )}
                         </div>
-                        <p className={styles.detailMeta}>
-                          {item.failed_notification_count > 0
-                            ? `${item.failed_notification_count} failed notification${item.failed_notification_count === 1 ? "" : "s"}`
-                            : `${item.upcoming_appointment_count} upcoming consultation${item.upcoming_appointment_count === 1 ? "" : "s"}`}
-                        </p>
-                      </td>
-                    </tr>
-                  ))
-                : null}
+                      </div>
+                    </td>
+
+                    {/* Col 6: CTA Arrow */}
+                    <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className={styles.rosterCardMoreButton}
+                        style={{ width: "26px", height: "26px", borderRadius: "6px" }}
+                        onClick={() => {
+                          warmHealieWorkspace(item.user_id);
+                          router.push(`/admin/healies/${item.user_id}`);
+                        }}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: "12px", height: "12px" }}>
+                          <polyline points="9 18 15 12 9 6" />
+                        </svg>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

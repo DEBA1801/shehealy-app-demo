@@ -376,54 +376,75 @@ function MetricSkeletonCard() {
 
 function HealerDetailSkeleton() {
   return (
-    <div className={styles.detailWorkspace} aria-hidden="true">
-      <section className={styles.detailHero}>
-        <div className={styles.detailHeroMain}>
-          <div
-            className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
-          <div className={styles.detailHeroCopy}>
-            <div
-              className={`${styles.detailTitleSkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailMetaSkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
+    <div className={styles.modernDetailGrid} aria-hidden="true" style={{ marginTop: "16px" }}>
+      {/* Left Sidebar Skeleton */}
+      <aside className={styles.profileSidebarCard}>
+        <div className={styles.sidebarAvatarRow} style={{ width: "100%" }}>
+          <div className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()} style={{ width: "64px", height: "64px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div className={styles.skeletonShimmer} style={{ height: "18px", width: "80%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+            <div className={styles.skeletonShimmer} style={{ height: "12px", width: "50%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
           </div>
         </div>
-        <div className={styles.detailHeroAside}>
-          <div
-            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
+
+        <hr className={styles.sidebarDivider} />
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px", width: "100%" }}>
+          {Array.from({ length: 3 }, (_, idx) => (
+            <div key={idx} style={{ display: "flex", justifyContent: "space-between" }}>
+              <div className={styles.skeletonShimmer} style={{ height: "12px", width: "30%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+              <div className={styles.skeletonShimmer} style={{ height: "12px", width: "40%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+            </div>
+          ))}
+        </div>
+
+        <hr className={styles.sidebarDivider} />
+
+        <div className={styles.sidebarReadinessRow} style={{ width: "100%" }}>
+          <div className={`${styles.skeletonShimmer}`} style={{ width: "60px", height: "60px", borderRadius: "50%", background: "rgba(255,255,255,0.04)", flexShrink: 0 }} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
+            <div className={styles.skeletonShimmer} style={{ height: "14px", width: "60%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+            <div className={styles.skeletonShimmer} style={{ height: "10px", width: "80%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+          </div>
+        </div>
+
+        <hr className={styles.sidebarDivider} />
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px", width: "100%" }}>
+          <div className={styles.skeletonShimmer} style={{ height: "42px", width: "100%", borderRadius: "12px", background: "rgba(255,255,255,0.04)" }} />
+          <div className={styles.skeletonShimmer} style={{ height: "42px", width: "100%", borderRadius: "12px", background: "rgba(255,255,255,0.04)" }} />
+        </div>
+      </aside>
+
+      {/* Right Tabs Skeleton */}
+      <section className={styles.workspaceTabsCard}>
+        <div style={{ display: "flex", gap: "8px", marginBottom: "24px" }}>
+          {Array.from({ length: 3 }, (_, idx) => (
+            <div key={idx} className={styles.skeletonShimmer} style={{ height: "40px", width: "120px", borderRadius: "8px", background: "rgba(255,255,255,0.04)" }} />
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "24px", width: "100%" }}>
+          <div>
+            <div className={styles.skeletonShimmer} style={{ height: "16px", width: "140px", borderRadius: "4px", background: "rgba(255,255,255,0.04)", marginBottom: "12px" }} />
+            <div className={styles.skeletonShimmer} style={{ height: "12px", width: "100%", borderRadius: "4px", background: "rgba(255,255,255,0.04)", marginBottom: "8px" }} />
+            <div className={styles.skeletonShimmer} style={{ height: "12px", width: "95%", borderRadius: "4px", background: "rgba(255,255,255,0.04)", marginBottom: "8px" }} />
+            <div className={styles.skeletonShimmer} style={{ height: "12px", width: "70%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+          </div>
+
+          <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "20px" }}>
+            <div className={styles.skeletonShimmer} style={{ height: "16px", width: "180px", borderRadius: "4px", background: "rgba(255,255,255,0.04)", marginBottom: "16px" }} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "16px" }}>
+              {Array.from({ length: 4 }, (_, idx) => (
+                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <div className={styles.skeletonShimmer} style={{ height: "10px", width: "40%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+                  <div className={styles.skeletonShimmer} style={{ height: "14px", width: "70%", borderRadius: "4px", background: "rgba(255,255,255,0.04)" }} />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
-
-      <div className={styles.detailContentGrid}>
-        <div className={styles.detailPrimaryColumn}>
-          {Array.from({ length: 3 }, (_, index) => (
-            <section key={index} className={styles.panel}>
-              <div
-                className={`${styles.detailPanelSkeletonTall} ${styles.skeletonShimmer}`.trim()}
-              />
-            </section>
-          ))}
-        </div>
-        <div className={styles.detailSecondaryColumn}>
-          {Array.from({ length: 3 }, (_, index) => (
-            <section key={index} className={styles.panel}>
-              <div
-                className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()}
-              />
-            </section>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
@@ -451,6 +472,7 @@ export default function AdminHealerReviewPage({
   const [selectedReadinessCheckIndex, setSelectedReadinessCheckIndex] =
     useState(0);
   const [profileHistoryOpen, setProfileHistoryOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState<"profile" | "schedule" | "notes">("profile");
   const deferredSearchQuery = useDeferredValue(searchQuery.trim());
   const filterMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -459,17 +481,24 @@ export default function AdminHealerReviewPage({
   const [actionMenuPosition, setActionMenuPosition] =
     useState<ActionMenuPosition | null>(null);
 
-  const { loading, refreshing, error, roster, terminateHealer } =
-    useAdminHealers(
-      {
-        nextPath: "/admin?workspace=healers",
-        status: activeView,
-        search: deferredSearchQuery,
-        page,
-        limit: 12,
-      },
-      initialHealerRoster,
-    );
+  const {
+    loading,
+    refreshing,
+    error,
+    roster,
+    terminateHealer,
+    updateVerification: updateRosterVerification,
+    restoreHealer: restoreRosterHealer,
+  } = useAdminHealers(
+    {
+      nextPath: "/admin?workspace=healers",
+      status: activeView,
+      search: deferredSearchQuery,
+      page,
+      limit: 12,
+    },
+    initialHealerRoster,
+  );
 
   const {
     detail,
@@ -488,38 +517,30 @@ export default function AdminHealerReviewPage({
         label: "All Healers",
         value: roster.summary.all,
         tone: styles.metricCardAll,
-        detail:
-          "Every healer profile currently tracked in the admin directory.",
         view: "all" as AdminHealerView,
       },
       {
         label: "Pending Healer Reviews",
         value: roster.summary.pending,
         tone: styles.metricCardPending,
-        detail: "Healers currently waiting for an admin review decision.",
         view: "pending" as AdminHealerView,
       },
       {
         label: "Approved Healers",
         value: roster.summary.verified,
         tone: styles.metricCardApproved,
-        detail:
-          "Profiles approved and ready for directory visibility or bookings.",
         view: "verified" as AdminHealerView,
       },
       {
         label: "Changes Requested",
         value: roster.summary.rejected,
         tone: styles.metricCardWarning,
-        detail:
-          "Profiles sent back with requested corrections or missing details.",
         view: "rejected" as AdminHealerView,
       },
       {
         label: "Rejected Healers",
         value: roster.summary.terminated,
         tone: styles.metricCardRejected,
-        detail: "Healer accounts currently blocked from accepting healie bookings.",
         view: "terminated" as AdminHealerView,
       },
     ],
@@ -780,8 +801,20 @@ export default function AdminHealerReviewPage({
                   type="button"
                   className={styles.secondaryButton}
                   onClick={() => router.push("/admin?workspace=healers")}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                 >
-                  Back to healer list
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    style={{ width: "14px", height: "14px" }}
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                  <span>Back to healer list</span>
                 </button>
               </div>
             </section>
@@ -934,8 +967,20 @@ export default function AdminHealerReviewPage({
               type="button"
               className={styles.secondaryButton}
               onClick={() => router.push("/admin?workspace=healers")}
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
             >
-              Back to healer list
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ width: "14px", height: "14px" }}
+              >
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span>Back to healer list</span>
             </button>
             {detailRefreshing ? (
               <span className={styles.refreshPill}>
@@ -945,591 +990,479 @@ export default function AdminHealerReviewPage({
             ) : null}
           </div>
 
-          <section
-            className={`${styles.detailHero} ${styles.healerProfileHero}`}
-          >
-            <div
-              className={`${styles.detailHeroMain} ${styles.healerProfileHeroMain}`}
-            >
-              <div className={styles.detailAvatarWrap}>
+          <div className={styles.modernDetailGrid}>
+            {/* LEFT COLUMN: Sticky Profile & Action Card */}
+            <aside className={styles.profileSidebarCard}>
+              <div className={styles.sidebarAvatarRow}>
                 {detailPhotoUrl ? (
                   <img
                     src={detailPhotoUrl}
-                    alt={formatHealerDisplayName(
+                    alt={healerDetail.full_name}
+                    className={styles.sidebarAvatar}
+                  />
+                ) : (
+                  <div className={styles.sidebarAvatarFallback} aria-hidden="true">
+                    {getHealerDisplayInitials(healerDetail.full_name)}
+                  </div>
+                )}
+                <div>
+                  <h1 className={styles.sidebarName}>
+                    {formatHealerDisplayName(
                       healerDetail.full_name,
                       "Healer",
                       healerDetail.salutation,
                     )}
-                    className={styles.detailAvatar}
-                  />
-                ) : (
-                  <div
-                    className={styles.detailAvatarFallback}
-                    aria-hidden="true"
-                  >
-                    {getHealerDisplayInitials(healerDetail.full_name)}
-                  </div>
-                )}
+                  </h1>
+                  <p className={styles.sidebarSpecialty}>{primarySpecialization}</p>
+                </div>
               </div>
 
-              <div
-                className={`${styles.detailHeroCopy} ${styles.healerProfileHeroCopy}`}
-              >
-                <p className={styles.sectionEyebrow}>Healer profile summary</p>
-                <div className={styles.healerHeroIdentity}>
-                  <div className={styles.healerHeroTitleRow}>
-                    <h1 className={styles.detailTitle}>
-                      {formatHealerDisplayName(
-                        healerDetail.full_name,
-                        "Healer",
-                        healerDetail.salutation,
-                      )}
-                    </h1>
-                    <span className={styles.healerSpecialtyBadge}>
-                      {primarySpecialization}
-                    </span>
-                  </div>
-                  <p className={styles.healerHeroCredentials}>
-                    {heroCredentials}
-                  </p>
-                  <p className={styles.healerHeroPractice}>{practiceContext}</p>
-                </div>
-                <div className={styles.detailBadgeRow}>
-                  <span
-                    className={`${styles.statusBadge} ${getHealerStatusToneClass(
-                      healerDetail,
-                    )}`.trim()}
-                  >
-                    {formatAdminHealerStatus(healerDetail)}
-                  </span>
-                  <span className={styles.neutralBadge}>
-                    {getAdminHealerDirectoryLabel(healerDetail)}
-                  </span>
-                  <span className={styles.neutralBadge}>
-                    {healerDetail.is_accepting_healies
-                      ? "Accepting healies"
-                      : "Directory hidden"}
-                  </span>
-                </div>
-
-                {healerDetail.admin_review_reason ? (
-                  <div className={styles.inlineNotice}>
-                    <p className={styles.noticeTitle}>Latest review feedback</p>
-                    <p className={styles.helperText}>
-                      {healerDetail.admin_review_reason}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            <aside
-              className={`${styles.detailHeroAside} ${styles.healerHeroFeeCard}`}
-            >
-              <p className={styles.detailInfoLabel}>Consultation charge</p>
-              <p className={styles.healerHeroFeeValue}>
-                {formatAdminHealerFee(healerDetail)}
-              </p>
-              <div className={styles.healerHeroActionStack}>
+              <div className={styles.sidebarBadgeRow}>
                 <span
-                  className={`${styles.statusBadge} ${getReadinessToneClass(
+                  className={`${styles.statusBadge} ${getHealerStatusToneClass(
                     healerDetail,
                   )}`.trim()}
                 >
-                  {readinessAudit.statusLabel}
+                  {formatAdminHealerStatus(healerDetail)}
                 </span>
-                <span className={styles.neutralBadge}>{scheduleTimeZone}</span>
+                <span className={styles.neutralBadge}>
+                  {getAdminHealerDirectoryLabel(healerDetail)}
+                </span>
               </div>
 
-              {showHeroReminderCta ? (
-                <div className={styles.heroCtaCard}>
-                  {heroCtaError ? (
-                    <p className={styles.helperText} role="alert">
-                      {heroCtaError}
-                    </p>
-                  ) : null}
-                  <div className={styles.heroCtaActions}>
-                    <div
-                      className={styles.heroCtaTooltipWrap}
-                      data-tooltip={reminderTooltip}
-                    >
-                      <button
-                        type="button"
-                        className={
-                          heroCtaNotice?.kind === "reminder_sent"
-                            ? `${styles.primaryButton} ${styles.successButton} ${styles.heroCtaTooltipButton}`.trim()
-                            : `${styles.primaryButton} ${styles.heroCtaTooltipButton}`.trim()
-                        }
-                        disabled={actionPending}
-                        onClick={() => void handleHeroReminderClick()}
-                      >
-                        {actionPending
-                          ? "Sending..."
-                          : heroCtaNotice?.kind === "reminder_sent"
-                            ? "Reminder Sent"
-                            : "Send reminder"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
+              <hr className={styles.sidebarDivider} />
 
-              {showHeroApproveCta ? (
-                <div className={styles.heroCtaCard}>
-                  {heroCtaError ? (
-                    <p className={styles.helperText} role="alert">
-                      {heroCtaError}
-                    </p>
-                  ) : null}
-                  <div className={styles.heroCtaActions}>
-                    <div
-                      className={styles.heroCtaTooltipWrap}
-                      data-tooltip={approveTooltip}
-                    >
-                      <button
-                        type="button"
-                        className={
-                          heroCtaNotice?.kind === "approved"
-                            ? `${styles.primaryButton} ${styles.successButton} ${styles.heroCtaTooltipButton}`.trim()
-                            : `${styles.primaryButton} ${styles.heroCtaTooltipButton}`.trim()
-                        }
-                        disabled={actionPending}
-                        onClick={() => void handleHeroApproveHealer()}
-                      >
-                        {actionPending
-                          ? "Approving..."
-                          : heroCtaNotice?.kind === "approved"
-                            ? "Updated"
-                            : "Approve healer"}
-                      </button>
-                    </div>
-                    {heroCtaNotice?.kind === "approved" ? (
-                      <span className={styles.heroCtaSuccess}>
-                        {heroCtaNotice.message}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              ) : null}
-
-              {showHeroApprovedState ? (
-                <div className={styles.heroCtaCard}>
-                  <span className={styles.heroCtaSuccess}>
-                    Healer profile updated.
+              <div className={styles.sidebarStats}>
+                <div className={styles.sidebarStatItem}>
+                  <span className={styles.statLabel}>Experience</span>
+                  <span className={styles.statValue}>
+                    {healerDetail.years_experience} Years
                   </span>
                 </div>
+                <div className={styles.sidebarStatItem}>
+                  <span className={styles.statLabel}>Fee</span>
+                  <span className={styles.statValue}>
+                    {formatAdminHealerFee(healerDetail)}
+                  </span>
+                </div>
+                <div className={styles.sidebarStatItem}>
+                  <span className={styles.statLabel}>License/RCI</span>
+                  <span className={styles.statValue} title={licenseDisplay}>
+                    {licenseDisplay}
+                  </span>
+                </div>
+              </div>
+
+              {healerDetail.admin_review_reason ? (
+                <div className={styles.sidebarNotice}>
+                  <p className={styles.noticeTitle}>Latest Feedback</p>
+                  <p className={styles.helperText}>
+                    {healerDetail.admin_review_reason}
+                  </p>
+                </div>
               ) : null}
+
+              <hr className={styles.sidebarDivider} />
+
+              <div className={styles.sidebarReadinessRow}>
+                <div className={styles.readinessWheel} style={readinessWheelStyle}>
+                  <div className={styles.readinessWheelInner}>
+                    <span className={styles.readinessWheelValue}>
+                      {readinessAudit.completionPercent}%
+                    </span>
+                    <span className={styles.readinessWheelCaption}>Ready</span>
+                  </div>
+                </div>
+                <div className={styles.readinessText}>
+                  <p className={styles.readinessLabel}>
+                    {readinessAudit.statusLabel}
+                  </p>
+                  <p className={styles.readinessSub}>
+                    {readinessAudit.completionPercent}% compliance met
+                  </p>
+                </div>
+              </div>
+
+              <hr className={styles.sidebarDivider} />
+
+              <div className={styles.sidebarActions}>
+                {heroCtaError ? (
+                  <p
+                    className={styles.helperText}
+                    role="alert"
+                    style={{ color: "#ff9fa9", marginBottom: "8px" }}
+                  >
+                    {heroCtaError}
+                  </p>
+                ) : null}
+                {heroCtaNotice ? (
+                  <p
+                    className={styles.helperText}
+                    style={{ color: "#86efac", marginBottom: "8px" }}
+                  >
+                    {heroCtaNotice.message}
+                  </p>
+                ) : null}
+
+                {showHeroReminderCta && (
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    disabled={actionPending}
+                    onClick={() => void handleHeroReminderClick()}
+                    style={{ width: "100%" }}
+                  >
+                    {actionPending ? "Sending..." : "Send completion reminder"}
+                  </button>
+                )}
+
+                {showHeroApproveCta && (
+                  <button
+                    type="button"
+                    className={`${styles.primaryButton} ${styles.successButton}`}
+                    disabled={actionPending}
+                    onClick={() => void handleHeroApproveHealer()}
+                    style={{ width: "100%" }}
+                  >
+                    {actionPending ? "Approving..." : "Approve Profile"}
+                  </button>
+                )}
+
+                {showHeroApprovedState && (
+                  <div className={styles.approvedBanner}>
+                    <span>✓ Profile Approved</span>
+                  </div>
+                )}
+
+                {!healerDetail.terminated ? (
+                  <button
+                    type="button"
+                    className={styles.dangerButton}
+                    disabled={actionPending}
+                    onClick={() =>
+                      setTerminateTarget({
+                        user_id: healerDetail.user_id,
+                        full_name: healerDetail.full_name,
+                        slug: healerDetail.slug,
+                        photo_path: healerDetail.photo_path,
+                        salutation: healerDetail.salutation,
+                        specialization: healerDetail.specialization,
+                        license_number: healerDetail.license_number,
+                        verification_status: healerDetail.verification_status,
+                        is_accepting_healies: healerDetail.is_accepting_healies,
+                        terminated: healerDetail.terminated,
+                        admin_review_reason: healerDetail.admin_review_reason,
+                        specialization_names: healerDetail.specialization_names,
+                        readiness: healerDetail.readiness,
+                        notes_missing_count: 0,
+                        overdue_follow_ups_count: 0,
+                        fee_amount: healerDetail.fee_amount,
+                        fee_currency: healerDetail.fee_currency,
+                      })
+                    }
+                    style={{ width: "100%", marginTop: "8px" }}
+                  >
+                    Restrict Healer
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={actionPending}
+                    onClick={async () => {
+                      try {
+                        await restoreRosterHealer(
+                          healerDetail.user_id,
+                          "Restored access from profile page",
+                        );
+                      } catch (err) {}
+                    }}
+                    style={{ width: "100%", marginTop: "8px" }}
+                  >
+                    Restore Access
+                  </button>
+                )}
+              </div>
             </aside>
-          </section>
 
-          {detailError ? (
-            <div className={styles.errorBanner}>
-              <p className={styles.noticeTitle}>Admin issue</p>
-              <p className={styles.sectionBody}>{detailError}</p>
-            </div>
-          ) : null}
+            {/* RIGHT COLUMN: Tabbed Workspace */}
+            <section className={styles.workspaceTabsCard}>
+              <div className={styles.detailWorkspaceTabs}>
+                {(
+                  [
+                    { id: "profile", label: "Profile & Bio" },
+                    { id: "schedule", label: "Availability" },
+                    { id: "notes", label: "Notes & History" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`${styles.detailWorkspaceTab} ${
+                      detailTab === tab.id
+                        ? styles.detailWorkspaceTabActive
+                        : ""
+                    }`}
+                    onClick={() => setDetailTab(tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
-          <div className={styles.detailContentGrid}>
-            <div className={styles.detailPrimaryColumn}>
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <h2 className={styles.sectionTitle}>Healer Availability</h2>
-                    <p className={styles.sectionBody}>
-                      Quick view of the healer's weekly recurring availability.
-                    </p>
-                  </div>
-                </div>
-
-                <article className={styles.availabilityBoard}>
-                  <div className={styles.availabilityBoardHeader}>
-                    <div className={styles.availabilityBoardLead}>
-                      <p className={styles.detailInfoLabel}>
-                        The next booking begins on
+              <div className={styles.tabContentPanel}>
+                {/* TAB 1: Profile & Bio */}
+                {detailTab === "profile" && (
+                  <div className={styles.tabSectionLayout}>
+                    <div className={styles.contentSection}>
+                      <h3 className={styles.sectionHeading}>About Healer</h3>
+                      <p className={styles.bioText}>
+                        {healerDetail.bio.trim() ||
+                          "No bio has been added by this healer yet."}
                       </p>
-                      <p className={styles.availabilityBoardValue}>
-                        {nextBookableSlot
-                          ? formatDateInTimeZone(
-                              nextBookableSlot.starts_at,
-                              scheduleTimeZone,
-                            )
-                          : "No upcoming slot available"}
-                      </p>
-                      {nextBookableSlot ? (
-                        <p className={styles.availabilityBoardMetaText}>
-                          {formatTimeInTimeZone(
-                            nextBookableSlot.starts_at,
-                            scheduleTimeZone,
-                          )}
-                        </p>
-                      ) : (
-                        <p className={styles.availabilityBoardMetaText}>
-                          A weekly schedule has not created any future bookable
-                          slot yet.
-                        </p>
-                      )}
                     </div>
-                    <div className={styles.availabilityBoardAside}>
-                      <p className={styles.detailInfoLabel}>
-                        Weekly booking schedule
-                      </p>
-                      <div className={styles.slotBadges}>
-                        <span className={styles.neutralBadge}>
-                          {scheduleTimeZone}
-                        </span>
-                        {recurringAvailability?.location_label ? (
-                          <span className={styles.neutralBadge}>
-                            {recurringAvailability.location_label}
+
+                    <div className={styles.contentSection}>
+                      <h3 className={styles.sectionHeading}>
+                        Credentials & Information
+                      </h3>
+                      <div className={styles.infoGrid}>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>Email</span>
+                          <span className={styles.infoValue}>
+                            {healerDetail.email}
                           </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className={styles.availabilityBoardGrid}>
-                    {availabilityBoard.map((day) => (
-                      <div
-                        key={day.weekday}
-                        className={`${styles.availabilityDayColumn} ${
-                          day.isActive
-                            ? styles.availabilityDayColumnActive
-                            : styles.availabilityDayColumnMuted
-                        }`.trim()}
-                      >
-                        <p className={styles.availabilityDayLabel}>
-                          {day.label}
-                        </p>
-                        <div className={styles.availabilityDaySlots}>
-                          {day.slots.length > 0 ? (
-                            day.slots.map((slot) => (
-                              <span
-                                key={`${day.weekday}-${slot}`}
-                                className={styles.availabilitySlotText}
-                              >
-                                {slot}
-                              </span>
-                            ))
-                          ) : (
-                            <span className={styles.availabilityDayEmpty}>
-                              No slots
-                            </span>
-                          )}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <h2 className={styles.sectionTitle}>Healer Bio</h2>
-                  </div>
-                </div>
-
-                <p className={styles.detailBody}>
-                  {healerDetail.bio.trim() ||
-                    "No healer bio has been added yet."}
-                </p>
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <p className={styles.sectionEyebrow}>Admin review</p>
-                    <h2 className={styles.sectionTitle}>
-                      Review healer profile
-                    </h2>
-                  </div>
-                </div>
-
-                <div className={`${styles.formStack} ${styles.reviewDecisionCard}`.trim()}>
-                  <div className={styles.reviewDecisionSummary}>
-                    <p className={styles.detailInfoLabel}>Approval status</p>
-                    <div className={styles.reviewDecisionTitleRow}>
-                      <p className={styles.reviewDecisionTitle}>
-                        {reviewSummaryTitle}
-                      </p>
-                      <span
-                        className={`${styles.statusBadge} ${getReadinessToneClass(
-                          healerDetail,
-                        )}`.trim()}
-                      >
-                        {readinessAudit.statusLabel}
-                      </span>
-                    </div>
-                    <p className={styles.reviewDecisionBody}>
-                      {reviewSummaryBody}
-                    </p>
-
-                    <div className={styles.reviewDecisionMeta}>
-                      <span className={styles.neutralBadge}>
-                        {readinessAudit.completionPercent}% complete
-                      </span>
-                      {healerDetail.readiness.ready_for_directory ? (
-                        <span className={styles.neutralBadge}>
-                          No blocking profile gaps
-                        </span>
-                      ) : (
-                        <span className={styles.neutralBadge}>
-                          {readinessAudit.missingCount} item
-                          {readinessAudit.missingCount === 1 ? "" : "s"} missing
-                        </span>
-                      )}
-                      {healerDetail.readiness.ready_for_directory &&
-                      healerDetail.readiness.missing_fields.includes("Photo") ? (
-                        <span className={styles.warningPill} style={{ minHeight: "28px", fontSize: "0.62rem" }}>
-                          Photo missing (optional reminder)
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {heroCtaError ? (
-                    <div className={styles.statusNotice}>
-                      <p className={styles.noticeTitle}>Action issue</p>
-                      <p className={styles.helperText}>{heroCtaError}</p>
-                    </div>
-                  ) : null}
-
-                  {heroCtaNotice ? (
-                    <div className={styles.successBanner}>
-                      <p className={styles.noticeTitle}>Review updated</p>
-                      <p className={styles.helperText}>{heroCtaNotice.message}</p>
-                    </div>
-                  ) : null}
-
-                  <div className={styles.reviewDecisionCta}>
-                    <div>
-                      {healerDetail.terminated ? (
-                        <p className={styles.reviewFooterBody}>
-                          Restore this healer from the actions menu if they
-                          should be considered again.
-                        </p>
-                      ) : healerDetail.verification_status === "verified" ? (
-                        <button
-                          type="button"
-                          className={`${styles.primaryButton} ${styles.successButton}`.trim()}
-                          disabled
-                        >
-                          Healer approved
-                        </button>
-                      ) : healerDetail.readiness.ready_for_directory ? (
-                        <button
-                          type="button"
-                          className={styles.primaryButton}
-                          disabled={actionPending}
-                          onClick={() => void handleHeroApproveHealer()}
-                        >
-                          {actionPending ? "Approving..." : "Approve healer"}
-                        </button>
-                      ) : (
-                        <p className={styles.reviewFooterBody}>
-                          Approval is blocked until the missing profile details
-                          are completed.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className={styles.reviewDecisionSecondaryActions}>
-                      {!healerDetail.terminated ? (
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          disabled={actionPending}
-                          onClick={() =>
-                            setTerminateTarget({
-                              user_id: healerDetail.user_id,
-                              full_name: healerDetail.full_name,
-                              slug: healerDetail.slug,
-                              photo_path: healerDetail.photo_path,
-                              salutation: healerDetail.salutation,
-                              specialization: healerDetail.specialization,
-                              license_number: healerDetail.license_number,
-                              verification_status:
-                                healerDetail.verification_status,
-                              is_accepting_healies:
-                                healerDetail.is_accepting_healies,
-                              terminated: healerDetail.terminated,
-                              admin_review_reason:
-                                healerDetail.admin_review_reason,
-                              specialization_names:
-                                healerDetail.specialization_names,
-                              readiness: healerDetail.readiness,
-                              notes_missing_count:
-                                healerDetail.performance.notes_missing_count,
-                              overdue_follow_ups_count:
-                                healerDetail.performance.overdue_follow_ups_count,
-                              fee_amount: healerDetail.fee_amount,
-                              fee_currency: healerDetail.fee_currency,
-                            })
-                          }
-                        >
-                          Restrict healer
-                        </button>
-                      ) : null}
-
-                      {!healerDetail.terminated &&
-                      !healerDetail.readiness.ready_for_directory ? (
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          disabled={actionPending}
-                          onClick={() => void handleHeroReminderClick()}
-                        >
-                          {actionPending ? "Sending..." : "Send reminder"}
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            <div className={styles.detailSecondaryColumn}>
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <h2 className={styles.sectionTitle}>About</h2>
-                    <p className={styles.sectionBody}>
-                    Healie-facing profile details and booking context.
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.aboutRailList}>
-                  {aboutItems.map((item) => (
-                    <div key={item.label} className={styles.aboutRailItem}>
-                      <span className={styles.aboutRailIcon} aria-hidden="true">
-                        <AboutIcon kind={item.icon} />
-                      </span>
-                      <div className={styles.aboutRailContent}>
-                        <p className={styles.aboutRailLabel}>{item.label}</p>
-                        <p className={styles.aboutRailValue}>{item.value}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section className={styles.panel}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <p className={styles.sectionEyebrow}>Profile Readiness</p>
-                    <h2 className={styles.sectionTitle}>
-                      Directory and compliance audit
-                    </h2>
-                    <p className={styles.sectionBody}>
-                Approval should only happen when the profile is complete
-                      enough for healie discovery and booking.
-                    </p>
-                  </div>
-                </div>
-
-                <div className={styles.readinessAuditCard}>
-                  <div className={styles.readinessAuditLayout}>
-                    <div className={styles.readinessAuditChecksColumn}>
-                      <p className={styles.readinessSectionTitle}>
-                        Profile Checkpoints
-                      </p>
-                      <div className={styles.readinessWheelButtons}>
-                        {readinessAudit.checks.map((check, index) => (
-                          <button
-                            key={check.label}
-                            type="button"
-                            className={`${styles.readinessWheelButton} ${
-                              index === selectedReadinessCheckIndex
-                                ? styles.readinessWheelButtonActive
-                                : ""
-                            } ${
-                              check.passed
-                                ? styles.readinessWheelButtonPassed
-                                : styles.readinessWheelButtonPending
-                            }`.trim()}
-                            onClick={() =>
-                              setSelectedReadinessCheckIndex(index)
-                            }
-                          >
-                            {check.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className={styles.readinessAuditWheelColumn}>
-                      <div className={styles.readinessWheelWrap}>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>Expertise</span>
+                          <span className={styles.infoValue}>
+                            {healerDetail.specialization_names.join(", ") ||
+                              "General"}
+                          </span>
+                        </div>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>Languages</span>
+                          <span className={styles.infoValue}>
+                            {healerDetail.languages.join(", ") || "None listed"}
+                          </span>
+                        </div>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>
+                            Consultation Modes
+                          </span>
+                          <span className={styles.infoValue}>
+                            {healerDetail.consultation_modes
+                              .map(formatModeLabel)
+                              .join(", ") || "None"}
+                          </span>
+                        </div>
                         <div
-                          className={styles.readinessWheel}
-                          style={readinessWheelStyle}
+                          className={styles.infoItem}
+                          style={{ gridColumn: "span 2" }}
                         >
-                          <div className={styles.readinessWheelInner}>
-                            <span className={styles.readinessWheelValue}>
-                              {readinessAudit.completionPercent}%
-                            </span>
-                            <span className={styles.readinessWheelCaption}>
-                              Ready
-                            </span>
+                          <span className={styles.infoLabel}>Education</span>
+                          <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginTop: "4px" }}>
+                            {healerDetail.education && healerDetail.education.length > 0 ? (
+                              healerDetail.education.map((entry, idx) => (
+                                <div key={idx} style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="rgba(174, 135, 239, 0.85)"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    style={{ width: "16px", height: "16px", marginTop: "3px", flexShrink: 0 }}
+                                  >
+                                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                                    <path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5" />
+                                  </svg>
+                                  <div>
+                                    <p style={{ margin: 0, fontSize: "0.88rem", fontWeight: 600, color: "var(--admin-text-strong)" }}>
+                                      {entry.degree}
+                                    </p>
+                                    <p style={{ margin: "2px 0 0 0", fontSize: "0.8rem", color: "var(--admin-text-soft)" }}>
+                                      {entry.school_college} • <span style={{ color: "var(--admin-text-muted)" }}>Class of {entry.passing_year}</span>
+                                    </p>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <span className={styles.infoValue}>Not added</span>
+                            )}
                           </div>
                         </div>
                       </div>
-                      <span
-                        className={`${styles.statusBadge} ${getReadinessToneClass(
-                          healerDetail,
-                        )}`.trim()}
-                      >
-                        {readinessAudit.statusLabel}
-                      </span>
+                    </div>
+
+                    <div className={styles.contentSection}>
+                      <h3 className={styles.sectionHeading}>
+                        Readiness Checklist
+                      </h3>
+                      <div className={styles.readinessAuditLayout}>
+                        <div className={styles.readinessAuditChecksColumn}>
+                          <div className={styles.readinessWheelButtons}>
+                            {readinessAudit.checks.map((check, index) => (
+                              <button
+                                key={check.label}
+                                type="button"
+                                className={`${styles.readinessWheelButton} ${
+                                  index === selectedReadinessCheckIndex
+                                    ? styles.readinessWheelButtonActive
+                                    : ""
+                                } ${
+                                  check.passed
+                                    ? styles.readinessWheelButtonPassed
+                                    : styles.readinessWheelButtonPending
+                                }`}
+                                onClick={() =>
+                                  setSelectedReadinessCheckIndex(index)
+                                }
+                              >
+                                {check.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                      {selectedReadinessCheck && (
+                        <div
+                          className={styles.readinessWheelDetail}
+                          style={{ marginTop: "12px" }}
+                        >
+                          <div className={styles.readinessWheelDetailHeader}>
+                            <p className={styles.readinessCheckLabel}>
+                              {selectedReadinessCheck.label}
+                            </p>
+                            <span
+                              className={`${
+                                styles.readinessCheckStatus
+                              } ${
+                                selectedReadinessCheck.passed
+                                  ? styles.readinessCheckStatusPassed
+                                  : styles.readinessCheckStatusPending
+                              }`}
+                            >
+                              {selectedReadinessCheck.passed
+                                ? "Pass"
+                                : "Pending"}
+                            </span>
+                          </div>
+                          <p className={styles.readinessCheckDetail}>
+                            {selectedReadinessCheck.detail}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
+                )}
 
-                  {selectedReadinessCheck ? (
-                    <div className={styles.readinessWheelDetail}>
-                      <div className={styles.readinessWheelDetailHeader}>
-                        <p className={styles.readinessCheckLabel}>
-                          {selectedReadinessCheck.label}
-                        </p>
-                        <span
-                          className={`${styles.readinessCheckStatus} ${
-                            selectedReadinessCheck.passed
-                              ? styles.readinessCheckStatusPassed
-                              : styles.readinessCheckStatusPending
-                          }`.trim()}
+                {/* TAB 2: Availability */}
+                {detailTab === "schedule" && (
+                  <div className={styles.tabSectionLayout}>
+                    <div className={styles.contentSection}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "baseline",
+                          marginBottom: "16px",
+                        }}
+                      >
+                        <h3
+                          className={styles.sectionHeading}
+                          style={{ margin: 0 }}
                         >
-                          {selectedReadinessCheck.passed ? "Pass" : "Pending"}
+                          Recurring Weekly Schedule
+                        </h3>
+                        <span className={styles.scheduleTimezoneLabel}>
+                          Timezone: {scheduleTimeZone}
                         </span>
                       </div>
-                      <p className={styles.readinessCheckDetail}>
-                        {selectedReadinessCheck.detail}
-                      </p>
-                    </div>
-                  ) : null}
 
-                  {readinessAudit.missingCount > 0 ? (
-                    <div className={styles.readinessAttentionBlock}>
-                      <p className={styles.readinessAttentionTitle}>
-                        Needs attention
-                      </p>
-                      <div className={styles.missingFieldList}>
-                        {readinessAudit.missingFieldLabels.map((field) => (
-                          <span key={field} className={styles.warningPill}>
-                            {field}
-                          </span>
+                      <div className={styles.availabilityBoardGrid}>
+                        {availabilityBoard.map((day) => (
+                          <div
+                            key={day.weekday}
+                            className={`${styles.availabilityDayColumn} ${
+                              day.isActive
+                                ? styles.availabilityDayColumnActive
+                                : styles.availabilityDayColumnMuted
+                            }`}
+                          >
+                            <p className={styles.availabilityDayLabel}>
+                              {day.label}
+                            </p>
+                            <div className={styles.availabilityDaySlots}>
+                              {day.slots.length > 0 ? (
+                                day.slots.map((slot) => (
+                                  <span
+                                    key={`${day.weekday}-${slot}`}
+                                    className={styles.availabilitySlotText}
+                                  >
+                                    {slot}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className={styles.availabilityDayEmpty}>
+                                  No slots
+                                </span>
+                              )}
+                            </div>
+                          </div>
                         ))}
                       </div>
                     </div>
-                  ) : null}
-                </div>
-              </section>
 
-              <AdminNotesPanel
-                title="Internal notes"
-                notes={detailRecord.notes}
-                submitLabel="Add note"
-                footerActionLabel="See profile history"
-                onFooterActionClick={() => setProfileHistoryOpen(true)}
-                onSubmit={addNote}
-              />
-            </div>
+                    <div
+                      className={styles.contentSection}
+                      style={{
+                        borderTop: "1px solid rgba(255,255,255,0.06)",
+                        paddingTop: "20px",
+                      }}
+                    >
+                      <h3 className={styles.sectionHeading}>
+                        Booking Diagnostics
+                      </h3>
+                      <div className={styles.infoGrid}>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>
+                            Next Bookable Slot
+                          </span>
+                          <span className={styles.infoValue}>
+                            {nextBookingSlotLabel}
+                          </span>
+                        </div>
+                        <div className={styles.infoItem}>
+                          <span className={styles.infoLabel}>
+                            Weekly Booking Pattern
+                          </span>
+                          <span className={styles.infoValue}>
+                            {bookingSchedule}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB 3: Notes & History */}
+                {detailTab === "notes" && (
+                  <div className={styles.tabSectionLayout}>
+                    <div className={styles.contentSection}>
+                      <AdminNotesPanel
+                        title="Internal Review Notes"
+                        notes={detailRecord.notes}
+                        submitLabel="Submit Note"
+                        footerActionLabel="See profile history"
+                        onFooterActionClick={() => setProfileHistoryOpen(true)}
+                        onSubmit={addNote}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
         </div>
 
@@ -1670,107 +1603,102 @@ export default function AdminHealerReviewPage({
 
   return (
     <main className={styles.shell}>
+      {/* Top Header Block matching the mockup exactly */}
+      <div className={styles.directoryPageHeader}>
+        <div>
+          <h1 className={styles.directoryPageTitle}>Healers</h1>
+          <p className={styles.directoryPageSubtitle}>Manage healers and their directory verification status.</p>
+        </div>
+        <button
+          type="button"
+          className={styles.inviteHealerButton}
+          onClick={() => router.push("/admin/healers/add")}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ width: "13px", height: "13px" }}>
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Add Healer
+        </button>
+      </div>
+
       <div className={styles.layout}>
-        <section className={styles.metricsGrid}>
-          {showBlockingSkeleton
-            ? Array.from({ length: 5 }, (_, index) => (
-                <MetricSkeletonCard key={index} />
-              ))
-            : metricItems.map((metric) => (
-                <button
-                  key={metric.label}
-                  type="button"
-                  className={`${styles.metricCard} ${styles.metricCardOverview} ${
-                    metric.tone
-                  } ${
-                    activeView === metric.view
-                      ? styles.metricCardOverviewActive
-                      : ""
-                  }`.trim()}
-                  aria-pressed={activeView === metric.view}
-                  onClick={() => handleMetricCardSelect(metric.view)}
-                >
-                  <p className={styles.metricLabel}>{metric.label}</p>
-                  <p className={styles.metricDetail}>{metric.detail}</p>
-                  <p className={styles.metricValue}>{metric.value}</p>
-                </button>
-              ))}
-        </section>
-
         <section ref={tableSectionRef} className={styles.tableSection}>
-          <div className={styles.tableHeader}>
-            <div className={styles.tableHeaderTop}>
-              <div>
-                <p className={styles.sectionEyebrow}>Healer directory</p>
-                <h1 className={styles.sectionTitle}>All registered healers</h1>
-                <p className={styles.sectionBody}>
-                  Review healer readiness, verification state, and directory
-                  visibility.
-                </p>
-              </div>
-              <div className={styles.menuWrap} ref={filterMenuRef}>
-                <button
-                  type="button"
-                  className={styles.iconButton}
-                  aria-haspopup="menu"
-                  aria-expanded={filterMenuOpen}
-                  aria-label="Filter healers"
-                  onClick={() => setFilterMenuOpen((open) => !open)}
-                >
-                  <FilterIcon />
-                </button>
-
-                {filterMenuOpen ? (
-                  <div
-                    className={styles.popupMenu}
-                    role="menu"
-                    aria-label="Healer filters"
-                  >
-                    {(
-                      [
-                        "all",
-                        "pending",
-                        "verified",
-                        "rejected",
-                        "terminated",
-                      ] as AdminHealerView[]
-                    ).map((view) => (
-                      <button
-                        key={view}
-                        type="button"
-                        role="menuitem"
-                        className={`${styles.popupMenuItem} ${
-                          activeView === view ? styles.popupMenuItemActive : ""
-                        }`.trim()}
-                        onClick={() => handleFilterSelect(view)}
-                      >
-                        <span>{sectionLabels[view]}</span>
-                        <span className={styles.popupMenuCount}>
-                          {roster.summary[view]}
-                        </span>
-                      </button>
-                    ))}
+          {/* Small filterable count pills */}
+          <div className={styles.filterablePillsWrapper}>
+            {showBlockingSkeleton
+              ? Array.from({ length: 5 }, (_, index) => (
+                  <div key={index} className={styles.filterPillButton} style={{ opacity: 0.5, pointerEvents: "none" }}>
+                    <div className={styles.skeletonText} style={{ width: "60px", height: "12px" }} />
                   </div>
-                ) : null}
-              </div>
-            </div>
+                ))
+              : metricItems.map((metric) => (
+                  <button
+                    key={metric.label}
+                    type="button"
+                    className={`${styles.filterPillButton} ${
+                      activeView === metric.view ? styles.filterPillActive : ""
+                    }`}
+                    onClick={() => handleMetricCardSelect(metric.view)}
+                  >
+                    <span>
+                      {metric.label === "All Healers" ? "All" :
+                       metric.label === "Pending Healer Reviews" ? "Pending Approval" :
+                       metric.label === "Approved Healers" ? "Approved" :
+                       metric.label === "Changes Requested" ? "Changes Requested" :
+                       metric.label === "Rejected Healers" ? "Suspended" : metric.label}
+                    </span>
+                    <span className={styles.filterPillCount}>{metric.value}</span>
+                  </button>
+                ))}
+          </div>
 
-            <div className={styles.tableToolbar}>
-              <label className={styles.searchField}>
+          <div className={styles.premiumTableHeader}>
+            <div className={styles.premiumTableHeaderLeft}>
+              <h3>Healers List</h3>
+              <p>A list of all healers in the directory with their details.</p>
+            </div>
+            <div className={styles.premiumTableHeaderRight}>
+              <div className={styles.premiumSearchWrapper}>
+                <div className={styles.searchIconWrapper}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    style={{ width: "13px", height: "13px" }}
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                </div>
                 <input
                   type="search"
-                  className={styles.searchInput}
+                  className={styles.premiumSearchInput}
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search by healer name or License/RCI Number"
-                  aria-label="Search healers by name or License/RCI Number"
+                  placeholder="Search healers..."
+                  aria-label="Search healers"
                 />
-              </label>
+              </div>
+              <button type="button" className={styles.premiumFilterButton}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "13px", height: "13px" }}>
+                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                </svg>
+                Filters
+              </button>
+              <button type="button" className={styles.premiumExportButton} aria-label="Export data">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "14px", height: "14px" }}>
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </button>
             </div>
           </div>
 
           {refreshing && !showBlockingSkeleton ? (
-            <div className={styles.tableMetaRow} aria-live="polite">
+            <div className={styles.tableMetaRow} aria-live="polite" style={{ marginBottom: "12px" }}>
               <span className={styles.refreshPill}>
                 <span className={styles.refreshDot} aria-hidden="true" />
                 Refreshing live directory
@@ -1779,87 +1707,74 @@ export default function AdminHealerReviewPage({
           ) : null}
 
           {error ? (
-            <div className={styles.errorBanner}>
+            <div className={styles.errorBanner} style={{ marginBottom: "16px" }}>
               <p className={styles.noticeTitle}>Admin issue</p>
               <p className={styles.sectionBody}>{error}</p>
             </div>
           ) : null}
 
-          <div className={styles.tableWrap}>
-            <table className={styles.table} aria-busy={loading || refreshing}>
+          <div className={styles.premiumTableWrap}>
+            <table className={styles.premiumTable}>
               <thead>
                 <tr>
-                  <th>Healer</th>
-                  <th>Name</th>
-                  <th>License/RCI Number</th>
+                  <th style={{ width: "24%" }}>Name</th>
+                  <th>License / RCI</th>
                   <th>Status</th>
+                  <th>Readiness</th>
                   <th>Fees</th>
-                  <th>Specialisation</th>
-                  <th className={styles.actionsColumn}>Actions</th>
+                  <th style={{ width: "60px", textAlign: "right" }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {showBlockingSkeleton ? (
+                  Array.from({ length: 5 }, (_, index) => (
+                    <tr key={index}>
+                      <td colSpan={6}>
+                        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+                          <div className={styles.skeletonAvatar} style={{ width: "36px", height: "36px", borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
+                          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
+                            <div className={styles.skeletonText} style={{ width: "30%", height: "12px" }} />
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : roster.items.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className={styles.emptyCell}>
-                      <AdminInlineLoader label="Loading healers" />
+                    <td colSpan={6} style={{ textAlign: "center", padding: "40px 16px", color: "var(--admin-text-muted)" }}>
+                      No healers found matching this view.
                     </td>
                   </tr>
-                ) : null}
+                ) : (
+                  roster.items.map((healer) => {
+                    const photoUrl = createHealerProfilePhotoProxyUrl(
+                      healer.slug,
+                      healer.photo_path,
+                    );
 
-                {!showBlockingSkeleton && roster.items.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className={styles.emptyCell}>
-                      No healers found for this filter.
-                    </td>
-                  </tr>
-                ) : null}
-
-                {!showBlockingSkeleton
-                  ? roster.items.map((healer) => {
-                      const photoUrl = createHealerProfilePhotoProxyUrl(
-                        healer.slug,
-                        healer.photo_path,
-                      );
-
-                      return (
-                        <tr
-                          key={healer.user_id}
-                          className={styles.tableRow}
-                          tabIndex={0}
-                          onClick={() => openHealerProfile(healer.user_id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              openHealerProfile(healer.user_id);
-                            }
-                          }}
-                        >
-                          <td>
-                            <div className={styles.avatarCell}>
-                              {photoUrl ? (
-                                <img
-                                  src={photoUrl}
-                                  alt={formatHealerDisplayName(
-                                    healer.full_name,
-                                    "Healer",
-                                    healer.salutation,
-                                  )}
-                                  className={styles.avatar}
-                                />
-                              ) : (
-                                <div
-                                  className={styles.avatarFallback}
-                                  aria-hidden="true"
-                                >
-                                  {getHealerDisplayInitials(healer.full_name)}
-                                </div>
-                              )}
-                            </div>
-                          </td>
-                          <td>
-                            <div className={styles.nameCell}>
-                              <span className={styles.nameValue}>
+                    return (
+                      <tr
+                        key={healer.user_id}
+                        className={styles.premiumTableRow}
+                        onClick={() => openHealerProfile(healer.user_id)}
+                      >
+                        {/* Column 1: Avatar + Name */}
+                        <td>
+                          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                            {photoUrl ? (
+                              <img
+                                src={photoUrl}
+                                alt={healer.full_name}
+                                className={styles.healieRowAvatar}
+                                style={{ width: "36px", height: "36px" }}
+                              />
+                            ) : (
+                              <div className={styles.healieRowAvatarFallback} style={{ width: "36px", height: "36px", fontSize: "0.78rem" }}>
+                                {getHealerDisplayInitials(healer.full_name)}
+                              </div>
+                            )}
+                            <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
+                              <span style={{ fontWeight: 700, color: "var(--admin-text-strong)", fontSize: "0.86rem" }}>
                                 {formatHealerDisplayName(
                                   healer.full_name,
                                   "Healer",
@@ -1867,118 +1782,122 @@ export default function AdminHealerReviewPage({
                                 )}
                               </span>
                             </div>
-                          </td>
-                          <td className={styles.licenseCell}>
-                            {healer.license_number}
-                          </td>
-                          <td>
-                            <div className={styles.statusCell}>
-                              <span
-                                className={`${styles.statusBadge} ${getHealerStatusToneClass(
-                                  healer,
-                                )}`.trim()}
-                              >
-                                {formatAdminHealerStatus(healer)}
-                              </span>
-                            </div>
-                          </td>
-                          <td>{formatAdminHealerFee(healer)}</td>
-                          <td>
-                            {healer.specialization_names.length > 0
-                              ? healer.specialization_names.join(", ")
-                              : "Not added yet"}
-                          </td>
-                          <td
-                            className={styles.actionsColumn}
-                            onClick={(event) => event.stopPropagation()}
-                            onKeyDown={(event) => event.stopPropagation()}
-                          >
-                            <div
-                              className={styles.menuWrap}
-                              ref={
-                                actionMenuHealerId === healer.user_id
-                                  ? actionMenuRef
-                                  : null
-                              }
-                            >
-                              <button
-                                type="button"
-                                className={styles.iconButton}
-                                aria-haspopup="menu"
-                                aria-expanded={
-                                  actionMenuHealerId === healer.user_id
-                                }
-                                aria-label={`Open actions for ${formatHealerDisplayName(
-                                  healer.full_name,
-                                  "Healer",
-                                  healer.salutation,
-                                )}`}
-                                onClick={() =>
-                                  setActionMenuHealerId((current) =>
-                                    current === healer.user_id
-                                      ? null
-                                      : healer.user_id,
-                                  )
-                                }
-                              >
-                                <MoreIcon />
-                              </button>
+                          </div>
+                        </td>
 
-                              {actionMenuHealerId === healer.user_id
-                                ? createPortal(
-                                    <div
-                                      ref={actionMenuPopupRef}
-                                      className={`${styles.popupMenu} ${styles.popupMenuFloating}`.trim()}
-                                      role="menu"
-                                      aria-label={`Healer actions for ${formatHealerDisplayName(
-                                        healer.full_name,
-                                        "Healer",
-                                        healer.salutation,
-                                      )}`}
-                                      style={{
-                                        top: actionMenuPosition?.top ?? 0,
-                                        left: actionMenuPosition?.left ?? 0,
-                                        visibility: actionMenuPosition
-                                          ? "visible"
-                                          : "hidden",
-                                      }}
-                                    >
-                                      <button
-                                        type="button"
-                                        role="menuitem"
-                                        className={styles.popupMenuItem}
-                                        onClick={() => {
-                                          setActionMenuHealerId(null);
-                                          openHealerProfile(healer.user_id);
-                                        }}
-                                      >
-                                        Open review workspace
-                                      </button>
-                                      {!healer.terminated ? (
-                                        <button
-                                          type="button"
-                                          role="menuitem"
-                                          className={`${styles.popupMenuItem} ${styles.popupMenuDanger}`.trim()}
-                                          onClick={() => {
-                                            setTerminateTarget(healer);
-                                            setTerminateReason("");
-                                            setTerminateError(null);
-                                            setActionMenuHealerId(null);
-                                          }}
-                                        >
-                                          Terminate Healer
-                                        </button>
-                                      ) : null}
-                                    </div>,
-                                    document.body,
-                                  )
-                                : null}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  : null}
+                        {/* Column 2: License / RCI */}
+                        <td>
+                          <span style={{ color: "var(--admin-text-soft)", fontWeight: 500 }}>
+                            {healer.license_number || "—"}
+                          </span>
+                        </td>
+
+                        {/* Column 3: Status Badge */}
+                        <td>
+                          <span
+                            className={`${styles.premiumPillBadge} ${
+                              healer.verification_status === "verified"
+                                ? styles.pillVerified
+                                : healer.verification_status === "rejected"
+                                  ? styles.pillRejected
+                                  : styles.pillPending
+                            }`}
+                          >
+                            {formatAdminHealerStatus(healer)}
+                          </span>
+                        </td>
+
+                        {/* Column 4: Readiness */}
+                        <td>
+                          <span
+                            className={`${styles.premiumPillBadge} ${
+                              healer.readiness.ready_for_directory
+                                ? styles.pillVerified
+                                : styles.pillPending
+                            }`}
+                          >
+                            {healer.readiness.ready_for_directory ? "Ready" : "Needs Details"}
+                          </span>
+                        </td>
+
+                        {/* Column 5: Fees */}
+                        <td>
+                          <span style={{ fontWeight: 600, color: "var(--admin-text-strong)" }}>
+                            {formatAdminHealerFee(healer)}
+                          </span>
+                        </td>
+
+                        {/* Column 6: Actions */}
+                        <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
+                          <div className={styles.rosterCardMoreWrap} style={{ display: "inline-block" }}>
+                            <button
+                              type="button"
+                              className={styles.rosterCardMoreButton}
+                              style={{ width: "26px", height: "26px", borderRadius: "6px" }}
+                              onClick={() =>
+                                setActionMenuHealerId((current) =>
+                                  current === healer.user_id ? null : healer.user_id
+                                )
+                              }
+                              aria-label="Actions menu"
+                            >
+                              <MoreIcon />
+                            </button>
+
+                            {actionMenuHealerId === healer.user_id && (
+                              <div className={styles.rosterCardPopupMenu} style={{ top: "100%", bottom: "auto", right: 0 }}>
+                                {!healer.terminated &&
+                                healer.readiness.ready_for_directory &&
+                                healer.verification_status !== "verified" ? (
+                                  <button
+                                    type="button"
+                                    className={styles.rosterCardPopupItem}
+                                    onClick={async () => {
+                                      setActionMenuHealerId(null);
+                                      try {
+                                        await updateRosterVerification(healer.user_id, "verified");
+                                      } catch (err) {}
+                                    }}
+                                  >
+                                    Approve Healer
+                                  </button>
+                                ) : null}
+                                {healer.terminated ? (
+                                  <button
+                                    type="button"
+                                    className={styles.rosterCardPopupItem}
+                                    onClick={async () => {
+                                      setActionMenuHealerId(null);
+                                      try {
+                                        await restoreRosterHealer(healer.user_id, "Restored from directory menu");
+                                      } catch (err) {}
+                                    }}
+                                  >
+                                    Restore Healer
+                                  </button>
+                                ) : null}
+                                {!healer.terminated ? (
+                                  <button
+                                    type="button"
+                                    className={`${styles.rosterCardPopupItem} ${styles.rosterCardPopupDanger}`}
+                                    onClick={() => {
+                                      setTerminateTarget(healer);
+                                      setTerminateReason("");
+                                      setTerminateError(null);
+                                      setActionMenuHealerId(null);
+                                    }}
+                                  >
+                                    Terminate Healer
+                                  </button>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>

@@ -144,6 +144,22 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
+  // Client-side validation state
+  const [emailTouched, setEmailTouched] = useState(false);
+  const [passwordTouched, setPasswordTouched] = useState(false);
+
+  const isEmailValid = useMemo(() => {
+    if (!email) return false;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  }, [email]);
+
+  const isPasswordValid = useMemo(() => {
+    return password.length >= 6;
+  }, [password]);
+
+  const showEmailError = emailTouched && !isEmailValid;
+  const showPasswordError = passwordTouched && !isPasswordValid;
+
   useEffect(() => {
     let active = true;
 
@@ -208,14 +224,18 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setEmailTouched(true);
+    setPasswordTouched(true);
+
+    if (!isEmailValid || !isPasswordValid) {
+      setError("Please fix the validation errors before signing in.");
+      return;
+    }
+
     setPending(true);
     setError(null);
 
     try {
-      if (!email.trim() || !password.trim()) {
-        throw new Error("Email and password are required.");
-      }
-
       const { data, error: signInError } =
         await supabase.auth.signInWithPassword({
           email: email.trim(),
@@ -256,18 +276,24 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
   return (
     <main className={styles.loginShell}>
       <section className={styles.loginCard}>
-        <p className={styles.eyebrow}>SheHealy Admin</p>
+        <div className={styles.brandContainer}>
+          <p className={styles.eyebrow}>SheHealy Admin</p>
+        </div>
         <h1 className={styles.loginTitle}>Sign in</h1>
         <p className={styles.loginBody}>
-          Use your admin credentials to enter the internal portal.
+          Use your admin credentials
         </p>
 
-        {error ? <div className={styles.statusCard}>{error}</div> : null}
+        {error ? (
+          <div className={styles.statusCard} role="alert" aria-live="polite">
+            {error}
+          </div>
+        ) : null}
 
         {loading ? (
           <p className={styles.loadingCopy}>Checking admin session...</p>
         ) : (
-          <form onSubmit={handleSubmit} className={styles.loginForm}>
+          <form onSubmit={handleSubmit} className={styles.loginForm} noValidate>
             <label className={styles.field}>
               <span className={styles.fieldLabel}>Email</span>
               <div className={styles.inputShell}>
@@ -280,10 +306,20 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
+                  onBlur={() => setEmailTouched(true)}
                   disabled={pending}
+                  required
+                  aria-required="true"
+                  aria-invalid={showEmailError ? "true" : undefined}
+                  aria-describedby={showEmailError ? "email-error" : undefined}
                   placeholder="admin@shehealy.com"
                 />
               </div>
+              {showEmailError ? (
+                <span id="email-error" className={styles.errorText} role="alert">
+                  Please enter a valid email address.
+                </span>
+              ) : null}
             </label>
 
             <label className={styles.field}>
@@ -298,7 +334,12 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  onBlur={() => setPasswordTouched(true)}
                   disabled={pending}
+                  required
+                  aria-required="true"
+                  aria-invalid={showPasswordError ? "true" : undefined}
+                  aria-describedby={showPasswordError ? "password-error" : undefined}
                   placeholder="Enter your password"
                 />
                 <button
@@ -311,6 +352,11 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
                   <EyeIcon open={showPassword} />
                 </button>
               </div>
+              {showPasswordError ? (
+                <span id="password-error" className={styles.errorText} role="alert">
+                  Password must be at least 6 characters.
+                </span>
+              ) : null}
             </label>
 
             <button
@@ -318,7 +364,14 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
               type="submit"
               disabled={pending}
             >
-              {pending ? "Signing in..." : "Enter admin portal"}
+              {pending ? (
+                <>
+                  <span className={styles.spinner} aria-hidden="true" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                "Enter admin portal"
+              )}
             </button>
           </form>
         )}

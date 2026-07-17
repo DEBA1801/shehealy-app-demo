@@ -490,6 +490,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [expandedSections, setExpandedSections] = useState<{
     [key: string]: boolean;
   }>({
+    healers:
+      pathname.startsWith("/admin/healers") ||
+      searchParams.get("workspace") === "healers",
     healies:
       pathname.startsWith("/admin/healies") ||
       searchParams.get("workspace") === "healies",
@@ -503,6 +506,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   });
 
   const pathSegments = (pathname ?? "").split("/").filter(Boolean);
+  const pathHealerUserId =
+    pathSegments[1] === "healers" ? (pathSegments[2] ?? null) : null;
+  const selectedHealerUserId = pathHealerUserId ?? searchParams.get("healer");
   const pathHealieUserId =
     pathSegments[1] === "healies" ? (pathSegments[2] ?? null) : null;
   const pathAppointmentId =
@@ -848,9 +854,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <nav aria-label="Admin navigation" className={styles.navSection}>
               <div className={styles.navList}>
                 {adminPrimaryNavItems.map((item) => {
+                  const isHealers = item.label === "Healers";
                   const isHealies = item.label === "Healies";
                   const isCoupons = item.label === "Coupons";
                   const isAppointments = item.label === "Appointments";
+                  const isHealerActive =
+                    isActive(pathname, item.href, searchParams) ||
+                    pathname.startsWith("/admin/healers");
                   const isHealieActive =
                     isActive(pathname, item.href, searchParams) ||
                     pathname.startsWith("/admin/healies");
@@ -858,6 +868,63 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   const isAppointmentActive =
                     isActive(pathname, item.href, searchParams) ||
                     pathname.startsWith("/admin/appointments");
+
+                  if (isHealers) {
+                    const isAddActive = selectedHealerUserId === "add";
+                    const isListActive = !selectedHealerUserId && (searchParams.get("workspace") === "healers" || pathname.endsWith("/healers"));
+                    return (
+                      <div key={item.href}>
+                        <button
+                          type="button"
+                          className={`${styles.navLink} ${isHealerActive ? styles.navLinkActive : ""}`.trim()}
+                          onClick={() => {
+                            toggleSection("healers");
+                            setMobileMenuOpen(false);
+                          }}
+                        >
+                          <AdminNavIcon icon={item.icon} />
+                          <span>{item.label}</span>
+                          <svg
+                            className={`${styles.chevron} ${expandedSections.healers ? styles.chevronOpen : ""}`.trim()}
+                            viewBox="0 0 18 18"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M6 7l3 3 3-3"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        </button>
+
+                        {expandedSections.healers && (
+                          <div className={styles.subnavSection}>
+                            <div className={styles.subnavList}>
+                              <Link
+                                href="/admin?workspace=healers"
+                                className={`${styles.subnavLink} ${isListActive ? styles.subnavLinkActive : ""}`.trim()}
+                                onClick={() => setMobileMenuOpen(false)}
+                              >
+                                <span className={styles.subnavDot} />
+                                Healer directory
+                              </Link>
+                              <Link
+                                href="/admin/healers/add"
+                                className={`${styles.subnavLink} ${isAddActive ? styles.subnavLinkActive : ""}`.trim()}
+                                onClick={() => setMobileMenuOpen(false)}
+                              >
+                                <span className={styles.subnavDot} />
+                                Add Healer
+                              </Link>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
 
                   if (isHealies) {
                     return (

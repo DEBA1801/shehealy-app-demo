@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -301,27 +301,34 @@ function ConsultationTrendChart({
 
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <LineChart
+      <AreaChart
         data={consultationTrend}
         margin={{ top: 16, right: 8, left: -18, bottom: 4 }}
       >
+        <defs>
+          <linearGradient id="consultationGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#c8a4ff" stopOpacity={0.25} />
+            <stop offset="95%" stopColor="#c8a4ff" stopOpacity={0} />
+          </linearGradient>
+        </defs>
         <CartesianGrid
           strokeDasharray="3 3"
-          stroke="rgba(148, 163, 184, 0.18)"
+          stroke="rgba(148, 163, 184, 0.08)"
+          vertical={false}
         />
         <XAxis
           dataKey="label"
-          stroke="rgba(255, 255, 255, 0.52)"
+          stroke="rgba(255, 255, 255, 0.4)"
           tickLine={false}
-          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
-          tick={{ fontSize: 12 }}
+          axisLine={false}
+          tick={{ fontSize: 11 }}
         />
         <YAxis
           allowDecimals={false}
-          stroke="rgba(255, 255, 255, 0.52)"
+          stroke="rgba(255, 255, 255, 0.4)"
           tickLine={false}
-          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
-          tick={{ fontSize: 12 }}
+          axisLine={false}
+          tick={{ fontSize: 11 }}
         />
         <Tooltip
           contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
@@ -334,16 +341,17 @@ function ConsultationTrendChart({
             "Consultations",
           ]}
         />
-        <Line
+        <Area
           type="monotone"
           dataKey="consultations"
           name="Consultations"
           stroke="#c8a4ff"
-          strokeWidth={3}
-          dot={{ fill: "#120b1f", stroke: "#c8a4ff", strokeWidth: 2, r: 4 }}
+          strokeWidth={2.5}
+          fill="url(#consultationGrad)"
+          dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#e9d5ff" }}
         />
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
@@ -359,26 +367,37 @@ function RevenueTrendChart({
 
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <LineChart
+      <AreaChart
         data={revenueTrend}
         margin={{ top: 16, right: 8, left: -8, bottom: 4 }}
       >
+        <defs>
+          <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.25} />
+            <stop offset="95%" stopColor="#60a5fa" stopOpacity={0} />
+          </linearGradient>
+          <linearGradient id="paymentsGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#4ade80" stopOpacity={0.15} />
+            <stop offset="95%" stopColor="#4ade80" stopOpacity={0} />
+          </linearGradient>
+        </defs>
         <CartesianGrid
           strokeDasharray="3 3"
-          stroke="rgba(148, 163, 184, 0.18)"
+          stroke="rgba(148, 163, 184, 0.08)"
+          vertical={false}
         />
         <XAxis
           dataKey="label"
-          stroke="rgba(255, 255, 255, 0.52)"
+          stroke="rgba(255, 255, 255, 0.4)"
           tickLine={false}
-          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
-          tick={{ fontSize: 12 }}
+          axisLine={false}
+          tick={{ fontSize: 11 }}
         />
         <YAxis
-          stroke="rgba(255, 255, 255, 0.52)"
+          stroke="rgba(255, 255, 255, 0.4)"
           tickLine={false}
-          axisLine={{ stroke: "rgba(255, 255, 255, 0.1)" }}
-          tick={{ fontSize: 12 }}
+          axisLine={false}
+          tick={{ fontSize: 11 }}
           tickFormatter={(value) => formatCurrency(Number(value))}
         />
         <Tooltip
@@ -394,25 +413,27 @@ function RevenueTrendChart({
             name,
           ]}
         />
-        <Line
+        <Area
           type="monotone"
           dataKey="revenue"
           name="Revenue"
           stroke="#60a5fa"
-          strokeWidth={3}
-          dot={{ fill: "#120b1f", stroke: "#60a5fa", strokeWidth: 2, r: 4 }}
+          strokeWidth={2.5}
+          fill="url(#revenueGrad)"
+          dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#93c5fd" }}
         />
-        <Line
+        <Area
           type="monotone"
           dataKey="payments"
           name="Captured payments"
           stroke="#4ade80"
           strokeWidth={2}
-          dot={{ fill: "#120b1f", stroke: "#4ade80", strokeWidth: 2, r: 3 }}
+          fill="url(#paymentsGrad)"
+          dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#86efac" }}
         />
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
@@ -644,7 +665,7 @@ export default function AdminDashboardEnhanced({
         trend: metrics?.totalHealiesChange ?? 0,
         color: "blue",
         format: "number",
-        description: `All healie profiles on SheHealy. Trend compares new signups in ${periodReference}.`,
+        description: "",
       },
       {
         icon: "healer",
@@ -653,7 +674,7 @@ export default function AdminDashboardEnhanced({
         trend: metrics?.activeHealersChange ?? 0,
         color: "purple",
         format: "number",
-        description: `All healer profiles on the platform. Trend compares healer additions in ${periodReference}.`,
+        description: "",
       },
       {
         icon: "calendar",
@@ -662,7 +683,7 @@ export default function AdminDashboardEnhanced({
         trend: metrics?.totalConsultationsChange ?? 0,
         color: "teal",
         format: "number",
-        description: `Consultation notes recorded during ${periodReference}.`,
+        description: "",
       },
       {
         icon: "rupee",
@@ -671,10 +692,10 @@ export default function AdminDashboardEnhanced({
         trend: metrics?.revenueChange ?? 0,
         color: "green",
         format: "currency",
-        description: `Captured payment value recorded during ${periodReference}.`,
+        description: "",
       },
     ],
-    [metrics, periodReference],
+    [metrics],
   );
   const paymentCaptureItem =
     statusItems.find((item) => item.label === "Payment capture") ?? null;
@@ -907,9 +928,6 @@ export default function AdminDashboardEnhanced({
                           {metric.trend.toFixed(1)}%
                         </span>
                       </div>
-                      <p className={styles.metricCardSubtext}>
-                        {metric.description}
-                      </p>
                     </div>
                   </div>
                 </div>
@@ -927,26 +945,10 @@ export default function AdminDashboardEnhanced({
           aria-label="Dashboard sections"
         >
           {[
-            {
-              id: "overview" as const,
-              label: "Overview",
-              description: "Monitor volume and upcoming sessions",
-            },
-            {
-              id: "analytics" as const,
-              label: "Analytics",
-              description: "Review healer and activity breakdowns",
-            },
-            {
-              id: "revenue" as const,
-              label: "Revenue",
-              description: "Track platform revenue",
-            },
-            {
-              id: "system" as const,
-              label: "System Health",
-              description: "Technical monitoring",
-            },
+            { id: "overview" as const, label: "Overview" },
+            { id: "analytics" as const, label: "Analytics" },
+            { id: "revenue" as const, label: "Revenue" },
+            { id: "system" as const, label: "System Health" },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
 
@@ -962,9 +964,6 @@ export default function AdminDashboardEnhanced({
                 onClick={() => setActiveTab(tab.id)}
               >
                 <span className={styles.workspaceTabLabel}>{tab.label}</span>
-                <span className={styles.workspaceTabDescription}>
-                  {tab.description}
-                </span>
               </button>
             );
           })}
@@ -978,19 +977,6 @@ export default function AdminDashboardEnhanced({
         >
           {activeTab === "overview" ? (
             <>
-              <div className={styles.workspaceIntro}>
-                <div>
-                  <p className={styles.workspaceEyebrow}>Overview</p>
-                  <h3 className={styles.workspaceTitle}>
-                    Consultation and appointment flow
-                  </h3>
-                  <p className={styles.workspaceDescription}>
-                    Track consultation momentum alongside the next appointments
-                    in queue.
-                  </p>
-                </div>
-              </div>
-
               <div className={styles.overviewGrid}>
                 <section
                   className={`${styles.card} ${styles.workspaceFeatureCard}`}
@@ -1119,19 +1105,6 @@ export default function AdminDashboardEnhanced({
             </>
           ) : activeTab === "analytics" ? (
             <>
-              <div className={styles.workspaceIntro}>
-                <div>
-                  <p className={styles.workspaceEyebrow}>Analytics</p>
-                  <h3 className={styles.workspaceTitle}>
-                    Detailed operational analytics
-                  </h3>
-                  <p className={styles.workspaceDescription}>
-                    Dive into consultation performance, healer rankings, and
-                    recent activity.
-                  </p>
-                </div>
-              </div>
-
               <div className={styles.analyticsGrid}>
                 <section
                   className={`${styles.card} ${styles.analyticsWideCard}`}
@@ -1268,17 +1241,6 @@ export default function AdminDashboardEnhanced({
             </>
           ) : activeTab === "revenue" ? (
             <>
-              <div className={styles.workspaceIntro}>
-                <div>
-                  <p className={styles.workspaceEyebrow}>Revenue</p>
-                  <h3 className={styles.workspaceTitle}>Platform revenue</h3>
-                  <p className={styles.workspaceDescription}>
-                    Track captured consultation revenue, payment conversion, and
-                    revenue density for the selected reporting window.
-                  </p>
-                </div>
-              </div>
-
               <div className={styles.analyticsGrid}>
                 <section
                   className={`${styles.card} ${styles.analyticsWideCard}`}
@@ -1407,17 +1369,7 @@ export default function AdminDashboardEnhanced({
             </>
           ) : (
             <>
-              <div className={styles.workspaceIntro}>
-                <div>
-                  <p className={styles.workspaceEyebrow}>System Health</p>
-                  <h3 className={styles.workspaceTitle}>
-                    Technical monitoring and platform reliability
-                  </h3>
-                  <p className={styles.workspaceDescription}>
-                    Review lightweight route monitoring, active issues, and
-                    recent health trends.
-                  </p>
-                </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "16px" }}>
                 <button
                   type="button"
                   onClick={() => {
