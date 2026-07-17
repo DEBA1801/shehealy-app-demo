@@ -1007,7 +1007,7 @@ export default function AdminAddHealerPage() {
             <SectionHeading
               number="04"
               icon={<CalendarClock />}
-              title="First availability"
+              title="Availability"
               description="Set a recurring weekly schedule. It can be refined later from the healer profile."
             />
             <fieldset className={styles.daysFieldset}>
