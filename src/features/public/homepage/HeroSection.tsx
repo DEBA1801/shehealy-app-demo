@@ -133,24 +133,24 @@ export function HeroSection() {
         />
       </div>
 
-      <div className="relative w-full max-w-none flex flex-col px-10 sm:px-24 lg:px-36 xl:px-48 pb-14 pt-6">
+      <div className="relative w-full max-w-none flex flex-col px-10 sm:px-24 lg:px-36 xl:px-48 pb-14 pt-2 lg:pt-6">
         <PublicSiteHeader
           navLinks={publicMarketingNavLinks}
         />
 
-        <div className="grid flex-1 items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-18 mt-8">
+        <div className="-mt-4 grid min-w-0 flex-1 items-center gap-12 lg:mt-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-18">
           <motion.div
             initial="hidden"
             animate="visible"
             variants={heroContentVariants}
-            className="relative z-20 order-2 lg:order-1"
+            className="relative z-20 order-2 flex min-w-0 w-full flex-col items-center text-center lg:order-1 lg:block lg:text-left"
           >
             {/* AI Companion Pill */}
             <motion.div
               variants={heroItemVariants}
-              className="inline-flex items-center gap-2.5 rounded-full border border-white/70 bg-white/72 px-5 py-2.5 sm:px-6 sm:py-3 text-sm sm:text-base font-normal text-shehealy-rose-text shadow-sm backdrop-blur-md tracking-wider"
+              className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/70 bg-white/72 px-3 py-2.5 text-center text-[clamp(0.56rem,2.7vw,0.875rem)] font-normal tracking-normal text-shehealy-rose-text shadow-sm backdrop-blur-md lg:w-auto lg:gap-2.5 lg:px-6 lg:py-3 lg:text-base lg:tracking-wider"
             >
-              <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-shehealy-rose-300 fill-current" />
+              <Heart className="h-3.5 w-3.5 shrink-0 fill-current text-shehealy-rose-300 lg:h-5 lg:w-5" />
               She is Healing, Mentally, Emotionally and Soulfully
             </motion.div>
 
@@ -177,16 +177,17 @@ export function HeroSection() {
             {/* CTAs */}
             <motion.div
               variants={heroItemVariants}
-              className="mt-8 flex flex-wrap gap-4"
+              className="mt-8 grid w-full grid-cols-2 gap-3 lg:flex lg:w-auto lg:gap-4"
             >
               <motion.div
                 whileHover={{ y: -4, scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: "spring", stiffness: 400, damping: 15 }}
+                className="min-w-0"
               >
                 <Link
                   href="/eiva-session"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border border-shehealy-line bg-white/82 px-8 text-base font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.05)] transition duration-300 hover:bg-white hover:border-[#ae87ef]/50 group"
+                  className="group inline-flex min-h-14 w-full items-center justify-center whitespace-nowrap rounded-full border border-shehealy-line bg-white/82 px-3 text-sm font-semibold text-shehealy-ink shadow-[0_10px_28px_rgba(114,92,149,0.05)] transition duration-300 hover:border-[#ae87ef]/50 hover:bg-white sm:px-6 sm:text-base lg:px-8"
                 >
                   Talk to EIVA
                 </Link>
@@ -195,10 +196,11 @@ export function HeroSection() {
                 whileHover={{ y: -4, scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: "spring", stiffness: 400, damping: 15 }}
+                className="min-w-0"
               >
                 <Link
                   href="/healers"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full bg-[#ae87ef] px-8 text-base font-semibold text-white shadow-[0_22px_40px_rgba(174,135,239,0.25)] transition duration-300 hover:bg-[#976ce0] hover:shadow-[0_28px_50px_rgba(174,135,239,0.38)]"
+                  className="inline-flex min-h-14 w-full items-center justify-center whitespace-nowrap rounded-full bg-[#ae87ef] px-3 text-sm font-semibold text-white shadow-[0_22px_40px_rgba(174,135,239,0.25)] transition duration-300 hover:bg-[#976ce0] hover:shadow-[0_28px_50px_rgba(174,135,239,0.38)] sm:px-6 sm:text-base lg:px-8"
                 >
                   Book a consultation
                 </Link>
@@ -208,7 +210,7 @@ export function HeroSection() {
             {/* Feature Row */}
             <motion.div
               variants={heroItemVariants}
-              className="mt-8 flex flex-wrap gap-x-6 gap-y-4"
+              className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-4 pb-8 lg:justify-start lg:pb-0"
             >
               {[
                 { label: "Women First", icon: Heart },

@@ -15,6 +15,7 @@ type ChatRouteProps = {
   searchParams?: Promise<{
     assessment_session_id?: string;
     chat_session_id?: string;
+    sync_guest?: string;
   }>;
 };
 
@@ -59,6 +60,10 @@ async function ChatPageContent({
     search.set("chat_session_id", resolvedSearchParams.chat_session_id);
   }
 
+  if (resolvedSearchParams?.sync_guest === "true") {
+    search.set("sync_guest", "true");
+  }
+
   const query = search.toString();
   const nextPath = query ? `/chat?${query}` : "/chat";
 
@@ -91,7 +96,7 @@ export default async function ChatPage({ searchParams }: ChatRouteProps) {
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
       {isGuest ? (
-        <div className="mx-auto w-[min(100%,1180px)] px-6 pt-7 sm:px-8">
+        <div className="mx-auto hidden w-[min(100%,1180px)] px-6 pt-5 md:block sm:px-8">
           <PublicSiteHeader
             navLinks={publicMarketingNavLinks}
             currentPath="/chat"
@@ -99,7 +104,9 @@ export default async function ChatPage({ searchParams }: ChatRouteProps) {
           />
         </div>
       ) : (
-        <HealiePortalHeader />
+        <div className="hidden md:block">
+          <HealiePortalHeader />
+        </div>
       )}
       <div className="min-h-0 flex-1">
         <Suspense

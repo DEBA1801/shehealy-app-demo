@@ -18,6 +18,7 @@ import {
 type GuestChatRequestBody = {
   assessmentSummary?: unknown;
   chatHistory?: unknown;
+  conversationMemory?: unknown;
 };
 
 function isNonEmptyString(value: unknown): value is string {
@@ -54,7 +55,7 @@ export async function POST(
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const { assessmentSummary, chatHistory } = body;
+  const { assessmentSummary, chatHistory, conversationMemory } = body;
 
   if (!isNonEmptyString(assessmentSummary)) {
     return NextResponse.json(
@@ -70,9 +71,29 @@ export async function POST(
     );
   }
 
+  if (
+    conversationMemory !== undefined &&
+    typeof conversationMemory !== "string"
+  ) {
+    return NextResponse.json(
+      { error: "conversationMemory must be a string." },
+      { status: 400 },
+    );
+  }
+
   if (assessmentSummary.length > 6_000) {
     return NextResponse.json(
       { error: "assessmentSummary is too long." },
+      { status: 400 },
+    );
+  }
+
+  if (
+    typeof conversationMemory === "string" &&
+    conversationMemory.length > 3_000
+  ) {
+    return NextResponse.json(
+      { error: "conversationMemory exceeds the supported size." },
       { status: 400 },
     );
   }
@@ -112,6 +133,10 @@ export async function POST(
         result = await generateEivaChatReply({
           assessmentSummary: assessmentSummary.trim(),
           chatHistory: formattedHistory,
+          conversationMemory:
+            typeof conversationMemory === "string"
+              ? conversationMemory.trim()
+              : undefined,
         });
       } catch (error) {
         console.error("Falling back to default guest EIVA chat reply:", error);

@@ -12,6 +12,7 @@ import {
 import {
   requireAuthenticatedUserFromRequest,
 } from "@/src/features/healie/lib/healieAuth";
+import { saveAnswer } from "@/src/features/healie/lib/saveAnswer";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 
 type SyncGuestRequestBody = {
@@ -109,25 +110,30 @@ export async function POST(
       );
     }
 
-    // 3. Insert assessment answers
-    const answersInsertPayload = answersList.map((ans) => ({
-      assessment_session_id: assessmentSession.id,
-      response_value: ans.response_value,
-      answered_at: ans.answered_at,
-    }));
-
-    const { error: answersInsertError } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from("assessment_answers")
-          .insert(answersInsertPayload))(),
-      8000,
+    // 3. Save answers through the canonical flow-question mapping so each
+    // assessment_answers row receives its required question_id.
+    const answerSaveErrors = await Promise.all(
+      Object.entries(typedAnswers).map(([questionId, answerValue]) =>
+        saveAnswer({
+          sessionId: assessmentSession.id,
+          questionId,
+          answerValue,
+          session: {
+            id: assessmentSession.id,
+            flow_version_id: flowVersionId,
+            status: "completed",
+            current_question_id: null,
+            healie_user_id: user.id,
+          },
+        }),
+      ),
+    );
+    const answerSaveError = answerSaveErrors.find(
+      (errorMessage): errorMessage is string => Boolean(errorMessage),
     );
 
-    if (answersInsertError) {
-      throw new Error(
-        answersInsertError.message || "Failed to save assessment answers during sync."
-      );
+    if (answerSaveError) {
+      throw new Error(answerSaveError);
     }
 
     // 4. Create chat session
@@ -163,9 +169,9 @@ export async function POST(
         sender_role: msg.sender_role === "healie" ? "patient" : msg.sender_role,
         sender_user_id: isAssistant ? null : user.id,
         content: msg.content,
-        content_json: msg.content_json,
+        content_json: msg.content_json ?? {},
         risk_level: msg.risk_level,
-        escalation_recommended: msg.escalation_recommended,
+        escalation_recommended: msg.escalation_recommended ?? false,
         created_at: new Date(nowTime - (messages.length - index) * 1000).toISOString(),
       };
     });

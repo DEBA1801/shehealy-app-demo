@@ -80,6 +80,11 @@ const contactChildren = [
   { label: 'Refund Policy', href: '/refund-policy' },
 ] as const;
 
+const portalSignInChildren = [
+  { label: 'Healie Portal', href: '/auth?type=healie' },
+  { label: 'Healer Portal', href: '/healer/auth' },
+] as const;
+
 const defaultNavLinks: NavLink[] = [
   { label: 'Home', href: '/' },
   { label: 'About', href: '/about' },
@@ -588,7 +593,7 @@ export function PublicSiteHeader({
   );
 
   return (
-    <header className="relative left-1/2 z-50 mb-10 w-[calc(100vw-5rem)] -translate-x-1/2 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl sm:w-[calc(100vw-12rem)] lg:w-[calc(100vw-18rem)] xl:w-[calc(100vw-24rem)]">
+    <header className="relative left-1/2 z-50 mb-10 w-[calc(100vw-2rem)] -translate-x-1/2 rounded-[1.8rem] border border-white/65 bg-white/62 px-5 py-4 shadow-[0_16px_45px_rgba(109,87,146,0.08)] backdrop-blur-xl sm:w-[calc(100vw-12rem)] lg:w-[calc(100vw-18rem)] xl:w-[calc(100vw-24rem)]">
       <div className="flex items-center justify-between gap-4">
         <Link
           href="/"
@@ -783,33 +788,14 @@ export function PublicSiteHeader({
           })}
 
           {showSignInDropdown && (
-            <motion.div
-              initial={false}
-              animate={
-                mobileMenuOpen
-                  ? { opacity: 1, y: 0, transition: { delay: 0.05 + filteredNavLinks.length * 0.03 } }
-                  : { opacity: 0, y: -8 }
-              }
-              className="flex flex-col gap-1 border-t border-white/40 pt-3 mt-1"
-            >
-              <div className="px-4 pb-1.5 text-xs font-bold uppercase tracking-wider text-shehealy-muted/80">
-                Portal Sign In
-              </div>
-              <Link
-                href="/auth?type=healie"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-[1rem] border border-shehealy-lilac-200 bg-shehealy-lilac-50 px-6 py-2.5 text-sm font-semibold text-shehealy-ink shadow-sm transition hover:border-shehealy-lilac-300 hover:bg-shehealy-lilac-100"
-              >
-                Healie Portal
-              </Link>
-              <Link
-                href="/healer/auth"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-[1rem] border border-shehealy-lilac-200 bg-shehealy-lilac-50 px-6 py-2.5 text-sm font-semibold text-shehealy-ink shadow-sm transition hover:border-shehealy-lilac-300 hover:bg-shehealy-lilac-100"
-              >
-                Healer Portal
-              </Link>
-            </motion.div>
+            <MobileNavDropdown
+              label="Portal Sign In"
+              items={portalSignInChildren}
+              currentPath={currentPath}
+              index={filteredNavLinks.length}
+              mobileMenuOpen={mobileMenuOpen}
+              onClose={() => setMobileMenuOpen(false)}
+            />
           )}
 
           {isSignedIn ? (
