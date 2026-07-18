@@ -41,6 +41,8 @@ test("getEivaModelName allows an explicit configured model", () => {
 test("buildEivaChatInput includes ordered conversation memory", () => {
   const input = buildEivaChatInput({
     assessmentSummary: "Main check-in: anxious before an exam.",
+    conversationMemory:
+      "User: My mother and I have been arguing this week.",
     chatHistory: [
       {
         role: "user",
@@ -57,7 +59,8 @@ test("buildEivaChatInput includes ordered conversation memory", () => {
     ],
   });
 
-  assert.match(input, /Use the conversation history/i);
+  assert.match(input, /earlier conversation memory and recent history/i);
+  assert.match(input, /My mother and I have been arguing this week\./);
   assert.match(input, /User: My exam is tomorrow and I cannot sleep\./);
   assert.match(input, /Eiva: That sounds exhausting\. Let us slow it down\./);
   assert.match(input, /User: I also fought with my mother today\./);

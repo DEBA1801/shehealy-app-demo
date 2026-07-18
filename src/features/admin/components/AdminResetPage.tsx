@@ -11,6 +11,7 @@ import AdminPaymentsPage from "@/src/features/admin/components/AdminPaymentsPage
 import AdminUsersPage from "@/src/features/admin/components/AdminUsersPage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
 import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
+import AdminAddHealerPage from "@/src/features/admin/components/AdminAddHealerPage";
 import type { AdminInitialWorkspaceData } from "@/src/features/admin/lib/adminInitialWorkspaceData";
 
 type AdminResetPageProps = {
@@ -62,38 +63,50 @@ export default function AdminResetPage({
           padding: "36px",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            gap: "16px",
-          }}
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <h2
-              style={{
-                fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
-                lineHeight: 0.96,
-                margin: 0,
-              }}
-            >
-              {activeWorkspace === "users" ? "User Management" : "Admin workspace"}
-            </h2>
+        {(activeWorkspace === "dashboard" || activeWorkspace === "payments") && (
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: "16px",
+            }}
+          >
+            {activeWorkspace === "dashboard" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                <h2
+                  style={{
+                    fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
+                    fontWeight: 800,
+                    letterSpacing: "-0.04em",
+                    lineHeight: 0.96,
+                    margin: 0,
+                  }}
+                >
+                  Admin workspace
+                </h2>
+              </div>
+            ) : (
+              <div />
+            )}
+            <div id="admin-workspace-header-actions" />
           </div>
-          <div id="admin-workspace-header-actions" />
-        </div>
+        )}
 
         {activeWorkspace === "healers" ? (
-          <AdminHealerReviewPage
-            selectedHealerUserId={selectedHealerUserId}
-            initialHealerRoster={
-              initialWorkspaceData?.workspace === "healers"
-                ? initialWorkspaceData.healers
-                : null
-            }
-          />
+          selectedHealerUserId === "add" ? (
+            <AdminAddHealerPage />
+          ) : (
+            <AdminHealerReviewPage
+              selectedHealerUserId={selectedHealerUserId}
+              initialHealerRoster={
+                initialWorkspaceData?.workspace === "healers"
+                  ? initialWorkspaceData.healers
+                  : null
+              }
+            />
+          )
         ) : activeWorkspace === "healies" ? (
           pathHealieUserId ? (
             <AdminHealieWorkspacePage healieUserId={pathHealieUserId} />

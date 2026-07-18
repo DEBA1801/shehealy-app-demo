@@ -262,21 +262,6 @@ function ArrowIcon() {
   );
 }
 
-function ChatSendIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-      <path
-        d="m5 12 13-7-3 7 3 7-13-7Zm0 0h10"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function FeatureIcon({
   kind,
 }: {
@@ -312,13 +297,13 @@ function ButtonLink({ href, label, variant = "primary", onClick }: ButtonLinkPro
 
   const innerContent = (
     <span
-      className={`inline-flex min-h-14 items-center gap-3 rounded-full px-7 text-sm font-semibold shadow-sm transition duration-300 ${
+      className={`inline-flex min-h-12 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-1.5 text-xs font-semibold shadow-sm transition duration-300 sm:min-h-14 sm:gap-3 sm:px-7 sm:text-sm lg:w-auto ${
         isPrimary
           ? "bg-[linear-gradient(135deg,#ae87ef,#8d62f4)] text-white hover:brightness-105 hover:shadow-[0_20px_40px_rgba(138,105,211,0.24)]"
           : "border border-white/60 bg-white/40 text-shehealy-ink hover:bg-white/90 backdrop-blur-sm"
       }`.trim()}
     >
-      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/20 text-current">
+      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-current sm:h-7 sm:w-7">
         {isPrimary ? <HeartIcon /> : <ArrowIcon />}
       </span>
       {label}
@@ -326,9 +311,9 @@ function ButtonLink({ href, label, variant = "primary", onClick }: ButtonLinkPro
   );
 
   return (
-    <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="cursor-pointer">
+    <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }} className="min-w-0 cursor-pointer">
       {href ? (
-        <Link href={href}>
+        <Link href={href} className="block w-full lg:inline-block lg:w-auto">
           {innerContent}
         </Link>
       ) : (
@@ -462,7 +447,7 @@ function AnimatedChatSimulator() {
   }, [messages, typingSender]);
 
   return (
-    <div className="rounded-[2.4rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,244,255,0.8))] p-6 shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-xl sm:p-8 h-[36rem] flex flex-col justify-between">
+    <div className="flex h-[32rem] flex-col justify-between rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,244,255,0.8))] p-4 shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-xl sm:h-[36rem] sm:rounded-[2.4rem] sm:p-8">
       {/* Header */}
       <div className="flex items-center gap-3 border-b border-shehealy-line pb-4 text-left">
         <div className="relative h-10 w-10 overflow-hidden rounded-full border border-white/60 bg-[#f4eaff]">
@@ -558,12 +543,18 @@ function AnimatedChatSimulator() {
         )}
       </div>
 
-      {/* Footer fake input */}
-      <div className="border-t border-shehealy-line pt-4 flex items-center justify-between rounded-full border border-shehealy-line bg-white/70 px-5 py-3 text-sm text-shehealy-muted backdrop-blur-sm">
-        <span>Type a message...</span>
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ae87ef,#8d62f4)] text-white shadow-sm opacity-50 cursor-not-allowed">
-          <ChatSendIcon />
-        </span>
+      <div className="border-t border-shehealy-line pt-4">
+        <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+          <Link
+            href="/eiva-session"
+            className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-[linear-gradient(135deg,#ae87ef,#8d62f4)] px-7 text-sm font-semibold text-white shadow-sm transition duration-300 hover:brightness-105 hover:shadow-[0_20px_40px_rgba(138,105,211,0.24)]"
+          >
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
+              <HeartIcon />
+            </span>
+            Try Eiva Today
+          </Link>
+        </motion.div>
       </div>
     </div>
   );
@@ -654,7 +645,7 @@ function WaitlistModal({ isOpen, onClose, onSuccess }: WaitlistModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-[2.5rem] border border-white/60 bg-white/80 p-8 shadow-[0_30px_70px_rgba(40,30,60,0.12)] backdrop-blur-xl md:p-10 text-left"
+            className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-white/60 bg-white/80 p-5 text-left shadow-[0_30px_70px_rgba(40,30,60,0.12)] backdrop-blur-xl sm:rounded-[2.5rem] sm:p-8 md:p-10"
             role="dialog"
             aria-modal="true"
             aria-labelledby="waitlist-title"
@@ -663,7 +654,7 @@ function WaitlistModal({ isOpen, onClose, onSuccess }: WaitlistModalProps) {
             <button
               onClick={onClose}
               type="button"
-              className="absolute right-6 top-6 rounded-full p-2 text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#ae87ef]"
+              className="absolute right-4 top-4 rounded-full p-2 text-shehealy-muted transition duration-200 hover:bg-shehealy-lilac-100 hover:text-shehealy-ink focus:outline-none focus:ring-2 focus:ring-[#ae87ef] sm:right-6 sm:top-6"
               aria-label="Close modal"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
@@ -724,7 +715,7 @@ function WaitlistModal({ isOpen, onClose, onSuccess }: WaitlistModalProps) {
               )}
 
               {/* CTAs */}
-              <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:flex sm:justify-end">
                 <button
                   onClick={onClose}
                   type="button"
@@ -875,18 +866,18 @@ export function EivaPage() {
           className="absolute right-[-6rem] top-8 h-96 w-96 rounded-full bg-[#dccccf]/45 blur-[90px]"
         />
 
-        <div className="relative mx-auto max-w-7xl px-6 pb-0 pt-4 sm:px-8 lg:px-10">
+        <div className="relative mx-auto max-w-7xl px-6 pb-0 pt-2 sm:px-24 lg:px-10 lg:pt-4">
           <PublicSiteHeader
             navLinks={publicMarketingNavLinks}
             currentPath="/eiva"
           />
 
-          <div className="grid items-center gap-12 pt-8 pb-0 lg:min-h-[calc(85vh-7rem)] lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:pt-6 lg:pb-0">
+          <div className="-mt-4 grid min-w-0 items-center gap-2 pb-0 lg:mt-0 lg:min-h-[calc(85vh-7rem)] lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:pt-6 lg:pb-0">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.85, ease: homepageEase }}
-              className="max-w-xl pb-12 lg:pb-20"
+              className="mx-auto flex min-w-0 w-full max-w-xl flex-col items-center pb-4 text-center lg:mx-0 lg:items-start lg:pb-20 lg:text-left"
             >
               <p className="text-sm font-semibold uppercase tracking-[0.34em] text-[#9d77f2] text-wrap balance">
                 Introducing Eiva
@@ -897,7 +888,7 @@ export function EivaPage() {
               >
                 Meet <span className="text-[#9f73ff]">Eiva.</span>
               </h1>
-              <p className="mt-4 text-lg font-medium text-shehealy-muted flex flex-wrap gap-x-4 gap-y-2 items-baseline">
+              <p className="mt-4 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-2 text-lg font-medium text-shehealy-muted lg:justify-start">
                 <span className="inline-flex items-baseline">
                   <span className="text-[#9f73ff] font-medium text-2xl mr-[1px]">E</span>motionally
                 </span>
@@ -918,16 +909,19 @@ export function EivaPage() {
                 Eiva is a friendly, AI-powered companion designed to listen, understand, and provide support whenever you need a calm and gentle space.
               </p>
 
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <ButtonLink href="#chat-widget" label="See Eiva in action" />
+              <div className="mt-8 grid w-full grid-cols-2 gap-3 lg:flex lg:w-auto lg:gap-4">
+                <ButtonLink
+                  href="#chat-widget"
+                  label="See Eiva in action"
+                  variant="secondary"
+                />
                 <ButtonLink
                   href="/eiva-session"
                   label="Try Eiva"
-                  variant="secondary"
                 />
               </div>
 
-              <div className="mt-8 flex items-center gap-3 text-sm font-medium text-shehealy-muted">
+              <div className="mt-8 flex items-center justify-center gap-3 text-sm font-medium text-shehealy-muted lg:justify-start">
                 <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/60 bg-white/60 text-[#9d77f2] shadow-sm backdrop-blur-sm">
                   <ShieldIcon />
                 </span>
@@ -939,7 +933,7 @@ export function EivaPage() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.95, ease: homepageEase }}
-              className="relative min-h-[50vh] lg:min-h-[calc(80vh-7rem)] flex items-end justify-center self-end"
+              className="relative flex min-h-[22rem] min-w-0 items-end justify-center self-end sm:min-h-[28rem] lg:min-h-[calc(80vh-7rem)]"
             >
               <div className="absolute inset-0 rounded-[3rem] bg-[radial-gradient(circle_at_center,rgba(218,199,255,0.35),transparent_60%)] blur-3xl" />
               
@@ -950,7 +944,7 @@ export function EivaPage() {
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
-                className="absolute bottom-0 w-[110%] max-w-none lg:w-[135%] lg:max-w-none lg:translate-x-6 mix-blend-multiply"
+                className="absolute bottom-0 w-full max-w-none mix-blend-multiply lg:w-[135%] lg:max-w-none lg:translate-x-6"
                 style={{ mixBlendMode: 'multiply' }}
               >
                 <video
@@ -983,23 +977,23 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="story"
-        className="px-6 py-16 sm:px-8 lg:px-10 lg:py-24"
+        className="px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-24"
       >
-        <div className="mx-auto max-w-6xl grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <div className="max-w-xl">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-12">
+          <div className="mx-auto max-w-xl text-center lg:mx-0 lg:text-left">
             <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2] text-wrap balance">
               Some feelings are hard to say aloud
             </p>
             <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink sm:text-5xl text-wrap balance">
               It&apos;s okay to feel everything.
             </h2>
-            <ul className="mt-8 space-y-5">
+            <ul className="mx-auto mt-8 max-w-lg space-y-5 text-left lg:mx-0">
               {feelingBullets.map((item) => (
                 <li
                   key={item}
-                  className="flex items-center gap-4 text-lg text-shehealy-muted"
+                  className="flex items-start gap-4 text-lg text-shehealy-muted"
                 >
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-shehealy-lilac-100 text-[#a176ff] shadow-sm">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-shehealy-lilac-100 text-[#a176ff] shadow-sm">
                     <SparkleIcon />
                   </span>
                   <span>{item}</span>
@@ -1016,16 +1010,16 @@ export function EivaPage() {
             </div>
           </div>
 
-          <div className="w-full max-w-lg rounded-[2.8rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,239,255,0.72))] p-8 shadow-[0_28px_70px_rgba(155,125,212,0.1)] backdrop-blur-md relative overflow-hidden group hover:border-[#eee3ff] transition duration-500">
+          <div className="group relative mx-auto w-full max-w-lg overflow-hidden rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,239,255,0.72))] p-5 text-center shadow-[0_28px_70px_rgba(155,125,212,0.1)] backdrop-blur-md transition duration-500 hover:border-[#eee3ff] sm:rounded-[2.8rem] sm:p-8 sm:text-left">
             <div className="text-[#b58cff] opacity-80">
               <QuoteIcon />
             </div>
             
-            <div className="mt-4 grid gap-8 sm:grid-cols-[1.1fr_0.9fr] sm:items-end">
+            <div className="mt-4 grid gap-5 sm:grid-cols-[1.1fr_0.9fr] sm:items-end sm:gap-8">
               <p className="text-2xl leading-[1.5] tracking-[-0.03em] text-shehealy-ink font-display font-medium text-wrap pretty">
                 I&apos;m here for the little moments that feel too big to handle.
               </p>
-              <div className="relative h-36 w-36 overflow-hidden rounded-3xl border border-white/60 bg-white/40 shadow-sm backdrop-blur-sm justify-self-center sm:justify-self-end group-hover:scale-105 transition duration-500">
+              <div className="relative h-28 w-28 justify-self-center overflow-hidden rounded-3xl border border-white/60 bg-white/40 shadow-sm backdrop-blur-sm transition duration-500 group-hover:scale-105 sm:h-36 sm:w-36 sm:justify-self-end">
                 <Image
                   src="/images/eiva/eiva_plant.png"
                   alt="Succulent plant companion representing growth"
@@ -1043,7 +1037,7 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="chat-widget"
-        className="px-6 py-12 sm:px-8 lg:px-10 lg:py-20 bg-[linear-gradient(180deg,transparent_0%,#fdfaff_50%,transparent_100%)] border-y border-shehealy-line-soft"
+        className="border-y border-shehealy-line-soft bg-[linear-gradient(180deg,transparent_0%,#fdfaff_50%,transparent_100%)] px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-20"
       >
         <div className="mx-auto max-w-6xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2] text-wrap balance">
@@ -1054,8 +1048,8 @@ export function EivaPage() {
           </h2>
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-6xl gap-5 lg:grid-cols-[0.24fr_0.52fr_0.24fr] lg:items-stretch">
-          <div className="rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.7),rgba(245,236,255,0.6))] backdrop-blur-md p-5 text-left shadow-[0_24px_55px_rgba(157,125,216,0.08)] h-full flex flex-col justify-between">
+        <div className="mx-auto mt-8 grid max-w-6xl gap-4 sm:mt-12 sm:gap-5 lg:grid-cols-[0.24fr_0.52fr_0.24fr] lg:items-stretch">
+          <div className="flex h-full flex-col justify-between rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.7),rgba(245,236,255,0.6))] p-5 text-left shadow-[0_24px_55px_rgba(157,125,216,0.08)] backdrop-blur-md">
             <div>
               <div className="flex items-center gap-3">
                 <div className="relative h-12 w-12 overflow-hidden rounded-full border border-white/60 bg-[#f4eaff]">
@@ -1124,23 +1118,23 @@ export function EivaPage() {
       {/* Feature Section */}
       <SectionReveal
         as="section"
-        className="px-6 py-16 sm:px-8 lg:px-10 lg:py-24"
+        className="px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-24"
       >
         <div className="mx-auto max-w-6xl">
           <p className="text-center text-sm font-semibold uppercase tracking-[0.32em] text-[#9d77f2] text-wrap balance">
             What makes Eiva different?
           </p>
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:mt-12 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
             {featureCards.map((card, index) => (
               <SectionReveal
                 key={card.title}
                 delay={0.05 * index}
-                className="rounded-[2.2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,243,255,0.72))] p-8 text-center shadow-[0_16px_40px_rgba(155,125,212,0.06)] hover:shadow-[0_20px_50px_rgba(155,125,212,0.14)] hover:border-[#eee3ff] transition duration-500"
+                className="rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,243,255,0.72))] p-6 text-center shadow-[0_16px_40px_rgba(155,125,212,0.06)] transition duration-500 hover:border-[#eee3ff] hover:shadow-[0_20px_50px_rgba(155,125,212,0.14)] sm:rounded-[2.2rem] sm:p-8"
               >
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f2e7ff] text-[#9d77f2] shadow-sm">
                   <FeatureIcon kind={card.icon} />
                 </div>
-                <h3 className="mt-6 text-2xl font-semibold tracking-[-0.03em] text-shehealy-ink">
+                <h3 className="mt-6 font-display text-2xl font-semibold tracking-[-0.03em] text-shehealy-ink">
                   {card.title}
                 </h3>
                 <p className="mt-4 text-base leading-7 text-shehealy-muted text-wrap pretty">
@@ -1155,15 +1149,15 @@ export function EivaPage() {
       {/* Concept memory section */}
       <SectionReveal
         as="section"
-        className="px-6 py-12 sm:px-8 lg:px-10 lg:py-20"
+        className="px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-20"
       >
-        <div className="mx-auto grid max-w-6xl gap-8 rounded-[3.2rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.8),rgba(243,233,255,0.9),rgba(232,216,255,0.85))] px-8 py-10 shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-md lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:px-16 lg:py-12 hover:border-[#dfc8ff] transition duration-500">
-          <div className="relative flex h-full items-center justify-center overflow-hidden rounded-[2.3rem] py-6 min-h-[16rem]">
+        <div className="mx-auto grid max-w-6xl gap-6 rounded-[2rem] border border-white/60 bg-[linear-gradient(135deg,rgba(232,215,255,0.8),rgba(243,233,255,0.9),rgba(232,216,255,0.85))] px-5 py-8 text-center shadow-[0_28px_80px_rgba(157,125,216,0.12)] backdrop-blur-md transition duration-500 hover:border-[#dfc8ff] sm:rounded-[3.2rem] sm:px-8 sm:py-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:px-16 lg:py-12 lg:text-left">
+          <div className="relative flex min-h-[14rem] h-full items-center justify-center overflow-hidden rounded-[2rem] py-2 sm:min-h-[16rem] sm:rounded-[2.3rem] sm:py-6">
             <div className="absolute left-10 top-10 h-2.5 w-2.5 rounded-full bg-white/80 shadow-[0_0_20px_rgba(255,255,255,0.95)]" />
             <div className="absolute right-16 top-16 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
             <div className="absolute bottom-12 left-20 h-2 w-2 rounded-full bg-white/75 shadow-[0_0_18px_rgba(255,255,255,0.95)]" />
             
-            <div className="relative w-full max-w-[24rem] aspect-[2/3] hover:scale-105 transition duration-500">
+            <div className="relative aspect-[2/3] w-full max-w-[14rem] transition duration-500 hover:scale-105 sm:max-w-[24rem]">
               <Image
                 src="/images/eiva/eiva_blinking.png"
                 alt="Eiva mini avatar"
@@ -1174,14 +1168,14 @@ export function EivaPage() {
             </div>
           </div>
 
-          <div className="flex h-full flex-col justify-center">
+          <div className="flex h-full flex-col items-center justify-center lg:items-start">
             <div className="text-[#b58cff] opacity-80">
               <QuoteIcon />
             </div>
-            <h2 className="mt-3 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.05em] text-shehealy-ink sm:text-4xl lg:text-5xl text-wrap balance">
+            <h2 className="mt-3 font-display text-4xl font-semibold leading-[1.1] tracking-[-0.05em] text-shehealy-ink lg:text-5xl text-wrap balance">
               Imagine having a companion who remembers.
             </h2>
-            <div className="mt-8 max-w-lg rounded-[1.8rem] border border-white/60 bg-white/80 backdrop-blur-sm px-7 py-6 text-lg leading-8 text-shehealy-muted shadow-sm italic text-wrap pretty">
+            <div className="mt-6 max-w-lg rounded-[1.5rem] border border-white/60 bg-white/80 px-5 py-5 text-lg leading-8 text-shehealy-muted shadow-sm backdrop-blur-sm italic text-wrap pretty sm:mt-8 sm:rounded-[1.8rem] sm:px-7 sm:py-6">
               “I remember yesterday felt difficult. How are you feeling today?”
             </div>
             <div className="mt-8 space-y-2 text-2xl leading-9 tracking-[-0.02em] font-display">
@@ -1195,10 +1189,10 @@ export function EivaPage() {
       {/* Development & research section */}
       <SectionReveal
         as="section"
-        className="px-6 py-12 sm:px-8 lg:px-10 lg:py-20"
+        className="px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-20"
       >
-        <div className="mx-auto grid max-w-6xl gap-10 rounded-[3rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,243,255,0.72))] px-8 py-10 shadow-[0_24px_70px_rgba(157,125,216,0.08)] backdrop-blur-md lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-16 lg:py-12 hover:border-[#eee3ff] transition duration-500">
-          <div className="max-w-lg">
+        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,243,255,0.72))] px-5 py-8 text-center shadow-[0_24px_70px_rgba(157,125,216,0.08)] backdrop-blur-md transition duration-500 hover:border-[#eee3ff] sm:rounded-[3rem] sm:px-8 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-16 lg:py-12 lg:text-left">
+          <div className="mx-auto max-w-lg lg:mx-0">
             <p className="inline-flex rounded-full bg-[#f0e6ff] px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
               In Development
             </p>
@@ -1214,7 +1208,7 @@ export function EivaPage() {
               </p>
             </div>
 
-            <div className="mt-8">
+            <div className="mt-8 flex justify-center lg:justify-start">
               <button
                 type="button"
                 onClick={() => setIsConceptModalOpen(true)}
@@ -1231,7 +1225,7 @@ export function EivaPage() {
             </div>
           </div>
 
-          <div className="relative h-[20rem] w-full max-w-md mx-auto overflow-hidden rounded-[2rem] border border-white/60 bg-white/40 shadow-inner group hover:border-[#eee3ff] transition duration-500">
+          <div className="group relative mx-auto h-[16rem] w-full max-w-md overflow-hidden rounded-[2rem] border border-white/60 bg-white/40 shadow-inner transition duration-500 hover:border-[#eee3ff] sm:h-[20rem]">
             <Image
               src="/images/eiva/eiva_notebook.png"
               alt="Eiva journal sketchbook illustration"
@@ -1247,10 +1241,10 @@ export function EivaPage() {
       <SectionReveal
         as="section"
         id="interest"
-        className="px-6 pb-16 pt-8 sm:px-8 lg:px-10 lg:pb-24"
+        className="px-5 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-8 lg:px-10 lg:pb-24"
       >
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.45fr_0.55fr] lg:items-center">
-          <div className="relative w-full max-w-[36rem] aspect-[2/3] mx-auto hover:scale-105 transition duration-500">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.45fr_0.55fr] lg:items-center lg:gap-12">
+          <div className="relative mx-auto aspect-[2/3] w-full max-w-[14rem] transition duration-500 hover:scale-105 sm:max-w-[24rem] lg:max-w-[36rem]">
             <Image
               src="/images/eiva/eiva-hug.png"
               alt="Eiva hugging mascot"
@@ -1261,8 +1255,8 @@ export function EivaPage() {
             />
           </div>
 
-          <div className="flex h-full flex-col justify-center">
-            <div>
+          <div className="flex h-full flex-col justify-center text-center lg:text-left">
+            <div className="mx-auto w-full max-w-2xl lg:mx-0">
               <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-[4.5rem] text-wrap balance">
                 The future of support may feel a little more personal.
               </h2>
@@ -1272,7 +1266,7 @@ export function EivaPage() {
 
               <div
                 id="share-thoughts"
-                className="mt-10 rounded-[2.6rem] border border-white/60 bg-white/80 backdrop-blur-md p-8 shadow-[0_20px_50px_rgba(157,125,216,0.08)] hover:border-[#eee3ff] transition duration-500"
+                className="mt-8 rounded-[2rem] border border-white/60 bg-white/80 p-5 text-left shadow-[0_20px_50px_rgba(157,125,216,0.08)] backdrop-blur-md transition duration-500 hover:border-[#eee3ff] sm:mt-10 sm:rounded-[2.6rem] sm:p-8"
               >
                 <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[#9d77f2]">
                   Co-Design with us
@@ -1292,7 +1286,7 @@ export function EivaPage() {
                           type="button"
                           onClick={() => setSelectedReaction(option)}
                           aria-pressed={selected}
-                          className={`rounded-full border px-5 py-3 text-sm font-semibold transition-all duration-300 ${
+                          className={`rounded-full border px-3 py-2.5 text-sm font-semibold transition-all duration-300 sm:px-5 sm:py-3 ${
                             selected
                               ? "border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm"
                               : "border-white/60 bg-white/40 text-shehealy-muted hover:bg-white hover:text-shehealy-ink backdrop-blur-sm"
@@ -1319,7 +1313,7 @@ export function EivaPage() {
                           type="button"
                           onClick={() => setSelectedPlacement(option)}
                           aria-pressed={selected}
-                          className={`rounded-full border px-5 py-3 text-sm font-semibold transition-all duration-300 ${
+                          className={`rounded-full border px-3 py-2.5 text-sm font-semibold transition-all duration-300 sm:px-5 sm:py-3 ${
                             selected
                               ? "border-[#ceb6ff] bg-[#efe3ff] text-[#7b56c0] shadow-sm"
                               : "border-white/60 bg-white/40 text-shehealy-muted hover:bg-white hover:text-shehealy-ink backdrop-blur-sm"
@@ -1332,7 +1326,7 @@ export function EivaPage() {
                   </div>
                 </div>
 
-                <div className="mt-8 rounded-[1.8rem] border border-[#eee3ff] bg-[linear-gradient(180deg,#fffdfd,#f9f1ff)] px-6 py-6 transition-all duration-300">
+                <div className="mt-8 rounded-[1.5rem] border border-[#eee3ff] bg-[linear-gradient(180deg,#fffdfd,#f9f1ff)] px-4 py-5 transition-all duration-300 sm:rounded-[1.8rem] sm:px-6 sm:py-6">
                   <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
                     Your signal
                   </p>
@@ -1341,7 +1335,7 @@ export function EivaPage() {
                   </p>
                 </div>
 
-                <div className="mt-8 flex flex-col gap-4 sm:flex-row">
+                <div className="mt-8 grid grid-cols-2 gap-3 lg:flex lg:gap-4">
                   <ButtonLink onClick={() => setIsWaitlistModalOpen(true)} label="Join the Waitlist" />
                   <ButtonLink
                     href="/eiva-session"
@@ -1351,14 +1345,14 @@ export function EivaPage() {
                 </div>
 
                 {/* Real-time Waitlist Counter */}
-                <div className="mt-5 flex justify-start">
+                <div className="mt-5 flex justify-center lg:justify-start">
                   {waitlistCount === null ? (
-                    <div className="inline-flex items-center gap-2 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm animate-pulse">
+                    <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/50 bg-white/30 px-4 py-1.5 text-center text-xs font-medium text-shehealy-muted shadow-sm backdrop-blur-sm animate-pulse">
                       <span className="h-1.5 w-1.5 rounded-full bg-shehealy-muted/40"></span>
                       <span>Loading waitlist count...</span>
                     </div>
                   ) : (
-                    <div className="inline-flex items-center gap-2.5 rounded-full border border-white/50 bg-white/30 backdrop-blur-sm px-4 py-1.5 text-xs font-medium text-shehealy-muted shadow-sm">
+                    <div className="inline-flex max-w-full items-center gap-2.5 rounded-full border border-white/50 bg-white/30 px-4 py-1.5 text-center text-xs font-medium text-shehealy-muted shadow-sm backdrop-blur-sm">
                       <span className="relative flex h-2 w-2">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#8dc887] opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-[#8dc887]"></span>
@@ -1403,7 +1397,7 @@ export function EivaPage() {
             animate={{ opacity: 1, y: 0, scale: 1, x: "-50%" }}
             exit={{ opacity: 0, y: 20, scale: 0.95, x: "-50%" }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-8 left-1/2 z-50 flex items-center gap-3.5 rounded-2xl border border-white/80 bg-white/75 px-5 py-4 shadow-[0_20px_50px_rgba(157,125,216,0.14)] backdrop-blur-xl min-w-[320px] max-w-md"
+            className="fixed bottom-4 left-1/2 z-50 flex w-[calc(100%_-_2rem)] max-w-md min-w-0 items-center gap-3.5 rounded-2xl border border-white/80 bg-white/75 px-4 py-3 shadow-[0_20px_50px_rgba(157,125,216,0.14)] backdrop-blur-xl sm:bottom-8 sm:px-5 sm:py-4"
           >
             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(135deg,#8dc887,#78b871)] text-white shadow-sm shadow-emerald-200">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5">

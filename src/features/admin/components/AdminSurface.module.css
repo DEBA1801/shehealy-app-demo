@@ -16,8 +16,9 @@
   width: 100%;
   height: 100%;
   background: radial-gradient(
-    50px at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(174, 135, 239, 0.05) 0%,
+    600px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(174, 135, 239, 0.08) 0%,
+    rgba(139, 92, 246, 0.03) 50%,
     transparent 100%
   );
   pointer-events: none;
@@ -41,9 +42,33 @@
   width: min(100%, 420px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
-  background: rgba(26, 20, 37, 0.8);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+  background: rgba(26, 20, 37, 0.65);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 0 1px rgba(255, 255, 255, 0.1);
   padding: 28px;
+  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.brandContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.brandLogo {
+  color: #c8a4ff;
+  filter: drop-shadow(0 0 12px rgba(174, 135, 239, 0.3));
+  transition: transform 0.3s ease;
+}
+
+.brandLogo:hover {
+  transform: scale(1.08) rotate(5deg);
 }
 
 .eyebrow {
@@ -67,6 +92,7 @@
   margin-top: 12px;
   font-size: clamp(1.71rem, 4vw, 2.28rem);
   line-height: 0.95;
+  text-align: center;
 }
 
 .loginBody,
@@ -79,6 +105,7 @@
   margin: 12px 0 0;
   font-size: 0.87rem;
   line-height: 1.6;
+  text-align: center;
 }
 
 .statusCard {
@@ -90,6 +117,7 @@
   padding: 12px 14px;
   font-size: 0.875rem;
   line-height: 1.5;
+  animation: slideDownFade 0.3s ease-out both;
 }
 
 .loadingCopy {
@@ -150,6 +178,7 @@
   background: rgba(26, 20, 37, 0.9);
   color: #ffffff;
   padding: 0 14px;
+  transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .fieldInputWithIcon {
@@ -200,6 +229,13 @@
   outline-offset: 2px;
 }
 
+.fieldInput:focus {
+  outline: none;
+  border-color: rgba(174, 135, 239, 0.5);
+  background-color: rgba(20, 15, 30, 0.95);
+  box-shadow: 0 0 0 4px rgba(174, 135, 239, 0.16);
+}
+
 .primaryButton {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #ffffff;
@@ -207,6 +243,75 @@
   cursor: pointer;
   font-size: 0.90rem;
   font-weight: 700;
+  transition: background-color 200ms ease, border-color 200ms ease, transform 150ms ease, box-shadow 200ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: #f0e6ff;
+  border-color: rgba(174, 135, 239, 0.4);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(174, 135, 239, 0.15);
+}
+
+.primaryButton:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.primaryButton:focus {
+  outline: none;
+  border-color: rgba(174, 135, 239, 0.6);
+  box-shadow: 0 0 0 4px rgba(174, 135, 239, 0.25);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(5, 5, 5, 0.2);
+  border-top-color: #050505;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes slideDownFade {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.errorText {
+  color: #ffd6d6;
+  font-size: 0.76rem;
+  margin-top: 4px;
+  line-height: 1.4;
+  animation: slideDownFade 0.2s ease-out both;
+  display: block;
 }
 
 .secondaryButton {
@@ -462,34 +567,33 @@
 }
 
 .workspaceTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: inline-flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 4px;
+  border-radius: 12px;
+  align-self: flex-start;
 }
 
 .workspaceTab {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 180px;
-  padding: 14px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.78);
-  text-align: left;
+  align-items: center;
+  justify-content: center;
+  min-width: 120px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
   cursor: pointer;
-  transition:
-    border-color 180ms ease,
-    background 180ms ease,
-    transform 180ms ease,
-    color 180ms ease;
+  transition: all 180ms ease;
 }
 
 .workspaceTab:hover {
-  border-color: rgba(174, 135, 239, 0.28);
-  background: rgba(174, 135, 239, 0.08);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
 }
 
 .workspaceTab:focus-visible {
@@ -498,30 +602,15 @@
 }
 
 .workspaceTabActive {
-  border-color: rgba(174, 135, 239, 0.42);
-  background: linear-gradient(
-    180deg,
-    rgba(174, 135, 239, 0.16) 0%,
-    rgba(255, 255, 255, 0.04) 100%
-  );
+  background: rgba(174, 135, 239, 0.16);
+  border-color: rgba(174, 135, 239, 0.24);
   color: #ffffff;
-  box-shadow: 0 18px 44px rgba(6, 4, 12, 0.22);
 }
 
 .workspaceTabLabel {
-  font-size: 0.93rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: inherit;
-}
-
-.workspaceTabDescription {
-  font-size: 0.70rem;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.56);
-}
-
-.workspaceTabActive .workspaceTabDescription {
-  color: rgba(255, 255, 255, 0.7);
 }
 
 .workspacePanel {
@@ -626,24 +715,22 @@
 .overviewAppointmentsList {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
 .overviewAppointmentCard {
-  padding: 16px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid rgba(255, 255, 255, 0.03);
   transition:
     border-color 180ms ease,
-    background 180ms ease,
-    transform 180ms ease;
+    background 180ms ease;
 }
 
 .overviewAppointmentCard:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(174, 135, 239, 0.22);
-  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(174, 135, 239, 0.15);
 }
 
 .overviewAppointmentHeader {
@@ -759,39 +846,21 @@
 }
 
 .metricCardEnhanced {
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.02);
   backdrop-filter: blur(12px);
-  padding: 20px;
-  transition: all 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  padding: 16px 20px;
+  transition: all 250ms cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
   position: relative;
 }
 
-.metricCardEnhanced::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    400px at var(--mouse-x, 100%) var(--mouse-y, 0%),
-    rgba(174, 135, 239, 0.15) 0%,
-    transparent 80%
-  );
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 300ms ease;
-}
-
-.metricCardEnhanced:hover::before {
-  opacity: 1;
-}
-
 .metricCardEnhanced:hover {
-  border-color: rgba(174, 135, 239, 0.3);
-  background: rgba(174, 135, 239, 0.08);
-  transform: translateY(-4px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  border-color: rgba(174, 135, 239, 0.22);
+  background: rgba(174, 135, 239, 0.05);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
 }
 
 .metricCardInner {

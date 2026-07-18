@@ -10,17 +10,33 @@ import {
   useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Copy,
+  Info,
+  LockKeyhole,
+  MessageCircleHeart,
+  MoreHorizontal,
+  MoreVertical,
+  RotateCcw,
+  Send,
+  ThumbsDown,
+  ThumbsUp,
+  Volume2,
+  X,
+} from "lucide-react";
 
 import styles from "@/src/features/healie/components/EivaChatPage.module.css";
 import EivaMascot from "@/src/features/healie/components/EivaMascot";
 import { getComposerEnterBehavior } from "@/src/features/healie/lib/eivaChatComposer";
-import ProfilePhoto from "@/src/shared/components/ProfilePhoto";
+import { buildGuestChatRequestContext } from "@/src/features/healie/lib/guestChatContext";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
-const GUEST_MESSAGE_LIMIT = 50;
+const GUEST_MESSAGE_LIMIT = 15;
 
 type ChatSessionRecord = {
   id: string;
@@ -64,11 +80,6 @@ type HealerSupportSummary = {
     name: string;
     photo_url: string | null;
   } | null;
-};
-
-type HealieProfileSummary = {
-  full_name: string | null;
-  photo_url: string | null;
 };
 
 type FeedbackType = "up" | "down";
@@ -115,9 +126,6 @@ function formatMessageTimestamp(dateString: string | null): string {
   }
 
   return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
     timeZone: CHAT_DISPLAY_TIME_ZONE,
@@ -462,6 +470,7 @@ export default function EivaChatPage({
   const router = useRouter();
   const searchParams = useSearchParams();
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const assistantMessageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const hydratedChatSessionIdRef = useRef<string | null>(null);
 
@@ -476,8 +485,6 @@ export default function EivaChatPage({
   const [error, setError] = useState<string | null>(null);
   const [healerSummary, setHealerSummary] =
     useState<HealerSupportSummary | null>(null);
-  const [healieProfile, setHealieProfile] =
-    useState<HealieProfileSummary | null>(null);
   const [hasMounted, setHasMounted] = useState(false);
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(
@@ -493,10 +500,34 @@ export default function EivaChatPage({
     Record<string, FeedbackEntry>
   >({});
   const [syncingGuest, setSyncingGuest] = useState(false);
+  const [isMoodPanelOpen, setIsMoodPanelOpen] = useState(false);
+  const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
 
   useEffect(() => {
     setHasMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!draft && composerRef.current) {
+      composerRef.current.style.height = "auto";
+    }
+  }, [draft]);
+
+  useEffect(() => {
+    if (!isMoodPanelOpen && !isChatMenuOpen) {
+      return;
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsMoodPanelOpen(false);
+        setIsChatMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isChatMenuOpen, isMoodPanelOpen]);
 
   useEffect(() => {
     return () => {
@@ -617,45 +648,62 @@ export default function EivaChatPage({
         return;
       }
 
-      // Check for guest sync pending before fetching regular sessions
-      const syncPending = localStorage.getItem("guest_sync_pending") === "true";
+      // Complete the guest save handoff before requiring a regular session id.
+      const syncPending =
+        searchParams.get("sync_guest") === "true" ||
+        localStorage.getItem("guest_sync_pending") === "true";
       if (syncPending && !guestMode) {
         setSyncingGuest(true);
         try {
           const guestMessagesRaw = localStorage.getItem("guest_chat_messages");
           const guestAnswersRaw = localStorage.getItem("guest_assessment_answers");
 
-          if (guestMessagesRaw && guestAnswersRaw) {
-            const guestMessages = JSON.parse(guestMessagesRaw);
-            const guestAnswers = JSON.parse(guestAnswersRaw);
-
-            const syncRes = await fetch("/api/chat/sync-guest", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                messages: guestMessages,
-                answers: guestAnswers,
-              }),
-            });
-
-            const syncData = await syncRes.json();
-            if (syncData.chat_session_id) {
-              localStorage.removeItem("guest_sync_pending");
-              localStorage.removeItem("guest_chat_messages");
-              localStorage.removeItem("guest_assessment_answers");
-              localStorage.removeItem("guest_assessment_completed");
-
-              setSyncingGuest(false);
-              router.replace(`/chat?chat_session_id=${syncData.chat_session_id}`);
-              return;
-            }
+          if (!guestMessagesRaw || !guestAnswersRaw) {
+            throw new Error(
+              "We could not find the guest conversation to save. Please return to the guest preview and try again.",
+            );
           }
+
+          const guestMessages = JSON.parse(guestMessagesRaw);
+          const guestAnswers = JSON.parse(guestAnswersRaw);
+
+          const syncData = await clientAuthedFetchJson<{
+            chat_session_id?: string;
+          }>("/api/chat/sync-guest", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            defaultErrorMessage:
+              "We could not save your guest conversation.",
+            body: JSON.stringify({
+              messages: guestMessages,
+              answers: guestAnswers,
+            }),
+          });
+
+          if (!syncData.chat_session_id) {
+            throw new Error("We could not save your guest conversation.");
+          }
+
+          localStorage.removeItem("guest_sync_pending");
+          localStorage.removeItem("guest_chat_messages");
+          localStorage.removeItem("guest_assessment_answers");
+          localStorage.removeItem("guest_assessment_completed");
+
+          router.replace(`/chat?chat_session_id=${syncData.chat_session_id}`);
+          return;
         } catch (syncErr) {
           console.error("Guest sync failed:", syncErr);
+          setError(
+            syncErr instanceof Error
+              ? syncErr.message
+              : "We could not save your guest conversation.",
+          );
+          setLoading(false);
+          setAuthLoading(false);
+          return;
         } finally {
-          localStorage.removeItem("guest_sync_pending");
           setSyncingGuest(false);
         }
       }
@@ -784,55 +832,6 @@ export default function EivaChatPage({
     }
 
     void loadHealerSummary();
-
-    return () => {
-      active = false;
-    };
-  }, [router]);
-
-  useEffect(() => {
-    if (guestMode) {
-      setHealieProfile({
-        full_name: "Guest Explorer",
-        photo_url: null,
-      });
-      return;
-    }
-    let active = true;
-
-    async function loadHealieProfile() {
-      try {
-        const data: {
-          authenticated: true;
-          user?: {
-            full_name: string | null;
-          };
-          profile?: {
-            photo_url: string | null;
-          } | null;
-        } = await clientAuthedFetchJson("/api/healie/me", {
-          onMissingSession: () => {
-            router.replace("/auth?next=/chat");
-          },
-          defaultErrorMessage: "Failed to load your profile.",
-        });
-
-        if (!active) {
-          return;
-        }
-
-        setHealieProfile({
-          full_name: data.user?.full_name ?? null,
-          photo_url: data.profile?.photo_url ?? null,
-        });
-      } catch {
-        if (active) {
-          setHealieProfile(null);
-        }
-      }
-    }
-
-    void loadHealieProfile();
 
     return () => {
       active = false;
@@ -1003,6 +1002,12 @@ export default function EivaChatPage({
     void handleSendMessage();
   }
 
+  function handleDraftChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
+    setDraft(event.target.value);
+    event.target.style.height = "auto";
+    event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
+  }
+
   async function handleSendMessage() {
     if (!chatSession || !draft.trim() || sending) {
       return;
@@ -1031,10 +1036,8 @@ export default function EivaChatPage({
       }
 
       try {
-        const formattedHistory = [...messages, pendingMessage].map((msg) => ({
-          role: msg.sender_role === "healie" ? ("user" as const) : ("assistant" as const),
-          content: msg.content.trim(),
-        }));
+        const { chatHistory, conversationMemory } =
+          buildGuestChatRequestContext([...messages, pendingMessage]);
 
         const res = await fetch("/api/guest/chat", {
           method: "POST",
@@ -1043,7 +1046,8 @@ export default function EivaChatPage({
           },
           body: JSON.stringify({
             assessmentSummary: chatSession.context_summary || "",
-            chatHistory: formattedHistory,
+            chatHistory,
+            conversationMemory,
           }),
         });
 
@@ -1187,44 +1191,19 @@ export default function EivaChatPage({
     return (
       <main className={styles.shell}>
         <div className={styles.layout}>
-          <aside className={styles.rail}>
-            <div>
-              <p className={styles.eyebrow}>EIVA</p>
-              <section
-                className={`${styles.moodMeterCard} ${styles.moodMeterSteady}`}
-              >
-                <div className={styles.moodMeterFaceWrap} aria-hidden="true">
-                  <EivaMascot tone="steady" size="lg" />
-                </div>
-                <div className={styles.moodMeterContent}>
-                  <div className={styles.moodMeterHeader}>
-                    <span className={styles.moodMeterTitle}>Mood Meter</span>
-                    <span className={styles.moodMeterScore}>--</span>
-                  </div>
-                  <div className={styles.moodMeterTrack} aria-hidden="true">
-                    <div
-                      className={styles.moodMeterFill}
-                      style={{ width: "52%" }}
-                    />
-                  </div>
-                  <p className={styles.moodMeterLabel}>
-                    Preparing support view
-                  </p>
-                </div>
-              </section>
-            </div>
-
-            <div className={styles.metaStack}>
-              <div className={`${styles.statusCard} ${styles.statusNeutral}`}>
-                <h2 className={styles.statusTitle}>Support is here</h2>
-                <p className={styles.statusText}>
-                  Preparing your conversation with EIVA.
-                </p>
-              </div>
-            </div>
-          </aside>
-
           <section className={styles.chatCard}>
+            <header className={styles.chatAppHeader}>
+              <span className={styles.headerIconButton} aria-hidden="true">
+                <ArrowLeft size={20} />
+              </span>
+              <EivaMascot tone="steady" size="sm" />
+              <div className={styles.chatIdentity}>
+                <span className={styles.chatIdentityName}>Eiva</span>
+                <span className={styles.chatIdentityStatus}>
+                  Preparing your conversation
+                </span>
+              </div>
+            </header>
             <div className={styles.emptyState}>
               <p>Preparing EIVA...</p>
             </div>
@@ -1237,100 +1216,141 @@ export default function EivaChatPage({
   return (
     <main className={styles.shell}>
       <div className={styles.layout}>
-        <aside className={styles.rail}>
-          <div>
-            <div className={styles.railHeader}>
-              <p className={styles.eyebrow}>EIVA</p>
-              {guestMode ? (
-                <span className={styles.guestCounterBadge}>
-                  {limitReached ? "Preview Limit Reached" : "Guest Preview"}
-                </span>
-              ) : null}
-            </div>
-            <section
-              className={`${styles.moodMeterCard} ${getMoodToneClass(moodMeter.tone)}`}
-              aria-label={`Mood meter score ${moodMeter.score} out of 100`}
+        <section className={styles.chatCard} aria-label="Conversation with Eiva">
+          <header className={styles.chatAppHeader}>
+            <Link
+              href={guestMode ? "/eiva" : "/healie"}
+              className={styles.headerIconButton}
+              aria-label={guestMode ? "Back to Eiva" : "Back to Healie"}
             >
-              <div className={styles.moodMeterFaceWrap} aria-hidden="true">
-                <EivaMascot tone={moodMeter.tone} size="lg" />
-              </div>
+              <ArrowLeft size={20} />
+            </Link>
 
-              <div className={styles.moodMeterContent}>
-                <div className={styles.moodMeterHeader}>
-                  <span className={styles.moodMeterTitle}>Mood Meter</span>
-                  <span className={styles.moodMeterScore}>
-                    {moodMeter.score}
-                  </span>
-                </div>
-                <div className={styles.moodMeterTrack} aria-hidden="true">
+            <div className={styles.headerAvatar} aria-hidden="true">
+              <EivaMascot tone={moodMeter.tone} size="sm" />
+            </div>
+
+            <div className={styles.chatIdentity}>
+              <h1 className={styles.chatIdentityName}>Eiva</h1>
+              <p className={styles.chatIdentityStatus}>
+                <span className={styles.onlineDot} aria-hidden="true" />
+                Here to support
+              </p>
+            </div>
+
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={`${styles.moodChip} ${getMoodToneClass(moodMeter.tone)}`}
+                onClick={() => {
+                  setIsChatMenuOpen(false);
+                  setIsMoodPanelOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={isMoodPanelOpen}
+                aria-controls="eiva-mood-meter-dialog"
+                aria-label={`Open Mood Meter. Current mood: ${moodMeter.label}, score ${moodMeter.score}`}
+              >
+                <span className={styles.moodChipLabel}>{moodMeter.label}</span>
+                <span className={styles.moodChipScore}>{moodMeter.score}</span>
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+
+              <div className={styles.chatMenuWrap}>
+                <button
+                  type="button"
+                  className={styles.headerIconButton}
+                  onClick={() => setIsChatMenuOpen((current) => !current)}
+                  aria-expanded={isChatMenuOpen}
+                  aria-haspopup="menu"
+                  aria-controls="eiva-chat-menu"
+                  aria-label="Open chat menu"
+                >
+                  <MoreVertical size={20} />
+                </button>
+                {isChatMenuOpen ? (
                   <div
-                    className={styles.moodMeterFill}
-                    style={{ width: `${moodMeter.score}%` }}
-                  />
-                </div>
-                <p className={styles.moodMeterLabel}>{moodMeter.label}</p>
-              </div>
-            </section>
-          </div>
-
-          <div className={styles.metaStack}>
-            {guestMode ? (
-              <div className={`${styles.statusCard} ${styles.statusNeutral}`}>
-                <p className={styles.statusText}>
-                  You are previewing EIVA. Log in or sign up to save this session and unlock unlimited chat.
-                </p>
-                <div className={styles.statusActions}>
-                  <button onClick={handleGuestLogin} className={styles.limitLoginButton} style={{ width: "100%" }}>
-                    Sign Up / Log In
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className={`${styles.statusCard} ${statusCopy.toneClass}`}>
-                <h2 className={styles.statusTitle}>{statusCopy.title}</h2>
-                <p className={styles.statusText}>{statusCopy.body}</p>
-                {shouldShowHealerBookingCta ? (
-                  <div className={styles.statusActions}>
-                    <Link className={styles.healerCta} href={healerBookingHref}>
-                      <span className={styles.healerCtaCopy}>
-                        <span className={styles.healerCtaTitle}>
-                          Book a healer
-                        </span>
-                        <span className={styles.healerCtaCount}>
-                          {healerCountText}
-                        </span>
+                    id="eiva-chat-menu"
+                    className={styles.chatMenu}
+                    role="menu"
+                  >
+                    <button
+                      type="button"
+                      className={styles.chatMenuItem}
+                      onClick={() => {
+                        setIsChatMenuOpen(false);
+                        router.push("/eiva-session");
+                      }}
+                      role="menuitem"
+                    >
+                      <RotateCcw size={17} aria-hidden="true" />
+                      Start a new check-in
+                    </button>
+                    {guestMode ? (
+                      <button
+                        type="button"
+                        className={styles.chatMenuItem}
+                        onClick={() => {
+                          setIsChatMenuOpen(false);
+                          handleGuestLogin();
+                        }}
+                        role="menuitem"
+                      >
+                        <LockKeyhole size={17} aria-hidden="true" />
+                        Save this conversation
+                      </button>
+                    ) : null}
+                    <div className={styles.chatMenuNote}>
+                      <Info size={16} aria-hidden="true" />
+                      <span>
+                        Eiva offers emotional support, not medical diagnosis.
                       </span>
-                      <span className={styles.healerCtaAvatar} aria-hidden="true">
-                        <ProfilePhoto
-                          src={healerSummary?.preview_healer?.photo_url ?? null}
-                          alt={
-                            healerSummary?.preview_healer?.name ??
-                            "Healer profile photo"
-                          }
-                          size="sm"
-                        />
-                      </span>
-                    </Link>
-                    <Link className={styles.statusLinkSecondary} href="/healie">
-                      Back to portal
-                    </Link>
+                    </div>
                   </div>
                 ) : null}
               </div>
-            )}
-          </div>
-        </aside>
+            </div>
+          </header>
 
-        <section className={styles.chatCard}>
-          {!guestMode && latestAssistantMessage?.content_json?.severity ? (
-            <header className={styles.chatHeader}>
-              <span className={styles.pill}>
-                Severity: {latestAssistantMessage.content_json.severity}
-              </span>
-            </header>
+          {guestMode && !limitReached ? (
+            <div className={styles.guestBanner}>
+              <div className={styles.guestBannerCopy}>
+                <LockKeyhole size={16} aria-hidden="true" />
+                <span>Guest chat</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleGuestLogin}
+                className={styles.guestBannerAction}
+              >
+                Save chat
+              </button>
+            </div>
           ) : null}
 
-          <div className={styles.messages} ref={messagesContainerRef}>
+          {!guestMode && shouldShowHealerBookingCta ? (
+            <div className={styles.supportBanner}>
+              <div className={styles.supportBannerCopy}>
+                <MessageCircleHeart size={19} aria-hidden="true" />
+                <div>
+                  <strong>{statusCopy.title}</strong>
+                  <span>{statusCopy.body}</span>
+                </div>
+              </div>
+              <Link className={styles.supportBannerAction} href={healerBookingHref}>
+                Book a healer
+                <span>{healerCountText}</span>
+              </Link>
+            </div>
+          ) : null}
+
+          <div
+            className={styles.messages}
+            ref={messagesContainerRef}
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions text"
+          >
             {loading ? (
               <div className={styles.emptyState}>
                 <p>Preparing EIVA...</p>
@@ -1338,7 +1358,7 @@ export default function EivaChatPage({
             ) : null}
 
             {!loading && error ? (
-              <div className={styles.emptyState}>
+              <div className={styles.emptyState} role="alert">
                 <p>{error}</p>
               </div>
             ) : null}
@@ -1353,159 +1373,146 @@ export default function EivaChatPage({
             ) : null}
 
             {!loading && !error
-              ? messages.map((message) => (
-                  <div
-                    key={message.id}
-                    ref={
-                      message.sender_role === "assistant"
-                        ? (element) =>
-                            registerAssistantMessageRef(message.id, element)
-                        : undefined
-                    }
-                    className={
-                      message.sender_role === "assistant"
-                        ? styles.messageRowAssistant
-                        : styles.messageRowHealie
-                    }
-                  >
-                    <div className={styles.messageAvatarWrap}>
-                      {message.sender_role === "assistant" ? (
-                        <EivaMascot
-                          tone={moodMeter.tone}
-                          size="sm"
-                          className={styles.eivaAvatar}
-                        />
-                      ) : (
-                        <ProfilePhoto
-                          src={healieProfile?.photo_url ?? null}
-                          alt={
-                            healieProfile?.full_name
-                              ? `${healieProfile.full_name} profile photo`
-                              : "Your profile photo"
-                          }
-                          size="sm"
-                          className={styles.messageAvatarPhoto}
-                        />
-                      )}
-                    </div>
+              ? messages.map((message, index) => {
+                  const isAssistant = message.sender_role === "assistant";
+                  const isGrouped =
+                    index > 0 &&
+                    messages[index - 1]?.sender_role === message.sender_role;
+
+                  return (
                     <div
-                      className={
-                        message.sender_role === "assistant"
-                          ? styles.messageStackAssistant
-                          : styles.messageStackHealie
+                      key={message.id}
+                      ref={
+                        isAssistant
+                          ? (element) =>
+                              registerAssistantMessageRef(message.id, element)
+                          : undefined
                       }
+                      className={`${isAssistant ? styles.messageRowAssistant : styles.messageRowHealie} ${
+                        isGrouped ? styles.messageRowGrouped : ""
+                      }`}
                     >
+                      {isAssistant ? (
+                        <div
+                          className={`${styles.messageAvatarWrap} ${
+                            isGrouped ? styles.messageAvatarPlaceholder : ""
+                          }`}
+                        >
+                          {!isGrouped ? (
+                            <EivaMascot
+                              tone={moodMeter.tone}
+                              size="sm"
+                              className={styles.eivaAvatar}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
                       <div
                         className={
-                          message.sender_role === "assistant"
-                            ? styles.messageBubbleAssistant
-                            : styles.messageBubbleHealie
+                          isAssistant
+                            ? styles.messageStackAssistant
+                            : styles.messageStackHealie
                         }
                       >
-                        <span
+                        <div
                           className={
-                            message.sender_role === "assistant"
-                              ? styles.messageMeta
-                              : `${styles.messageMeta} ${styles.messageMetaHealie}`
+                            isAssistant
+                              ? styles.messageBubbleAssistant
+                              : styles.messageBubbleHealie
                           }
                         >
-                          {message.sender_role === "assistant" ? "EIVA" : "You"}
-                        </span>
-                        {message.sender_role === "assistant"
-                          ? renderAssistantMessageContent(message.content)
-                          : message.content}
-                      </div>
-                      <div
-                        className={
-                          message.sender_role === "assistant"
-                            ? styles.messageMetaRow
-                            : `${styles.messageMetaRow} ${styles.messageMetaRowHealie}`
-                        }
-                      >
-                        <span
+                          {isAssistant
+                            ? renderAssistantMessageContent(message.content)
+                            : message.content}
+                        </div>
+                        <div
                           className={
-                            message.sender_role === "assistant"
-                              ? styles.messageTime
-                              : `${styles.messageTime} ${styles.messageTimeHealie}`
+                            isAssistant
+                              ? styles.messageMetaRow
+                              : `${styles.messageMetaRow} ${styles.messageMetaRowHealie}`
                           }
                         >
-                          {formatMessageTimestamp(message.created_at)}
-                        </span>
-                        {message.sender_role === "assistant" ? (
-                          <div className={styles.messageActions}>
-                            <button
-                              className={`${styles.messageActionButton} ${
-                                speakingMessageId === message.id
-                                  ? styles.messageActionButtonActive
-                                  : ""
-                              }`}
-                              type="button"
-                              onClick={() =>
-                                handleSpeakMessage(message.id, message.content)
-                              }
-                              aria-label="Read message aloud"
-                              title="Read aloud"
-                            >
-                              <Volume2 size={15} />
-                            </button>
-                            <button
-                              className={`${styles.messageActionButton} ${
-                                copiedMessageId === message.id
-                                  ? styles.messageActionButtonActive
-                                  : ""
-                              }`}
-                              type="button"
-                              onClick={() =>
-                                void handleCopyMessage(
-                                  message.id,
-                                  message.content,
-                                )
-                              }
-                              aria-label="Copy message"
-                              title="Copy"
-                            >
-                              {copiedMessageId === message.id ? (
-                                <Check size={15} />
-                              ) : (
-                                <Copy size={15} />
-                              )}
-                            </button>
-                            <button
-                              className={`${styles.messageActionButton} ${
-                                feedbackByMessageId[message.id]?.type === "up"
-                                  ? styles.messageActionButtonPositive
-                                  : ""
-                              }`}
-                              type="button"
-                              onClick={() =>
-                                openFeedbackModal(message.id, "up")
-                              }
-                              aria-label="Helpful response"
-                              title="Helpful"
-                            >
-                              <ThumbsUp size={15} />
-                            </button>
-                            <button
-                              className={`${styles.messageActionButton} ${
-                                feedbackByMessageId[message.id]?.type === "down"
-                                  ? styles.messageActionButtonNegative
-                                  : ""
-                              }`}
-                              type="button"
-                              onClick={() =>
-                                openFeedbackModal(message.id, "down")
-                              }
-                              aria-label="Unhelpful response"
-                              title="Not helpful"
-                            >
-                              <ThumbsDown size={15} />
-                            </button>
-                          </div>
-                        ) : null}
+                          <span className={styles.messageTime}>
+                            {formatMessageTimestamp(message.created_at)}
+                          </span>
+                          {isAssistant ? (
+                            <details className={styles.messageActionMenu}>
+                              <summary
+                                className={styles.messageActionSummary}
+                                aria-label="Message actions"
+                              >
+                                <MoreHorizontal size={17} />
+                              </summary>
+                              <div className={styles.messageActionPopover}>
+                                <button
+                                  className={`${styles.messageActionButton} ${
+                                    speakingMessageId === message.id
+                                      ? styles.messageActionButtonActive
+                                      : ""
+                                  }`}
+                                  type="button"
+                                  onClick={() =>
+                                    handleSpeakMessage(message.id, message.content)
+                                  }
+                                >
+                                  <Volume2 size={15} />
+                                  Read aloud
+                                </button>
+                                <button
+                                  className={`${styles.messageActionButton} ${
+                                    copiedMessageId === message.id
+                                      ? styles.messageActionButtonActive
+                                      : ""
+                                  }`}
+                                  type="button"
+                                  onClick={() =>
+                                    void handleCopyMessage(
+                                      message.id,
+                                      message.content,
+                                    )
+                                  }
+                                >
+                                  {copiedMessageId === message.id ? (
+                                    <Check size={15} />
+                                  ) : (
+                                    <Copy size={15} />
+                                  )}
+                                  {copiedMessageId === message.id ? "Copied" : "Copy"}
+                                </button>
+                                <button
+                                  className={`${styles.messageActionButton} ${
+                                    feedbackByMessageId[message.id]?.type === "up"
+                                      ? styles.messageActionButtonPositive
+                                      : ""
+                                  }`}
+                                  type="button"
+                                  onClick={() => openFeedbackModal(message.id, "up")}
+                                >
+                                  <ThumbsUp size={15} />
+                                  Helpful
+                                </button>
+                                <button
+                                  className={`${styles.messageActionButton} ${
+                                    feedbackByMessageId[message.id]?.type === "down"
+                                      ? styles.messageActionButtonNegative
+                                      : ""
+                                  }`}
+                                  type="button"
+                                  onClick={() =>
+                                    openFeedbackModal(message.id, "down")
+                                  }
+                                >
+                                  <ThumbsDown size={15} />
+                                  Not helpful
+                                </button>
+                              </div>
+                            </details>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               : null}
 
             {!loading && !error && sending ? (
@@ -1520,15 +1527,13 @@ export default function EivaChatPage({
                 <div className={styles.messageStackAssistant}>
                   <div
                     className={`${styles.messageBubbleAssistant} ${styles.thinkingBubble}`}
+                    role="status"
+                    aria-label="Eiva is thinking"
                   >
-                    <span className={styles.messageMeta}>EIVA</span>
-                    <span className={styles.thinkingText}>
-                      EIVA is thinking
-                      <span className={styles.thinkingDots}>
-                        <span />
-                        <span />
-                        <span />
-                      </span>
+                    <span className={styles.thinkingDots}>
+                      <span />
+                      <span />
+                      <span />
                     </span>
                   </div>
                 </div>
@@ -1540,78 +1545,144 @@ export default function EivaChatPage({
             {limitReached ? (
               <div className={styles.limitOverlay}>
                 <div className={styles.limitBox}>
-                  <h3 className={styles.limitTitle}>Save your conversation with EIVA</h3>
-                  <p className={styles.limitBody}>
-                    You&apos;ve reached the limit of your free messages. Sign up or log in now to save your conversation history and keep chatting with EIVA.
-                  </p>
+                  <div className={styles.limitCopy}>
+                    <h3 className={styles.limitTitle}>
+                      You&apos;ve reached the end of your free preview!
+                    </h3>
+                    <p className={styles.limitBody}>
+                      Please sign in to continue chatting with EIVA.
+                    </p>
+                  </div>
                   <div className={styles.limitActions}>
-                    <button onClick={handleGuestLogin} className={styles.limitLoginButton}>
-                      Log In / Sign Up to Continue
+                    <button
+                      type="button"
+                      onClick={handleGuestLogin}
+                      className={styles.limitLoginButton}
+                    >
+                      Sign in and save chat
                     </button>
                   </div>
                 </div>
               </div>
             ) : (
               <div className={styles.inputWrap}>
-                <textarea
-                  className={styles.textArea}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={handleComposerKeyDown}
-                  placeholder="Share what has been feeling heavy, confusing, or hard to carry lately."
-                  disabled={
-                    loading ||
-                    authLoading ||
-                    Boolean(error) ||
-                    sending ||
-                    !chatSession
-                  }
-                />
-
-                <div className={styles.actions}>
-                  <p className={styles.helperText}>
-                    EIVA is only here to support, not diagnose. If the
-                    conversation sounds high concern, she will encourage
-                    professional care.
-                  </p>
-
-                  <div className={styles.buttonRow}>
-                    <button
-                      className={styles.secondaryButton}
-                      type="button"
-                      onClick={() => router.push("/eiva-session")}
-                      disabled={sending}
-                    >
-                      Start new session
-                    </button>
-                    <button
-                      className={styles.primaryButton}
-                      type="button"
-                      onClick={() => void handleSendMessage()}
-                      disabled={
-                        loading ||
-                        authLoading ||
-                        Boolean(error) ||
-                        sending ||
-                        !chatSession ||
-                        draft.trim().length === 0
-                      }
-                    >
-                      {sending ? (
-                        <span className={styles.buttonThinkingText}>
-                          EIVA is thinking
-                        </span>
-                      ) : (
-                        "Send message"
-                      )}
-                    </button>
-                  </div>
+                <div className={styles.composerSurface}>
+                  <textarea
+                    ref={composerRef}
+                    className={styles.textArea}
+                    value={draft}
+                    onChange={handleDraftChange}
+                    onKeyDown={handleComposerKeyDown}
+                    placeholder="Message Eiva"
+                    aria-label="Message Eiva"
+                    rows={1}
+                    disabled={
+                      loading ||
+                      authLoading ||
+                      Boolean(error) ||
+                      sending ||
+                      !chatSession
+                    }
+                  />
+                  <button
+                    className={styles.sendButton}
+                    type="button"
+                    onClick={() => void handleSendMessage()}
+                    aria-label={sending ? "Eiva is thinking" : "Send message"}
+                    disabled={
+                      loading ||
+                      authLoading ||
+                      Boolean(error) ||
+                      sending ||
+                      !chatSession ||
+                      draft.trim().length === 0
+                    }
+                  >
+                    {sending ? (
+                      <span className={styles.sendThinkingDots} aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    ) : (
+                      <Send size={19} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+                <div className={styles.composerMeta}>
+                  <span>
+                    Eiva is SheHealy&apos;s Emotionally Intelligent Virtual
+                    Assistant and is here only to provide support. EIVA does not
+                    provide any diagnosis
+                  </span>
                 </div>
               </div>
             )}
           </div>
         </section>
       </div>
+
+      {isMoodPanelOpen ? (
+        <div
+          className={styles.sheetBackdrop}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsMoodPanelOpen(false);
+            }
+          }}
+        >
+          <section
+            id="eiva-mood-meter-dialog"
+            className={styles.moodSheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="eiva-mood-meter-title"
+          >
+            <div className={styles.sheetHandle} aria-hidden="true" />
+            <button
+              type="button"
+              className={styles.sheetCloseButton}
+              onClick={() => setIsMoodPanelOpen(false)}
+              aria-label="Close Mood Meter"
+            >
+              <X size={19} />
+            </button>
+            <div className={styles.moodSheetHeader}>
+              <div className={styles.moodMeterFaceWrap} aria-hidden="true">
+                <EivaMascot tone={moodMeter.tone} size="lg" />
+              </div>
+              <div>
+                <p className={styles.eyebrow}>Eiva reflection</p>
+                <h2 id="eiva-mood-meter-title" className={styles.moodSheetTitle}>
+                  Mood Meter
+                </h2>
+              </div>
+            </div>
+            <section
+              className={`${styles.moodMeterCard} ${getMoodToneClass(moodMeter.tone)}`}
+              aria-label={`Mood meter score ${moodMeter.score} out of 100`}
+            >
+              <div className={styles.moodMeterContent}>
+                <div className={styles.moodMeterHeader}>
+                  <span className={styles.moodMeterTitle}>{moodMeter.label}</span>
+                  <span className={styles.moodMeterScore}>{moodMeter.score}</span>
+                </div>
+                <div className={styles.moodMeterTrack} aria-hidden="true">
+                  <div
+                    className={styles.moodMeterFill}
+                    style={{ width: `${moodMeter.score}%` }}
+                  />
+                </div>
+                <p className={styles.moodMeterLabel}>
+                  This reflects themes in your check-in and recent messages. It
+                  is not a diagnosis or clinical score.
+                </p>
+              </div>
+            </section>
+          </section>
+        </div>
+      ) : null}
 
       {feedbackModal ? (
         <div className={styles.feedbackModalBackdrop} role="presentation">

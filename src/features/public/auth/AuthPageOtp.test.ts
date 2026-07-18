@@ -91,6 +91,14 @@ test('public navigation exposes contact and legal documents under the Contact me
   assert.doesNotMatch(headerSource, /label: 'T&C'/);
 });
 
+test('public navigation renders portal sign-in as a mobile dropdown', () => {
+  const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
+
+  assert.match(headerSource, /const portalSignInChildren = \[/);
+  assert.match(headerSource, /label="Portal Sign In"/);
+  assert.match(headerSource, /items=\{portalSignInChildren\}/);
+});
+
 test('signed-in public navigation uses the concise Dashboard label', () => {
   const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
 
@@ -110,7 +118,7 @@ test('public auth page reuses the shared public site header', () => {
 test('public site header owns the homepage-width visual frame globally', () => {
   const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
 
-  assert.match(headerSource, /w-\[calc\(100vw-5rem\)\]/);
+  assert.match(headerSource, /w-\[calc\(100vw-2rem\)\]/);
   assert.match(headerSource, /sm:w-\[calc\(100vw-12rem\)\]/);
   assert.match(headerSource, /lg:w-\[calc\(100vw-18rem\)\]/);
   assert.match(headerSource, /xl:w-\[calc\(100vw-24rem\)\]/);

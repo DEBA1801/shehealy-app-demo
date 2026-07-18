@@ -350,6 +350,7 @@ function excerptForFallback(text: string): string {
 export function buildEivaChatInput(params: {
   assessmentSummary: string;
   chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
+  conversationMemory?: string;
 }): string {
   const historyText = params.chatHistory
     .map(
@@ -360,11 +361,12 @@ export function buildEivaChatInput(params: {
   return [
     `Assessment summary:\n${params.assessmentSummary}`,
     "Conversation memory instructions:",
-    "Use the conversation history below as the active memory for this session.",
+    "Use the earlier conversation memory and recent history below as the active memory for this session.",
     "Keep your reply consistent with earlier user details, feelings, events, and Eiva replies.",
-    "Do not invent facts that are not in the assessment summary or conversation history.",
+    "Do not invent facts that are not in the assessment summary, earlier memory, or recent history.",
     "If the latest user message is short or refers to something indirectly, resolve it from the prior turns.",
-    `Conversation so far, oldest to newest:\n${historyText || "No prior conversation yet."}`,
+    `Earlier conversation memory:\n${params.conversationMemory || "No older conversation messages."}`,
+    `Recent conversation, oldest to newest:\n${historyText || "No recent conversation yet."}`,
     "Reply to the latest user message.",
   ].join("\n\n");
 }
@@ -399,6 +401,7 @@ export function buildEivaFallbackChatReply(params: {
 export async function generateEivaChatReply(params: {
   assessmentSummary: string;
   chatHistory: Array<{ role: "user" | "assistant"; content: string }>;
+  conversationMemory?: string;
 }): Promise<EivaChatResult> {
   const openai = getOpenAIClient();
   const latestUserMessage = getLatestUserMessage(params.chatHistory);

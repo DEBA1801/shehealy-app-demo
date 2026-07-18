@@ -30,58 +30,73 @@ function getCssBlock(className: string, containing: string): string {
   return match.groups.body;
 }
 
-test("EIVA session route constrains the page to one viewport", () => {
-  assert.match(routeSource, /flex h-dvh flex-col overflow-hidden/);
+test("EIVA session route allows natural document scrolling at every viewport", () => {
+  assert.match(routeSource, /flex min-h-dvh flex-col overflow-x-hidden/);
+  assert.doesNotMatch(routeSource, /min-\[901px\]:h-dvh/);
+  assert.doesNotMatch(routeSource, /min-\[901px\]:overflow-hidden/);
   assert.match(routeSource, /min-h-0 flex-1/);
   assert.match(routeSource, /\[&_header\]:mb-4/);
 });
 
-test("EIVA session page keeps compact panels inside the available height", () => {
-  const shell = getCssBlock("shell", "height");
+test("EIVA session page uses one accessible scrolling surface", () => {
+  const shell = getCssBlock("shell", "min-height");
   const container = getCssBlock("container", "grid-template-rows");
   const contentGrid = getCssBlock("contentGrid", "grid-template-columns");
-  const card = getCssBlock("card", "overflow-y");
+  const card = getCssBlock("card", "flex-direction");
   const answersCard = getCssBlock("answersCard", "grid-template-rows");
   const answersList = getCssBlock("answersList", "overflow-y");
 
-  assert.match(shell, /height:\s*100%;/);
-  assert.match(shell, /min-height:\s*0;/);
-  assert.match(container, /height:\s*100%;/);
-  assert.match(container, /grid-template-rows:\s*auto auto minmax\(0, 1fr\);/);
-  assert.match(contentGrid, /min-height:\s*0;/);
-  assert.match(card, /height:\s*100%;/);
-  assert.match(card, /overflow-y:\s*auto;/);
-  assert.match(answersCard, /height:\s*100%;/);
+  assert.match(shell, /min-height:\s*100%;/);
+  assert.match(shell, /overflow:\s*visible;/);
+  assert.match(container, /grid-template-rows:\s*auto;/);
+  assert.match(contentGrid, /align-items:\s*start;/);
+  assert.doesNotMatch(card, /overflow-y:\s*auto;/);
+  assert.match(answersCard, /max-height:\s*calc\(100dvh - 40px\);/);
   assert.match(answersCard, /grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/);
   assert.match(answersList, /overflow-y:\s*auto;/);
 });
 
-test("EIVA session hero and question card use compact spacing", () => {
+test("EIVA session establishes a focused, touch-friendly question hierarchy", () => {
   const hero = getCssBlock("hero", "padding");
-  const heroTitle = getCssBlock("heroTitle", "white-space");
-  const heroSubtitle = getCssBlock("heroSubtitle", "white-space");
+  const heroTitle = getCssBlock("heroTitle", "font-size");
+  const heroSubtitle = getCssBlock("heroSubtitle", "font-size");
   const heroActions = getCssBlock("heroActions", "flex-wrap");
-  const questionTitle = getCssBlock("questionTitle", "white-space");
+  const questionTitle = getCssBlock("questionTitle", "font-size");
   const card = getCssBlock("card", "padding");
   const optionButton = getCssBlock("optionButton", "min-height");
 
-  assert.match(componentSource, /Eiva assessment/);
+  assert.match(componentSource, /A calmer way to check in with yourself\./);
   assert.match(
     componentSource,
-    /Let&apos;s answer a few questions so EIVA can understand you better\./,
+    /A short, private reflection that helps Eiva understand how to support you today\./,
   );
-  assert.doesNotMatch(componentSource, /A gentle check-in before the chat/);
-  assert.doesNotMatch(componentSource, /Begin with a calm emotional check-in/);
-  assert.match(hero, /padding:\s*18px 24px;/);
-  assert.match(heroTitle, /font-size:\s*clamp\(1\.14rem, 1\.8vw, 1\.42rem\);/);
-  assert.match(heroTitle, /white-space:\s*nowrap;/);
-  assert.match(heroSubtitle, /font-size:\s*0\.82rem;/);
-  assert.match(heroSubtitle, /white-space:\s*nowrap;/);
-  assert.match(heroActions, /flex-wrap:\s*nowrap;/);
-  assert.match(questionTitle, /font-size:\s*clamp\(0\.84rem, 1\.3vw, 1\.02rem\);/);
-  assert.match(questionTitle, /padding-bottom:\s*6px;/);
-  assert.match(questionTitle, /white-space:\s*nowrap;/);
-  assert.match(card, /padding:\s*22px 24px;/);
-  assert.match(optionButton, /min-height:\s*44px;/);
-  assert.match(optionButton, /font-size:\s*0\.76rem;/);
+  assert.match(componentSource, /About 2 minutes/);
+  assert.match(componentSource, /Private by design/);
+  assert.match(hero, /padding:\s*30px 120px 30px 32px;/);
+  assert.match(heroTitle, /font-size:\s*clamp\(1\.7rem, 3vw, 2\.55rem\);/);
+  assert.match(heroSubtitle, /font-size:\s*0\.95rem;/);
+  assert.match(heroActions, /flex-wrap:\s*wrap;/);
+  assert.match(questionTitle, /font-size:\s*clamp\(1\.65rem, 3vw, 2\.35rem\);/);
+  assert.match(card, /padding:\s*clamp\(26px, 4vw, 42px\);/);
+  assert.match(optionButton, /min-height:\s*62px;/);
+  assert.match(optionButton, /font-size:\s*0\.88rem;/);
+});
+
+test("EIVA session adapts the interaction for narrow screens", () => {
+  assert.match(
+    cssSource,
+    /@media \(max-width: 900px\)[\s\S]*?\.contentGrid \{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\);/,
+  );
+  assert.match(
+    cssSource,
+    /@media \(max-width: 900px\)[\s\S]*?\.answersCard \{[\s\S]*?max-height:\s*none;/,
+  );
+  assert.match(
+    cssSource,
+    /@media \(max-width: 640px\)[\s\S]*?\.optionsGrid \{[\s\S]*?grid-template-columns:\s*1fr;/,
+  );
+  assert.match(
+    cssSource,
+    /@media \(max-width: 640px\)[\s\S]*?\.mascot \{[\s\S]*?transform:\s*none;/,
+  );
 });
