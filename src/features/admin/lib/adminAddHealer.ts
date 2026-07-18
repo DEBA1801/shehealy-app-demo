@@ -10,7 +10,8 @@ import {
 import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
 
 export function generateTemporaryPassword(): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
   let password = "";
   for (let i = 0; i < 12; i++) {
     password += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -53,7 +54,9 @@ function getExtensionFromMime(mimeType: string): string {
   return "jpg";
 }
 
-export async function createHealerAccount(params: AdminAddHealerParams & { passwordStr: string }) {
+export async function createHealerAccount(
+  params: AdminAddHealerParams & { passwordStr: string },
+) {
   // 1. Create Auth User in Supabase auth.users
   const { data: authUser, error: authError } = await withTimeout(
     supabaseServer.auth.admin.createUser({
@@ -65,7 +68,7 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
         full_name: params.fullName.trim(),
       },
     }),
-    8000
+    8000,
   );
 
   if (authError || !authUser.user) {
@@ -85,13 +88,15 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
             status: "active",
             onboarding_completed: true,
           },
-          { onConflict: "id" }
+          { onConflict: "id" },
         ))(),
-      8000
+      8000,
     );
 
     if (profileError) {
-      throw new Error((profileError as any).message || "Failed to create main profiles row.");
+      throw new Error(
+        (profileError as any).message || "Failed to create main profiles row.",
+      );
     }
 
     // 3. Upload photo if base64 data is present
@@ -111,11 +116,14 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
                 contentType: params.photoMimeType!,
                 upsert: true,
               }))(),
-          10000
+          10000,
         );
 
         if (uploadError) {
-          throw new Error((uploadError as any).message || "Failed to save profile photo to storage.");
+          throw new Error(
+            (uploadError as any).message ||
+              "Failed to save profile photo to storage.",
+          );
         }
 
         finalPhotoPath = path;
@@ -129,7 +137,9 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 48);
-    const generatedSlug = slugBase ? `${slugBase}-${userId.slice(0, 6)}` : `healer-${userId.slice(0, 6)}`;
+    const generatedSlug = slugBase
+      ? `${slugBase}-${userId.slice(0, 6)}`
+      : `healer-${userId.slice(0, 6)}`;
 
     const { error: healerProfileError } = await withTimeout(
       (async () =>
@@ -152,14 +162,21 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
           fee_amount: params.feeAmount,
           fee_currency: "INR",
           admin_reviewed_by: params.autoApprove ? params.adminUserId : null,
-          admin_reviewed_at: params.autoApprove ? new Date().toISOString() : null,
-          admin_review_reason: params.autoApprove ? "Created and auto-approved by admin" : null,
+          admin_reviewed_at: params.autoApprove
+            ? new Date().toISOString()
+            : null,
+          admin_review_reason: params.autoApprove
+            ? "Created and auto-approved by admin"
+            : null,
         }))(),
-      8000
+      8000,
     );
 
     if (healerProfileError) {
-      throw new Error((healerProfileError as any).message || "Failed to create healer profile record.");
+      throw new Error(
+        (healerProfileError as any).message ||
+          "Failed to create healer profile record.",
+      );
     }
 
     // 5. Create assignments in healer_specialization_assignments
@@ -171,13 +188,16 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
               healer_user_id: userId,
               specialization_id: specId,
               is_primary: specId === params.primarySpecializationId,
-            }))
+            })),
           ))(),
-        8000
+        8000,
       );
 
       if (assignmentsError) {
-        throw new Error((assignmentsError as any).message || "Failed to save specialization assignments.");
+        throw new Error(
+          (assignmentsError as any).message ||
+            "Failed to save specialization assignments.",
+        );
       }
     }
 
@@ -193,17 +213,22 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
               end_time: params.availability!.endTime,
               slot_duration_minutes: 60,
               mode: params.availability!.mode,
-              location_label: params.availability!.locationLabel?.trim() || "Online via SheHealy",
+              location_label:
+                params.availability!.locationLabel?.trim() ||
+                "Online via SheHealy",
               timezone: params.availability!.timezone || "Asia/Kolkata",
               is_active: true,
             },
-            { onConflict: "healer_user_id" }
+            { onConflict: "healer_user_id" },
           ))(),
-        8000
+        8000,
       );
 
       if (availabilityError) {
-        throw new Error((availabilityError as any).message || "Failed to save availability rules.");
+        throw new Error(
+          (availabilityError as any).message ||
+            "Failed to save availability rules.",
+        );
       }
 
       await ensureRecurringAvailabilitySlots([userId]);
@@ -214,7 +239,7 @@ export async function createHealerAccount(params: AdminAddHealerParams & { passw
       healerUserId: userId,
       verificationStatus: params.autoApprove ? "verified" : "pending",
       generatedAvailability: Boolean(
-        params.availability && params.availability.weekdays.length > 0
+        params.availability && params.availability.weekdays.length > 0,
       ),
     });
 
