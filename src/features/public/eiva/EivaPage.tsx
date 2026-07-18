@@ -262,21 +262,6 @@ function ArrowIcon() {
   );
 }
 
-function ChatSendIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
-      <path
-        d="m5 12 13-7-3 7 3 7-13-7Zm0 0h10"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 function FeatureIcon({
   kind,
 }: {
@@ -558,12 +543,18 @@ function AnimatedChatSimulator() {
         )}
       </div>
 
-      {/* Footer fake input */}
-      <div className="border-t border-shehealy-line pt-4 flex items-center justify-between rounded-full border border-shehealy-line bg-white/70 px-5 py-3 text-sm text-shehealy-muted backdrop-blur-sm">
-        <span>Type a message...</span>
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(135deg,#ae87ef,#8d62f4)] text-white shadow-sm opacity-50 cursor-not-allowed">
-          <ChatSendIcon />
-        </span>
+      <div className="border-t border-shehealy-line pt-4">
+        <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+          <Link
+            href="/eiva-session"
+            className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full bg-[linear-gradient(135deg,#ae87ef,#8d62f4)] px-7 text-sm font-semibold text-white shadow-sm transition duration-300 hover:brightness-105 hover:shadow-[0_20px_40px_rgba(138,105,211,0.24)]"
+          >
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/20">
+              <HeartIcon />
+            </span>
+            Try Eiva Today
+          </Link>
+        </motion.div>
       </div>
     </div>
   );
@@ -919,11 +910,14 @@ export function EivaPage() {
               </p>
 
               <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                <ButtonLink href="#chat-widget" label="See Eiva in action" />
+                <ButtonLink
+                  href="#chat-widget"
+                  label="See Eiva in action"
+                  variant="secondary"
+                />
                 <ButtonLink
                   href="/eiva-session"
                   label="Try Eiva"
-                  variant="secondary"
                 />
               </div>
 

@@ -4,6 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
+  Clock3,
+  LockKeyhole,
+  Sparkles,
+} from "lucide-react";
 
 import {
   EIVA_PROGRESS_BRANCHING_STEP,
@@ -150,9 +157,10 @@ function ProgressStrip({
           {showUpTo
             ? `Step ${safeCurrent}`
             : `Step ${safeCurrent} of ${safeTotal}`}
-          <span className={styles.progressLabelHint}>
-            · gentle pace, no rush
-          </span>
+          <span className={styles.progressLabelHint}>Gentle pace, no rush</span>
+        </span>
+        <span className={styles.progressPercent}>
+          {Math.round(ratio * 100)}% complete
         </span>
       </div>
       <div className={styles.progressTrack}>
@@ -765,7 +773,7 @@ export default function EivaSessionPage({
   }
 
   return (
-    <main className={styles.shell}>
+    <main id="main-content" className={styles.shell} tabIndex={-1}>
       <div className={styles.backdrop} />
       <div className={styles.backdropVeil} />
 
@@ -789,13 +797,25 @@ export default function EivaSessionPage({
       />
 
       <div className={styles.container}>
-        <motion.section className={styles.hero} {...heroEntrance}>
+        <motion.section
+          className={`${styles.hero} ${hasActiveSession ? styles.heroCompact : ""}`}
+          {...heroEntrance}
+        >
           <EivaMascotCard />
 
-          <p className={styles.heroEyebrow}>Eiva Session</p>
-          <h1 className={styles.heroTitle}>Eiva assessment</h1>
+          <p className={styles.heroEyebrow}>
+            <Sparkles size={14} aria-hidden="true" />
+            Eiva check-in
+          </p>
+          <h1 className={styles.heroTitle}>
+            {hasActiveSession
+              ? "One gentle question at a time."
+              : "A calmer way to check in with yourself."}
+          </h1>
           <p className={styles.heroSubtitle}>
-            Let&apos;s answer a few questions so EIVA can understand you better.
+            {hasActiveSession
+              ? "There are no perfect answers. Choose what feels closest right now."
+              : "A short, private reflection that helps Eiva understand how to support you today."}
           </p>
 
           <div className={styles.heroActions}>
@@ -809,19 +829,29 @@ export default function EivaSessionPage({
                   ? "Checking access..."
                   : loading && !sessionId
                     ? "Starting session..."
-                    : "Start Session"}
+                    : "Begin my check-in"}
+                {!authLoading && !(loading && !sessionId) ? (
+                  <ArrowRight size={17} aria-hidden="true" />
+                ) : null}
               </button>
             ) : (
               <span className={styles.sessionStartedBadge}>
+                <span className={styles.sessionStartedDot} aria-hidden="true" />
                 Session in progress
               </span>
             )}
-            <span className={styles.heroExpect}>
-              <span className={styles.heroExpectDot} aria-hidden="true" />
-              {hasActiveSession
-                ? "Your check-in is underway below"
-                : "Take a quiet moment to share what feels most important right now"}
-            </span>
+            {!hasActiveSession ? (
+              <div className={styles.heroMeta} aria-label="Session details">
+                <span>
+                  <Clock3 size={15} aria-hidden="true" />
+                  About 2 minutes
+                </span>
+                <span>
+                  <LockKeyhole size={15} aria-hidden="true" />
+                  Private by design
+                </span>
+              </div>
+            ) : null}
           </div>
         </motion.section>
 
@@ -861,10 +891,21 @@ export default function EivaSessionPage({
                 <motion.section
                   key={currentQuestion.id}
                   className={styles.card}
+                  aria-labelledby={`question-${currentQuestion.id}`}
                   {...questionEntrance}
                 >
-                  <p className={styles.questionEyebrow}>Today&apos;s check-in</p>
-                  <h2 className={styles.questionTitle}>{currentQuestion.text}</h2>
+                  <div className={styles.questionHeader}>
+                    <p className={styles.questionEyebrow}>Today&apos;s check-in</p>
+                    <span className={styles.questionStep}>
+                      Question {stepIndex}
+                    </span>
+                  </div>
+                  <h2
+                    id={`question-${currentQuestion.id}`}
+                    className={styles.questionTitle}
+                  >
+                    {currentQuestion.text}
+                  </h2>
 
                   {currentQuestion.description ? (
                     <p className={styles.questionBody}>
@@ -897,7 +938,15 @@ export default function EivaSessionPage({
                               }
                               aria-pressed={isSelected}
                             >
-                              {option.label}
+                              <span
+                                className={styles.optionIndicator}
+                                aria-hidden="true"
+                              >
+                                {isSelected ? <Check size={16} /> : null}
+                              </span>
+                              <span className={styles.optionLabel}>
+                                {option.label}
+                              </span>
                             </button>
                           );
                         })}
@@ -925,7 +974,18 @@ export default function EivaSessionPage({
                           onClick={() => handleAnswerSubmit(option.value)}
                           disabled={loading}
                         >
-                          {option.label}
+                          <span
+                            className={styles.optionIndicator}
+                            aria-hidden="true"
+                          />
+                          <span className={styles.optionLabel}>
+                            {option.label}
+                          </span>
+                          <ArrowRight
+                            className={styles.optionArrow}
+                            size={17}
+                            aria-hidden="true"
+                          />
                         </button>
                       ))}
                     </div>
@@ -954,7 +1014,14 @@ export default function EivaSessionPage({
 
                   {currentQuestion.type === "text" ? (
                     <>
+                      <label
+                        className={styles.textAreaLabel}
+                        htmlFor={`answer-${currentQuestion.id}`}
+                      >
+                        What would you like Eiva to understand?
+                      </label>
                       <textarea
+                        id={`answer-${currentQuestion.id}`}
                         className={styles.textArea}
                         value={textAnswer}
                         onChange={(event) => setTextAnswer(event.target.value)}
@@ -990,7 +1057,10 @@ export default function EivaSessionPage({
                 <div className={styles.asideInner}>
                   <section className={styles.answersCard}>
                     <div className={styles.answersHeader}>
-                      <h3 className={styles.answersTitle}>Your answers</h3>
+                      <div>
+                        <p className={styles.answersEyebrow}>Your check-in</p>
+                        <h3 className={styles.answersTitle}>Answers so far</h3>
+                      </div>
                       <span className={styles.answersCount}>
                         {answeredEntries.length} / {progressTotal}
                       </span>
@@ -1021,7 +1091,12 @@ export default function EivaSessionPage({
                         All {answeredEntries.length} answers captured. Opening
                         the Eiva chat in a moment.
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className={styles.answersFooter}>
+                        <LockKeyhole size={14} aria-hidden="true" />
+                        Your responses stay connected to this check-in.
+                      </p>
+                    )}
                   </section>
                 </div>
               </aside>

@@ -132,7 +132,7 @@ export default async function EivaSessionRoute({
   const accessToken = await getAccessTokenFromRequestCookies();
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="flex min-h-dvh flex-col overflow-x-hidden">
       {accessToken ? (
         <HealiePortalHeader />
       ) : (
