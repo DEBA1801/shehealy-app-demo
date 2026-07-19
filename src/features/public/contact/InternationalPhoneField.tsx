@@ -45,7 +45,7 @@ type InternationalPhoneFieldProps = {
 
 const NUMBER_INPUT_PROPS = {
   className:
-    "min-w-0 flex-1 bg-transparent px-4 text-sm text-shehealy-ink outline-none placeholder:text-shehealy-muted/70",
+    "min-w-0 flex-1 bg-transparent px-3 text-sm text-shehealy-ink outline-none placeholder:text-shehealy-muted/70 sm:px-4",
   inputMode: "tel" as const,
 };
 
@@ -206,7 +206,7 @@ function CountryPicker({
         aria-expanded={isOpen}
         aria-controls={dialogId}
         aria-haspopup="dialog"
-        className="flex min-w-[7.2rem] cursor-pointer items-center gap-2 rounded-l-2xl border-r border-shehealy-line px-3 text-sm font-semibold text-shehealy-ink transition-colors duration-200 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-shehealy-lilac-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-w-[6.5rem] cursor-pointer items-center gap-1.5 rounded-l-2xl border-r border-shehealy-line px-2.5 text-sm font-semibold text-shehealy-ink transition-colors duration-200 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-shehealy-lilac-400 disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[7.2rem] sm:gap-2 sm:px-3"
       >
         <CountryFlag
           country={selectedOption.value}
@@ -226,7 +226,7 @@ function CountryPicker({
           id={dialogId}
           role="dialog"
           aria-label="Select phone number country"
-          className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-3rem))] overflow-hidden rounded-2xl border border-shehealy-line bg-white p-2 shadow-[0_20px_55px_rgba(49,41,63,0.2)]"
+          className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-shehealy-line bg-white p-2 shadow-[0_20px_55px_rgba(49,41,63,0.2)]"
         >
           <div className="relative">
             <Search
@@ -320,7 +320,7 @@ export function InternationalPhoneField({
       autoComplete="tel"
       placeholder="Enter phone number"
       limitMaxLength
-      className="flex min-h-12 w-full rounded-2xl border border-shehealy-line bg-white transition focus-within:border-shehealy-lilac-400 focus-within:ring-4 focus-within:ring-shehealy-lilac-100"
+      className="flex min-h-12 min-w-0 w-full max-w-full rounded-2xl border border-shehealy-line bg-white transition focus-within:border-shehealy-lilac-400 focus-within:ring-4 focus-within:ring-shehealy-lilac-100"
     />
   );
 }

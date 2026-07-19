@@ -405,9 +405,16 @@
     align-items: center;
     justify-content: center;
     gap: 16px;
+    padding-top: 8px;
     height: auto;
     width: 100%;
     align-self: auto;
+  }
+  .backCta {
+    order: 1;
+  }
+  .bookCta {
+    order: 2;
   }
   .profileImg {
     width: 120px;

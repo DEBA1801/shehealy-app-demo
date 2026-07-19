@@ -25,6 +25,10 @@ import {
   cacheHealieConsultationPreview,
 } from '@/src/features/healie/lib/consultationPreviewCache';
 import { buildAuthHref } from '@/src/shared/lib/authRouting';
+import {
+  trackAppointmentBooked,
+  trackCheckoutStarted,
+} from '@/src/shared/lib/analytics';
 import HealerBookingModal from './HealerBookingModal';
 
 type HealerBookingCardProps = {
@@ -614,6 +618,14 @@ export default function HealerBookingCard({
         }
 
         const checkout = data.payment.checkout;
+        const checkoutValue = checkout.amount / 100;
+        trackCheckoutStarted({
+          checkoutType: 'appointment',
+          transactionId: data.appointment.id,
+          value: checkoutValue,
+          currency: checkout.currency,
+          itemName: 'Consultation booking',
+        });
         const razorpay = new window.Razorpay({
           ...checkout,
           key: checkout.key_id,
@@ -689,6 +701,12 @@ export default function HealerBookingCard({
                 setBookingNotes('');
                 setCouponCode('');
                 setCouponPreview(null);
+                trackAppointmentBooked({
+                  appointmentId: data.appointment.id,
+                  consultationMode: data.appointment.consultation_mode,
+                  value: checkoutValue,
+                  currency: checkout.currency,
+                });
                 setSuccessMessage('Payment verified. Opening your consultation...');
                 router.push(`${consultationHref}?payment=success`);
               } catch (paymentError) {
@@ -754,6 +772,10 @@ export default function HealerBookingCard({
       setBookingNotes('');
       setCouponCode('');
       setCouponPreview(null);
+      trackAppointmentBooked({
+        appointmentId: data.appointment.id,
+        consultationMode: data.appointment.consultation_mode,
+      });
     } catch (caughtError) {
       setError(
         caughtError instanceof Error

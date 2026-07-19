@@ -90,23 +90,23 @@ export function ContactPage() {
 
   return (
     <>
-      <div className="min-h-screen bg-[linear-gradient(180deg,#fffdfd_0%,#f7f2ff_54%,#fff8fb_100%)] pt-6">
+      <div className="min-h-screen overflow-x-clip bg-[linear-gradient(180deg,#fffdfd_0%,#f7f2ff_54%,#fff8fb_100%)] pt-6">
         <PublicSiteHeader
           navLinks={publicMarketingNavLinks}
           currentPath="/contact"
         />
         <main>
-          <section className="px-6 pb-16 pt-4 sm:px-8 lg:px-10">
-            <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-              <div className="space-y-8">
-                <div>
+          <section className="px-4 pb-16 pt-4 sm:px-8 lg:px-10">
+            <div className="mx-auto grid min-w-0 max-w-7xl gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
+              <div className="min-w-0 space-y-8">
+                <div className="min-w-0">
                   <p className="text-xs font-semibold uppercase tracking-[0.28em] text-shehealy-lilac-500">
                     Contact
                   </p>
-                  <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl">
+                  <h1 className="mt-5 max-w-full break-words font-display text-[clamp(2.25rem,11vw,3rem)] font-semibold leading-[1.08] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-6xl">
                     Reach out to SheHealy
                   </h1>
-                  <p className="mt-6 max-w-xl text-base leading-8 text-shehealy-muted sm:text-lg">
+                  <p className="mt-6 max-w-xl break-words text-base leading-8 text-shehealy-muted sm:text-lg">
                     Share your question, concern, or request with our team. We
                     will route it to the right person and respond as soon as we
                     can.
@@ -119,13 +119,13 @@ export function ContactPage() {
                       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-shehealy-lilac-100 text-shehealy-lilac-500">
                         <Mail className="h-5 w-5" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-shehealy-ink">
                           Email
                         </p>
                         <a
                           href="mailto:info@shehealy.com"
-                          className="mt-1 block text-sm font-medium text-shehealy-muted transition hover:text-shehealy-ink"
+                          className="mt-1 block break-all text-sm font-medium text-shehealy-muted transition hover:text-shehealy-ink"
                         >
                           info@shehealy.com
                         </a>
@@ -137,7 +137,7 @@ export function ContactPage() {
                       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-shehealy-surface-tint text-shehealy-ink">
                         <MapPin className="h-5 w-5" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-shehealy-ink">
                           Office
                         </p>
@@ -152,10 +152,10 @@ export function ContactPage() {
 
               <form
                 onSubmit={handleSubmit}
-                className="rounded-[2rem] border border-white/75 bg-white/82 p-5 shadow-[0_24px_64px_rgba(109,87,146,0.12)] backdrop-blur-xl sm:p-7 lg:p-8"
+                className="min-w-0 max-w-full rounded-[2rem] border border-white/75 bg-white/82 p-4 shadow-[0_24px_64px_rgba(109,87,146,0.12)] backdrop-blur-xl sm:p-7 lg:p-8"
               >
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <label className="space-y-2">
+                <div className="grid min-w-0 gap-5 sm:grid-cols-2">
+                  <label className="min-w-0 space-y-2">
                     <span className="text-sm font-bold text-shehealy-ink">
                       Name
                     </span>
@@ -166,13 +166,13 @@ export function ContactPage() {
                       onChange={(event) =>
                         updateField("name", event.target.value)
                       }
-                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      className="min-h-12 min-w-0 w-full max-w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
                       placeholder="Your name"
                       autoComplete="name"
                     />
                   </label>
 
-                  <label className="space-y-2">
+                  <label className="min-w-0 space-y-2">
                     <span className="text-sm font-bold text-shehealy-ink">
                       Email
                     </span>
@@ -183,13 +183,13 @@ export function ContactPage() {
                       onChange={(event) =>
                         updateField("email", event.target.value)
                       }
-                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      className="min-h-12 min-w-0 w-full max-w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
                       placeholder="you@example.com"
                       autoComplete="email"
                     />
                   </label>
 
-                  <div className="space-y-2 sm:col-span-2">
+                  <div className="min-w-0 space-y-2 sm:col-span-2">
                     <label
                       htmlFor="contact-phone"
                       className="block text-sm font-bold text-shehealy-ink"
@@ -204,7 +204,7 @@ export function ContactPage() {
                     />
                   </div>
 
-                  <label className="space-y-2 sm:col-span-2">
+                  <label className="min-w-0 space-y-2 sm:col-span-2">
                     <span className="text-sm font-bold text-shehealy-ink">
                       Subject
                     </span>
@@ -215,12 +215,12 @@ export function ContactPage() {
                       onChange={(event) =>
                         updateField("subject", event.target.value)
                       }
-                      className="min-h-12 w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      className="min-h-12 min-w-0 w-full max-w-full rounded-2xl border border-shehealy-line bg-white px-4 text-sm text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
                       placeholder="How can we help?"
                     />
                   </label>
 
-                  <label className="space-y-2 sm:col-span-2">
+                  <label className="min-w-0 space-y-2 sm:col-span-2">
                     <span className="text-sm font-bold text-shehealy-ink">
                       Remarks
                     </span>
@@ -230,7 +230,7 @@ export function ContactPage() {
                       onChange={(event) =>
                         updateField("remarks", event.target.value)
                       }
-                      className="min-h-36 w-full resize-y rounded-2xl border border-shehealy-line bg-white px-4 py-3 text-sm leading-6 text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
+                      className="min-h-36 min-w-0 w-full max-w-full resize-y rounded-2xl border border-shehealy-line bg-white px-4 py-3 text-sm leading-6 text-shehealy-ink outline-none transition focus:border-shehealy-lilac-400 focus:ring-4 focus:ring-shehealy-lilac-100"
                       placeholder="Write your message"
                     />
                   </label>
@@ -238,7 +238,7 @@ export function ContactPage() {
 
                 {message ? (
                   <div
-                    className={`mt-5 rounded-2xl border px-4 py-3 text-sm font-semibold ${
+                    className={`mt-5 break-words rounded-2xl border px-4 py-3 text-sm font-semibold ${
                       status === "success"
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                         : "border-red-200 bg-red-50 text-red-700"

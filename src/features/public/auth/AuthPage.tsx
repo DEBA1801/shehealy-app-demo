@@ -34,6 +34,7 @@ import {
   normalizeOtpPhoneNumber,
 } from "@/src/shared/lib/authOtp";
 import { SUCCESS_TOAST_AUTO_DISMISS_MS } from "@/src/shared/lib/toast";
+import { trackAuthenticationSuccess } from "@/src/shared/lib/analytics";
 
 const OTP_CODE_LENGTH = 6;
 const AUTH_SUCCESS_ROUTE_DELAY_MS = 650;
@@ -902,6 +903,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         refresh_token: data.refresh_token,
       });
 
+      trackAuthenticationSuccess({
+        method: "otp",
+        mode,
+      });
       setAuthSuccessToast("Code verified. Redirecting you now.");
       authSuccessRouteTimeoutRef.current = setTimeout(() => {
         router.replace(data.destination);
@@ -996,6 +1001,10 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
         refresh_token: data.refresh_token,
       });
 
+      trackAuthenticationSuccess({
+        method: "password",
+        mode,
+      });
       setAuthSuccessToast(mode === "signup" ? "Account created. Redirecting you now." : "Signed in. Redirecting you now.");
       authSuccessRouteTimeoutRef.current = setTimeout(() => {
         router.replace(data.destination);

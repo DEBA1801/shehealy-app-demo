@@ -12,6 +12,14 @@ test('security headers include baseline browser protections', () => {
   assert.match(byKey.get('Strict-Transport-Security') ?? '', /max-age=31536000/);
   assert.ok(byKey.has('Content-Security-Policy-Report-Only'));
   assert.equal(byKey.has('Content-Security-Policy'), false);
+  assert.match(
+    byKey.get('Content-Security-Policy-Report-Only') ?? '',
+    /https:\/\/www\.googletagmanager\.com/,
+  );
+  assert.match(
+    byKey.get('Content-Security-Policy-Report-Only') ?? '',
+    /https:\/\/www\.google-analytics\.com/,
+  );
 });
 
 test('security headers can enforce CSP after the observation window', () => {

@@ -192,10 +192,14 @@ function ServicesMegaMenu({
     <div className="relative">
       <button
         type="button"
-        className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition cursor-pointer ${
-          isOpen || isAnyActive
+        className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm transition cursor-pointer ${
+          isAnyActive ? 'font-bold' : 'font-medium'
+        } ${
+          isOpen
             ? 'bg-white text-shehealy-ink shadow-sm'
-            : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
+            : isAnyActive
+              ? 'text-shehealy-ink-strong'
+              : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
         }`}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
@@ -355,10 +359,14 @@ function NavDropdownSimple({
     <div className="relative">
       <button
         type="button"
-        className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition cursor-pointer ${
-          isOpen || isAnyActive
+        className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm transition cursor-pointer ${
+          isAnyActive ? 'font-bold' : 'font-medium'
+        } ${
+          isOpen
             ? 'bg-white text-shehealy-ink shadow-sm'
-            : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
+            : isAnyActive
+              ? 'text-shehealy-ink-strong'
+              : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
         }`}
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
@@ -443,10 +451,14 @@ function MobileNavDropdown({
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`flex w-full items-center justify-between rounded-[1rem] px-4 py-3 text-sm font-semibold transition cursor-pointer ${
-          isOpen || isAnyActive
+        className={`flex w-full items-center justify-between rounded-[1rem] px-4 py-3 text-sm transition cursor-pointer ${
+          isAnyActive ? 'font-bold' : 'font-medium'
+        } ${
+          isOpen
             ? 'bg-white/80 text-shehealy-ink shadow-sm'
-            : 'text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink'
+            : isAnyActive
+              ? 'text-shehealy-ink-strong'
+              : 'text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink'
         }`}
       >
         <span>{label}</span>
@@ -656,10 +668,10 @@ export function PublicSiteHeader({
               <Link
                 key={link.label}
                 href={link.href || '#'}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                className={`rounded-full px-4 py-2 text-sm transition ${
                   isCurrent
-                    ? 'bg-white text-shehealy-ink shadow-sm'
-                    : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
+                    ? 'font-bold text-shehealy-ink-strong'
+                    : 'font-medium text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
                 }`.trim()}
                 aria-current={isCurrent ? 'page' : undefined}
               >
@@ -775,10 +787,10 @@ export function PublicSiteHeader({
                   href={link.href || '#'}
                   onClick={() => setMobileMenuOpen(false)}
                   aria-current={isCurrent ? 'page' : undefined}
-                  className={`block rounded-[1rem] px-4 py-3 text-sm font-semibold transition ${
+                  className={`block rounded-[1rem] px-4 py-3 text-sm transition ${
                     isCurrent
-                      ? 'bg-white/80 text-shehealy-ink shadow-sm'
-                      : 'text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink'
+                      ? 'font-bold text-shehealy-ink-strong'
+                      : 'font-medium text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink'
                   }`.trim()}
                 >
                   {link.label}

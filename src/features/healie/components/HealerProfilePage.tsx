@@ -210,7 +210,7 @@ export default async function HealerProfilePage({
             />
           <Link className={styles.backCta} href={isPortal ? "/healie/healers" : "/healers"}>
             <ChevronLeft size={16} />
-            Back to therapists
+            All Healers
           </Link>
         </div>
       </div>

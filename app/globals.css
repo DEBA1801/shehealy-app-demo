@@ -15,6 +15,7 @@
   --color-shehealy-rose-200: #f7d8ea;
   --color-shehealy-rose-300: #efbfd9;
   --color-shehealy-ink: #31293f;
+  --color-shehealy-ink-strong: #241b32;
   --color-shehealy-muted: #6a6279;
   --color-shehealy-line: rgba(82, 67, 112, 0.12);
   --color-shehealy-line-soft: rgba(82, 67, 112, 0.08);
@@ -110,4 +111,3 @@ body {
 .animate-marquee-hover-pause:hover .animate-marquee {
   animation-play-state: paused;
 }
-

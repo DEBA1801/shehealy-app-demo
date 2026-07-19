@@ -17,6 +17,10 @@ import { supabase } from '@/lib/supabase';
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import type { AppointmentDetail, AppointmentRecord } from '@/src/shared/lib/appointments';
 import {
+  trackAppointmentBooked,
+  trackCheckoutStarted,
+} from '@/src/shared/lib/analytics';
+import {
   clearClientSessionCache,
   clientAuthedFetchJson,
   getClientAccessToken,
@@ -1057,6 +1061,14 @@ export default function HealerBookingModal({
         }
 
         const checkout = data.payment.checkout;
+        const checkoutValue = checkout.amount / 100;
+        trackCheckoutStarted({
+          checkoutType: 'appointment',
+          transactionId: data.appointment.id,
+          value: checkoutValue,
+          currency: checkout.currency,
+          itemName: 'Consultation booking',
+        });
         const razorpay = new window.Razorpay({
           ...checkout,
           key: checkout.key_id,
@@ -1109,6 +1121,12 @@ export default function HealerBookingModal({
                     status: 'requested',
                   })
                 );
+                trackAppointmentBooked({
+                  appointmentId: data.appointment.id,
+                  consultationMode: data.appointment.consultation_mode,
+                  value: checkoutValue,
+                  currency: checkout.currency,
+                });
                 setSuccessMessage('Payment verified. Opening your consultation...');
                 router.push(`${consultationHref}?payment=success`);
               } catch (paymentError) {
@@ -1160,6 +1178,10 @@ export default function HealerBookingModal({
           booking_notes: data.appointment.booking_notes,
         },
       ]);
+      trackAppointmentBooked({
+        appointmentId: data.appointment.id,
+        consultationMode: data.appointment.consultation_mode,
+      });
       setSuccessMessage('Appointment requested. Opening your consultation...');
       router.push(consultationHref);
     } catch (caughtError) {

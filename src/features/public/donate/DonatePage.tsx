@@ -25,6 +25,10 @@ import {
 import { MinimalFooter, PublicSiteHeader, publicMarketingNavLinks } from "@/src/features/public/homepage";
 import { homepageEase } from "@/src/features/public/homepage/motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
+import {
+  trackCheckoutStarted,
+  trackDonationCompleted,
+} from "@/src/shared/lib/analytics";
 
 // Donation Presets
 const presets = [
@@ -325,6 +329,13 @@ export function DonatePage() {
       }
 
       if (data.requiresRazorpay) {
+        trackCheckoutStarted({
+          checkoutType: "donation",
+          transactionId: data.donationId,
+          value: activeAmount,
+          currency: data.order.currency,
+          itemName: "SheHealy donation",
+        });
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded) {
           throw new Error('Razorpay Checkout SDK failed to load. Please check your internet connection.');
@@ -370,8 +381,18 @@ export function DonatePage() {
                 throw new Error(verifyErr.error || 'Payment verification failed');
               }
 
-              const verifyData = await verifyRes.json();
+              const verifyData = (await verifyRes.json()) as {
+                success?: boolean;
+                duplicate?: boolean;
+              };
               if (verifyData.success) {
+                if (!verifyData.duplicate) {
+                  trackDonationCompleted({
+                    donationId: data.donationId,
+                    value: activeAmount,
+                    currency: data.order.currency,
+                  });
+                }
                 setStep("success");
                 // Reload list to show new donation instantly
                 try {
