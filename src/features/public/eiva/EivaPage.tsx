@@ -1201,7 +1201,7 @@ export function EivaPage() {
             </h2>
             <div className="mt-6 space-y-5 text-lg leading-8 text-shehealy-muted text-wrap pretty">
               <p>
-                Eiva is currently an experimental concept being researched and tested by the SheHealy team. We target emotional wellbeing without diagnostic statements.
+                Physical EIVA companion is currently at an ideation stage being researched and tested by the SheHealy team. We target emotional wellbeing without diagnostic statements.
               </p>
               <p>
                 Our goal is to explore how emotionally intelligent AI companions can help people feel more supported, more understood, and less alone in their daily lives.
