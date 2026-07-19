@@ -195,10 +195,10 @@ function ServicesMegaMenu({
         className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm transition cursor-pointer ${
           isAnyActive ? 'font-bold' : 'font-medium'
         } ${
-          isOpen
-            ? 'bg-white text-shehealy-ink shadow-sm'
-            : isAnyActive
-              ? 'text-shehealy-ink-strong'
+          isAnyActive
+            ? 'text-shehealy-ink-strong'
+            : isOpen
+              ? 'bg-white text-shehealy-ink shadow-sm'
               : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
         }`}
         onClick={() => setIsOpen((prev) => !prev)}
@@ -362,10 +362,10 @@ function NavDropdownSimple({
         className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm transition cursor-pointer ${
           isAnyActive ? 'font-bold' : 'font-medium'
         } ${
-          isOpen
-            ? 'bg-white text-shehealy-ink shadow-sm'
-            : isAnyActive
-              ? 'text-shehealy-ink-strong'
+          isAnyActive
+            ? 'text-shehealy-ink-strong'
+            : isOpen
+              ? 'bg-white text-shehealy-ink shadow-sm'
               : 'text-shehealy-muted hover:bg-white/75 hover:text-shehealy-ink'
         }`}
         onClick={() => setIsOpen((prev) => !prev)}
@@ -398,10 +398,11 @@ function NavDropdownSimple({
                   key={item.label}
                   href={item.href}
                   onClick={() => setIsOpen(false)}
-                  className={`block rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`block rounded-xl px-4 py-2.5 text-sm transition ${
                     active
-                      ? 'bg-shehealy-lilac-100 text-shehealy-ink shadow-sm'
-                      : 'text-shehealy-muted hover:bg-shehealy-lilac-50 hover:text-shehealy-ink'
+                      ? 'font-bold text-shehealy-ink-strong'
+                      : 'font-medium text-shehealy-muted hover:bg-shehealy-lilac-50 hover:text-shehealy-ink'
                   }`}
                 >
                   {item.label}
@@ -454,10 +455,10 @@ function MobileNavDropdown({
         className={`flex w-full items-center justify-between rounded-[1rem] px-4 py-3 text-sm transition cursor-pointer ${
           isAnyActive ? 'font-bold' : 'font-medium'
         } ${
-          isOpen
-            ? 'bg-white/80 text-shehealy-ink shadow-sm'
-            : isAnyActive
-              ? 'text-shehealy-ink-strong'
+          isAnyActive
+            ? 'text-shehealy-ink-strong'
+            : isOpen
+              ? 'bg-white/80 text-shehealy-ink shadow-sm'
               : 'text-shehealy-muted hover:bg-shehealy-lilac-100 hover:text-shehealy-ink'
         }`}
       >
@@ -530,10 +531,11 @@ function MobileNavDropdown({
                 key={item.label}
                 href={item.href}
                 onClick={onClose}
-                className={`block rounded-[0.75rem] px-4 py-2 text-sm font-medium transition ${
+                aria-current={active ? 'page' : undefined}
+                className={`block rounded-[0.75rem] px-4 py-2 text-sm transition ${
                   active
-                    ? 'bg-white text-shehealy-ink shadow-sm'
-                    : 'text-shehealy-muted hover:bg-shehealy-lilac-50 hover:text-shehealy-ink'
+                    ? 'font-bold text-shehealy-ink-strong'
+                    : 'font-medium text-shehealy-muted hover:bg-shehealy-lilac-50 hover:text-shehealy-ink'
                 }`}
               >
                 {item.label}
@@ -602,6 +604,9 @@ export function PublicSiteHeader({
 
   const showSignInDropdown = !isSignedIn && resolvedNavLinks.some(
     (link) => link.href === '/auth?type=healie' || link.href === '/healer/auth'
+  );
+  const isPortalSignInActive = showSignInDropdown && portalSignInChildren.some(
+    (item) => item.href === currentPath
   );
 
   return (
@@ -684,10 +689,12 @@ export function PublicSiteHeader({
             <div className="relative">
               <button
                 type="button"
-                className={`ml-1 flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold transition cursor-pointer ${
-                  dropdownOpen
-                    ? 'border border-shehealy-lilac-300 bg-shehealy-lilac-200 text-shehealy-ink shadow-[0_4px_18px_rgba(174,135,239,0.22)]'
-                    : 'border border-shehealy-lilac-200 bg-shehealy-lilac-100 text-shehealy-ink shadow-[0_4px_18px_rgba(174,135,239,0.16)] hover:border-shehealy-lilac-300 hover:bg-shehealy-lilac-200 hover:shadow-[0_6px_24px_rgba(174,135,239,0.22)]'
+                className={`ml-1 flex items-center gap-1.5 rounded-full px-5 py-2 text-sm transition cursor-pointer ${
+                  isPortalSignInActive
+                    ? 'font-bold text-shehealy-ink-strong'
+                    : dropdownOpen
+                      ? 'border border-shehealy-lilac-300 bg-shehealy-lilac-200 font-semibold text-shehealy-ink shadow-[0_4px_18px_rgba(174,135,239,0.22)]'
+                      : 'border border-shehealy-lilac-200 bg-shehealy-lilac-100 font-semibold text-shehealy-ink shadow-[0_4px_18px_rgba(174,135,239,0.16)] hover:border-shehealy-lilac-300 hover:bg-shehealy-lilac-200 hover:shadow-[0_6px_24px_rgba(174,135,239,0.22)]'
                 }`}
                 onClick={() => setDropdownOpen((prev) => !prev)}
                 aria-expanded={dropdownOpen}
@@ -712,20 +719,25 @@ export function PublicSiteHeader({
                     onClick={() => setDropdownOpen(false)}
                   />
                   <div className="absolute right-0 mt-2 w-48 origin-top-right rounded-2xl border border-white/60 bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(109,87,146,0.12)] backdrop-blur-md z-40 transition-all">
-                    <Link
-                      href="/auth?type=healie"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block rounded-xl bg-shehealy-lilac-50 px-4 py-2 text-sm font-semibold text-shehealy-ink transition hover:bg-shehealy-lilac-100"
-                    >
-                      Healie Portal
-                    </Link>
-                    <Link
-                      href="/healer/auth"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block rounded-xl bg-shehealy-lilac-50 px-4 py-2 text-sm font-semibold text-shehealy-ink transition hover:bg-shehealy-lilac-100"
-                    >
-                      Healer Portal
-                    </Link>
+                    {portalSignInChildren.map((item) => {
+                      const active = currentPath === item.href;
+
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setDropdownOpen(false)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`block rounded-xl px-4 py-2 text-sm transition ${
+                            active
+                              ? 'font-bold text-shehealy-ink-strong'
+                              : 'font-medium text-shehealy-muted hover:bg-shehealy-lilac-50 hover:text-shehealy-ink'
+                          }`}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </>
               )}
