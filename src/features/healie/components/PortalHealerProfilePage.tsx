@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import { Brain, Award, Leaf, GraduationCap, ChevronRight, MapPin, Calendar, Clock, CreditCard, User } from 'lucide-react';
 import Link from 'next/link';
 
-import { getHealerRecurringAvailabilityRule } from '@/src/shared/lib/healerRecurringAvailabilityCore';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import HealerBookingCard from '@/src/features/healie/components/HealerBookingCard';
 import ReviewCarousel from '@/src/features/healie/components/ReviewCarousel';
@@ -119,7 +118,7 @@ export default async function PortalHealerProfilePage({
     notFound();
   }
 
-  const rule = await getHealerRecurringAvailabilityRule(healer.userId);
+  const rule = healer.recurringAvailabilityRule ?? null;
   const { location, daysStr, timeStr, feeStr } = getAvailabilityDetails(
     healer,
     rule,

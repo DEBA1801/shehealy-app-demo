@@ -141,6 +141,37 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  cursor: pointer;
+}
+
+.navigationLoadingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 253, 253, 0.72);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  cursor: wait;
+}
+
+.navigationSpinner {
+  color: var(--color-shehealy-lilac-500);
+  filter: drop-shadow(0 8px 18px rgba(109, 87, 146, 0.2));
+  animation: healerNavigationSpin 0.8s linear infinite;
+}
+
+@keyframes healerNavigationSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigationSpinner {
+    animation: none;
+  }
 }
 
 .feeBadge {
@@ -715,8 +746,18 @@
   transform: translateY(-1px);
 }
 
-.paginationBtnActive {
+.paginationPageBtn {
   composes: paginationBtn;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.paginationBtnActive {
+  composes: paginationPageBtn;
   background: var(--color-shehealy-lilac-200);
   color: var(--color-shehealy-ink);
   border-color: rgba(174, 135, 239, 0.35);

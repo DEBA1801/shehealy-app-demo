@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Brain, Award, ChevronDown, Search, ChevronLeft, ChevronRight, SlidersHorizontal, X } from 'lucide-react';
+import { Brain, Award, ChevronDown, Search, ChevronLeft, ChevronRight, LoaderCircle, SlidersHorizontal, X } from 'lucide-react';
 
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
@@ -65,6 +65,7 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [currentPage, setCurrentPage] = useState(1);
   const [openOverlay, setOpenOverlay] = useState<FilterOverlay>(null);
+  const [pendingHealerId, setPendingHealerId] = useState<string | null>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
 
   const options = useMemo(() => extractFilterOptions(healers), [healers]);
@@ -528,6 +529,8 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
                   className={styles.cardOverlayLink}
                   href={isPortal ? `/healie/healers/${healer.id}` : `/healers/${healer.id}`}
                   aria-label={`View profile of ${healer.name}`}
+                  prefetch
+                  onNavigate={() => setPendingHealerId(healer.id)}
                 />
 
                 <div className={styles.feeBadge}>
@@ -587,6 +590,22 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
             ))}
           </section>
 
+          {pendingHealerId ? (
+            <div
+              className={styles.navigationLoadingOverlay}
+              role="status"
+              aria-live="polite"
+              aria-label="Loading healer profile"
+            >
+              <LoaderCircle
+                className={styles.navigationSpinner}
+                size={52}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </div>
+          ) : null}
+
           {/* Pagination Controls */}
           {totalPages > 1 && (
             <div className={styles.paginationBar}>
@@ -609,8 +628,14 @@ export default function HealerListingClient({ healers, isPortal = false }: Heale
                   <button
                     key={page}
                     type="button"
-                    className={page === currentPage ? styles.paginationBtnActive : styles.paginationBtn}
+                    className={
+                      page === currentPage
+                        ? styles.paginationBtnActive
+                        : styles.paginationPageBtn
+                    }
                     onClick={() => setCurrentPage(page)}
+                    aria-label={`Page ${page}`}
+                    aria-current={page === currentPage ? 'page' : undefined}
                   >
                     {page}
                   </button>

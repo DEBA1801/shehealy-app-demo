@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { cache } from "react";
 
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
@@ -6,6 +7,10 @@ import type { HealerConsultationMode } from "@/src/features/healer/lib/healerCon
 import { parseHealerEducation, type HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
 import { createHealerProfilePhotoProxyUrl } from "@/src/shared/lib/healerPhotos";
 import { ensureRecurringAvailabilitySlots } from "@/src/shared/lib/healerRecurringAvailability";
+import {
+  getHealerRecurringAvailabilityRule,
+  type HealerRecurringAvailabilityRule,
+} from "@/src/shared/lib/healerRecurringAvailabilityCore";
 import {
   formatHealerDisplayName,
   normalizeHealerSalutation,
@@ -62,6 +67,7 @@ export type HealerRecord = {
   slots: HealerSlotRecord[];
   feeAmount: number | null;
   feeCurrency: string | null;
+  recurringAvailabilityRule?: HealerRecurringAvailabilityRule | null;
 };
 
 export type HealerAppointmentDetailRecord = {
@@ -1055,8 +1061,17 @@ async function buildHealerById(
     return null;
   }
 
-  const [healer] = await hydrateHealerRecords([healerProfile], options);
-  return healer ?? null;
+  const [[healer], recurringAvailabilityRule] = await Promise.all([
+    hydrateHealerRecords([healerProfile], options),
+    getHealerRecurringAvailabilityRule(healerProfile.user_id),
+  ]);
+
+  return healer
+    ? {
+        ...healer,
+        recurringAvailabilityRule,
+      }
+    : null;
 }
 
 async function buildHealerRecord(
@@ -1138,14 +1153,14 @@ export async function listHealers(
   return buildHealerDirectory(options);
 }
 
-export async function getHealerById(
+export const getHealerById = cache(async function getHealerById(
   healerId: string,
 ): Promise<HealerRecord | null> {
   return buildHealerById(healerId, {
     refreshAvailability: true,
     normalizeLegacySlots: true,
   });
-}
+});
 
 export async function getVerifiedHealerProfilePhotoPath(
   healerId: string,

@@ -34,3 +34,14 @@ test('public healer directory exposes the role specialization separately from ex
   assert.match(source, /expertise: string/);
   assert.match(source, /formatHealerSpecialization\(profile\.specialization\)/);
 });
+
+test('healer profile requests deduplicate metadata and page data loading', () => {
+  assert.match(source, /export const getHealerById = cache\(/);
+});
+
+test('healer profile loads its recurring schedule alongside profile hydration', () => {
+  assert.match(
+    source,
+    /Promise\.all\(\[\s*hydrateHealerRecords\(\[healerProfile\], options\),\s*getHealerRecurringAvailabilityRule\(healerProfile\.user_id\),\s*\]\)/
+  );
+});

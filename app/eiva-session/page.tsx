@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
-import { ChatScreenLoadingState } from "@/src/shared/components/AppLoadingStates";
+import { SimpleSpinnerLoadingState } from "@/src/shared/components/AppLoadingStates";
 import EivaSessionPage from "@/src/features/healie/components/EivaSessionPage";
 import HealiePortalHeader from "@/src/features/healie/components/HealiePortalHeader";
 import {
@@ -146,13 +146,7 @@ export default async function EivaSessionRoute({
       )}
       <div className="min-h-0 flex-1">
         <Suspense
-          fallback={
-            <ChatScreenLoadingState
-              eyebrow="Eiva Session"
-              title="Preparing your guided check-in"
-              body="Restoring your session and getting your next question ready."
-            />
-          }
+          fallback={<SimpleSpinnerLoadingState label="Loading Eiva session" />}
         >
           <EivaSessionRouteContent
             searchParams={searchParams}

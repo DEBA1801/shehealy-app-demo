@@ -310,6 +310,7 @@ export async function upsertHealerRecurringAvailabilityRule(params: {
             timezone:
               params.timeZone?.trim() || DEFAULT_RECURRING_AVAILABILITY_TIME_ZONE,
             is_active: params.isActive ?? true,
+            generated_until: null,
           },
           {
             onConflict: 'healer_user_id',
@@ -386,7 +387,25 @@ export async function ensureRecurringAvailabilitySlots(
     return;
   }
 
-  const candidates = rules.flatMap((rule) =>
+  const minimumFreshUntil = now.getTime()
+    + Math.max(horizonDays - 7, 1) * 24 * 60 * 60 * 1000;
+  const rulesNeedingGeneration = rules.filter((rule) => {
+    if (!rule.generated_until) {
+      return true;
+    }
+
+    const generatedUntil = Date.parse(rule.generated_until);
+    return Number.isNaN(generatedUntil) || generatedUntil < minimumFreshUntil;
+  });
+
+  if (rulesNeedingGeneration.length === 0) {
+    return;
+  }
+
+  const healerUserIdsNeedingGeneration = rulesNeedingGeneration.map(
+    (rule) => rule.healer_user_id
+  );
+  const candidates = rulesNeedingGeneration.flatMap((rule) =>
     buildCandidatesForRule(rule, now, horizonDays)
   );
 
@@ -406,7 +425,7 @@ export async function ensureRecurringAvailabilitySlots(
       supabaseServer
         .from('healer_availability_slots')
         .delete()
-        .in('healer_user_id', uniqueHealerUserIds)
+        .in('healer_user_id', healerUserIdsNeedingGeneration)
         .eq('status', 'cancelled')
         .lt('starts_at', latestEnd)
         .gt('ends_at', earliestStart))(),
@@ -424,7 +443,7 @@ export async function ensureRecurringAvailabilitySlots(
       supabaseServer
         .from('healer_availability_slots')
         .select('id, healer_user_id:healer_user_id, starts_at, ends_at, status')
-        .in('healer_user_id', uniqueHealerUserIds)
+        .in('healer_user_id', healerUserIdsNeedingGeneration)
         .neq('status', 'cancelled')
         .lt('starts_at', latestEnd)
         .gt('ends_at', earliestStart)
@@ -455,7 +474,7 @@ export async function ensureRecurringAvailabilitySlots(
   }));
 
   if (insertPayload.length === 0) {
-    await updateRuleGeneratedUntil(rules, latestEnd);
+    await updateRuleGeneratedUntil(rulesNeedingGeneration, latestEnd);
     return;
   }
 
@@ -473,7 +492,7 @@ export async function ensureRecurringAvailabilitySlots(
     );
   }
 
-  await updateRuleGeneratedUntil(rules, latestEnd);
+  await updateRuleGeneratedUntil(rulesNeedingGeneration, latestEnd);
 }
 
 async function updateRuleGeneratedUntil(
