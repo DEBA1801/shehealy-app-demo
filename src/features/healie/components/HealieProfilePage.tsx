@@ -626,10 +626,6 @@ export default function HealieProfilePage({
                   <h2 className={styles.formTitle}>
                     Edit consultation-ready details
                   </h2>
-                  <p className={styles.formBody}>
-                    Age is calculated from your date of birth and shared with
-                    healers as part of your consultation profile.
-                  </p>
                 </div>
                 <button
                   className={styles.secondaryLink}
@@ -649,6 +645,10 @@ export default function HealieProfilePage({
                   {isBookingRedirect ? "Back to booking" : "Cancel"}
                 </button>
               </div>
+              <p className={styles.formBody}>
+                Age is calculated from your date of birth and shared with
+                healers as part of your consultation profile.
+              </p>
 
               <form className={styles.form} onSubmit={handleSubmit}>
                 <div className={styles.photoSection}>
@@ -835,10 +835,6 @@ export default function HealieProfilePage({
                   <h2 className={styles.formTitle}>
                     Your saved consultation details
                   </h2>
-                  <p className={styles.formBody}>
-                    These details help healers prepare before an appointment and
-                    keep your booking flow quicker.
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -855,6 +851,10 @@ export default function HealieProfilePage({
                   <span>Edit profile</span>
                 </button>
               </div>
+              <p className={styles.formBody}>
+                These details help healers prepare before an appointment and
+                keep your booking flow quicker.
+              </p>
 
               <div className={styles.profileViewIdentity}>
                 <PhotoInitialsAvatar

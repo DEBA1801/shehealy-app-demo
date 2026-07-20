@@ -1,9 +1,9 @@
 /* ───────────────────────────────────────────────
    HealieProfilePage — Type scale
-   xs:  0.75rem    — kickers, labels, chips, user ID
-   sm:  0.875rem   — body, buttons, inputs, values
-   md:  1.125rem   — section headings
-   lg:  clamp()    — display name, page title
+   xs:  0.75rem    — kickers, labels, chips, user ID, details title
+   sm:  0.875rem   — body text, buttons, inputs, details value
+   md:  1.125rem   — section titles, card title
+   lg:  clamp()    — profile display name
    ─────────────────────────────────────────────── */
 
 .shell {
@@ -11,27 +11,28 @@
   padding: 0;
 }
 
+/* Two-column layout: Profile details (left) + Subscription plan (right) */
 .layout {
-  width: min(100%, 1280px);
+  width: 100%;
+  max-width: 1140px;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+  align-items: stretch;
 }
 
 /* ─── Card base ─── */
-
 .card {
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(20px);
   box-shadow: 0 24px 60px var(--color-shehealy-shadow-soft);
   padding: 28px;
 }
 
 /* ─── Typography ─── */
-
 .eyebrow,
 .kicker,
 .label {
@@ -70,7 +71,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   color: var(--color-shehealy-muted);
   font-size: 0.875rem;
   line-height: 1.4;
@@ -95,24 +96,22 @@
   stroke-linejoin: round;
 }
 
-/* ─── Header (shared between edit + view) ─── */
-
+/* ─── Header ─── */
 .formHeader {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   align-items: flex-start;
 }
 
 /* ─── Buttons ─── */
-
 .secondaryLink,
 .secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--color-shehealy-line-strong);
@@ -162,7 +161,6 @@
 }
 
 /* ─── Status cards ─── */
-
 .statusCard {
   margin-top: 14px;
   padding: 12px 16px;
@@ -184,7 +182,6 @@
 }
 
 /* ─── Edit mode: form ─── */
-
 .form {
   display: flex;
   flex-direction: column;
@@ -243,7 +240,6 @@
 }
 
 /* ─── Edit mode: photo section ─── */
-
 .photoSection {
   display: flex;
   flex-direction: column;
@@ -370,7 +366,6 @@
 }
 
 /* ─── View mode ─── */
-
 .profileViewCard {
   display: flex;
   flex-direction: column;
@@ -381,23 +376,23 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
 }
 
 .profileEditButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 1px solid rgba(82, 67, 112, 0.14);
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.8);
   color: var(--color-shehealy-ink);
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color 160ms ease,
@@ -423,21 +418,20 @@
   stroke-linejoin: round;
 }
 
-/* Identity banner: gradient bg with avatar + name + meta */
+/* Identity Banner */
 .profileViewIdentity {
   display: flex;
   align-items: center;
   gap: 18px;
-  margin-top: 18px;
+  margin-top: 20px;
   padding: 20px;
   border-radius: 16px;
-  background:
-    linear-gradient(
-      135deg,
-      rgba(174, 135, 239, 0.07) 0%,
-      rgba(247, 216, 234, 0.10) 50%,
-      rgba(255, 255, 255, 0.50) 100%
-    );
+  background: linear-gradient(
+    135deg,
+    rgba(174, 135, 239, 0.07) 0%,
+    rgba(247, 216, 234, 0.1) 50%,
+    rgba(255, 255, 255, 0.5) 100%
+  );
   border: 1.5px solid rgba(255, 255, 255, 0.7);
 }
 
@@ -577,39 +571,29 @@
   border-color: rgba(174, 135, 239, 0.28);
 }
 
-/* ─── Detail grid: 3-col, bordered cells ─── */
-
+/* Detail grid: 2-column list layout */
 .profileDetailGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  margin-top: 18px;
-  border: 1px solid rgba(82, 67, 112, 0.08);
-  border-radius: 14px;
-  overflow: hidden;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .profileDetailCard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
-  background: rgba(255, 255, 255, 0.55);
-  border-right: 1px solid rgba(82, 67, 112, 0.06);
-  border-bottom: 1px solid rgba(82, 67, 112, 0.06);
-  transition: background-color 0.18s ease;
-}
-
-.profileDetailCard:nth-child(3n) {
-  border-right: none;
-}
-
-.profileDetailCard:nth-last-child(-n+3) {
-  border-bottom: none;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(82, 67, 112, 0.04);
+  transition: all 0.2s ease;
 }
 
 .profileDetailCard:hover {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(174, 135, 239, 0.15);
+  box-shadow: 0 8px 20px rgba(82, 67, 112, 0.02);
 }
 
 .profileDetailTitle {
@@ -663,7 +647,6 @@
 }
 
 /* ─── Note footer ─── */
-
 .profileViewNote {
   display: flex;
   align-items: flex-start;
@@ -685,27 +668,9 @@
 }
 
 /* ─── Responsive ─── */
-
-@media (max-width: 860px) {
-  .grid,
-  .profileDetailGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .profileDetailCard:nth-child(3n) {
-    border-right: 1px solid rgba(82, 67, 112, 0.06);
-  }
-
-  .profileDetailCard:nth-child(2n) {
-    border-right: none;
-  }
-
-  .profileDetailCard:nth-last-child(-n+3) {
-    border-bottom: 1px solid rgba(82, 67, 112, 0.06);
-  }
-
-  .profileDetailCard:nth-last-child(-n+2) {
-    border-bottom: none;
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -738,15 +703,6 @@
 
   .profileDetailGrid {
     grid-template-columns: 1fr;
-  }
-
-  .profileDetailCard {
-    border-right: none !important;
-    border-bottom: 1px solid rgba(82, 67, 112, 0.06);
-  }
-
-  .profileDetailCard:last-child {
-    border-bottom: none !important;
   }
 
   .secondaryLink,
