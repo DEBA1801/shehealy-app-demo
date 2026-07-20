@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -203,6 +204,12 @@ export default function HealieNotificationsPage() {
     void loadNotifications({ offset: 0, replace: true });
   }, [loadNotifications, reloadKey]);
 
+  const sortedNotifications = useMemo(() => {
+    return [...notifications].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }, [notifications]);
+
   return (
     <div className={styles.shell}>
       <div className={styles.layout}>
@@ -275,7 +282,7 @@ export default function HealieNotificationsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {notifications.map((notification) => (
+                    {sortedNotifications.map((notification) => (
                       <tr
                         key={notification.id}
                         aria-label={`Open notification: ${notification.title}`}

@@ -417,20 +417,20 @@ export default function HealiePortalHeader() {
       (notification) => !dismissedNotificationIds.includes(notification.id),
     );
 
-    if (!notificationsClearedAt) {
-      return baseNotifications;
+    let filtered = baseNotifications;
+    if (notificationsClearedAt) {
+      const clearedAt = new Date(notificationsClearedAt).getTime();
+      if (!Number.isNaN(clearedAt)) {
+        filtered = baseNotifications.filter((notification) => {
+          const notificationTime = new Date(notification.timestamp).getTime();
+          return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
+        });
+      }
     }
 
-    const clearedAt = new Date(notificationsClearedAt).getTime();
-
-    if (Number.isNaN(clearedAt)) {
-      return baseNotifications;
-    }
-
-    return baseNotifications.filter((notification) => {
-      const notificationTime = new Date(notification.timestamp).getTime();
-      return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
-    });
+    return [...filtered].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
   }, [dismissedNotificationIds, notifications, notificationsClearedAt]);
 
   const unreadCount = useMemo(() => {

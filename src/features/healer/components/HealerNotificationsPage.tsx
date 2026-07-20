@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -222,6 +223,12 @@ export default function HealerNotificationsPage({
     void loadNotifications({ offset: 0, replace: true });
   }, [initialNotifications, loadNotifications, reloadKey]);
 
+  const sortedNotifications = useMemo(() => {
+    return [...notifications].sort(
+      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
+  }, [notifications]);
+
   return (
     <div className={styles.shell}>
       <div className={styles.layout}>
@@ -256,9 +263,7 @@ export default function HealerNotificationsPage({
           <div className={styles.panelHeader}>
             <div>
               <h2 className={styles.sectionTitle}>Recent notifications</h2>
-              <p className={styles.sectionBody}>
-                Alerts are ordered from newest to oldest
-              </p>
+              <p className={styles.sectionBody}>Newest updates appear first</p>
             </div>
           </div>
 
@@ -267,7 +272,7 @@ export default function HealerNotificationsPage({
           ) : error && notifications.length === 0 ? (
             <div className={`${styles.emptyCard} ${styles.errorCard}`.trim()}>
               <p className={styles.errorTitle}>
-                We couldn&apos;t load healer notifications
+                We couldn&apos;t load your notifications
               </p>
               <p className={styles.errorBody}>{error}</p>
               <div className={styles.emptyActions}>
@@ -295,7 +300,7 @@ export default function HealerNotificationsPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {notifications.map((notification) => (
+                    {sortedNotifications.map((notification) => (
                       <tr
                         key={notification.id}
                         aria-label={`Open notification: ${notification.title}`}

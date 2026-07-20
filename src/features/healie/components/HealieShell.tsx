@@ -529,7 +529,10 @@ export default function HealieShell({ children }: { children: ReactNode }) {
   });
 
   const unreadNotifications = useMemo(
-    () => notifications.filter((notification) => !notification.is_read),
+    () =>
+      [...notifications]
+        .filter((notification) => !notification.is_read)
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     [notifications]
   );
 
