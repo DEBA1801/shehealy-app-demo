@@ -29,7 +29,7 @@
 .kicker {
   margin: 0 0 8px;
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -43,7 +43,7 @@
 }
 
 .title {
-  font-size: 1.38rem;
+  font-size: 1.125rem;
 }
 
 .body,
@@ -53,11 +53,11 @@
 .loadError p,
 .feedback p {
   margin: 0;
+  font-size: 0.875rem;
   line-height: 1.6;
 }
 
 .body {
-  max-width: 58ch;
   margin-top: 10px;
   color: var(--color-shehealy-muted);
 }
@@ -154,7 +154,7 @@
 }
 
 .planName {
-  font-size: 1.15rem;
+  font-size: 1.125rem;
 }
 
 .statusBadge {
@@ -164,7 +164,7 @@
   min-height: 30px;
   padding: 0 10px;
   border-radius: 999px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 750;
 }
 
@@ -200,13 +200,13 @@
 
 .priceBlock strong {
   color: var(--color-shehealy-ink);
-  font-size: 1.45rem;
+  font-size: 1.375rem;
   line-height: 1.1;
 }
 
 .priceBlock span {
   margin-top: 4px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
 }
 
 .detailsGrid {
@@ -226,12 +226,12 @@
 
 .detail span {
   color: var(--color-shehealy-muted);
-  font-size: 0.79rem;
+  font-size: 0.75rem;
 }
 
 .detail strong {
   color: var(--color-shehealy-ink);
-  font-size: 0.94rem;
+  font-size: 0.875rem;
 }
 
 .notice {
@@ -293,7 +293,7 @@
   padding: 0 17px;
   border-radius: 999px;
   font: inherit;
-  font-size: 0.87rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition:

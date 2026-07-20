@@ -1,15 +1,25 @@
+/* ───────────────────────────────────────────────
+   HealieProfilePage — Type scale
+   xs:  0.75rem    — kickers, labels, chips, user ID
+   sm:  0.875rem   — body, buttons, inputs, values
+   md:  1.125rem   — section headings
+   lg:  clamp()    — display name, page title
+   ─────────────────────────────────────────────── */
+
 .shell {
   min-height: 100%;
   padding: 0;
 }
 
 .layout {
-  width: min(100%, 1180px);
+  width: min(100%, 1280px);
   margin: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
+
+/* ─── Card base ─── */
 
 .card {
   border: 1px solid rgba(255, 255, 255, 0.45);
@@ -20,12 +30,14 @@
   padding: 28px;
 }
 
+/* ─── Typography ─── */
+
 .eyebrow,
 .kicker,
 .label {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: var(--color-shehealy-lilac-500);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -38,34 +50,44 @@
 }
 
 .title {
-  font-size: clamp(1.33rem, 3.5vw, 2.09rem);
-  line-height: 0.94;
-  letter-spacing: -0.05em;
-  max-width: 100%;
+  font-size: clamp(1.125rem, 3vw, 1.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.formTitle {
+  font-size: 1.125rem;
+}
+
+.formBody {
+  margin: 6px 0 0;
+  color: var(--color-shehealy-muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .profileEmail {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 10px 0 0;
+  gap: 6px;
+  margin: 2px 0 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.90rem;
-  line-height: 1.5;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
 .profileEmailIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--color-shehealy-lilac-500);
 }
 
 .profileEmailIcon svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -73,35 +95,24 @@
   stroke-linejoin: round;
 }
 
-.formBody {
-  margin: 0;
-  color: var(--color-shehealy-muted);
-  line-height: 1.7;
-}
+/* ─── Header (shared between edit + view) ─── */
 
 .formHeader {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   align-items: flex-start;
 }
 
-.formTitle {
-  font-size: 1.38rem;
-}
-
-.formBody {
-  margin-top: 10px;
-  max-width: 58ch;
-}
+/* ─── Buttons ─── */
 
 .secondaryLink,
 .secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--color-shehealy-line-strong);
@@ -109,8 +120,16 @@
   text-decoration: none;
   font-weight: 700;
   font: inherit;
+  font-size: 0.875rem;
   background: var(--color-shehealy-surface-card);
   cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.secondaryLink:hover,
+.secondaryButton:hover {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
 }
 
 .secondaryLink:disabled,
@@ -119,82 +138,15 @@
   cursor: not-allowed;
 }
 
-.statusCard {
-  margin-top: 18px;
-  padding: 14px 16px;
-  border-radius: 10px;
-}
-
-.errorCard {
-  background: var(--color-shehealy-rose-soft);
-  border: 1px solid var(--color-shehealy-rose-border);
-  color: var(--color-shehealy-rose-text);
-}
-
-.infoCard {
-  background: rgba(229, 232, 255, 0.74);
-  border: 1px solid var(--color-shehealy-accent-border);
-  color: var(--color-shehealy-ink);
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin-top: 22px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.label {
-  margin-bottom: 0;
-}
-
-
-.input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid rgba(82, 67, 112, 0.16);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--color-shehealy-ink);
-  font: inherit;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--color-shehealy-lilac-500);
-  box-shadow: 0 0 0 3px rgba(174, 135, 239, 0.18);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-}
-
 .primaryButton {
   appearance: none;
   border: 0;
   border-radius: 999px;
-  min-height: 46px;
-  padding: 0 18px;
+  min-height: 42px;
+  padding: 0 20px;
   background: var(--color-shehealy-ink);
   color: white;
-  font-size: 0.87rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform 120ms ease, opacity 120ms ease, background 120ms ease;
@@ -209,13 +161,88 @@
   cursor: not-allowed;
 }
 
-.loadingState {
-  margin-top: 24px;
-  padding: 18px;
-  border: 1px solid var(--color-shehealy-line-soft);
+/* ─── Status cards ─── */
+
+.statusCard {
+  margin-top: 14px;
+  padding: 12px 16px;
   border-radius: 10px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.errorCard {
+  background: var(--color-shehealy-rose-soft);
+  border: 1px solid var(--color-shehealy-rose-border);
+  color: var(--color-shehealy-rose-text);
+}
+
+.infoCard {
+  background: rgba(229, 232, 255, 0.74);
+  border: 1px solid var(--color-shehealy-accent-border);
+  color: var(--color-shehealy-ink);
+}
+
+/* ─── Edit mode: form ─── */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  margin-bottom: 0;
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(82, 67, 112, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-shehealy-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-shehealy-lilac-500);
+  box-shadow: 0 0 0 3px rgba(174, 135, 239, 0.18);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.loadingState {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--color-shehealy-line-soft);
+  border-radius: 12px;
   background: var(--color-shehealy-surface-card);
 }
+
+/* ─── Edit mode: photo section ─── */
 
 .photoSection {
   display: flex;
@@ -223,7 +250,7 @@
   gap: 10px;
   padding: 16px;
   border: 1px solid rgba(82, 67, 112, 0.08);
-  border-radius: 16px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.65);
   backdrop-filter: blur(10px);
 }
@@ -231,7 +258,7 @@
 .photoPreview {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .photoFrame,
@@ -241,22 +268,22 @@
 }
 
 .profilePhoto {
-  width: 96px;
-  height: 96px;
+  width: 72px;
+  height: 72px;
   border-color: var(--color-shehealy-accent-border);
-  border-radius: 8px;
-  box-shadow: 0 14px 28px var(--color-shehealy-shadow-soft);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px var(--color-shehealy-shadow-soft);
 }
 
 .photoRemoveButton {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: -4px;
+  right: -4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border: 1px solid var(--color-shehealy-rose-border);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.94);
@@ -271,8 +298,8 @@
 }
 
 .photoRemoveButton svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -298,14 +325,15 @@
 .photoCopy {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .photoBody,
 .photoMessage,
 .photoError {
   margin: 0;
-  line-height: 1.6;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
 .photoBody,
@@ -326,7 +354,7 @@
   align-items: center;
   justify-content: center;
   width: fit-content;
-  min-height: 42px;
+  min-height: 36px;
   padding: 0 16px;
   border-radius: 999px;
   background: var(--color-shehealy-accent-soft);
@@ -334,34 +362,41 @@
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 160ms ease;
 }
+
+.photoButton:hover {
+  background: rgba(174, 135, 239, 0.16);
+}
+
+/* ─── View mode ─── */
 
 .profileViewCard {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 0;
 }
 
 .profileViewHeader {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
 }
 
 .profileEditButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid rgba(82, 67, 112, 0.16);
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(82, 67, 112, 0.14);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.8);
   color: var(--color-shehealy-ink);
   font: inherit;
-  font-size: 0.86rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -379,8 +414,8 @@
 }
 
 .profileEditButton svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -388,12 +423,22 @@
   stroke-linejoin: round;
 }
 
+/* Identity banner: gradient bg with avatar + name + meta */
 .profileViewIdentity {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding-top: 20px;
-  border-top: 1px solid var(--color-shehealy-line-soft);
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(174, 135, 239, 0.07) 0%,
+      rgba(247, 216, 234, 0.10) 50%,
+      rgba(255, 255, 255, 0.50) 100%
+    );
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
 }
 
 .profileAvatar {
@@ -401,17 +446,19 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  width: 96px;
-  height: 96px;
-  flex: 0 0 96px;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  border-radius: 18px;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border: 2.5px solid rgba(255, 255, 255, 0.9);
+  border-radius: 16px;
   background: var(--color-shehealy-accent-soft);
   color: var(--color-shehealy-ink);
-  font-size: 1.47rem;
+  font-size: 1.125rem;
   font-weight: 900;
   letter-spacing: 0.04em;
-  box-shadow: 0 16px 36px var(--color-shehealy-shadow-soft);
+  box-shadow:
+    0 8px 24px var(--color-shehealy-shadow-soft),
+    0 0 0 1px rgba(174, 135, 239, 0.12);
 }
 
 .profileAvatarImage {
@@ -426,7 +473,7 @@
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 }
 
 .profileViewName,
@@ -436,21 +483,21 @@
 
 .profileViewName {
   color: var(--color-shehealy-ink);
-  font-size: clamp(1.28rem, 2.6vw, 1.90rem);
-  font-weight: 650;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-size: clamp(1.125rem, 2.5vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
 }
 
 .profileViewUserId {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   max-width: 100%;
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
-  line-height: 1.5;
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .profileViewUserIdText {
@@ -468,10 +515,10 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-lilac-500);
   cursor: pointer;
@@ -493,8 +540,8 @@
 }
 
 .profileViewUserIdCopyButton svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -505,49 +552,63 @@
 .summaryChipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
+  margin-top: 4px;
 }
 
 .summaryChip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid rgba(174, 135, 239, 0.12);
-  border-radius: 10px;
-  background: rgba(174, 135, 239, 0.05);
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid rgba(174, 135, 239, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.6);
   color: var(--color-shehealy-muted);
-  font-size: 0.80rem;
+  font-size: 0.75rem;
   font-weight: 650;
+  backdrop-filter: blur(6px);
   transition: background-color 0.15s, border-color 0.15s;
 }
 
 .summaryChip:hover {
-  background: rgba(174, 135, 239, 0.1);
-  border-color: rgba(174, 135, 239, 0.22);
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(174, 135, 239, 0.28);
 }
+
+/* ─── Detail grid: 3-col, bordered cells ─── */
 
 .profileDetailGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 0;
+  margin-top: 18px;
+  border: 1px solid rgba(82, 67, 112, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
 }
 
 .profileDetailCard {
-  min-height: 104px;
-  padding: 18px;
-  border: 1px solid rgba(82, 67, 112, 0.06);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(10px);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.55);
+  border-right: 1px solid rgba(82, 67, 112, 0.06);
+  border-bottom: 1px solid rgba(82, 67, 112, 0.06);
+  transition: background-color 0.18s ease;
+}
+
+.profileDetailCard:nth-child(3n) {
+  border-right: none;
+}
+
+.profileDetailCard:nth-last-child(-n+3) {
+  border-bottom: none;
 }
 
 .profileDetailCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(109, 87, 146, 0.06);
-  border-color: rgba(174, 135, 239, 0.2);
   background: rgba(255, 255, 255, 0.85);
 }
 
@@ -557,9 +618,9 @@
   gap: 8px;
   margin: 0;
   color: var(--color-shehealy-muted);
-  font-size: 0.86rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  line-height: 1.45;
+  line-height: 1.3;
 }
 
 .profileDetailIcon {
@@ -567,17 +628,21 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--color-shehealy-line-soft);
-  border-radius: 8px;
-  background: var(--color-shehealy-surface-card-strong);
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(174, 135, 239, 0.12);
+  border-radius: 7px;
+  background: linear-gradient(
+    135deg,
+    rgba(174, 135, 239, 0.06) 0%,
+    rgba(247, 216, 234, 0.08) 100%
+  );
   color: var(--color-shehealy-lilac-500);
 }
 
 .profileDetailIcon svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -586,35 +651,67 @@
 }
 
 .profileDetailTitle + .detailValue {
-  margin-top: 10px;
+  margin-top: 0;
 }
 
 .detailValue {
   color: var(--color-shehealy-ink);
-  font-size: 0.97rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
+/* ─── Note footer ─── */
+
 .profileViewNote {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 18px;
-  border-top: 1px solid var(--color-shehealy-line-soft);
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(229, 232, 255, 0.35);
+  border: 1px solid rgba(174, 135, 239, 0.08);
 }
+
+.profileViewNote .profileDetailIcon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.profileViewNote .formBody {
+  margin-top: 0;
+}
+
+/* ─── Responsive ─── */
 
 @media (max-width: 860px) {
   .grid,
   .profileDetailGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profileDetailCard:nth-child(3n) {
+    border-right: 1px solid rgba(82, 67, 112, 0.06);
+  }
+
+  .profileDetailCard:nth-child(2n) {
+    border-right: none;
+  }
+
+  .profileDetailCard:nth-last-child(-n+3) {
+    border-bottom: 1px solid rgba(82, 67, 112, 0.06);
+  }
+
+  .profileDetailCard:nth-last-child(-n+2) {
+    border-bottom: none;
   }
 }
 
 @media (max-width: 640px) {
   .shell {
-    padding: 36px 16px 64px;
+    padding: 24px 14px 64px;
   }
 
   .card {
@@ -630,9 +727,26 @@
     align-items: flex-start;
   }
 
-  .profileViewHeader,
+  .profileViewHeader {
+    flex-direction: column;
+  }
+
   .profileViewIdentity {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .profileDetailGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .profileDetailCard {
+    border-right: none !important;
+    border-bottom: 1px solid rgba(82, 67, 112, 0.06);
+  }
+
+  .profileDetailCard:last-child {
+    border-bottom: none !important;
   }
 
   .secondaryLink,

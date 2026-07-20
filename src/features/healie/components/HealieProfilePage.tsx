@@ -950,15 +950,12 @@ export default function HealieProfilePage({
               </div>
 
               <div className={styles.profileViewNote}>
-                <p className={styles.profileDetailTitle}>
-                  <span className={styles.profileDetailIcon} aria-hidden="true">
-                    {renderProfileCardTitleIcon("Date of birth")}
-                  </span>
-                  <span>Appointment Note</span>
-                </p>
+                <span className={styles.profileDetailIcon} aria-hidden="true">
+                  {renderProfileCardTitleIcon("Date of birth")}
+                </span>
                 <p className={styles.formBody}>
-                  Your age is calculated from your date of birth and shared with
-                  healers only when you book consultation support.
+                  Age is calculated from date of birth and shared with healers
+                  when you book consultation support.
                 </p>
               </div>
             </article>
