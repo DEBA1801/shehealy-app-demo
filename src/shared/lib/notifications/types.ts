@@ -23,6 +23,7 @@ export type EmailTemplateKey =
   | 'appointment_cancellation_request_declined'
   | 'urgent_healie_case_opened'
   | 'appointment_exception_opened'
+  | 'eiva_subscription_started'
   | 'contact_inquiry_submitted';
 
 export type EmailRecipientRole = 'healer' | 'healie' | 'admin';
@@ -227,6 +228,17 @@ export type EmailNotificationPayloadMap = {
     healer_name: string;
     admin_appointment_url: string;
     summary: string;
+  };
+  eiva_subscription_started: {
+    healie_name: string;
+    plan_name: string;
+    amount_subunits: number;
+    currency: string;
+    billing_interval: string;
+    subscription_id: string;
+    started_at: string;
+    next_billing_at: string | null;
+    manage_url: string;
   };
   contact_inquiry_submitted: {
     name: string;

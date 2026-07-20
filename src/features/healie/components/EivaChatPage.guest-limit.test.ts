@@ -14,14 +14,18 @@ test("guest EIVA preview allows 15 free user messages", () => {
   assert.doesNotMatch(source, /const GUEST_MESSAGE_LIMIT = 25;/);
 });
 
-test("guest limit prompts sign-in through the chat-saving flow", () => {
-  assert.match(
-    source,
-    /You&apos;ve reached the end of your free preview!/,
-  );
-  assert.match(source, /Please sign in to continue chatting with EIVA\./);
-  assert.match(source, /Sign in and save chat/);
+test("guest limit offers the Standard subscription through account handoff", () => {
+  assert.match(source, /Continue with EIVA Standard/);
+  assert.match(source, /₹99\/month/);
+  assert.match(source, /Sign up to subscribe/);
   assert.match(source, /localStorage\.setItem\("guest_sync_pending", "true"\)/);
   assert.match(source, /\/chat\?sync_guest=true/);
-  assert.doesNotMatch(source, /Sign in to save/);
+  assert.match(source, /handleStartSubscription/);
+  assert.match(source, /\/api\/eiva\/subscription\/verify/);
+});
+
+test("signed-in sessions use the same subscription paywall", () => {
+  assert.match(source, /Subscribe for ₹99\/month/);
+  assert.match(source, /!entitlement\.canSendMessage/);
+  assert.match(source, /freeQuestionsRemaining/);
 });

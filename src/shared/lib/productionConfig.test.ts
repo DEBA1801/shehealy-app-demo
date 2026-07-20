@@ -22,6 +22,7 @@ const validProductionEnv = {
   RATE_LIMIT_HASH_SECRET: 'rate-limit-secret',
   RAZORPAY_KEY_ID: 'rzp_live_example',
   RAZORPAY_KEY_SECRET: 'razorpay-secret',
+  RAZORPAY_EIVA_STANDARD_PLAN_ID: 'plan_live_standard',
   RAZORPAY_WEBHOOK_SECRET: 'razorpay-webhook-secret',
   RESEND_API_KEY: 'resend-key',
   RESEND_WEBHOOK_SECRET: 'resend-webhook-secret',

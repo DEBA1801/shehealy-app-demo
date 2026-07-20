@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { handleRazorpayWebhook } from '@/src/shared/lib/payments/appointmentPayments';
+import { handleEivaSubscriptionWebhook } from '@/src/features/healie/lib/eivaSubscriptions';
 import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 import { recordOperationalAlert } from '@/src/shared/lib/operationalAlerts';
 
@@ -19,11 +20,21 @@ export const POST = withRouteMonitoring(
     const eventId = request.headers.get('x-razorpay-event-id');
 
     try {
-      const result = await handleRazorpayWebhook({
-        rawBody,
-        signature,
-        eventId,
-      });
+      const event = JSON.parse(rawBody) as { event?: unknown };
+      const isSubscriptionEvent =
+        typeof event.event === 'string' &&
+        event.event.startsWith('subscription.');
+      const result = await (isSubscriptionEvent
+        ? handleEivaSubscriptionWebhook({
+            rawBody,
+            signature,
+            eventId,
+          })
+        : handleRazorpayWebhook({
+            rawBody,
+            signature,
+            eventId,
+          }));
 
       return NextResponse.json(
         { success: true, duplicate: result.duplicate },
