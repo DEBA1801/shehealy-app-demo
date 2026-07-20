@@ -15,6 +15,11 @@ import {
   enforceRequestBodyLimit,
   rateLimitErrorResponse,
 } from "@/src/shared/lib/rateLimitServer";
+import {
+  consumeEivaQuestion,
+  isEivaSubscriptionRequired,
+  type EivaEntitlement,
+} from "@/src/features/healie/lib/eivaEntitlements";
 
 type SendMessageRequestBody = {
   chat_session_id?: unknown;
@@ -24,6 +29,7 @@ type SendMessageRequestBody = {
 type SendMessageResponse =
   | {
       message: ChatMessageRecord;
+      entitlement: EivaEntitlement;
     }
   | {
       error: string;
@@ -81,13 +87,28 @@ export async function POST(
       userId: user.id,
       feature: "chat",
     });
+    const entitlement = await consumeEivaQuestion({ userId: user.id });
+
+    if (isEivaSubscriptionRequired(entitlement)) {
+      return NextResponse.json(
+        {
+          error: "EIVA_SUBSCRIPTION_REQUIRED",
+          entitlement,
+        },
+        { status: 402 },
+      );
+    }
+
     const assistantMessage = await addUserMessageAndRespond({
       chatSessionId: body.chat_session_id.trim(),
       healieUserId: user.id,
       message: body.message.trim(),
     });
 
-    return NextResponse.json({ message: assistantMessage }, { status: 200 });
+    return NextResponse.json(
+      { message: assistantMessage, entitlement },
+      { status: 200 },
+    );
   } catch (error) {
     console.error("Unexpected error while sending chat message:", error);
     const rateLimitResponse = rateLimitErrorResponse(error);

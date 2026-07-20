@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import styles from "@/src/features/healie/components/HealieProfilePage.module.css";
+import EivaPlanManagementCard from "@/src/features/healie/components/EivaPlanManagementCard";
 import { buildAuthHref } from "@/src/shared/lib/authRouting";
 import {
   clientAuthedFetchJson,
@@ -625,10 +626,6 @@ export default function HealieProfilePage({
                   <h2 className={styles.formTitle}>
                     Edit consultation-ready details
                   </h2>
-                  <p className={styles.formBody}>
-                    Age is calculated from your date of birth and shared with
-                    healers as part of your consultation profile.
-                  </p>
                 </div>
                 <button
                   className={styles.secondaryLink}
@@ -648,6 +645,10 @@ export default function HealieProfilePage({
                   {isBookingRedirect ? "Back to booking" : "Cancel"}
                 </button>
               </div>
+              <p className={styles.formBody}>
+                Age is calculated from your date of birth and shared with
+                healers as part of your consultation profile.
+              </p>
 
               <form className={styles.form} onSubmit={handleSubmit}>
                 <div className={styles.photoSection}>
@@ -834,10 +835,6 @@ export default function HealieProfilePage({
                   <h2 className={styles.formTitle}>
                     Your saved consultation details
                   </h2>
-                  <p className={styles.formBody}>
-                    These details help healers prepare before an appointment and
-                    keep your booking flow quicker.
-                  </p>
                 </div>
                 <button
                   type="button"
@@ -854,6 +851,10 @@ export default function HealieProfilePage({
                   <span>Edit profile</span>
                 </button>
               </div>
+              <p className={styles.formBody}>
+                These details help healers prepare before an appointment and
+                keep your booking flow quicker.
+              </p>
 
               <div className={styles.profileViewIdentity}>
                 <PhotoInitialsAvatar
@@ -949,20 +950,18 @@ export default function HealieProfilePage({
               </div>
 
               <div className={styles.profileViewNote}>
-                <p className={styles.profileDetailTitle}>
-                  <span className={styles.profileDetailIcon} aria-hidden="true">
-                    {renderProfileCardTitleIcon("Date of birth")}
-                  </span>
-                  <span>Appointment Note</span>
-                </p>
+                <span className={styles.profileDetailIcon} aria-hidden="true">
+                  {renderProfileCardTitleIcon("Date of birth")}
+                </span>
                 <p className={styles.formBody}>
-                  Your age is calculated from your date of birth and shared with
-                  healers only when you book consultation support.
+                  Age is calculated from date of birth and shared with healers
+                  when you book consultation support.
                 </p>
               </div>
             </article>
           )}
         </section>
+        <EivaPlanManagementCard returnPath={currentPath} />
       </div>
     </main>
   );

@@ -1054,6 +1054,60 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'eiva_subscription_started': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_subscription_started'];
+      const amount = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: typedPayload.currency,
+        maximumFractionDigits: 0,
+      }).format(typedPayload.amount_subunits / 100);
+
+      return {
+        templateKey,
+        subject: `Your EIVA ${typedPayload.plan_name} plan is active`,
+        textFallback: `Hello ${typedPayload.healie_name}, your EIVA ${typedPayload.plan_name} subscription is active at ${amount} per ${typedPayload.billing_interval}. Subscription reference: ${typedPayload.subscription_id}. Manage your subscription at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your EIVA ${typedPayload.plan_name} plan is active.`}
+            eyebrow="EIVA subscription"
+            heading="Your plan is active"
+            intro={`Hello ${typedPayload.healie_name}, you can continue chatting with EIVA with your ${typedPayload.plan_name} plan.`}
+            ctaLabel="Continue with EIVA"
+            ctaHref={typedPayload.manage_url}
+          >
+            {card(
+              'Plan details',
+              detailList([
+                { label: 'Plan', value: typedPayload.plan_name },
+                {
+                  label: 'Price',
+                  value: `${amount} per ${typedPayload.billing_interval}`,
+                },
+                {
+                  label: 'Started',
+                  value: formatNotificationDateTime(typedPayload.started_at),
+                },
+                {
+                  label: 'Next billing',
+                  value: formatNotificationDateTime(
+                    typedPayload.next_billing_at,
+                  ),
+                },
+                {
+                  label: 'Subscription reference',
+                  value: typedPayload.subscription_id,
+                },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Your plan renews automatically. You can manage or cancel it from your SheHealy account.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     case 'contact_inquiry_submitted': {
       const typedPayload =
         payload as EmailNotificationPayloadMap['contact_inquiry_submitted'];

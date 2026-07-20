@@ -50,6 +50,32 @@ export type RazorpayRefund = {
   created_at?: number;
 };
 
+export type RazorpaySubscription = {
+  id: string;
+  entity: "subscription";
+  plan_id: string;
+  customer_id?: string | null;
+  status:
+    | "created"
+    | "authenticated"
+    | "active"
+    | "pending"
+    | "halted"
+    | "paused"
+    | "cancelled"
+    | "completed"
+    | "expired";
+  current_start?: number | null;
+  current_end?: number | null;
+  ended_at?: number | null;
+  charge_at?: number | null;
+  paid_count?: number;
+  remaining_count?: number | null;
+  total_count?: number;
+  short_url?: string | null;
+  notes?: Record<string, string>;
+};
+
 type RazorpayOrderRequest = {
   amount: number;
   currency: string;
@@ -61,6 +87,12 @@ type RazorpayRefundRequest = {
   paymentId: string;
   amount: number | null;
   idempotencyKey: string;
+};
+
+type RazorpaySubscriptionRequest = {
+  planId: string;
+  totalCount: number;
+  notes: Record<string, string>;
 };
 
 type RazorpayConfig = {
@@ -154,6 +186,101 @@ export async function createRazorpayOrder(
   if (!response.ok || !payload) {
     throw new RazorpayApiError(
       getRazorpayErrorMessage(payload, "Failed to create Razorpay order."),
+      response.status,
+      payload,
+    );
+  }
+
+  return payload;
+}
+
+export async function createRazorpaySubscription(
+  request: RazorpaySubscriptionRequest,
+): Promise<RazorpaySubscription> {
+  const config = getRazorpayConfig();
+  const response = await fetch("https://api.razorpay.com/v1/subscriptions", {
+    method: "POST",
+    headers: {
+      Authorization: buildBasicAuthHeader(config),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      plan_id: request.planId,
+      total_count: request.totalCount,
+      quantity: 1,
+      customer_notify: true,
+      notes: request.notes,
+    }),
+  });
+  const payload = (await response.json().catch(() => null)) as
+    | (RazorpaySubscription & { error?: { description?: string } })
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(
+        payload,
+        "Failed to create Razorpay subscription.",
+      ),
+      response.status,
+      payload,
+    );
+  }
+
+  return payload;
+}
+
+export async function fetchRazorpaySubscription(
+  subscriptionId: string,
+): Promise<RazorpaySubscription> {
+  const config = getRazorpayConfig();
+  const response = await fetch(
+    `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+    {
+      method: "GET",
+      headers: { Authorization: buildBasicAuthHeader(config) },
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as
+    | (RazorpaySubscription & { error?: { description?: string } })
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to fetch Razorpay subscription."),
+      response.status,
+      payload,
+    );
+  }
+
+  return payload;
+}
+
+export async function cancelRazorpaySubscription(params: {
+  subscriptionId: string;
+  cancelAtCycleEnd: boolean;
+}): Promise<RazorpaySubscription> {
+  const config = getRazorpayConfig();
+  const response = await fetch(
+    `https://api.razorpay.com/v1/subscriptions/${encodeURIComponent(params.subscriptionId)}/cancel`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: buildBasicAuthHeader(config),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        cancel_at_cycle_end: params.cancelAtCycleEnd ? 1 : 0,
+      }),
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as
+    | (RazorpaySubscription & { error?: { description?: string } })
+    | null;
+
+  if (!response.ok || !payload) {
+    throw new RazorpayApiError(
+      getRazorpayErrorMessage(payload, "Failed to cancel Razorpay subscription."),
       response.status,
       payload,
     );
@@ -266,6 +393,19 @@ export function verifyRazorpayCheckoutSignature(params: {
 }): boolean {
   const expectedSignature = createHmacHex(
     `${params.orderId}|${params.paymentId}`,
+    getRazorpayConfig().keySecret,
+  );
+
+  return safeCompareHex(expectedSignature, params.signature);
+}
+
+export function verifyRazorpaySubscriptionSignature(params: {
+  subscriptionId: string;
+  paymentId: string;
+  signature: string;
+}): boolean {
+  const expectedSignature = createHmacHex(
+    `${params.paymentId}|${params.subscriptionId}`,
     getRazorpayConfig().keySecret,
   );
 

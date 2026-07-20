@@ -14,6 +14,10 @@ import {
 } from "@/src/features/healie/lib/healieAuth";
 import { saveAnswer } from "@/src/features/healie/lib/saveAnswer";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
+import {
+  EIVA_GUEST_COOKIE_NAME,
+  mergeGuestEivaUsage,
+} from "@/src/features/healie/lib/eivaEntitlements";
 
 type SyncGuestRequestBody = {
   answers?: unknown;
@@ -49,6 +53,10 @@ export async function POST(
 
   try {
     const user = await requireAuthenticatedUserFromRequest(request);
+    await mergeGuestEivaUsage({
+      userId: user.id,
+      guestToken: request.cookies.get(EIVA_GUEST_COOKIE_NAME)?.value,
+    });
     const flowVersionId = await getPublishedMentalFlowVersionId();
 
     // 1. Format answers to AssessmentAnswerRecord structure for summary generation

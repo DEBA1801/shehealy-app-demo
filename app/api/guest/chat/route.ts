@@ -14,6 +14,13 @@ import {
   getRequestIp,
   rateLimitErrorResponse,
 } from "@/src/shared/lib/rateLimitServer";
+import {
+  attachGuestTokenCookie,
+  consumeEivaQuestion,
+  getEivaEntitlement,
+  getOrCreateGuestToken,
+  isEivaSubscriptionRequired,
+} from "@/src/features/healie/lib/eivaEntitlements";
 
 type GuestChatRequestBody = {
   assessmentSummary?: unknown;
@@ -115,6 +122,24 @@ export async function POST(
       identifier: getRequestIp(request),
       policy: RATE_LIMIT_POLICIES.guestAiIp,
     });
+    const guest = getOrCreateGuestToken(request);
+    const entitlement =
+      !chatHistory || chatHistory.length === 0
+        ? await getEivaEntitlement({ guestToken: guest.token })
+        : await consumeEivaQuestion({ guestToken: guest.token });
+
+    if (isEivaSubscriptionRequired(entitlement)) {
+      const response = NextResponse.json(
+        {
+          error: "EIVA_SUBSCRIPTION_REQUIRED",
+          entitlement,
+        },
+        { status: 402 },
+      );
+      attachGuestTokenCookie(response, guest.token);
+      return response;
+    }
+
     let result: EivaChatResult;
 
     if (!chatHistory || chatHistory.length === 0) {
@@ -150,13 +175,16 @@ export async function POST(
       }
     }
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         message: result.message,
         result,
+        entitlement,
       },
       { status: 200 },
     );
+    attachGuestTokenCookie(response, guest.token);
+    return response;
   } catch (error) {
     console.error("Unexpected error in guest chat endpoint:", error);
     const rateLimitResponse = rateLimitErrorResponse(error);

@@ -15,6 +15,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  CreditCard,
   Info,
   LockKeyhole,
   MessageCircleHeart,
@@ -37,6 +38,86 @@ import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
 
 const GUEST_MESSAGE_LIMIT = 15;
+
+type EivaEntitlement = {
+  canSendMessage: boolean;
+  freeQuestionsUsed: number;
+  freeQuestionsRemaining: number;
+  subscriptionStatus: string | null;
+  currentPeriodEnd: string | null;
+  offer: {
+    code: "standard";
+    name: "Standard";
+    amountSubunits: 9900;
+    currency: "INR";
+    interval: "month";
+  };
+};
+
+type RazorpaySubscriptionSuccess = {
+  razorpay_payment_id: string;
+  razorpay_subscription_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpaySubscriptionOptions = {
+  key: string;
+  subscription_id: string;
+  name: string;
+  description: string;
+  prefill: { name: string; email: string; contact: string };
+  theme: { color: string };
+  handler: (response: RazorpaySubscriptionSuccess) => void;
+  modal: { ondismiss: () => void };
+};
+
+type RazorpaySubscriptionInstance = {
+  open: () => void;
+  on: (
+    event: "payment.failed",
+    callback: (response: { error?: { description?: string } }) => void,
+  ) => void;
+};
+
+type EivaRazorpayWindow = {
+  Razorpay?: new (
+    options: RazorpaySubscriptionOptions,
+  ) => RazorpaySubscriptionInstance;
+};
+
+function loadRazorpayCheckout(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Razorpay Checkout is unavailable."));
+  }
+
+  if ((window as unknown as EivaRazorpayWindow).Razorpay) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
+    );
+
+    if (existing) {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("Failed to load Razorpay Checkout.")),
+        { once: true },
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () =>
+      reject(new Error("Failed to load Razorpay Checkout."));
+    document.body.appendChild(script);
+  });
+}
 
 type ChatSessionRecord = {
   id: string;
@@ -502,6 +583,11 @@ export default function EivaChatPage({
   const [syncingGuest, setSyncingGuest] = useState(false);
   const [isMoodPanelOpen, setIsMoodPanelOpen] = useState(false);
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
+  const [entitlement, setEntitlement] = useState<EivaEntitlement | null>(null);
+  const [subscribing, setSubscribing] = useState(false);
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     setHasMounted(true);
@@ -549,6 +635,21 @@ export default function EivaChatPage({
 
       if (guestMode) {
         try {
+          const entitlementResponse = await fetch("/api/eiva/entitlement", {
+            cache: "no-store",
+          });
+          const entitlementData = (await entitlementResponse.json()) as {
+            entitlement?: EivaEntitlement;
+            error?: string;
+          };
+
+          if (!entitlementResponse.ok || !entitlementData.entitlement) {
+            throw new Error(
+              entitlementData.error || "Failed to load EIVA access.",
+            );
+          }
+
+          setEntitlement(entitlementData.entitlement);
           const cachedMessagesRaw = localStorage.getItem("guest_chat_messages");
           const cachedAnswersRaw = localStorage.getItem("guest_assessment_answers");
 
@@ -614,6 +715,7 @@ export default function EivaChatPage({
           if (data.error) {
             throw new Error(data.error);
           }
+          setEntitlement(data.entitlement);
 
           const welcomeMsg: ChatMessageRecord = {
             id: `guest-msg-welcome-${Date.now()}`,
@@ -717,6 +819,13 @@ export default function EivaChatPage({
       }
 
       try {
+        const entitlementData = await clientAuthedFetchJson<{
+          entitlement: EivaEntitlement;
+        }>("/api/eiva/entitlement", {
+          defaultErrorMessage: "Failed to load EIVA access.",
+        });
+        setEntitlement(entitlementData.entitlement);
+
         const chatNextPath = chatSessionId
           ? `/chat?chat_session_id=${chatSessionId}`
           : assessmentSessionId
@@ -791,7 +900,7 @@ export default function EivaChatPage({
     return () => {
       active = false;
     };
-  }, [router, searchParams]);
+  }, [guestMode, router, searchParams]);
 
   useEffect(() => {
     if (guestMode) {
@@ -836,7 +945,7 @@ export default function EivaChatPage({
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [guestMode, router]);
 
   // WhatsApp-style: always scroll to the newest message at the bottom.
   // Uses "auto" (instant) on first paint and "smooth" for subsequent messages.
@@ -1055,6 +1164,7 @@ export default function EivaChatPage({
         if (data.error) {
           throw new Error(data.error);
         }
+        setEntitlement(data.entitlement);
 
         const assistantMsg: ChatMessageRecord = {
           id: `guest-msg-reply-${Date.now()}`,
@@ -1086,7 +1196,10 @@ export default function EivaChatPage({
     }
 
     try {
-      const data: { message: ChatMessageRecord } = await clientAuthedFetchJson(
+      const data: {
+        message: ChatMessageRecord;
+        entitlement: EivaEntitlement;
+      } = await clientAuthedFetchJson(
         "/api/chat/message",
         {
           method: "POST",
@@ -1107,6 +1220,7 @@ export default function EivaChatPage({
           }),
         },
       );
+      setEntitlement(data.entitlement);
 
       setMessages((current) => {
         const withoutPending = current.filter(
@@ -1135,6 +1249,93 @@ export default function EivaChatPage({
       router.push(`/auth?next=${encodeURIComponent("/chat?sync_guest=true")}`);
     } catch (e) {
       console.error(e);
+    }
+  }
+
+  async function handleStartSubscription() {
+    if (guestMode || subscribing) {
+      if (guestMode) {
+        handleGuestLogin();
+      }
+      return;
+    }
+
+    setSubscribing(true);
+    setSubscriptionError(null);
+
+    try {
+      const data = await clientAuthedFetchJson<{
+        checkout: {
+          subscriptionId: string;
+          keyId: string;
+          plan: EivaEntitlement["offer"];
+        };
+        prefill: { name: string; email: string; contact: string };
+      }>("/api/eiva/subscription", {
+        method: "POST",
+        defaultErrorMessage: "Unable to start the Standard plan checkout.",
+      });
+      await loadRazorpayCheckout();
+
+      const RazorpayConstructor = (window as unknown as EivaRazorpayWindow)
+        .Razorpay;
+
+      if (!RazorpayConstructor) {
+        throw new Error("Razorpay Checkout is unavailable.");
+      }
+
+      const razorpay = new RazorpayConstructor({
+        key: data.checkout.keyId,
+        subscription_id: data.checkout.subscriptionId,
+        name: "SheHealy",
+        description: "EIVA Standard · ₹99/month",
+        prefill: data.prefill,
+        theme: { color: "#6f4aa5" },
+        modal: {
+          ondismiss: () => setSubscribing(false),
+        },
+        handler: (response) => {
+          void (async () => {
+            try {
+              const verified = await clientAuthedFetchJson<{
+                entitlement: EivaEntitlement;
+              }>("/api/eiva/subscription/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                defaultErrorMessage:
+                  "Unable to verify the Standard plan payment.",
+                body: JSON.stringify(response),
+              });
+              setEntitlement(verified.entitlement);
+              setSubscriptionError(null);
+            } catch (caughtError) {
+              setSubscriptionError(
+                caughtError instanceof Error
+                  ? caughtError.message
+                  : "Unable to verify the Standard plan payment.",
+              );
+            } finally {
+              setSubscribing(false);
+            }
+          })();
+        },
+      });
+
+      razorpay.on("payment.failed", (response) => {
+        setSubscriptionError(
+          response.error?.description ||
+            "The payment could not be completed. Please try again.",
+        );
+        setSubscribing(false);
+      });
+      razorpay.open();
+    } catch (caughtError) {
+      setSubscriptionError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to start the Standard plan checkout.",
+      );
+      setSubscribing(false);
     }
   }
 
@@ -1169,7 +1370,9 @@ export default function EivaChatPage({
     () => messages.filter((m) => m.sender_role === "healie").length,
     [messages]
   );
-  const limitReached = guestMode && guestUserMessageCount >= GUEST_MESSAGE_LIMIT;
+  const limitReached = entitlement
+    ? !entitlement.canSendMessage
+    : guestMode && guestUserMessageCount >= GUEST_MESSAGE_LIMIT;
 
   if (syncingGuest) {
     return (
@@ -1545,21 +1748,38 @@ export default function EivaChatPage({
             {limitReached ? (
               <div className={styles.limitOverlay}>
                 <div className={styles.limitBox}>
+                  <div className={styles.limitPlanIcon} aria-hidden="true">
+                    <CreditCard size={18} />
+                  </div>
                   <div className={styles.limitCopy}>
                     <h3 className={styles.limitTitle}>
-                      You&apos;ve reached the end of your free preview!
+                      Continue with EIVA Standard
                     </h3>
                     <p className={styles.limitBody}>
-                      Please sign in to continue chatting with EIVA.
+                      You&apos;ve used your 15 free questions. Get unlimited
+                      EIVA conversations for <strong>₹99/month</strong>.
                     </p>
+                    <span className={styles.limitRenewal}>
+                      Monthly auto-renewal · Cancel anytime
+                    </span>
+                    {subscriptionError ? (
+                      <span className={styles.limitError} role="alert">
+                        {subscriptionError}
+                      </span>
+                    ) : null}
                   </div>
                   <div className={styles.limitActions}>
                     <button
                       type="button"
-                      onClick={handleGuestLogin}
+                      onClick={() => void handleStartSubscription()}
                       className={styles.limitLoginButton}
+                      disabled={subscribing}
                     >
-                      Sign in and save chat
+                      {subscribing
+                        ? "Opening checkout..."
+                        : guestMode
+                          ? "Sign up to subscribe"
+                          : "Subscribe for ₹99/month"}
                     </button>
                   </div>
                 </div>
