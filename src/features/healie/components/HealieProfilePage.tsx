@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import styles from "@/src/features/healie/components/HealieProfilePage.module.css";
+import EivaPlanManagementCard from "@/src/features/healie/components/EivaPlanManagementCard";
 import { buildAuthHref } from "@/src/shared/lib/authRouting";
 import {
   clientAuthedFetchJson,
@@ -963,6 +964,7 @@ export default function HealieProfilePage({
             </article>
           )}
         </section>
+        <EivaPlanManagementCard returnPath={currentPath} />
       </div>
     </main>
   );

@@ -229,7 +229,7 @@ async function queueSubscriptionStartedEmail(params: {
       next_billing_at:
         fromUnixTimestamp(params.provider.charge_at) ??
         fromUnixTimestamp(params.provider.current_end),
-      manage_url: buildAppUrl("/chat"),
+      manage_url: buildAppUrl("/healie/profile"),
     },
     idempotencyKey: `eiva-subscription-started:${params.provider.id}`,
   });

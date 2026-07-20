@@ -33,6 +33,13 @@ const provisioningScript = readFileSync(
   join(process.cwd(), "scripts/provision-eiva-standard-plan.mjs"),
   "utf8",
 );
+const subscriptionService = readFileSync(
+  join(
+    process.cwd(),
+    "src/features/healie/lib/eivaSubscriptions.ts",
+  ),
+  "utf8",
+);
 
 test("Standard is stored as a ₹99 monthly EIVA plan", () => {
   assert.match(
@@ -73,4 +80,8 @@ test("guest allowance is merged into the signed-in account", () => {
   assert.match(migration, /create or replace function public\.merge_eiva_guest_usage/);
   assert.match(migration, /greatest\(/);
   assert.match(migration, /merged_into_user_id/);
+});
+
+test("subscription email links to Healie plan management", () => {
+  assert.match(subscriptionService, /manage_url: buildAppUrl\("\/healie\/profile"\)/);
 });
