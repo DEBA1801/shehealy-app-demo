@@ -33,31 +33,17 @@ function formatNotificationTimestamp(timestamp: string): string {
 
 function NotificationsLoadingState() {
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.notificationTable} aria-label="Loading notifications">
-        <thead>
-          <tr>
-            <th scope="col">Notification</th>
-            <th scope="col">Time</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: NOTIFICATIONS_PAGE_SIZE }, (_, index) => (
-            <tr key={index}>
-              <td>
-                <div className={`${styles.loadingLine} ${styles.loadingLineWide}`} />
-                <div className={`${styles.loadingLine} ${styles.loadingLineMedium}`} />
-              </td>
-              <td>
-                <div className={`${styles.loadingLine} ${styles.loadingLineShort}`} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className={styles.spinnerContainer}>
+      <div className={styles.spinnerWrap} role="status" aria-label="Loading notifications">
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+      </div>
     </div>
   );
 }
+
+
 
 function mergeNotifications(
   current: AdminNotification[],

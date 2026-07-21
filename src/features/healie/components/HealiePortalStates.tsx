@@ -20,46 +20,21 @@ type PortalEmptyStateProps = {
 
 export function PortalLoadingState({
   title,
-  body,
+  body: _body,
 }: PortalLoadingStateProps) {
   return (
     <section className={styles.infoCard}>
-      <div className={styles.loadingHeader}>
-        <div className={`${styles.loadingLine} ${styles.loadingLineWide}`} />
-        <div className={styles.loadingLine} />
-      </div>
-      <div className={styles.loadingGrid}>
-        <article className={styles.loadingCard}>
-          <div className={styles.loadingRow}>
-            <div className={`${styles.loadingLine} ${styles.loadingLineShort}`} />
-            <div className={`${styles.loadingLine} ${styles.loadingPill}`} />
-          </div>
-          <div className={styles.loadingStack}>
-            <div className={`${styles.loadingLine} ${styles.loadingLineWide}`} />
-            <div className={styles.loadingLine} />
-            <div className={`${styles.loadingLine} ${styles.loadingLineMedium}`} />
-          </div>
-        </article>
-        <article className={styles.loadingCard}>
-          <div className={styles.loadingRow}>
-            <div className={`${styles.loadingLine} ${styles.loadingLineShort}`} />
-            <div className={`${styles.loadingLine} ${styles.loadingPill}`} />
-          </div>
-          <div className={styles.loadingStack}>
-            <div className={`${styles.loadingLine} ${styles.loadingLineWide}`} />
-            <div className={styles.loadingLine} />
-            <div className={`${styles.loadingLine} ${styles.loadingLineMedium}`} />
-          </div>
-        </article>
-      </div>
-
-      <div>
-        <h2 className={styles.sectionTitle}>{title}</h2>
-        <p className={styles.sectionBody}>{body}</p>
+      <div className={styles.spinnerWrap} role="status" aria-label={title}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{title}</span>
       </div>
     </section>
   );
 }
+
+
 
 export function PortalEmptyState({
   title,

@@ -68,125 +68,56 @@ export function SimpleSpinnerLoadingState({
   );
 }
 
-export function AuthLoadingState({ title, body }: LoadingCopy) {
+export function AuthLoadingState({ title, body: _body }: LoadingCopy) {
   return (
-    <main className={styles.shell}>
-      <div className={`${styles.layout} ${styles.authLayout}`}>
-        <section className={styles.panel}>
-          <p className={styles.eyebrow}>Unified Access</p>
-          <LoadingLine className={styles.title} />
-          <div className={styles.featureStack}>
-            <RepeatedSkeletonCards
-              count={3}
-              className={styles.featureCard}
-              firstLineClassName={styles.bodyShort}
-              secondLineClassName={styles.bodyMedium}
-            />
-          </div>
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles.stack}>
-            <p className={styles.eyebrow}>{title}</p>
-            <p className={styles.body}>{body}</p>
-          </div>
-          <div className={styles.modeRow}>
-            <LoadingLine className={styles.modePill} />
-            <LoadingLine className={styles.modePill} />
-          </div>
-          <div className={styles.fieldStack}>
-            <div className={styles.field}>
-              <LoadingLine className={styles.label} />
-              <LoadingLine className={styles.input} />
-            </div>
-            <div className={styles.field}>
-              <LoadingLine className={styles.label} />
-              <LoadingLine className={styles.input} />
-            </div>
-            <div className={styles.field}>
-              <LoadingLine className={styles.label} />
-              <LoadingLine className={styles.input} />
-            </div>
-            <LoadingLine className={styles.primaryButton} />
-          </div>
-        </section>
+    <main className={styles.spinnerShell}>
+      <div className={styles.spinnerWrap} role="status" aria-label={title}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{title}</span>
       </div>
     </main>
   );
 }
 
-export function PortalScreenLoadingState({ eyebrow, title, body }: LoadingCopy) {
+export function PortalScreenLoadingState({ eyebrow: _eyebrow, title, body: _body }: LoadingCopy) {
   return (
-    <main className={styles.shell}>
-      <div className={styles.layout}>
-        <LoadingHero eyebrow={eyebrow} title={title} body={body} />
-        <section className={styles.grid}>
-          <article className={styles.card}>
-            <div className={styles.panelRow}>
-              <LoadingLine className={styles.bodyShort} />
-              <LoadingLine className={styles.pill} />
-            </div>
-            <div className={styles.listStack}>
-              <RepeatedSkeletonCards count={2} className={styles.miniCard} />
-            </div>
-          </article>
-          <article className={styles.card}>
-            <div className={styles.panelRow}>
-              <LoadingLine className={styles.bodyShort} />
-              <LoadingLine className={styles.pill} />
-            </div>
-            <div className={styles.listStack}>
-              <RepeatedSkeletonCards count={2} className={styles.miniCard} />
-            </div>
-          </article>
-        </section>
+    <main className={styles.spinnerShell}>
+      <div className={styles.spinnerWrap} role="status" aria-label={title}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{title}</span>
       </div>
     </main>
   );
 }
 
-export function ChatScreenLoadingState({ eyebrow, title, body }: LoadingCopy) {
+export function ChatScreenLoadingState({ eyebrow: _eyebrow, title, body: _body }: LoadingCopy) {
   return (
-    <main className={styles.shell}>
-      <div className={styles.layout}>
-        <LoadingHero eyebrow={eyebrow} title={title} body={body} />
-        <section className={styles.card}>
-          <div className={styles.chatTranscript}>
-            <div className={`${styles.bubble} ${styles.bubbleAssistant}`} />
-            <div className={`${styles.bubble} ${styles.bubbleUser}`} />
-            <div className={`${styles.bubble} ${styles.bubbleAssistant}`} />
-          </div>
-        </section>
-        <section className={styles.card}>
-          <div className={styles.composer}>
-            <LoadingLine className={styles.composerInput} />
-            <LoadingLine className={styles.composerButton} />
-          </div>
-        </section>
+    <main className={styles.spinnerShell}>
+      <div className={styles.spinnerWrap} role="status" aria-label={title}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{title}</span>
       </div>
     </main>
   );
 }
 
-export function DetailScreenLoadingState({ eyebrow, title, body }: LoadingCopy) {
+export function DetailScreenLoadingState({ eyebrow: _eyebrow, title, body: _body }: LoadingCopy) {
   return (
-    <main className={styles.shell}>
-      <div className={styles.layout}>
-        <LoadingHero eyebrow={eyebrow} title={title} body={body} />
-        <section className={styles.card}>
-          <div className={styles.listStack}>
-            <article className={styles.miniCard}>
-              <LoadingLine className={styles.bodyShort} />
-              <LoadingLine className={styles.bodyMedium} />
-              <LoadingLine className={styles.bodyShort} />
-            </article>
-            <article className={styles.miniCard}>
-              <LoadingLine className={styles.bodyMedium} />
-              <LoadingLine className={styles.bodyShort} />
-            </article>
-          </div>
-        </section>
+    <main className={styles.spinnerShell}>
+      <div className={styles.spinnerWrap} role="status" aria-label={title}>
+        <span className={styles.spinnerRing} />
+        <span className={styles.spinnerCore} />
+        <span className={styles.spinnerPulse} />
+        <span className={styles.srOnly}>{title}</span>
       </div>
     </main>
   );
 }
+
+

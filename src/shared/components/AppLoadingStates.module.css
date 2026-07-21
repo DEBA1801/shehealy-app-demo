@@ -347,3 +347,46 @@
     border-radius: 10px;
   }
 }
+
+.spinnerContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 20px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.spinnerContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.spinnerEyebrow {
+  margin: 0;
+  color: var(--color-shehealy-lilac-500);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.spinnerTitle {
+  margin: 0;
+  font-size: 1.38rem;
+  font-weight: 600;
+  color: var(--color-shehealy-lilac-300);
+  letter-spacing: -0.01em;
+}
+
+.spinnerBody {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--color-shehealy-muted);
+  line-height: 1.6;
+}
+
