@@ -1316,6 +1316,57 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
+      <section
+        aria-labelledby="eiva-clinical-disclaimer-title"
+        className="border-t border-shehealy-line-soft px-5 py-10 sm:px-8 lg:px-10"
+      >
+        <div className="mx-auto max-w-6xl rounded-[1.75rem] border border-[#dfd0f5] bg-white/85 px-5 py-6 shadow-[0_14px_35px_rgba(109,87,146,0.07)] sm:px-7 sm:py-7">
+          <div className="flex items-start gap-4">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shehealy-lilac-100 text-shehealy-lilac-600"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+              >
+                <circle cx="12" cy="12" r="8.5" />
+                <path strokeLinecap="round" d="M12 10.5v5M12 7.5h.01" />
+              </svg>
+            </span>
+
+            <div>
+              <h2
+                id="eiva-clinical-disclaimer-title"
+                className="font-display text-xl font-semibold tracking-[-0.03em] text-shehealy-ink"
+              >
+                Clinical disclaimer
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-shehealy-muted sm:text-base">
+                SheHealy provides mental health support services, including PHQ-9
+                and GAD-7 screening. These questionnaires are screening tools
+                only, and their results are not a clinical diagnosis.
+              </p>
+              <p className="mt-2 text-sm leading-7 text-shehealy-muted sm:text-base">
+                EIVA is an AI emotional-support tool and is not a substitute for
+                care from a qualified mental health professional. EIVA and the
+                platform&apos;s screening features do not diagnose, treat, prescribe
+                medication, or provide emergency services. Please consult a
+                qualified mental health professional for diagnosis or treatment.
+              </p>
+              <p className="mt-2 text-xs leading-6 text-shehealy-muted">
+                SheHealy provides its digital services with regard to the Mental
+                Healthcare Act, 2017 and the Telemedicine Practice Guidelines,
+                2020.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <WaitlistModal
         isOpen={isWaitlistModalOpen}
         onClose={() => setIsWaitlistModalOpen(false)}

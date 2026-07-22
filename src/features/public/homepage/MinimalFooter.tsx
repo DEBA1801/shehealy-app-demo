@@ -175,9 +175,9 @@ export function MinimalFooter() {
               />
             </Link>
             <p className="max-w-sm text-sm leading-7 text-shehealy-muted">
-              Founded in 2025 By Dr. Geetika and Dr.Devesh Rawat, SheHealy is
-              Committed to empower women by offering compassionate and
-              Empathetic Mental Health And Emotional Care in a safe, private and
+              Founded in 2025 by Dr. Geetika and Dr. Devesh Rawat, SheHealy is
+              committed to empowering women by offering compassionate and
+              empathetic mental health and emotional care in a safe, private, and
               compassionate environment, ensuring personalised care without
               hesitation.
             </p>
