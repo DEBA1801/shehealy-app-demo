@@ -7,8 +7,8 @@ import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 
 const chapters = [
   {
-    title: "Mental Health Support",
-    description: "Compassionate support for depression, emotional well-being, and building inner resilience.",
+    title: "Mental Health & Hormone Tracking",
+    description: "Compassionate mental health support with hormone tracking to help you notice patterns in mood, energy, sleep, and your cycle.",
     image: "/images/services/personal_growth.png",
     link: "/services/mental-health"
   },

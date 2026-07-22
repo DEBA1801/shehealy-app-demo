@@ -3,9 +3,9 @@ import type { Metadata } from 'next';
 import { MentalHealthSupportPage } from '@/src/features/public/services/MentalHealthSupportPage';
 
 export const metadata: Metadata = {
-  title: 'Mental Health Support | SheHealy',
+  title: 'Mental Health & Hormone Tracking | SheHealy',
   description:
-    'Private, safe, and professional mental health support for women. Connect with empathetic healers and explore personalized wellness plans.',
+    'Private mental health support and hormone tracking for women. Notice patterns across mood, energy, sleep, and your cycle, and connect with empathetic healers.',
 };
 
 export default function MentalHealthSupportRoute() {

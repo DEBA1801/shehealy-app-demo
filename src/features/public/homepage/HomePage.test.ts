@@ -8,6 +8,18 @@ const heroSectionSource = readFileSync(
   join(process.cwd(), "src/features/public/homepage/HeroSection.tsx"),
   "utf8",
 );
+const supportSectionSource = readFileSync(
+  join(process.cwd(), "src/features/public/homepage/WhatSheHealyDoesSection.tsx"),
+  "utf8",
+);
+const eivaShowcaseSource = readFileSync(
+  join(process.cwd(), "src/features/public/homepage/EivaShowcaseSection.tsx"),
+  "utf8",
+);
+const approachSectionSource = readFileSync(
+  join(process.cwd(), "src/features/public/homepage/ApproachSection.tsx"),
+  "utf8",
+);
 
 test("homepage requests only the latest 8 healers for the expert care section", () => {
   assert.match(homePageSource, /const HOMEPAGE_EXPERT_HEALER_LIMIT = 8;/);
@@ -34,4 +46,17 @@ test("homepage hero centers mobile content and keeps both CTAs on one row", () =
     /inline-flex w-full.*whitespace-nowrap.*lg:w-auto/,
   );
   assert.doesNotMatch(heroSectionSource, /w-\[calc\(100vw-2rem\)\]/);
+});
+
+test("homepage presents hormone tracking across support, EIVA, and healing approaches", () => {
+  assert.match(supportSectionSource, /Mental Health & Hormone Tracking/);
+  assert.match(
+    supportSectionSource,
+    /patterns in mood, energy, sleep, and your cycle/,
+  );
+  assert.match(eivaShowcaseSource, /title: "Hormone Tracking"/);
+  assert.match(eivaShowcaseSource, /features\.length/);
+  assert.match(eivaShowcaseSource, /useReducedMotion/);
+  assert.match(approachSectionSource, /Preventive & Hormonal Wellness/);
+  assert.match(approachSectionSource, /using hormone tracking to reveal patterns/);
 });

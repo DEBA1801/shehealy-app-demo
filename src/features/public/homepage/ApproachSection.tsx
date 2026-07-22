@@ -107,15 +107,15 @@ const approaches: Approach[] = [
     }
   },
   {
-    title: "Preventive Wellness",
-    description: "Integrative lifestyle guidance, stress prevention, and physical wellness habits.",
+    title: "Preventive & Hormonal Wellness",
+    description: "Hormone tracking, integrative lifestyle guidance, stress prevention, and physical wellness habits.",
     image: "/images/approaches/preventive_wellness.jpg",
     modalDetails: {
-      overview: "Preventive Wellness integrates lifestyle choices with emotional health, focusing on preventive practices to maintain mental clarity. We explore sleep hygiene, stress reduction, natural supportive habits, and physical wellness to support a balanced nervous system.",
+      overview: "Preventive and Hormonal Wellness integrates lifestyle choices with emotional health, using hormone tracking to reveal patterns across your cycle, mood, energy, and sleep. We explore sleep hygiene, stress reduction, natural supportive habits, and physical wellness to support a balanced nervous system.",
       benefits: [
         "Enhances physical vitality alongside mental clarity and calm.",
         "Helps prevent the onset of chronic stress, anxiety, and exhaustion.",
-        "Employs natural, restorative habits to balance hormones and sleep cycles."
+        "Uses hormone tracking to reveal patterns across mood, energy, sleep, and your cycle."
       ],
       whoFor: "Anyone looking to build a proactive health strategy, manage chronic stress, or support their hormonal wellness naturally."
     }

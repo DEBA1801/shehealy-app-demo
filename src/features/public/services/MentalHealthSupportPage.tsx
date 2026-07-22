@@ -69,9 +69,9 @@ export function MentalHealthSupportPage() {
   const subServices: SubService[] = [
     {
       id: 'checkup',
-      title: 'Mental Health Check-up',
+      title: 'Mental Health Check-up & Hormone Tracking',
       description:
-        'A gentle, proactive pulse check on your emotional well-being. Reflect on stress, moods, and energy levels with guided, judgment-free tools.',
+        'A gentle, proactive check-in for your emotional and hormonal well-being. Track patterns across your cycle, mood, energy, sleep, and stress with guided, judgment-free tools.',
       icon: (
         <svg className="h-6 w-6 text-shehealy-lilac-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -185,15 +185,16 @@ export function MentalHealthSupportPage() {
                 variants={heroItemVariants}
                 className="font-display text-4xl font-semibold leading-[0.96] tracking-[-0.05em] text-shehealy-ink sm:text-5xl lg:text-7xl"
               >
-                Mental Health Support
+                Mental Health & Hormone Tracking
               </motion.h1>
               <motion.p
                 variants={heroItemVariants}
                 className="mt-6 max-w-lg text-lg leading-8 text-shehealy-muted sm:text-xl sm:leading-9"
               >
-                If you are navigating anxiety, stress, emotional weight, or life transitions, 
-                you deserve care designed around your safety. We provide a space and healers 
-                tailored specifically to women's mental wellness.
+                If you are navigating anxiety, stress, emotional weight, life transitions, or
+                changes across your cycle, you deserve care designed around your safety. Combine
+                compassionate mental health support with hormone tracking to notice patterns in
+                your mood, energy, sleep, and overall well-being.
               </motion.p>
               <motion.div variants={heroItemVariants} className="mt-8 flex flex-wrap gap-4">
                 <Link
@@ -229,7 +230,7 @@ export function MentalHealthSupportPage() {
               <div className="relative h-full w-full overflow-hidden rounded-[2rem]">
                 <Image
                   src="/images/services/mental-health-hero.png"
-                  alt="Calming illustration representing female mental health support"
+                  alt="Calming illustration representing mental health and hormone tracking support for women"
                   fill
                   priority
                   className="object-cover"
@@ -252,8 +253,9 @@ export function MentalHealthSupportPage() {
               Comprehensive Support For Your Healing Journey
             </h2>
             <p className="mt-5 text-base text-shehealy-muted sm:text-lg">
-              Every woman's mental health journey is distinct. We offer diverse channels of support 
-              ranging from self-assessments and clinical therapy to crisis resources.
+              Every woman's mental health and hormonal wellness journey is distinct. We offer
+              support ranging from hormone and mood tracking to self-assessments, professional
+              therapy, and crisis resources.
             </p>
           </div>
 
@@ -349,8 +351,9 @@ export function MentalHealthSupportPage() {
                 </h2>
                 <p className="mt-5 text-sm leading-relaxed text-shehealy-muted sm:text-base">
                   Eiva is our safe, confidential AI assistant designed to listen to you 24/7. 
-                  She can help you map out your symptoms, suggest grounding techniques for acute anxiety, 
-                  or guide you through an initial check-up to see if professional counseling is the right fit.
+                  She can help you reflect on emotional symptoms and hormone-related patterns,
+                  suggest grounding techniques for acute anxiety, or guide you through an initial
+                  check-up to see if professional counseling is the right fit.
                 </p>
                 <div className="mt-8 flex flex-wrap gap-4">
                   <Link
@@ -434,7 +437,7 @@ export function MentalHealthSupportPage() {
       <section className="bg-white border-t border-shehealy-line-soft px-6 py-8 text-center text-xs text-shehealy-muted">
         <div className="mx-auto max-w-4xl">
           <p>
-            <strong>Disclaimer:</strong> EIVA provides digital supportive care, educational tools, and access to independent, certified healthcare professionals. EIVA does not provide clinical diagnoses, prescribe medications, or replace regular in-person medical/psychiatric evaluations.
+            <strong>Disclaimer:</strong> EIVA provides digital supportive care, educational tools, hormone-tracking reflections, and access to independent, certified healthcare professionals. Hormone tracking is informational and does not diagnose hormonal conditions. EIVA does not provide clinical diagnoses, prescribe medications, or replace regular in-person medical, gynecological, endocrinological, or psychiatric evaluations.
           </p>
         </div>
       </section>

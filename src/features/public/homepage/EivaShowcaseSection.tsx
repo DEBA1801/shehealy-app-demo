@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 import {
   Smile,
@@ -11,7 +11,8 @@ import {
   Sparkles,
   MessageCircle,
   Brain,
-  CheckCircle2
+  CheckCircle2,
+  CalendarHeart
 } from "lucide-react";
 
 const features = [
@@ -20,10 +21,12 @@ const features = [
   { title: "Self-Care Suggestions", icon: Sparkles, color: "bg-emerald-50 text-emerald-500 border-emerald-100" },
   { title: "Daily Conversations", icon: MessageCircle, color: "bg-blue-50 text-blue-500 border-blue-100" },
   { title: "Emotional Insights", icon: Brain, color: "bg-indigo-50 text-indigo-500 border-indigo-100" },
-  { title: "Habit Building", icon: CheckCircle2, color: "bg-rose-50 text-rose-500 border-rose-100" }
+  { title: "Habit Building", icon: CheckCircle2, color: "bg-rose-50 text-rose-500 border-rose-100" },
+  { title: "Hormone Tracking", icon: CalendarHeart, color: "bg-pink-50 text-pink-500 border-pink-100" }
 ];
 
 export function EivaShowcaseSection() {
+  const shouldReduceMotion = useReducedMotion();
   const [rotation, setRotation] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [dimensions, setDimensions] = useState({ rx: 320, ry: 80 });
@@ -48,7 +51,7 @@ export function EivaShowcaseSection() {
 
   // Frame loop for smooth constant rotation, pausing on hover
   useEffect(() => {
-    if (isHovered) return;
+    if (isHovered || shouldReduceMotion) return;
     let animId: number;
     let lastTime = performance.now();
 
@@ -62,7 +65,7 @@ export function EivaShowcaseSection() {
 
     animId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(animId);
-  }, [isHovered]);
+  }, [isHovered, shouldReduceMotion]);
 
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 pt-36 pb-36 sm:px-8 sm:pt-44 sm:pb-44 lg:px-10 lg:pt-52 lg:pb-52">
@@ -167,8 +170,8 @@ export function EivaShowcaseSection() {
 
               {/* Levitating Mascot */}
               <motion.div
-                animate={{ y: [0, -12, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+                animate={shouldReduceMotion ? { y: 0 } : { y: [0, -12, 0] }}
+                transition={shouldReduceMotion ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
                 className="relative z-20 pointer-events-none flex items-center justify-center"
               >
                 <div className="relative w-60 h-60 sm:w-[360px] sm:h-[360px] lg:w-[600px] lg:h-[600px] transition-transform duration-500 hover:scale-105">
@@ -185,7 +188,7 @@ export function EivaShowcaseSection() {
               {/* 3D Orbiting Text Badges */}
               {isMounted && features.map((feat, index) => {
                 const Icon = feat.icon;
-                const itemAngle = rotation + (index * (2 * Math.PI) / 6);
+                const itemAngle = rotation + (index * (2 * Math.PI) / features.length);
                 const x = dimensions.rx * Math.cos(itemAngle);
                 const y = dimensions.ry * Math.sin(itemAngle);
 

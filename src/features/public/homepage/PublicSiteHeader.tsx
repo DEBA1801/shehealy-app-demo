@@ -35,9 +35,9 @@ type PublicSiteHeaderProps = {
 
 const servicesChildren: ServiceChild[] = [
   {
-    label: 'Mental Health Support',
+    label: 'Mental Health & Hormone Tracking',
     href: '/services/mental-health',
-    description: 'Compassionate support for depression, emotional well-being, and building inner resilience.',
+    description: 'Compassionate mental health support with hormone tracking for patterns across mood, energy, sleep, and your cycle.',
     image: '/images/services/mega-mental-health.png',
   },
   {
