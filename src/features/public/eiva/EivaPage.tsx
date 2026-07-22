@@ -12,7 +12,6 @@ import {
   PublicSiteHeader,
   publicMarketingNavLinks,
 } from "@/src/features/public/homepage/PublicSiteHeader";
-import EivaConceptModal from "@/src/features/public/eiva/EivaConceptModal";
 
 const feelingBullets = [
   "The overthinking.",
@@ -757,7 +756,6 @@ export function EivaPage() {
     (typeof placementOptions)[number] | null
   >(null);
   const [isWaitlistModalOpen, setIsWaitlistModalOpen] = useState(false);
-  const [isConceptModalOpen, setIsConceptModalOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
   const [displayCount, setDisplayCount] = useState(10000);
@@ -1186,57 +1184,6 @@ export function EivaPage() {
         </div>
       </SectionReveal>
 
-      {/* Development & research section */}
-      <SectionReveal
-        as="section"
-        className="px-5 py-10 sm:px-8 sm:py-12 lg:px-10 lg:py-20"
-      >
-        <div className="mx-auto grid max-w-6xl gap-8 rounded-[2rem] border border-white/60 bg-[linear-gradient(180deg,rgba(255,255,255,0.85),rgba(249,243,255,0.72))] px-5 py-8 text-center shadow-[0_24px_70px_rgba(157,125,216,0.08)] backdrop-blur-md transition duration-500 hover:border-[#eee3ff] sm:rounded-[3rem] sm:px-8 sm:py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:px-16 lg:py-12 lg:text-left">
-          <div className="mx-auto max-w-lg lg:mx-0">
-            <p className="inline-flex rounded-full bg-[#f0e6ff] px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-[#9d77f2]">
-              In Development
-            </p>
-            <h2 className="mt-6 font-display text-4xl font-semibold leading-[1.05] tracking-[-0.05em] text-shehealy-ink sm:text-5xl text-wrap balance">
-              Built carefully. For people.
-            </h2>
-            <div className="mt-6 space-y-5 text-lg leading-8 text-shehealy-muted text-wrap pretty">
-              <p>
-                Physical EIVA companion is currently at an ideation stage being researched and tested by the SheHealy team. We target emotional wellbeing without diagnostic statements.
-              </p>
-              <p>
-                Our goal is to explore how emotionally intelligent AI companions can help people feel more supported, more understood, and less alone in their daily lives.
-              </p>
-            </div>
-
-            <div className="mt-8 flex justify-center lg:justify-start">
-              <button
-                type="button"
-                onClick={() => setIsConceptModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wide text-[#8a5f7c] hover:text-shehealy-ink transition-colors duration-200 group cursor-pointer focus:outline-none focus:underline"
-              >
-                <span>Explore Eiva Concept</span>
-                <span className="inline-block transform group-hover:translate-x-1 transition-transform duration-200">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                    <polyline points="12 5 19 12 12 19" />
-                  </svg>
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="group relative mx-auto h-[16rem] w-full max-w-md overflow-hidden rounded-[2rem] border border-white/60 bg-white/40 shadow-inner transition duration-500 hover:border-[#eee3ff] sm:h-[20rem]">
-            <Image
-              src="/images/eiva/eiva_notebook.png"
-              alt="Eiva journal sketchbook illustration"
-              fill
-              sizes="(max-width: 768px) 100vw, 28rem"
-              className="object-cover group-hover:scale-[1.03] transition duration-700"
-            />
-          </div>
-        </div>
-      </SectionReveal>
-
       {/* Interest form / Co-design & Waitlist section */}
       <SectionReveal
         as="section"
@@ -1375,15 +1322,6 @@ export function EivaPage() {
         onSuccess={(newCount, message) => {
           setWaitlistCount(newCount);
           showNotification(message);
-        }}
-      />
-
-      <EivaConceptModal
-        isOpen={isConceptModalOpen}
-        onClose={() => setIsConceptModalOpen(false)}
-        onJoinJourney={() => {
-          setIsConceptModalOpen(false);
-          setIsWaitlistModalOpen(true);
         }}
       />
 
