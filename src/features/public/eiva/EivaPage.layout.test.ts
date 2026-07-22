@@ -12,7 +12,7 @@ function readComponent(): string {
   return readFileSync(componentPath, 'utf8');
 }
 
-test('eiva page matches the screenshot section structure', () => {
+test('eiva page preserves the complete product story', () => {
   const component = readComponent();
 
   assert.match(component, /Introducing Eiva/);
@@ -21,53 +21,53 @@ test('eiva page matches the screenshot section structure', () => {
   assert.match(component, /How are you feeling today\?/);
   assert.match(component, /What makes Eiva different\?/);
   assert.match(component, /Imagine having a companion who remembers\./);
-  assert.match(component, /Built carefully\. For people\./);
+  assert.match(component, /Built Responsibly/);
   assert.match(component, /The future of support may feel a little more personal\./);
 });
 
-test('eiva hero uses a centered, overflow-safe mobile layout', () => {
+test('eiva hero uses a responsive editorial composition', () => {
   const component = readComponent();
 
   assert.match(
     component,
-    /-mt-4 grid min-w-0 items-center gap-2.*lg:mt-0/,
+    /grid items-center gap-10 pt-8 lg:grid-cols-\[0\.92fr_1\.08fr\]/,
   );
+  assert.match(component, /text-center lg:mx-0 lg:text-left/);
+  assert.match(component, /relative aspect-\[5\/4\] overflow-hidden/);
   assert.match(
     component,
-    /flex min-w-0 w-full max-w-xl flex-col items-center pb-4 text-center.*lg:pb-20 lg:text-left/,
+    /mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start/,
   );
-  assert.match(
-    component,
-    /grid w-full grid-cols-2 gap-3 lg:flex lg:w-auto lg:gap-4/,
-  );
-  assert.match(
-    component,
-    /absolute bottom-0 w-full max-w-none.*lg:w-\[135%\]/,
-  );
-  assert.doesNotMatch(component, /w-\[110%\]/);
+  assert.match(component, /max-w-\[38rem\]/);
 });
 
-test('eiva sections use compact, consistent mobile layouts', () => {
+test('eiva uses varied compact editorial sections', () => {
   const component = readComponent();
 
-  assert.match(component, /px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-24/);
-  assert.match(component, /h-\[32rem\].*sm:h-\[36rem\]/);
-  assert.match(component, /max-w-\[14rem\].*sm:max-w-\[24rem\]/);
-  assert.match(
-    component,
-    /max-w-\[14rem\].*sm:max-w-\[24rem\].*lg:max-w-\[36rem\]/,
-  );
-  assert.match(component, /mt-8 grid grid-cols-2 gap-3 lg:flex lg:gap-4/);
+  assert.match(component, /max-w-7xl gap-10 lg:grid-cols-\[0\.9fr_1\.1fr\]/);
+  assert.match(component, /grid grid-cols-\[1\.08fr_0\.92fr\]/);
+  assert.match(component, /h-\[30rem\] flex-col/);
+  assert.match(component, /lg:grid-cols-\[0\.88fr_1\.12fr\]/);
+  assert.match(component, /grid sm:grid-cols-2/);
+  assert.match(component, /max-w-\[25rem\]/);
+  assert.match(component, /grid gap-6 md:grid-cols-2/);
   assert.match(component, /max-h-\[calc\(100vh-2rem\)\].*overflow-y-auto/);
-  assert.match(component, /w-\[calc\(100%_-_2rem\)\].*min-w-0/);
-  assert.doesNotMatch(component, /min-w-\[320px\]/);
 });
 
-test('eiva keeps the shared SheHealy display typography for headings', () => {
+test('eiva preserves accessible interactions and restrained motion', () => {
   const component = readComponent();
 
-  assert.match(component, /<h2 className="mt-5 font-display text-4xl/);
-  assert.match(component, /<h3 className="mt-6 font-display text-2xl/);
-  assert.match(component, /<h2 className="mt-3 font-display text-4xl/);
-  assert.match(component, /<h2 className="mt-6 font-display text-4xl/);
+  assert.match(component, /useReducedMotion/);
+  assert.match(component, /aria-pressed=\{selected\}/);
+  assert.match(component, /aria-live="polite"/);
+  assert.match(component, /aria-labelledby="eiva-clinical-disclaimer-title"/);
+  assert.match(component, /focus-visible:ring-2/);
+});
+
+test('eiva uses the shared SheHealy display typography', () => {
+  const component = readComponent();
+
+  assert.match(component, /<h1 className="mt-6 font-display/);
+  assert.match(component, /<h2 className="mt-4 font-display text-4xl/);
+  assert.match(component, /<h3 className="mt-4 font-display text-lg/);
 });

@@ -128,7 +128,7 @@ export function EivaShowcaseSection() {
             </p>
             <div className="mt-6 space-y-4 text-base leading-8 text-shehealy-muted">
               <p>
-                EIVA is designed to provide emotionally intelligent support whenever you need a moment of reflection, encouragement, or guidance.
+                EIVA, your Emotionally Intelligent Virtual Assistant, is designed to provide support whenever you need a moment of reflection, encouragement, or guidance.
               </p>
               <p>
                 EIVA stays with you in your tough times non- Judgementally, whether You share your feelings or want guidance. It’s an all time emotional companion.
