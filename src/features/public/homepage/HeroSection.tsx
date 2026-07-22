@@ -263,8 +263,16 @@ export function HeroSection() {
               The Emotional Load
             </h3>
             <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
-              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">76% of women report stress affecting their physical and emotional wellbeing.</strong>
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Women report significantly higher stress levels than men and are more likely to rate it as severe (8–10/10).</strong>
             </p>
+            <a
+              href="https://www.apa.org/news/press/releases/stress/2023/collective-trauma-recovery"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-[0.65rem] font-medium text-shehealy-muted underline decoration-shehealy-rose-border underline-offset-2 transition-colors hover:text-shehealy-rose-text"
+            >
+              Source: APA, Stress in America 2023
+            </a>
           </motion.div>
 
           {/* Divider 1 */}
@@ -283,8 +291,16 @@ export function HeroSection() {
               The Support Gap
             </h3>
             <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
-              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Nearly 60% of women say they need more emotional support than they receive.</strong>
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Women were more likely than men to say they needed more emotional support — yet most received none.</strong>
             </p>
+            <a
+              href="https://www.apa.org/news/press/releases/stress/2023/collective-trauma-recovery"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-[0.65rem] font-medium text-shehealy-muted underline decoration-shehealy-rose-border underline-offset-2 transition-colors hover:text-shehealy-rose-text"
+            >
+              Source: APA, Stress in America 2023
+            </a>
           </motion.div>
 
           {/* Divider 2 */}
@@ -303,8 +319,16 @@ export function HeroSection() {
               The Burnout Reality
             </h3>
             <p className="mt-3 text-xs sm:text-sm leading-relaxed text-shehealy-muted">
-              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Women are significantly more likely to experience burnout and emotional exhaustion.</strong>
+              <strong className="text-shehealy-ink font-semibold transition-colors duration-300 group-hover:text-shehealy-rose-text">Women are significantly more likely to experience burnout and emotional exhaustion than men.</strong>
             </p>
+            <a
+              href="https://www.apa.org/news/press/releases/stress/2023/collective-trauma-recovery"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 inline-block text-[0.65rem] font-medium text-shehealy-muted underline decoration-shehealy-rose-border underline-offset-2 transition-colors hover:text-shehealy-rose-text"
+            >
+              Source: APA, Stress in America 2023
+            </a>
           </motion.div>
         </motion.div>
       </div>

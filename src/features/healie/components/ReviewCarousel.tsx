@@ -18,7 +18,7 @@ const DEFAULT_REVIEWS: Review[] = [
     text: "I have been taking weekly therapy sessions for three months to cope with overwhelming work stress, anxiety, and persistent negative thoughts. The compassionate guidance I received helped me develop practical coping mechanisms, allowing me to finally relax and restore balance in both my career and personal life. I'm deeply grateful for the shift this has brought.",
     author: "Aditi Nair",
     location: "Assam",
-    avatar: "/images/testimonials/aisha-iyer-generated.png"
+    avatar: "/images/testimonials/aisha-iyer.png"
   },
   {
     text: "Deciding to seek help for my mental well-being was incredibly hard, but she created a space where I felt entirely safe, heard, and validated from our very first conversation. Over the last few months, I have gained immense clarity on navigating complex relationships, communicating effectively, and establishing healthy personal boundaries.",
@@ -30,7 +30,7 @@ const DEFAULT_REVIEWS: Review[] = [
     text: "The actionable tools, breathing exercises, and cognitive strategies shared during our sessions have completely transformed how I manage sudden panic attacks and daily work-related anxiety. I highly recommend her warm, non-judgmental, and highly compassionate approach to mental health care.",
     author: "Divya Patel",
     location: "Mumbai",
-    avatar: "/images/testimonials/divya-sen-generated.png"
+    avatar: "/images/testimonials/divya-sen.png"
   },
   {
     text: "Navigating a major, high-stress transition in my career felt incredibly overwhelming. She was a constant anchor, offering extremely supportive, insightful, and grounding perspectives that helped me rebuild my confidence and make key decisions with complete clarity.",
@@ -42,7 +42,7 @@ const DEFAULT_REVIEWS: Review[] = [
     text: "It is so rare to find a practitioner who truly listens without an ounce of judgment or prejudice. Every single session has been an incredibly healing and grounding experience, allowing me to unpack years of suppressed emotion in a gentle, paced manner.",
     author: "Sneha Rao",
     location: "Chennai",
-    avatar: "/images/testimonials/priya-nair-generated.png"
+    avatar: "/images/testimonials/priya-nair.png"
   },
   {
     text: "Our therapy sessions helped me unravel complex behavioral patterns and understand the root causes of my self-doubt. By working through these insights, I've built up my self-esteem and learned to value my own voice. She is an absolutely exceptional healer!",

@@ -10,19 +10,19 @@ const testimonials = [
     quote: "I was struggling with severe anxiety and self-doubt after my career transition. The therapy sessions helped me understand my triggers and learn mindfulness techniques. Today, I feel much more grounded and in control of my life.",
     name: "Aisha Iyer",
     city: "Mumbai",
-    avatar: "/images/testimonials/aisha-iyer-generated.png"
+    avatar: "/images/testimonials/aisha-iyer.png"
   },
   {
     quote: "After years of putting my family's needs before mine, I was facing severe emotional burnout and depression. Speaking with my therapist at SheHealy was the first time I felt truly heard. It has completely changed how I prioritize my mental well-being.",
     name: "Priya Nair",
     city: "Chennai",
-    avatar: "/images/testimonials/priya-nair-generated.png"
+    avatar: "/images/testimonials/priya-nair.png"
   },
   {
     quote: "I used to spiral into overthinking and panic attacks whenever work stress piled up. The guided reflection exercises and professional counseling gave me practical tools to manage my stress levels before they became overwhelming.",
     name: "Divya Sen",
     city: "New Delhi",
-    avatar: "/images/testimonials/divya-sen-generated.png"
+    avatar: "/images/testimonials/divya-sen.png"
   }
 ];
 
