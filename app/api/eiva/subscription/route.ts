@@ -4,6 +4,7 @@ import {
   cancelEivaSubscription,
   createEivaStandardSubscription,
   getEivaSubscriptionSummary,
+  rejoinEivaStandardSubscription,
 } from "@/src/features/healie/lib/eivaSubscriptions";
 import {
   HealieAuthError,
@@ -67,6 +68,30 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json(await cancelEivaSubscription(user.id), {
       status: 200,
     });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function PATCH(request: NextRequest): Promise<NextResponse> {
+  try {
+    const user = await requireAuthenticatedUserFromRequest(request);
+    const checkout = await rejoinEivaStandardSubscription(user.id);
+
+    return NextResponse.json(
+      {
+        checkout,
+        prefill: {
+          name:
+            typeof user.user_metadata?.full_name === "string"
+              ? user.user_metadata.full_name
+              : "",
+          email: user.email ?? "",
+          contact: user.phone ?? "",
+        },
+      },
+      { status: 201 },
+    );
   } catch (error) {
     return errorResponse(error);
   }

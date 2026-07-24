@@ -92,6 +92,7 @@ type RazorpayRefundRequest = {
 type RazorpaySubscriptionRequest = {
   planId: string;
   totalCount: number;
+  startAt?: number;
   notes: Record<string, string>;
 };
 
@@ -208,6 +209,7 @@ export async function createRazorpaySubscription(
       plan_id: request.planId,
       total_count: request.totalCount,
       quantity: 1,
+      ...(request.startAt ? { start_at: request.startAt } : {}),
       customer_notify: true,
       notes: request.notes,
     }),
@@ -270,7 +272,7 @@ export async function cancelRazorpaySubscription(params: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        cancel_at_cycle_end: params.cancelAtCycleEnd ? 1 : 0,
+        cancel_at_cycle_end: params.cancelAtCycleEnd,
       }),
     },
   );

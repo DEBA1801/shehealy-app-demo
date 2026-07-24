@@ -27,6 +27,12 @@ This document is the source of truth for the app-managed transactional email sys
 | `appointment_cancellation_request_declined` | Healie | admin decline cancellation request flow | Active | Yes |
 | `urgent_healie_case_opened` | Admin | admin healie risk escalation flow | Active | Yes |
 | `appointment_exception_opened` | Admin | appointment exception / cancellation review escalation flow | Active | Yes |
+| `eiva_subscription_started` | Healie | successful EIVA subscription activation | Active | Yes |
+| `eiva_subscription_cancelled` | Healie | app cancellation and `subscription.cancelled` webhook flows | Active | Yes |
+| `eiva_subscription_rejoined` | Healie | successful authorization of a scheduled EIVA rejoin | Active | Yes |
+| `eiva_payment_pending` | Healie | first `subscription.pending` transition | Active | Yes |
+| `eiva_payment_halted` | Healie | `subscription.halted` after retries are exhausted | Active | Yes |
+| `eiva_payment_recovered` | Healie | pending or halted subscription returns to active | Active | Yes |
 
 ## In-App Notifications Without App Email Templates
 

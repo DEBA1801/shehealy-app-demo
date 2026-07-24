@@ -30,6 +30,12 @@ const ACTIVE_TEMPLATE_KEYS = [
   'appointment_cancellation_request_declined',
   'urgent_healie_case_opened',
   'appointment_exception_opened',
+  'eiva_subscription_started',
+  'eiva_subscription_cancelled',
+  'eiva_subscription_rejoined',
+  'eiva_payment_pending',
+  'eiva_payment_halted',
+  'eiva_payment_recovered',
   'contact_inquiry_submitted',
 ] as const;
 

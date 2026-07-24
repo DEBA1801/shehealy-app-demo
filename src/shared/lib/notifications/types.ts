@@ -24,6 +24,11 @@ export type EmailTemplateKey =
   | 'urgent_healie_case_opened'
   | 'appointment_exception_opened'
   | 'eiva_subscription_started'
+  | 'eiva_subscription_cancelled'
+  | 'eiva_subscription_rejoined'
+  | 'eiva_payment_pending'
+  | 'eiva_payment_halted'
+  | 'eiva_payment_recovered'
   | 'contact_inquiry_submitted';
 
 export type EmailRecipientRole = 'healer' | 'healie' | 'admin';
@@ -238,6 +243,40 @@ export type EmailNotificationPayloadMap = {
     subscription_id: string;
     started_at: string;
     next_billing_at: string | null;
+    manage_url: string;
+  };
+  eiva_subscription_cancelled: {
+    healie_name: string;
+    plan_name: string;
+    subscription_id: string;
+    access_ends_at: string | null;
+    manage_url: string;
+  };
+  eiva_subscription_rejoined: {
+    healie_name: string;
+    plan_name: string;
+    amount_subunits: number;
+    currency: string;
+    billing_interval: string;
+    subscription_id: string;
+    next_billing_at: string | null;
+    manage_url: string;
+  };
+  eiva_payment_pending: {
+    healie_name: string;
+    plan_name: string;
+    grace_ends_at: string;
+    manage_url: string;
+  };
+  eiva_payment_halted: {
+    healie_name: string;
+    plan_name: string;
+    recovery_cancel_at: string;
+    manage_url: string;
+  };
+  eiva_payment_recovered: {
+    healie_name: string;
+    plan_name: string;
     manage_url: string;
   };
   contact_inquiry_submitted: {

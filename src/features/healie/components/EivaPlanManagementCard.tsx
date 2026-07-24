@@ -15,6 +15,10 @@ import { useRouter } from "next/navigation";
 import styles from "@/src/features/healie/components/EivaPlanManagementCard.module.css";
 import { buildAuthHref } from "@/src/shared/lib/authRouting";
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
+import {
+  loadRazorpayCheckout,
+  type RazorpayCheckoutWindow,
+} from "@/src/shared/lib/payments/razorpayCheckout";
 
 type EivaPlan = {
   code: "standard";
@@ -30,6 +34,17 @@ type EivaSubscriptionSummary = {
     status: string;
     currentPeriodEnd: string | null;
     cancelAtCycleEnd: boolean;
+    renewalScheduled: boolean;
+    renewalStartsAt: string | null;
+    paymentFailedAt: string | null;
+    gracePeriodEndsAt: string | null;
+    haltedAt: string | null;
+    recoveryCancelAt: string | null;
+    accessSuspendedAt: string | null;
+  } | null;
+  recoveryCheckout: {
+    keyId: string;
+    subscriptionId: string;
   } | null;
   entitlement: {
     canSendMessage: boolean;
@@ -45,7 +60,15 @@ type EivaPlanManagementCardProps = {
   returnPath?: string;
 };
 
-const CANCELLABLE_STATUSES = new Set(["authenticated", "active", "pending"]);
+const CANCELLABLE_STATUSES = new Set([
+  "created",
+  "authenticated",
+  "active",
+  "pending",
+  "halted",
+  "paused",
+]);
+const REJOINABLE_STATUSES = new Set(["cancelled", "completed", "expired"]);
 
 function formatBillingDate(value: string | null): string | null {
   if (!value) {
@@ -100,6 +123,8 @@ export default function EivaPlanManagementCard({
   const [summary, setSummary] = useState<EivaSubscriptionSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelling, setCancelling] = useState(false);
+  const [rejoining, setRejoining] = useState(false);
+  const [recoveringPayment, setRecoveringPayment] = useState(false);
   const [confirmingCancellation, setConfirmingCancellation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -166,15 +191,6 @@ export default function EivaPlanManagementCard({
       );
       setSummary(updated);
       setConfirmingCancellation(false);
-      const accessEnd = formatBillingDate(
-        updated.subscription?.currentPeriodEnd ??
-          updated.entitlement.currentPeriodEnd,
-      );
-      setMessage(
-        accessEnd
-          ? `Your subscription will not renew. Standard access remains available until ${accessEnd}.`
-          : "Your subscription will not renew after the current billing period.",
-      );
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -186,15 +202,198 @@ export default function EivaPlanManagementCard({
     }
   }
 
+  async function handleRejoinSubscription() {
+    if (!summary?.subscription || rejoining) {
+      return;
+    }
+
+    setRejoining(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      const data = await clientAuthedFetchJson<{
+        checkout: {
+          subscriptionId: string;
+          keyId: string;
+          status: string;
+          startsAt: string | null;
+        };
+        prefill: { name: string; email: string; contact: string };
+      }>("/api/eiva/subscription", {
+        method: "PATCH",
+        onMissingSession: handleMissingSession,
+        defaultErrorMessage: "Unable to prepare your EIVA rejoin checkout.",
+      });
+
+      if (["authenticated", "active"].includes(data.checkout.status)) {
+        await loadSummary();
+        setRejoining(false);
+        return;
+      }
+
+      await loadRazorpayCheckout();
+      const RazorpayConstructor = (window as unknown as RazorpayCheckoutWindow)
+        .Razorpay;
+
+      if (!RazorpayConstructor) {
+        throw new Error("Razorpay Checkout is unavailable.");
+      }
+
+      const razorpay = new RazorpayConstructor({
+        key: data.checkout.keyId,
+        subscription_id: data.checkout.subscriptionId,
+        name: "SheHealy",
+        description: "Rejoin EIVA Standard · ₹99/month",
+        prefill: data.prefill,
+        theme: { color: "#6f4aa5" },
+        modal: {
+          ondismiss: () => setRejoining(false),
+        },
+        handler: (response) => {
+          void (async () => {
+            try {
+              await clientAuthedFetchJson("/api/eiva/subscription/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                onMissingSession: handleMissingSession,
+                defaultErrorMessage:
+                  "Unable to verify your EIVA rejoin authorization.",
+                body: JSON.stringify(response),
+              });
+              await loadSummary();
+            } catch (caughtError) {
+              setError(
+                caughtError instanceof Error
+                  ? caughtError.message
+                  : "Unable to verify your EIVA rejoin authorization.",
+              );
+            } finally {
+              setRejoining(false);
+            }
+          })();
+        },
+      });
+
+      razorpay.on("payment.failed", (response) => {
+        setError(
+          response.error?.description ||
+            "The authorization could not be completed. Please try again.",
+        );
+        setRejoining(false);
+      });
+      razorpay.open();
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to prepare your EIVA rejoin checkout.",
+      );
+      setRejoining(false);
+    }
+  }
+
+  async function handleRecoverPayment() {
+    const checkout = summary?.recoveryCheckout;
+
+    if (!checkout || recoveringPayment) {
+      return;
+    }
+
+    setRecoveringPayment(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      await loadRazorpayCheckout();
+      const RazorpayConstructor = (window as unknown as RazorpayCheckoutWindow)
+        .Razorpay;
+
+      if (!RazorpayConstructor) {
+        throw new Error("Razorpay Checkout is unavailable.");
+      }
+
+      const razorpay = new RazorpayConstructor({
+        key: checkout.keyId,
+        subscription_id: checkout.subscriptionId,
+        subscription_card_change: true,
+        name: "SheHealy",
+        description: "Resolve EIVA Standard payment",
+        prefill: { name: "", email: "", contact: "" },
+        theme: { color: "#6f4aa5" },
+        modal: { ondismiss: () => setRecoveringPayment(false) },
+        handler: (response) => {
+          void (async () => {
+            try {
+              await clientAuthedFetchJson("/api/eiva/subscription/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                onMissingSession: handleMissingSession,
+                defaultErrorMessage:
+                  "Unable to verify the updated payment method.",
+                body: JSON.stringify(response),
+              });
+              await loadSummary();
+              setMessage(
+                "Your payment method was updated. Razorpay will confirm the subscription status shortly.",
+              );
+            } catch (caughtError) {
+              setError(
+                caughtError instanceof Error
+                  ? caughtError.message
+                  : "Unable to verify the updated payment method.",
+              );
+            } finally {
+              setRecoveringPayment(false);
+            }
+          })();
+        },
+      });
+
+      razorpay.on("payment.failed", (response) => {
+        setError(
+          response.error?.description ||
+            "The payment method could not be updated. Please try again.",
+        );
+        setRecoveringPayment(false);
+      });
+      razorpay.open();
+    } catch (caughtError) {
+      setError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Unable to open payment recovery.",
+      );
+      setRecoveringPayment(false);
+    }
+  }
+
   const subscription = summary?.subscription ?? null;
   const hasUsableSubscription = summary
     ? isSubscriptionUsable(summary)
     : false;
   const canCancel = Boolean(
     subscription &&
-      CANCELLABLE_STATUSES.has(subscription.status.toLowerCase()) &&
-      !subscription.cancelAtCycleEnd,
+      (subscription.renewalScheduled ||
+        (CANCELLABLE_STATUSES.has(subscription.status.toLowerCase()) &&
+          !subscription.cancelAtCycleEnd)),
   );
+  const canRejoin = Boolean(
+    subscription &&
+      !subscription.renewalScheduled &&
+      (subscription.cancelAtCycleEnd ||
+        REJOINABLE_STATUSES.has(subscription.status.toLowerCase())),
+  );
+  const renewalStartsAt = formatBillingDate(
+    subscription?.renewalStartsAt ?? null,
+  );
+  const gracePeriodEndsAt = formatBillingDate(
+    subscription?.gracePeriodEndsAt ?? null,
+  );
+  const recoveryCancelAt = formatBillingDate(
+    subscription?.recoveryCancelAt ?? null,
+  );
+  const needsPaymentRecovery = Boolean(summary?.recoveryCheckout);
 
   return (
     <section className={styles.card} aria-labelledby="eiva-plan-title">
@@ -290,23 +489,57 @@ export default function EivaPlanManagementCard({
               </div>
               <div className={styles.detail}>
                 <span>
-                  {subscription?.cancelAtCycleEnd
-                    ? "Standard access until"
-                    : hasUsableSubscription
-                      ? "Next renewal"
-                      : "Standard plan"}
+                  {subscription?.renewalScheduled
+                    ? "Next renewal"
+                    : subscription?.cancelAtCycleEnd
+                      ? "Standard access until"
+                      : hasUsableSubscription
+                        ? "Next renewal"
+                        : "Standard plan"}
                 </span>
                 <strong>
-                  {subscription?.cancelAtCycleEnd && currentPeriodEnd
-                    ? currentPeriodEnd
-                    : hasUsableSubscription && currentPeriodEnd
+                  {subscription?.renewalScheduled && renewalStartsAt
+                    ? renewalStartsAt
+                    : subscription?.cancelAtCycleEnd && currentPeriodEnd
                       ? currentPeriodEnd
-                      : "₹99 / month"}
+                      : hasUsableSubscription && currentPeriodEnd
+                        ? currentPeriodEnd
+                        : "₹99 / month"}
                 </strong>
               </div>
             </div>
 
-            {subscription?.cancelAtCycleEnd ? (
+            {subscription?.status === "pending" ? (
+              <div className={styles.paymentNotice}>
+                <TriangleAlert aria-hidden="true" />
+                <p>
+                  Renewal payment pending. Razorpay is retrying the charge.
+                  {gracePeriodEndsAt
+                    ? ` Standard access remains available until ${gracePeriodEndsAt}.`
+                    : " Update your payment method to avoid interruption."}
+                </p>
+              </div>
+            ) : subscription?.status === "halted" ? (
+              <div className={styles.paymentNotice}>
+                <TriangleAlert aria-hidden="true" />
+                <p>
+                  Paid access is paused because payment retries were exhausted.
+                  {recoveryCancelAt
+                    ? ` Resolve payment before ${recoveryCancelAt} to avoid automatic cancellation.`
+                    : " Update your payment method to restore Standard."}
+                </p>
+              </div>
+            ) : subscription?.renewalScheduled ? (
+              <div className={styles.notice}>
+                <CalendarClock aria-hidden="true" />
+                <p>
+                  Renewal restored.
+                  {renewalStartsAt
+                    ? ` Your current access continues, and your next ₹99 charge is scheduled for ${renewalStartsAt}.`
+                    : " Your current access continues without interruption."}
+                </p>
+              </div>
+            ) : subscription?.cancelAtCycleEnd ? (
               <div className={styles.notice}>
                 <CalendarClock aria-hidden="true" />
                 <p>
@@ -337,7 +570,7 @@ export default function EivaPlanManagementCard({
                   You will not be charged again.
                   {currentPeriodEnd
                     ? ` Your Standard access will continue until ${currentPeriodEnd}.`
-                    : " Your Standard access will continue until the end of this billing period."}
+                    : " Your subscription will be cancelled immediately."}
                 </p>
               </div>
               <div className={styles.confirmationActions}>
@@ -365,6 +598,18 @@ export default function EivaPlanManagementCard({
               <Link className={styles.primaryLink} href="/chat">
                 {hasUsableSubscription ? "Open EIVA" : "Continue to EIVA"}
               </Link>
+              {needsPaymentRecovery ? (
+                <button
+                  type="button"
+                  className={styles.rejoinButton}
+                  onClick={() => void handleRecoverPayment()}
+                  disabled={recoveringPayment}
+                >
+                  {recoveringPayment
+                    ? "Opening Razorpay..."
+                    : "Update payment method"}
+                </button>
+              ) : null}
               {canCancel ? (
                 <button
                   type="button"
@@ -376,6 +621,16 @@ export default function EivaPlanManagementCard({
                   }}
                 >
                   Cancel subscription
+                </button>
+              ) : null}
+              {canRejoin ? (
+                <button
+                  type="button"
+                  className={styles.rejoinButton}
+                  onClick={() => void handleRejoinSubscription()}
+                  disabled={rejoining}
+                >
+                  {rejoining ? "Preparing rejoin..." : "Rejoin Standard"}
                 </button>
               ) : null}
             </div>

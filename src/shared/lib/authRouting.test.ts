@@ -5,6 +5,7 @@ import {
   buildAuthHref,
   clearRememberedAdminSession,
   hasRememberedAdminSession,
+  rememberProfileCompletion,
   resolveAuthenticatedDestination,
   normalizeAuthTypeHint,
   verifyAdminSession,
@@ -152,5 +153,43 @@ test('admin session verification is remembered for the current browser session',
   } finally {
     fetchMock.mock.restore();
     clearRememberedAdminSession();
+  }
+});
+
+test('completed onboarding replaces a stale incomplete profile cache entry', async () => {
+  const accessToken = 'new-healie-access-token';
+  const fetchMock = mock.method(globalThis, 'fetch', async () =>
+    jsonResponse({ authenticated: true, profile_complete: false }),
+  );
+
+  try {
+    assert.equal(
+      await resolveAuthenticatedDestination({
+        accessToken,
+        userRole: 'healie',
+        nextPath: '/chat?sync_guest=true',
+        typeHint: 'healie',
+      }),
+      '/healie/onboarding?next=%2Fchat%3Fsync_guest%3Dtrue',
+    );
+
+    rememberProfileCompletion({
+      accessToken,
+      type: 'healie',
+      complete: true,
+    });
+
+    assert.equal(
+      await resolveAuthenticatedDestination({
+        accessToken,
+        userRole: 'healie',
+        nextPath: '/chat?sync_guest=true',
+        typeHint: 'healie',
+      }),
+      '/chat?sync_guest=true',
+    );
+    assert.equal(fetchMock.mock.callCount(), 1);
+  } finally {
+    fetchMock.mock.restore();
   }
 });

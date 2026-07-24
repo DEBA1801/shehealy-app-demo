@@ -37,7 +37,7 @@ test("guest sync can start from the return query and clears data only on success
   assert.match(chatComponentSource, /if \(!syncData\.chat_session_id\)/);
 
   const successCleanupIndex = chatComponentSource.indexOf(
-    'localStorage.removeItem("guest_sync_pending")',
+    'localStorage.removeItem("guest_chat_messages")',
   );
   const failedResponseIndex = chatComponentSource.indexOf(
     "if (!syncData.chat_session_id)",
@@ -47,6 +47,22 @@ test("guest sync can start from the return query and clears data only on success
   assert.doesNotMatch(
     chatComponentSource,
     /finally \{\s*localStorage\.removeItem\("guest_sync_pending"\)/,
+  );
+});
+
+test("stale guest sync state does not block a signed-in assessment or chat", () => {
+  assert.match(chatComponentSource, /guestSyncAttemptedRef\.current = true/);
+  assert.match(
+    chatComponentSource,
+    /if \(!guestMessagesRaw \|\| !guestAnswersRaw\) \{[\s\S]*localStorage\.removeItem\("guest_sync_pending"\)/,
+  );
+  assert.doesNotMatch(
+    chatComponentSource,
+    /We could not find the guest conversation to save/,
+  );
+  assert.match(
+    chatComponentSource,
+    /if \(!chatSessionId && !assessmentSessionId\) \{[\s\S]*router\.replace\("\/healie"\)/,
   );
 });
 

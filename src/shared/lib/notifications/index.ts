@@ -7,6 +7,8 @@ import {
   assertEmailDispatchConfiguration,
   buildAppUrl,
   getAdminAlertEmails,
+  getAdminWebhookUrl,
+  getAppBaseUrl,
   getEmailProviderName,
   getEmailReplyToAddress,
   getResendWebhookSecret,
@@ -432,6 +434,244 @@ async function persistAdminNotificationEvent(
       })
     )
   );
+}
+
+/**
+ * Sends a real-time notification to the configured admin Slack/Discord webhook URL.
+ */
+export async function sendAdminWebhookNotification(params: {
+  appointmentId: string;
+  healieUserId: string;
+  healerUserId?: string;
+  healerName?: string | null;
+  startsAt: string;
+  consultationMode: string;
+}): Promise<void> {
+  try {
+    const webhookUrl = getAdminWebhookUrl();
+    if (!webhookUrl) {
+      logEmailEvent('info', 'Admin webhook notification skipped (ADMIN_WEBHOOK_URL not configured).', {
+        appointmentId: params.appointmentId,
+      });
+      return;
+    }
+
+    // Fetch the detailed appointment record
+    const { data: appointment, error: appointmentError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from('appointments')
+          .select('*')
+          .eq('id', params.appointmentId)
+          .maybeSingle())(),
+      8000
+    );
+
+    if (appointmentError) {
+      logEmailEvent('warn', 'Failed to retrieve appointment details for admin webhook.', {
+        appointmentId: params.appointmentId,
+        error: appointmentError.message,
+      });
+    }
+
+    // Fetch the healer profile for contact details
+    const targetHealerUserId = appointment?.healer_user_id || params.healerUserId;
+    const { data: healerProfile } = targetHealerUserId
+      ? await withTimeout(
+          (async () =>
+            supabaseServer
+              .from('healer_profiles')
+              .select('phone_number, specialization')
+              .eq('user_id', targetHealerUserId)
+              .maybeSingle())(),
+          8000
+        )
+      : { data: null };
+
+    // Resolve details
+    const healie = await getAuthUserContact(params.healieUserId);
+    const personalSnapshot = appointment?.personal_snapshot as any;
+    
+    const healieName = healie?.full_name || personalSnapshot?.full_name || 'Unknown Healie';
+    const healieEmail = healie?.email || personalSnapshot?.email || 'No email';
+    const healiePhone = personalSnapshot?.phone_number || 'Not provided';
+
+    const healerName = params.healerName?.trim() ||
+      (params.healerUserId
+        ? await getDisplayNameForUser(params.healerUserId, 'SheHealy healer')
+        : 'SheHealy healer');
+    const healerPhone = healerProfile?.phone_number || 'Not provided';
+    const healerSpecialization = healerProfile?.specialization || 'Not specified';
+
+    // Time conversions (IST and UTC)
+    const startsAt = appointment?.starts_at || params.startsAt;
+    const dateObj = new Date(startsAt);
+    
+    const timeIST = dateObj.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const timeUTC = dateObj.toLocaleString('en-US', {
+      timeZone: 'UTC',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+
+    // Formatting fee/charge details
+    const chargeType = appointment?.consultation_charge_type || 'free';
+    const finalPrice = appointment?.final_price_amount ?? appointment?.price_amount;
+    const currency = appointment?.currency || 'INR';
+
+    let paymentText = 'Free Consultation';
+    let discountInfo = '';
+
+    if (chargeType === 'paid' || (finalPrice !== null && finalPrice > 0)) {
+      paymentText = `₹${finalPrice} ${currency}`;
+      if (appointment?.discount_coupon_code) {
+        discountInfo = `\n• *Coupon:* ${appointment.discount_coupon_code} (Saved ₹${appointment.discount_amount || 0})`;
+      }
+    }
+
+    const bookingNotes = appointment?.booking_notes?.trim() || 'None';
+
+    const appBaseUrl = getAppBaseUrl();
+    const adminBaseUrl = appBaseUrl.includes('localhost')
+      ? 'http://localhost:3000'
+      : appBaseUrl.includes('ngrok')
+        ? 'https://shehealy.com'
+        : appBaseUrl;
+    const adminUrl = `${adminBaseUrl}/admin/appointments/${params.appointmentId}`;
+
+    // Build fallback text content
+    const textContent = `📅 *New Consultation Booked!*\n\n` +
+      `👤 *Patient:* ${healieName} (${healiePhone})\n` +
+      `🩺 *Doctor:* ${healerName} (${healerPhone})\n` +
+      `⏰ *IST Time:* ${timeIST} (Asia/Kolkata)\n` +
+      `🖥️ *Mode:* ${params.consultationMode}\n` +
+      `💳 *Fee:* ${paymentText}\n` +
+      `🔗 *Admin Link:* <${adminUrl}|View Details>`;
+
+    const payload: any = {
+      text: textContent,
+    };
+
+    // Format if Slack-specific (using high-fidelity Block Kit)
+    if (webhookUrl.includes('hooks.slack.com') || webhookUrl.includes('slack.com')) {
+      payload.blocks = [
+        {
+          type: "header",
+          text: {
+            type: "plain_text",
+            text: "📅 New Consultation Booked!",
+            emoji: true
+          }
+        },
+        {
+          type: "divider"
+        },
+        {
+          type: "section",
+          fields: [
+            {
+              type: "mrkdwn",
+              text: `👤 *Patient (Healie):*\n• *Name:* ${healieName}\n• *Email:* ${healieEmail}\n• *Phone:* ${healiePhone}`
+            },
+            {
+              type: "mrkdwn",
+              text: `🩺 *Doctor (Healer):*\n• *Name:* ${healerName}\n• *Specialization:* ${healerSpecialization}\n• *Phone:* ${healerPhone}`
+            }
+          ]
+        },
+        {
+          type: "divider"
+        },
+        {
+          type: "section",
+          fields: [
+            {
+              type: "mrkdwn",
+              text: `⏰ *Scheduled Time:*\n• *IST:* ${timeIST} (IST)\n• *UTC:* ${timeUTC} (UTC)`
+            },
+            {
+              type: "mrkdwn",
+              text: `🖥️ *Consultation details:*\n• *Mode:* ${params.consultationMode}\n• *Status:* ${appointment?.status || 'requested'}\n• *Fee:* ${paymentText}${discountInfo}`
+            }
+          ]
+        },
+        {
+          type: "divider"
+        },
+        {
+          type: "section",
+          text: {
+            type: "mrkdwn",
+            text: `:memo: *Patient Booking Notes:*\n\`\`\`${bookingNotes}\`\`\``
+          }
+        },
+        {
+          type: "divider"
+        },
+        {
+          type: "actions",
+          elements: [
+            {
+              type: "button",
+              text: {
+                type: "plain_text",
+                text: "View Details in Admin Panel",
+                emoji: true
+              },
+              url: adminUrl,
+              style: "primary"
+            }
+          ]
+        }
+      ];
+    } else if (webhookUrl.includes('discord.com')) {
+      payload.content = "📅 **New Consultation Booked!**";
+      payload.embeds = [
+        {
+          title: "Appointment Details",
+          url: adminUrl,
+          color: 0x9333ea,
+          fields: [
+            { name: "👤 Patient (Healie)", value: `• **Name:** ${healieName}\n• **Email:** ${healieEmail}\n• **Phone:** ${healiePhone}`, inline: true },
+            { name: "🩺 Doctor (Healer)", value: `• **Name:** ${healerName}\n• **Specialization:** ${healerSpecialization}\n• **Phone:** ${healerPhone}`, inline: true },
+            { name: "⏰ Scheduled Time", value: `• **IST:** ${timeIST}\n• **UTC:** ${timeUTC}`, inline: false },
+            { name: "🖥️ Consultation Details", value: `• **Mode:** ${params.consultationMode}\n• **Status:** ${appointment?.status || 'requested'}\n• **Fee:** ${paymentText}${discountInfo}`, inline: false },
+            { name: "📝 Patient Booking Notes", value: bookingNotes, inline: false }
+          ],
+          timestamp: new Date().toISOString()
+        }
+      ];
+    }
+
+    const response = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const responseText = await response.text();
+      logEmailEvent('warn', 'Failed to dispatch webhook notification to admin.', {
+        status: response.status,
+        statusText: response.statusText,
+        responseText,
+      });
+    } else {
+      logEmailEvent('info', 'Admin webhook notification dispatched successfully.', {
+        appointmentId: params.appointmentId,
+      });
+    }
+  } catch (error) {
+    logEmailEvent('warn', 'Error while executing admin webhook notification.', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 async function getAppointmentLookup(appointmentId: string): Promise<AppointmentLookup | null> {
@@ -1809,6 +2049,16 @@ export async function queueAppointmentRequestedNotification(params: {
     startsAt: params.startsAt,
   });
 
+  // Notify admins in real-time via Slack webhook (if configured)
+  await sendAdminWebhookNotification({
+    appointmentId: params.appointmentId,
+    healieUserId: params.healieUserId,
+    healerUserId: params.healerUserId,
+    healerName: params.healerName,
+    startsAt: params.startsAt,
+    consultationMode: params.consultationMode,
+  });
+
   if (!healie?.email) {
     return;
   }
@@ -2922,6 +3172,75 @@ export const emailTemplatePreviewExamples: {
       healer_name: 'Dr. Maya Kapoor',
       admin_appointment_url: buildAppUrl('/admin/appointments/demo'),
       summary: 'Healie requested cancellation. Review payment handling before cancelling the consultation.',
+    },
+  },
+  {
+    templateKey: 'eiva_subscription_started',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      amount_subunits: 9900,
+      currency: 'INR',
+      billing_interval: 'month',
+      subscription_id: 'sub_demo_eiva',
+      started_at: new Date().toISOString(),
+      next_billing_at: new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString(),
+      manage_url: buildAppUrl('/healie/profile'),
+    },
+  },
+  {
+    templateKey: 'eiva_subscription_cancelled',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      subscription_id: 'sub_demo_eiva_cancelled',
+      access_ends_at: new Date(Date.now() + 20 * 24 * 60 * 60_000).toISOString(),
+      manage_url: buildAppUrl('/healie/profile'),
+    },
+  },
+  {
+    templateKey: 'eiva_subscription_rejoined',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      amount_subunits: 9900,
+      currency: 'INR',
+      billing_interval: 'month',
+      subscription_id: 'sub_demo_eiva_rejoined',
+      next_billing_at: new Date(Date.now() + 20 * 24 * 60 * 60_000).toISOString(),
+      manage_url: buildAppUrl('/healie/profile'),
+    },
+  },
+  {
+    templateKey: 'eiva_payment_pending',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      grace_ends_at: new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString(),
+      manage_url: buildAppUrl('/healie/profile'),
+    },
+  },
+  {
+    templateKey: 'eiva_payment_halted',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      recovery_cancel_at: new Date(Date.now() + 7 * 24 * 60 * 60_000).toISOString(),
+      manage_url: buildAppUrl('/healie/profile'),
+    },
+  },
+  {
+    templateKey: 'eiva_payment_recovered',
+    recipientRole: 'healie',
+    payload: {
+      healie_name: 'Aanya',
+      plan_name: 'Standard',
+      manage_url: buildAppUrl('/healie/profile'),
     },
   },
 ];

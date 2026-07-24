@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   buildAuthHref,
   buildOnboardingHref,
+  rememberProfileCompletion,
   resolveAuthenticatedDestination,
 } from "@/src/shared/lib/authRouting";
 import {
@@ -201,6 +202,11 @@ export default function HealieAuthPage({ nextPath }: HealieAuthPageProps) {
         );
       }
 
+      rememberProfileCompletion({
+        accessToken,
+        type: "healie",
+        complete: true,
+      });
       router.replace(resolvedNextPath);
     } catch (caughtError) {
       setError(

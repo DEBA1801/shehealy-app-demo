@@ -207,6 +207,18 @@ export function clearRememberedAdminSession(): void {
   adminSessionPromiseCache.clear();
 }
 
+export function rememberProfileCompletion(params: {
+  accessToken: string;
+  type: AuthUserType;
+  complete: boolean;
+}): void {
+  const type = normalizeAuthUserType(params.type);
+  const cacheKey = `${type}:${params.accessToken}`;
+
+  profileCompletionPromiseCache.delete(cacheKey);
+  setCacheValue(profileCompletionCache, cacheKey, params.complete);
+}
+
 export function buildAuthHref(params?: {
   nextPath?: string;
   type?: AuthUserType;

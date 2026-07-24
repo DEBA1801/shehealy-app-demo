@@ -60,6 +60,10 @@ export function getAdminAlertEmails(): string[] {
     .filter(Boolean);
 }
 
+export function getAdminWebhookUrl(): string | null {
+  return process.env.ADMIN_WEBHOOK_URL?.trim() || null;
+}
+
 export function isHealerEmailDeliveryDisabled(): boolean {
   return isTruthyEnvFlag(process.env.DISABLE_HEALER_EMAIL_DELIVERY);
 }

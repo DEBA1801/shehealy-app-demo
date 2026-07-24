@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "crons": [
     {
-      "path": "/api/internal/email/dispatch",
+      "path": "/api/internal/maintenance/daily",
       "schedule": "0 0 * * *"
     },
     {

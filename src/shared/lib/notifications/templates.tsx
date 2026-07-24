@@ -1108,6 +1108,192 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'eiva_subscription_cancelled': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_subscription_cancelled'];
+      const accessMessage = typedPayload.access_ends_at
+        ? `Your current paid access continues until ${formatNotificationDateTime(typedPayload.access_ends_at)}. You will not be charged again after that date.`
+        : 'Your subscription has ended and no further recurring charges are scheduled.';
+
+      return {
+        templateKey,
+        subject: `Your EIVA ${typedPayload.plan_name} renewal is cancelled`,
+        textFallback: `Hello ${typedPayload.healie_name}, your EIVA ${typedPayload.plan_name} renewal has been cancelled. ${accessMessage} Subscription reference: ${typedPayload.subscription_id}. Manage your plan at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your EIVA ${typedPayload.plan_name} renewal is cancelled.`}
+            eyebrow="EIVA subscription"
+            heading="Your renewal is cancelled"
+            intro={`Hello ${typedPayload.healie_name}, automatic renewal for your ${typedPayload.plan_name} plan has been cancelled.`}
+            ctaLabel="Manage EIVA plan"
+            ctaHref={typedPayload.manage_url}
+          >
+            {card(
+              'Cancellation details',
+              detailList([
+                { label: 'Plan', value: typedPayload.plan_name },
+                {
+                  label: 'Access available until',
+                  value: typedPayload.access_ends_at
+                    ? formatNotificationDateTime(typedPayload.access_ends_at)
+                    : 'Ended',
+                },
+                {
+                  label: 'Subscription reference',
+                  value: typedPayload.subscription_id,
+                },
+              ]),
+              'soft'
+            )}
+            {actionReminder(accessMessage)}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'eiva_subscription_rejoined': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_subscription_rejoined'];
+      const amount = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: typedPayload.currency,
+        maximumFractionDigits: 0,
+      }).format(typedPayload.amount_subunits / 100);
+      const nextBilling = formatNotificationDateTime(
+        typedPayload.next_billing_at,
+      );
+
+      return {
+        templateKey,
+        subject: `You have rejoined EIVA ${typedPayload.plan_name}`,
+        textFallback: `Hello ${typedPayload.healie_name}, your EIVA ${typedPayload.plan_name} renewal is restored. Your existing paid access continues without a second plan charge today. Your next ${amount} charge is scheduled for ${nextBilling}. Subscription reference: ${typedPayload.subscription_id}. Manage your plan at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview={`Your EIVA ${typedPayload.plan_name} renewal is restored.`}
+            eyebrow="EIVA subscription"
+            heading="You have rejoined"
+            intro={`Hello ${typedPayload.healie_name}, your current paid access continues and automatic renewal for your ${typedPayload.plan_name} plan is restored.`}
+            ctaLabel="Continue with EIVA"
+            ctaHref={typedPayload.manage_url}
+          >
+            {card(
+              'Renewal details',
+              detailList([
+                { label: 'Plan', value: typedPayload.plan_name },
+                {
+                  label: 'Price',
+                  value: `${amount} per ${typedPayload.billing_interval}`,
+                },
+                { label: 'Next billing', value: nextBilling },
+                {
+                  label: 'Subscription reference',
+                  value: typedPayload.subscription_id,
+                },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              `There is no second ${typedPayload.plan_name} plan charge today. Your next ${amount} charge is scheduled for ${nextBilling}.`
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'eiva_payment_pending': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_payment_pending'];
+
+      return {
+        templateKey,
+        subject: 'Action needed: your EIVA payment did not go through',
+        textFallback: `Hello ${typedPayload.healie_name}, we could not renew your EIVA ${typedPayload.plan_name} plan. Your access remains available during the payment grace period ending ${formatNotificationDateTime(typedPayload.grace_ends_at)}. Update your payment method at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your EIVA renewal payment needs attention."
+            eyebrow="EIVA billing"
+            heading="Your renewal payment did not go through"
+            intro={`Hello ${typedPayload.healie_name}, Razorpay will retry the payment while your ${typedPayload.plan_name} plan remains in its grace period.`}
+            ctaLabel="Update payment method"
+            ctaHref={typedPayload.manage_url}
+          >
+            {card(
+              'Recovery window',
+              detailList([
+                { label: 'Plan', value: typedPayload.plan_name },
+                {
+                  label: 'Grace period ends',
+                  value: formatNotificationDateTime(typedPayload.grace_ends_at),
+                },
+              ]),
+              'alert'
+            )}
+            {actionReminder(
+              'Update your payment method before the grace period ends to avoid interruption.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'eiva_payment_halted': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_payment_halted'];
+
+      return {
+        templateKey,
+        subject: 'Your EIVA Standard access is paused',
+        textFallback: `Hello ${typedPayload.healie_name}, Razorpay exhausted the retries for your EIVA ${typedPayload.plan_name} payment, so paid access is paused. Update your payment method before ${formatNotificationDateTime(typedPayload.recovery_cancel_at)} to avoid cancellation. Manage billing at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your EIVA access is paused until billing is resolved."
+            eyebrow="EIVA billing"
+            heading="Your paid access is paused"
+            intro={`Hello ${typedPayload.healie_name}, the renewal retries for your ${typedPayload.plan_name} plan were unsuccessful.`}
+            ctaLabel="Resolve payment"
+            ctaHref={typedPayload.manage_url}
+          >
+            {card(
+              'What happens next',
+              detailList([
+                { label: 'Plan', value: typedPayload.plan_name },
+                {
+                  label: 'Recovery deadline',
+                  value: formatNotificationDateTime(
+                    typedPayload.recovery_cancel_at
+                  ),
+                },
+              ]),
+              'alert'
+            )}
+            {actionReminder(
+              'Update your payment method before the recovery deadline. Otherwise, this subscription will be cancelled automatically.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
+    case 'eiva_payment_recovered': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['eiva_payment_recovered'];
+
+      return {
+        templateKey,
+        subject: 'Your EIVA payment has recovered',
+        textFallback: `Hello ${typedPayload.healie_name}, your EIVA ${typedPayload.plan_name} subscription is active again. Continue with EIVA at ${typedPayload.manage_url}.`,
+        reactNode: (
+          <EmailLayout
+            preview="Your EIVA plan is active again."
+            eyebrow="EIVA billing"
+            heading="Your plan is active again"
+            intro={`Hello ${typedPayload.healie_name}, your payment was completed and your ${typedPayload.plan_name} plan is back in good standing.`}
+            ctaLabel="Continue with EIVA"
+            ctaHref={typedPayload.manage_url}
+          >
+            {actionReminder(
+              'No further billing action is needed. Thank you for resolving the payment.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     case 'contact_inquiry_submitted': {
       const typedPayload =
         payload as EmailNotificationPayloadMap['contact_inquiry_submitted'];

@@ -36,6 +36,10 @@ import { buildGuestChatRequestContext } from "@/src/features/healie/lib/guestCha
 import { clientAuthedFetchJson } from "@/src/shared/lib/clientSession";
 import { buildAssessmentSummary } from "@/src/shared/lib/assessmentSummary";
 import { mentalFlow } from "@/src/features/healie/lib/mentalFlow";
+import {
+  loadRazorpayCheckout,
+  type RazorpayCheckoutWindow,
+} from "@/src/shared/lib/payments/razorpayCheckout";
 
 const GUEST_MESSAGE_LIMIT = 15;
 
@@ -53,71 +57,6 @@ type EivaEntitlement = {
     interval: "month";
   };
 };
-
-type RazorpaySubscriptionSuccess = {
-  razorpay_payment_id: string;
-  razorpay_subscription_id: string;
-  razorpay_signature: string;
-};
-
-type RazorpaySubscriptionOptions = {
-  key: string;
-  subscription_id: string;
-  name: string;
-  description: string;
-  prefill: { name: string; email: string; contact: string };
-  theme: { color: string };
-  handler: (response: RazorpaySubscriptionSuccess) => void;
-  modal: { ondismiss: () => void };
-};
-
-type RazorpaySubscriptionInstance = {
-  open: () => void;
-  on: (
-    event: "payment.failed",
-    callback: (response: { error?: { description?: string } }) => void,
-  ) => void;
-};
-
-type EivaRazorpayWindow = {
-  Razorpay?: new (
-    options: RazorpaySubscriptionOptions,
-  ) => RazorpaySubscriptionInstance;
-};
-
-function loadRazorpayCheckout(): Promise<void> {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Razorpay Checkout is unavailable."));
-  }
-
-  if ((window as unknown as EivaRazorpayWindow).Razorpay) {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[src="https://checkout.razorpay.com/v1/checkout.js"]',
-    );
-
-    if (existing) {
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener(
-        "error",
-        () => reject(new Error("Failed to load Razorpay Checkout.")),
-        { once: true },
-      );
-      return;
-    }
-
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () =>
-      reject(new Error("Failed to load Razorpay Checkout."));
-    document.body.appendChild(script);
-  });
-}
 
 type ChatSessionRecord = {
   id: string;
@@ -554,6 +493,7 @@ export default function EivaChatPage({
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const assistantMessageRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const hydratedChatSessionIdRef = useRef<string | null>(null);
+  const guestSyncAttemptedRef = useRef(false);
 
   const [chatSession, setChatSession] = useState<ChatSessionRecord | null>(
     null,
@@ -754,53 +694,63 @@ export default function EivaChatPage({
       const syncPending =
         searchParams.get("sync_guest") === "true" ||
         localStorage.getItem("guest_sync_pending") === "true";
-      if (syncPending && !guestMode) {
+      if (syncPending && !guestMode && !guestSyncAttemptedRef.current) {
+        guestSyncAttemptedRef.current = true;
         setSyncingGuest(true);
         try {
           const guestMessagesRaw = localStorage.getItem("guest_chat_messages");
           const guestAnswersRaw = localStorage.getItem("guest_assessment_answers");
 
           if (!guestMessagesRaw || !guestAnswersRaw) {
-            throw new Error(
-              "We could not find the guest conversation to save. Please return to the guest preview and try again.",
-            );
+            // A completed or abandoned guest handoff can leave this marker in
+            // storage. It must never prevent a real signed-in chat from loading.
+            localStorage.removeItem("guest_sync_pending");
+
+            if (!chatSessionId && !assessmentSessionId) {
+              router.replace("/healie");
+              setLoading(false);
+              setAuthLoading(false);
+              return;
+            }
+          } else {
+            const guestMessages = JSON.parse(guestMessagesRaw);
+            const guestAnswers = JSON.parse(guestAnswersRaw);
+
+            const syncData = await clientAuthedFetchJson<{
+              chat_session_id?: string;
+            }>("/api/chat/sync-guest", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              defaultErrorMessage:
+                "We could not save your guest conversation. Your account is ready, so you can start a new check-in and try again.",
+              body: JSON.stringify({
+                messages: guestMessages,
+                answers: guestAnswers,
+              }),
+            });
+
+            if (!syncData.chat_session_id) {
+              throw new Error(
+                "We could not save your guest conversation. Your account is ready, so you can start a new check-in and try again.",
+              );
+            }
+
+            localStorage.removeItem("guest_sync_pending");
+            localStorage.removeItem("guest_chat_messages");
+            localStorage.removeItem("guest_assessment_answers");
+            localStorage.removeItem("guest_assessment_completed");
+
+            router.replace(`/chat?chat_session_id=${syncData.chat_session_id}`);
+            return;
           }
-
-          const guestMessages = JSON.parse(guestMessagesRaw);
-          const guestAnswers = JSON.parse(guestAnswersRaw);
-
-          const syncData = await clientAuthedFetchJson<{
-            chat_session_id?: string;
-          }>("/api/chat/sync-guest", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            defaultErrorMessage:
-              "We could not save your guest conversation.",
-            body: JSON.stringify({
-              messages: guestMessages,
-              answers: guestAnswers,
-            }),
-          });
-
-          if (!syncData.chat_session_id) {
-            throw new Error("We could not save your guest conversation.");
-          }
-
-          localStorage.removeItem("guest_sync_pending");
-          localStorage.removeItem("guest_chat_messages");
-          localStorage.removeItem("guest_assessment_answers");
-          localStorage.removeItem("guest_assessment_completed");
-
-          router.replace(`/chat?chat_session_id=${syncData.chat_session_id}`);
-          return;
         } catch (syncErr) {
           console.error("Guest sync failed:", syncErr);
           setError(
             syncErr instanceof Error
               ? syncErr.message
-              : "We could not save your guest conversation.",
+              : "We could not save your guest conversation. Your account is ready, so you can start a new check-in and try again.",
           );
           setLoading(false);
           setAuthLoading(false);
@@ -1277,7 +1227,7 @@ export default function EivaChatPage({
       });
       await loadRazorpayCheckout();
 
-      const RazorpayConstructor = (window as unknown as EivaRazorpayWindow)
+      const RazorpayConstructor = (window as unknown as RazorpayCheckoutWindow)
         .Razorpay;
 
       if (!RazorpayConstructor) {

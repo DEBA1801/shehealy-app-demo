@@ -15,7 +15,8 @@
 .planNameRow,
 .loading,
 .loadError,
-.notice {
+.notice,
+.paymentNotice {
   display: flex;
   align-items: center;
 }
@@ -245,6 +246,30 @@
   color: var(--color-shehealy-ink);
 }
 
+.paymentNotice {
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-shehealy-rose-border);
+  border-radius: 12px;
+  background: var(--color-shehealy-rose-soft);
+  color: var(--color-shehealy-rose-text);
+}
+
+.paymentNotice svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+}
+
+.paymentNotice p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
 .notice svg {
   flex: 0 0 auto;
   width: 18px;
@@ -284,6 +309,7 @@
 
 .primaryLink,
 .cancelButton,
+.rejoinButton,
 .keepButton,
 .cancelConfirmButton {
   display: inline-flex;
@@ -314,17 +340,30 @@
   opacity: 0.88;
 }
 
-.cancelButton,
-.keepButton {
+.cancelButton {
   border: 1px solid var(--color-shehealy-line-strong);
   background: var(--color-shehealy-surface-card);
   color: var(--color-shehealy-ink);
 }
 
-.cancelButton:hover,
-.keepButton:hover {
+.cancelButton:hover {
   border-color: var(--color-shehealy-accent-border);
   background: var(--color-shehealy-accent-soft);
+}
+
+.rejoinButton {
+  border: 1px solid var(--color-shehealy-lilac-500);
+  background: var(--color-shehealy-lilac-500);
+  color: white;
+}
+
+.rejoinButton:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.rejoinButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .confirmation {
@@ -355,14 +394,25 @@
   gap: 10px;
 }
 
-.cancelConfirmButton {
+.keepButton {
   border: 1px solid var(--color-shehealy-rose-text);
   background: var(--color-shehealy-rose-text);
   color: white;
 }
 
-.cancelConfirmButton:hover:not(:disabled) {
+.keepButton:hover:not(:disabled) {
   opacity: 0.88;
+}
+
+.cancelConfirmButton {
+  border: 1px solid var(--color-shehealy-line-strong);
+  background: var(--color-shehealy-surface-card);
+  color: var(--color-shehealy-ink);
+}
+
+.cancelConfirmButton:hover:not(:disabled) {
+  border-color: var(--color-shehealy-accent-border);
+  background: var(--color-shehealy-accent-soft);
 }
 
 .keepButton:disabled,
@@ -373,6 +423,7 @@
 
 .primaryLink:focus-visible,
 .cancelButton:focus-visible,
+.rejoinButton:focus-visible,
 .keepButton:focus-visible,
 .cancelConfirmButton:focus-visible,
 .retryButton:focus-visible {
@@ -412,6 +463,7 @@
 
   .primaryLink,
   .cancelButton,
+  .rejoinButton,
   .keepButton,
   .cancelConfirmButton {
     width: 100%;
@@ -421,6 +473,7 @@
 @media (prefers-reduced-motion: reduce) {
   .primaryLink,
   .cancelButton,
+  .rejoinButton,
   .keepButton,
   .cancelConfirmButton,
   .retryButton {
