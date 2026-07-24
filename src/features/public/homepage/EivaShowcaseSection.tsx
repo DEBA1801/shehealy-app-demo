@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useMotionValue, useTransform, useAnimationFrame } from "framer-motion";
 import { SectionReveal } from "@/src/features/public/homepage/SectionReveal";
 import {
   Smile,
@@ -25,20 +25,97 @@ const features = [
   { title: "Hormone Tracking", icon: CalendarHeart, color: "bg-pink-50 text-pink-500 border-pink-100" }
 ];
 
+interface OrbitBadgeProps {
+  feat: typeof features[number];
+  index: number;
+  total: number;
+  rotation: any;
+  dimensions: { rx: number; ry: number };
+}
+
+function OrbitBadge({
+  feat,
+  index,
+  total,
+  rotation,
+  dimensions
+}: OrbitBadgeProps) {
+  const Icon = feat.icon;
+
+  const angleOffset = (index * 2 * Math.PI) / total;
+
+  // Derive layout properties directly from the rotation motion value.
+  // This updates the DOM styles directly without causing any React component re-renders.
+  const transform = useTransform(rotation, (r: number) => {
+    const itemAngle = r + angleOffset;
+    const x = dimensions.rx * Math.cos(itemAngle);
+    const y = dimensions.ry * Math.sin(itemAngle);
+    const depth = Math.sin(itemAngle); // -1 is back, 1 is front
+    const scale = 0.8 + 0.25 * (depth + 1) / 2; // scale in [0.8, 1.05]
+    return `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`;
+  });
+
+  const opacity = useTransform(rotation, (r: number) => {
+    const itemAngle = r + angleOffset;
+    const depth = Math.sin(itemAngle);
+    return 0.45 + 0.55 * (depth + 1) / 2; // opacity in [0.45, 1.0]
+  });
+
+  const zIndex = useTransform(rotation, (r: number) => {
+    const itemAngle = r + angleOffset;
+    const depth = Math.sin(itemAngle);
+    return depth >= 0 ? 30 : 10;
+  });
+
+  const filter = useTransform(rotation, (r: number) => {
+    // Disable heavy depth blur filter on mobile (rx < 150) to optimize GPU repaints
+    if (dimensions.rx < 150) return "none";
+    const itemAngle = r + angleOffset;
+    const depth = Math.sin(itemAngle);
+    const blurVal = depth < 0 ? Math.abs(depth) * 1.5 : 0;
+    return blurVal > 0.25 ? `blur(${blurVal}px)` : "none";
+  });
+
+  return (
+    <motion.div
+      style={{
+        transform,
+        zIndex,
+        opacity,
+        filter,
+      }}
+      className="absolute left-1/2 top-1/2 flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3 py-1.5 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgba(114,92,149,0.06)] backdrop-blur-md transition-all duration-300 pointer-events-auto cursor-default hover:border-shehealy-lilac-200 hover:bg-white hover:shadow-[0_12px_35px_rgba(114,92,149,0.12)] select-none whitespace-nowrap min-w-[120px] sm:min-w-[170px]"
+    >
+      <div className={`flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
+        <Icon size={12} className="sm:w-4 sm:h-4" />
+      </div>
+      <span className="font-display text-[9px] sm:text-xs font-bold text-shehealy-ink leading-tight pr-1">
+        {feat.title}
+      </span>
+    </motion.div>
+  );
+}
+
 export function EivaShowcaseSection() {
   const shouldReduceMotion = useReducedMotion();
-  const [rotation, setRotation] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
-  const [dimensions, setDimensions] = useState({ rx: 320, ry: 80 });
+  const [dimensions, setDimensions] = useState({ rx: 220, ry: 60 });
   const [isMounted, setIsMounted] = useState(false);
 
-  // Handle responsive dimensions for the 3D orbit radius (balanced middle ground)
+  // Use a Framer Motion value for tracking rotation.
+  // This allows us to animate coordinates without triggering React re-renders.
+  const rotation = useMotionValue(0);
+
+  // Handle responsive dimensions for the 3D orbit radius
   useEffect(() => {
     setIsMounted(true);
     const handleResize = () => {
-      if (window.innerWidth < 640) {
-        setDimensions({ rx: 115, ry: 30 }); // Mobile
-      } else if (window.innerWidth < 1024) {
+      const width = window.innerWidth;
+      if (width < 640) {
+        // Mobile: calculate rx based on screen width to avoid clipping and maximize spacing
+        const rx = Math.max(105, Math.min(135, (width - 130) / 2));
+        setDimensions({ rx, ry: 45 }); // Keep ry at 45 to give vertical breathing room
+      } else if (width < 1024) {
         setDimensions({ rx: 160, ry: 45 }); // Tablet
       } else {
         setDimensions({ rx: 220, ry: 60 }); // Desktop
@@ -49,23 +126,14 @@ export function EivaShowcaseSection() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Frame loop for smooth constant rotation, pausing on hover
-  useEffect(() => {
+  // Framer Motion's optimized frame loop that updates the MotionValue directly.
+  // This callback executes inside requestAnimationFrame and does NOT trigger React renders.
+  useAnimationFrame((time, delta) => {
     if (isHovered || shouldReduceMotion) return;
-    let animId: number;
-    let lastTime = performance.now();
-
-    const update = (time: number) => {
-      const delta = time - lastTime;
-      lastTime = time;
-      // 0.00012 radians per ms (~52 seconds for a complete loop)
-      setRotation((prev) => (prev + delta * 0.00012) % (2 * Math.PI));
-      animId = requestAnimationFrame(update);
-    };
-
-    animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
-  }, [isHovered, shouldReduceMotion]);
+    const current = rotation.get();
+    // 0.00012 radians per ms (~52 seconds for a complete loop)
+    rotation.set((current + delta * 0.00012) % (2 * Math.PI));
+  });
 
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(180deg,#fffafc_0%,#f7f1fb_42%,#efe4f5_100%)] px-6 pt-36 pb-36 sm:px-8 sm:pt-44 sm:pb-44 lg:px-10 lg:pt-52 lg:pb-52">
@@ -163,10 +231,10 @@ export function EivaShowcaseSection() {
             <div
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
-              className="relative w-full h-[360px] sm:h-[480px] lg:h-[640px] pointer-events-none select-none flex items-center justify-center overflow-visible"
+              className="relative w-full h-[400px] sm:h-[480px] lg:h-[640px] pointer-events-none select-none flex items-center justify-center overflow-visible"
             >
               {/* Glow overlay behind mascot */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-[380px] sm:h-[380px] lg:w-[580px] lg:h-[580px] rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-[380px] sm:h-[380px] lg:w-[580px] lg:h-[580px] rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
 
               {/* Levitating Mascot */}
               <motion.div
@@ -174,7 +242,7 @@ export function EivaShowcaseSection() {
                 transition={shouldReduceMotion ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
                 className="relative z-20 pointer-events-none flex items-center justify-center"
               >
-                <div className="relative w-60 h-60 sm:w-[360px] sm:h-[360px] lg:w-[600px] lg:h-[600px] transition-transform duration-500 hover:scale-105">
+                <div className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] lg:w-[600px] lg:h-[600px] transition-transform duration-500 hover:scale-105">
                   <Image
                     src="/images/eiva/eiva.png"
                     alt="EIVA Virtual Assistant"
@@ -186,42 +254,16 @@ export function EivaShowcaseSection() {
               </motion.div>
 
               {/* 3D Orbiting Text Badges */}
-              {isMounted && features.map((feat, index) => {
-                const Icon = feat.icon;
-                const itemAngle = rotation + (index * (2 * Math.PI) / features.length);
-                const x = dimensions.rx * Math.cos(itemAngle);
-                const y = dimensions.ry * Math.sin(itemAngle);
-
-                // Depth goes from -1 (behind mascot) to +1 (in front of mascot)
-                const depth = Math.sin(itemAngle);
-
-                const scale = 0.8 + 0.25 * (depth + 1) / 2; // scale in [0.8, 1.05]
-                const opacity = 0.45 + 0.55 * (depth + 1) / 2; // opacity in [0.45, 1.0]
-                const zIndex = depth >= 0 ? 30 : 10;
-                
-                // Add depth-of-field blur when in background
-                const blurVal = depth < 0 ? Math.abs(depth) * 1.5 : 0;
-
-                return (
-                  <div
-                    key={feat.title}
-                    style={{
-                      transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${scale})`,
-                      zIndex,
-                      opacity,
-                      filter: blurVal > 0.25 ? `blur(${blurVal}px)` : "none",
-                    }}
-                    className="absolute left-1/2 top-1/2 flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgba(114,92,149,0.06)] backdrop-blur-md transition-all duration-300 pointer-events-auto cursor-default hover:border-shehealy-lilac-200 hover:bg-white hover:shadow-[0_12px_35px_rgba(114,92,149,0.12)] select-none whitespace-nowrap min-w-[130px] sm:min-w-[170px]"
-                  >
-                    <div className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
-                      <Icon size={13} className="sm:w-4 sm:h-4" />
-                    </div>
-                    <span className="font-display text-[9px] sm:text-xs font-bold text-shehealy-ink leading-tight pr-1">
-                      {feat.title}
-                    </span>
-                  </div>
-                );
-              })}
+              {isMounted && features.map((feat, index) => (
+                <OrbitBadge
+                  key={feat.title}
+                  feat={feat}
+                  index={index}
+                  total={features.length}
+                  rotation={rotation}
+                  dimensions={dimensions}
+                />
+              ))}
             </div>
           </SectionReveal>
         </div>
