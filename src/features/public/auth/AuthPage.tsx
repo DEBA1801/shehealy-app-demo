@@ -1086,15 +1086,18 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   }
 
   return (
-    <>
-      <main className={styles.shell}>
-        <div className={styles.layout}>
+    <div className="min-h-screen flex flex-col justify-between">
+      <div>
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6">
           <PublicSiteHeader
             navLinks={publicHomepageNavLinks}
             currentPath="/auth?type=healie"
           />
+        </div>
 
-          {existingSessionDestination ? (
+        <main className={styles.shell}>
+          <div className={styles.layout}>
+            {existingSessionDestination ? (
             <div className={styles.sessionBanner}>
               <p className={styles.sessionBannerText}>
                 You're already signed in.
@@ -1695,7 +1698,8 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
           </section>
         </div>
       </main>
+      </div>
       <MinimalFooter />
-    </>
+    </div>
   );
 }
