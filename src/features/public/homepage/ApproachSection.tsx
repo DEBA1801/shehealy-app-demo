@@ -315,7 +315,7 @@ export function ApproachSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6"
+            className="fixed inset-0 bg-black/50 backdrop-blur-md z-50 flex justify-center overflow-y-auto p-4 sm:p-6"
             onClick={() => setActiveModalItem(null)}
           >
             <motion.div
@@ -323,7 +323,7 @@ export function ApproachSection() {
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.92, y: 15 }}
               transition={{ type: "spring", stiffness: 300, damping: 25 }}
-              className="relative bg-white/95 rounded-[2rem] border border-white/60 shadow-[0_30px_70px_rgba(49,41,63,0.22)] overflow-hidden max-w-6xl w-full flex flex-col md:flex-row backdrop-blur-xl"
+              className="relative my-auto bg-white rounded-[2rem] border border-white/60 shadow-[0_30px_70px_rgba(49,41,63,0.22)] overflow-hidden max-w-6xl w-full flex flex-col md:flex-row"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Close Button */}

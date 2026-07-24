@@ -84,10 +84,10 @@ function OrbitBadge({
         opacity,
         filter,
       }}
-      className="absolute left-1/2 top-1/2 flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3 py-1.5 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgba(114,92,149,0.06)] backdrop-blur-md transition-all duration-300 pointer-events-auto cursor-default hover:border-shehealy-lilac-200 hover:bg-white hover:shadow-[0_12px_35px_rgba(114,92,149,0.12)] select-none whitespace-nowrap min-w-[120px] sm:min-w-[170px]"
+      className="absolute left-1/2 top-1/2 flex items-center gap-2 rounded-full border border-white/90 bg-white/80 px-3.5 py-2 sm:px-4 sm:py-2.5 shadow-[0_8px_30px_rgba(114,92,149,0.06)] backdrop-blur-md transition-all duration-300 pointer-events-auto cursor-default hover:border-shehealy-lilac-200 hover:bg-white hover:shadow-[0_12px_35px_rgba(114,92,149,0.12)] select-none whitespace-nowrap min-w-[130px] sm:min-w-[170px]"
     >
-      <div className={`flex h-6 w-6 sm:h-8 sm:w-8 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
-        <Icon size={12} className="sm:w-4 sm:h-4" />
+      <div className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
+        <Icon size={13} className="sm:w-4 sm:h-4" />
       </div>
       <span className="font-display text-[9px] sm:text-xs font-bold text-shehealy-ink leading-tight pr-1">
         {feat.title}
@@ -106,19 +106,18 @@ export function EivaShowcaseSection() {
   // This allows us to animate coordinates without triggering React re-renders.
   const rotation = useMotionValue(0);
 
-  // Handle responsive dimensions for the 3D orbit radius
+  // Handle responsive dimensions for the 3D orbit radius (only used for desktop/tablet transitions)
   useEffect(() => {
     setIsMounted(true);
     const handleResize = () => {
       const width = window.innerWidth;
       if (width < 640) {
-        // Mobile: calculate rx based on screen width to avoid clipping and maximize spacing
         const rx = Math.max(105, Math.min(135, (width - 130) / 2));
-        setDimensions({ rx, ry: 45 }); // Keep ry at 45 to give vertical breathing room
+        setDimensions({ rx, ry: 45 });
       } else if (width < 1024) {
-        setDimensions({ rx: 160, ry: 45 }); // Tablet
+        setDimensions({ rx: 160, ry: 45 });
       } else {
-        setDimensions({ rx: 220, ry: 60 }); // Desktop
+        setDimensions({ rx: 220, ry: 60 });
       }
     };
     handleResize();
@@ -129,6 +128,8 @@ export function EivaShowcaseSection() {
   // Framer Motion's optimized frame loop that updates the MotionValue directly.
   // This callback executes inside requestAnimationFrame and does NOT trigger React renders.
   useAnimationFrame((time, delta) => {
+    // Disable JS animation updates entirely on mobile/tablet screens (< 1024px) for 0% CPU consumption
+    if (typeof window === "undefined" || window.innerWidth < 1024) return;
     if (isHovered || shouldReduceMotion) return;
     const current = rotation.get();
     // 0.00012 radians per ms (~52 seconds for a complete loop)
@@ -226,15 +227,78 @@ export function EivaShowcaseSection() {
             </div>
           </SectionReveal>
 
-          {/* Right Column: 3D Orbit Showcase */}
+          {/* Right Column: Mascot & Features Showcase */}
           <SectionReveal className="relative flex items-center justify-center overflow-visible py-10 lg:py-0">
+            
+            {/* Mobile/Tablet Layout: Clean static layout with larger mascot and a grid below */}
+            <div className="flex lg:hidden flex-col items-center w-full max-w-lg mx-auto">
+              <style>{`
+                @keyframes float-mascot {
+                  0%, 100% { transform: translateY(0); }
+                  50% { transform: translateY(-8px); }
+                }
+                .animate-float-mascot {
+                  animation: float-mascot 4s ease-in-out infinite;
+                }
+              `}</style>
+              
+              {/* Mascot */}
+              <div className="relative w-64 h-64 sm:w-80 sm:h-80 mb-10 select-none pointer-events-none">
+                {/* Glow overlay */}
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
+                
+                {/* Mascot Image with hardware-accelerated CSS float */}
+                <div className="relative w-full h-full animate-float-mascot z-10 flex items-center justify-center">
+                  <Image
+                    src="/images/eiva/eiva.png"
+                    alt="EIVA Virtual Assistant"
+                    fill
+                    className="object-contain filter drop-shadow-[0_20px_40px_rgba(174,135,239,0.18)]"
+                    priority
+                  />
+                </div>
+              </div>
+
+              {/* Grid of features */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 w-full px-2">
+                {features.map((feat, index) => {
+                  const Icon = feat.icon;
+                  // On mobile/tablet, align last feature nicely centered
+                  const isLast = index === features.length - 1;
+                  return (
+                    <motion.div
+                      key={feat.title}
+                      initial={{ opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.35, delay: index * 0.05 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`flex items-center gap-3 rounded-2xl border border-white/90 bg-white/70 px-4 py-3 shadow-sm backdrop-blur-md transition-all duration-300 ${
+                        isLast
+                          ? "col-span-2 sm:col-span-3 justify-center mx-auto w-full max-w-[200px]"
+                          : ""
+                      }`}
+                    >
+                      <div className={`flex h-7 w-7 items-center justify-center rounded-full border ${feat.color} shadow-sm flex-shrink-0`}>
+                        <Icon size={13} />
+                      </div>
+                      <span className="font-display text-xs font-bold text-shehealy-ink leading-tight pr-1">
+                        {feat.title}
+                      </span>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Desktop Layout: 3D Orbit Showcase */}
             <div
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
-              className="relative w-full h-[400px] sm:h-[480px] lg:h-[640px] pointer-events-none select-none flex items-center justify-center overflow-visible"
+              className="hidden lg:flex relative w-full h-[640px] pointer-events-none select-none items-center justify-center overflow-visible"
             >
               {/* Glow overlay behind mascot */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 sm:w-[380px] sm:h-[380px] lg:w-[580px] lg:h-[580px] rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[580px] h-[580px] rounded-full bg-shehealy-lilac-200/20 blur-3xl pointer-events-none z-0" />
 
               {/* Levitating Mascot */}
               <motion.div
@@ -242,7 +306,7 @@ export function EivaShowcaseSection() {
                 transition={shouldReduceMotion ? undefined : { duration: 6, repeat: Infinity, ease: "easeInOut" }}
                 className="relative z-20 pointer-events-none flex items-center justify-center"
               >
-                <div className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] lg:w-[600px] lg:h-[600px] transition-transform duration-500 hover:scale-105">
+                <div className="relative w-[600px] h-[600px] transition-transform duration-500 hover:scale-105">
                   <Image
                     src="/images/eiva/eiva.png"
                     alt="EIVA Virtual Assistant"
