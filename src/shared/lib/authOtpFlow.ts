@@ -11,6 +11,7 @@ import { getHealerProfileByUserId } from "@/src/features/healer/lib/healerAuth";
 import type { User } from "@supabase/supabase-js";
 
 import {
+  lookupAnyOtpAccountByIdentifier,
   lookupOtpAccountsByIdentifier,
   type AuthOtpAccountLookup,
 } from "@/src/shared/lib/authOtpServer";
@@ -135,17 +136,25 @@ export async function ensureOtpSignupIsAllowed(params: {
     throw new Error("Please enter a valid email address.");
   }
 
-  const existingAccounts = await lookupOtpAccountsByIdentifier({
-    role: params.role,
+  const existingAccounts = await lookupAnyOtpAccountByIdentifier({
     identifier: normalizedEmail,
   });
 
   if (existingAccounts.length > 0) {
-    throw new Error(
-      params.role === "healer"
-        ? "A healer account with this email address already exists. Please try signing in instead."
-        : "A Healie account with this email address already exists. Please try signing in instead.",
-    );
+    const existing = existingAccounts[0];
+    if (existing.role === params.role) {
+      throw new Error(
+        params.role === "healer"
+          ? "A healer account with this email address already exists. Please try signing in instead."
+          : "A Healie account with this email address already exists. Please try signing in instead.",
+      );
+    } else {
+      throw new Error(
+        existing.role === "healer"
+          ? "This email is already registered as a healer. Please sign in as a healer instead."
+          : "This email is already registered as a Healie. Please sign in as a Healie instead.",
+      );
+    }
   }
 }
 

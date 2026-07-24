@@ -100,6 +100,26 @@ async function handlePasswordSignin(
       }),
     ]);
 
+    const { lookupAnyOtpAccountByIdentifier } = await import('@/src/shared/lib/authOtpServer');
+    const existingAccounts = await lookupAnyOtpAccountByIdentifier({
+      identifier: normalizedEmail,
+    });
+
+    if (existingAccounts.length > 0) {
+      const existing = existingAccounts[0];
+      if (existing.role !== role) {
+        return NextResponse.json(
+          {
+            error:
+              existing.role === 'healer'
+                ? 'This email is already registered as a healer. Please sign in as a healer.'
+                : 'This email is already registered as a Healie. Please sign in as a Healie.',
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const { data: sessionData, error: signInError } = await supabasePublicServer.auth.signInWithPassword({
       email: normalizedEmail,
       password,

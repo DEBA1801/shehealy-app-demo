@@ -217,3 +217,41 @@ export async function syncAuthUserRole(params: {
     throw new Error(updateError.message || 'Failed to update the auth role.');
   }
 }
+
+export async function lookupAnyOtpAccountByIdentifier(params: {
+  identifier: string;
+}): Promise<AuthOtpAccountLookup[]> {
+  const normalizedEmail = normalizeOtpEmail(params.identifier);
+
+  if (!normalizedEmail) {
+    return [];
+  }
+
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('user_directory')
+        .select('user_id, email, full_name, account_type')
+        .eq('email', normalizedEmail))(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to load identities.');
+  }
+
+  const directoryRows = (data ?? []) as Array<{
+    user_id: string;
+    email: string | null;
+    full_name: string | null;
+    account_type: string | null;
+  }>;
+
+  return directoryRows.map((row) => ({
+    userId: row.user_id,
+    role: (row.account_type === 'healer' ? 'healer' : 'healie') as AuthOtpRole,
+    email: normalizeOtpEmail(row.email) ?? null,
+    phoneNumber: null,
+    fullName: row.full_name?.trim() || null,
+  }));
+}

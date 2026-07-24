@@ -547,7 +547,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
   const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const authSuccessRouteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [authMethod, setAuthMethod] = useState<"otp" | "password" | "forgot">("otp");
+  const [authMethod, setAuthMethod] = useState<"otp" | "password" | "forgot">("password");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -1526,7 +1526,7 @@ export default function AuthPage({ nextPath, typeHint }: AuthPageProps) {
                             onClick={() => setAuthMethod("otp")}
                             disabled={pending}
                           >
-                            {mode === "signup" ? "Sign up with OTP instead" : "Sign in with secure code (OTP) instead"}
+                            {mode === "signup" ? "Sign up with OTP instead" : "Sign in with a secure code instead"}
                           </button>
                         </form>
                       ) : (

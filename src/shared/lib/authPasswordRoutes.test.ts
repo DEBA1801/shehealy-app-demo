@@ -27,6 +27,7 @@ test('password auth routes exist for signup and signin flows', () => {
   assert.match(signinRoute, /healer_signin/);
   assert.match(signinRoute, /healie_signin/);
   assert.match(signinRoute, /sampleRate: 1/);
+  assert.match(signinRoute, /lookupAnyOtpAccountByIdentifier/);
 });
 
 test('admin password sign-in is server monitored before the client stores its session', () => {

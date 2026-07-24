@@ -29,3 +29,13 @@ test('healer OTP destination still routes complete healer profiles past onboardi
     /if \(params\.role === "healer"\) \{[\s\S]*const profile = await getHealerProfileByUserId\(params\.user\.id\);[\s\S]*return resolveSignedInDestination\([\s\S]*"healer",[\s\S]*params\.nextPath,[\s\S]*Boolean\(profile\),[\s\S]*\);/,
   );
 });
+
+test('ensureOtpSignupIsAllowed utilizes lookupAnyOtpAccountByIdentifier for cross-role protection', () => {
+  const source = readSource('src/shared/lib/authOtpFlow.ts');
+
+  assert.match(
+    source,
+    /await lookupAnyOtpAccountByIdentifier\([\s\S]*identifier: normalizedEmail,[\s\S]*\)/
+  );
+});
+
