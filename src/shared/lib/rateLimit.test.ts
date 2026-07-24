@@ -5,6 +5,7 @@ import {
   RATE_LIMIT_POLICIES,
   getClientIp,
   hashRateLimitIdentifier,
+  resolveRateLimitHashSecret,
 } from './rateLimit.ts';
 
 test('rate limit policy values match the production readiness plan', () => {
@@ -50,4 +51,30 @@ test('getClientIp uses the first forwarded IP and falls back safely', () => {
     '203.0.113.7',
   );
   assert.equal(getClientIp(new Headers()), 'unknown');
+});
+
+test('resolveRateLimitHashSecret prefers a dedicated secret', () => {
+  assert.equal(
+    resolveRateLimitHashSecret({
+      RATE_LIMIT_HASH_SECRET: ' dedicated-secret ',
+      SUPABASE_SECRET_KEY: 'supabase-secret',
+    }),
+    'dedicated-secret'
+  );
+});
+
+test('resolveRateLimitHashSecret falls back to a configured Supabase service key', () => {
+  assert.equal(
+    resolveRateLimitHashSecret({
+      SUPABASE_SECRET_KEY: ' supabase-secret ',
+    }),
+    'supabase-secret'
+  );
+  assert.equal(
+    resolveRateLimitHashSecret({
+      SUPABASE_SERVICE_ROLE_KEY: 'legacy-service-role-secret',
+    }),
+    'legacy-service-role-secret'
+  );
+  assert.equal(resolveRateLimitHashSecret({}), null);
 });

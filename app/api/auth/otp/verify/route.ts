@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { supabasePublicServer } from '@/lib/supabase-public-server';
 import { supabaseServer } from '@/lib/supabase-server';
+import { getOtpVerificationMonitoringRouteKey } from '@/src/shared/lib/authMonitoring';
+import { getCustomerSafeOtpError } from '@/src/shared/lib/customerSafeErrors';
 import {
   normalizeOtpOptionalContacts,
   resolveOtpAuthenticatedDestination,
@@ -20,6 +22,7 @@ import {
   getRequestIp,
   rateLimitErrorResponse,
 } from '@/src/shared/lib/rateLimitServer';
+import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 type AuthOtpVerifyBody = {
   role?: unknown;
@@ -64,7 +67,7 @@ function normalizeNextPath(value: unknown): string | undefined {
   return trimmed;
 }
 
-export async function POST(
+async function handleOtpVerify(
   request: NextRequest
 ): Promise<NextResponse<AuthOtpVerifyResponse>> {
   let body: AuthOtpVerifyBody;
@@ -126,7 +129,10 @@ export async function POST(
     });
 
     if (error) {
-      throw new Error(error.message || 'Unable to verify the code.');
+      return NextResponse.json(
+        { error: getCustomerSafeOtpError(error) },
+        { status: 400 }
+      );
     }
 
     if (!data.session?.access_token || !data.session?.refresh_token || !data.user) {
@@ -207,10 +213,45 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : 'Unable to verify the code.',
+        error: getCustomerSafeOtpError(error),
       },
       { status: 400 }
     );
   }
+}
+
+function monitorOtpVerify(routeKey: ReturnType<typeof getOtpVerificationMonitoringRouteKey>) {
+  return withRouteMonitoring(
+    {
+      routeKey,
+      sampleRate: 1,
+      slowThresholdMs: 2500,
+    },
+    handleOtpVerify
+  );
+}
+
+const monitoredOtpVerifications = {
+  auth_signup: monitorOtpVerify('auth_signup'),
+  auth_signin: monitorOtpVerify('auth_signin'),
+  healie_signin: monitorOtpVerify('healie_signin'),
+  healer_signin: monitorOtpVerify('healer_signin'),
+};
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<AuthOtpVerifyResponse>> {
+  let body: AuthOtpVerifyBody | null = null;
+
+  try {
+    body = (await request.clone().json()) as AuthOtpVerifyBody;
+  } catch {
+    body = null;
+  }
+
+  const routeKey = getOtpVerificationMonitoringRouteKey({
+    mode: body?.mode,
+    role: body?.role,
+  });
+  return monitoredOtpVerifications[routeKey](request);
 }

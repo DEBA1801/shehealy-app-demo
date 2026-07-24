@@ -5,6 +5,8 @@ import {
   resolveOtpAuthenticatedDestination,
   normalizeOtpOptionalContacts,
 } from '@/src/shared/lib/authOtpFlow';
+import { getPasswordSigninMonitoringRouteKey } from '@/src/shared/lib/authMonitoring';
+import { getCustomerSafeSignInError } from '@/src/shared/lib/customerSafeErrors';
 import {
   normalizeOtpEmail,
   type AuthOtpRole,
@@ -17,6 +19,7 @@ import {
   getRequestIp,
   rateLimitErrorResponse,
 } from '@/src/shared/lib/rateLimitServer';
+import { withRouteMonitoring } from '@/src/shared/lib/technicalMonitoring';
 
 type AuthPasswordSigninBody = {
   role?: unknown;
@@ -54,7 +57,7 @@ function normalizeNextPath(value: unknown): string | undefined {
   return trimmed;
 }
 
-export async function POST(
+async function handlePasswordSignin(
   request: NextRequest
 ): Promise<NextResponse<AuthPasswordSigninResponse>> {
   let body: AuthPasswordSigninBody;
@@ -103,7 +106,10 @@ export async function POST(
     });
 
     if (signInError || !sessionData.session || !sessionData.user) {
-      throw new Error(signInError?.message || 'Invalid email or password.');
+      return NextResponse.json(
+        { error: getCustomerSafeSignInError(signInError) },
+        { status: 400 }
+      );
     }
 
     await syncAuthUserRole({
@@ -139,10 +145,41 @@ export async function POST(
 
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : 'Unable to sign in.',
+        error: getCustomerSafeSignInError(error),
       },
       { status: 400 }
     );
   }
+}
+
+function monitorPasswordSignin(routeKey: ReturnType<typeof getPasswordSigninMonitoringRouteKey>) {
+  return withRouteMonitoring(
+    {
+      routeKey,
+      sampleRate: 1,
+      slowThresholdMs: 2500,
+    },
+    handlePasswordSignin
+  );
+}
+
+const monitoredPasswordSignins = {
+  auth_signin: monitorPasswordSignin('auth_signin'),
+  healie_signin: monitorPasswordSignin('healie_signin'),
+  healer_signin: monitorPasswordSignin('healer_signin'),
+};
+
+export async function POST(
+  request: NextRequest
+): Promise<NextResponse<AuthPasswordSigninResponse>> {
+  let role: unknown;
+
+  try {
+    role = ((await request.clone().json()) as AuthPasswordSigninBody).role;
+  } catch {
+    role = null;
+  }
+
+  const routeKey = getPasswordSigninMonitoringRouteKey(role);
+  return monitoredPasswordSignins[routeKey](request);
 }

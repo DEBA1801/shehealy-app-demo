@@ -67,7 +67,7 @@ export function withRouteMonitoring<TArgs extends unknown[], TResponse extends R
           sampleRate: options.sampleRate ?? DEFAULT_MONITORING_SAMPLE_RATE,
         })
       ) {
-        void recordMonitoringEvent(event);
+        await recordMonitoringEvent(event);
       }
 
       return response;
@@ -79,7 +79,7 @@ export function withRouteMonitoring<TArgs extends unknown[], TResponse extends R
         slowThresholdMs: options.slowThresholdMs,
       });
 
-      void recordMonitoringEvent(event);
+      await recordMonitoringEvent(event);
       throw error;
     }
   };

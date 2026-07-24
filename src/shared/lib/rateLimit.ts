@@ -5,6 +5,13 @@ export type RateLimitPolicy = {
   windowSeconds: number;
 };
 
+type RateLimitSecretEnvironment = {
+  [key: string]: string | undefined;
+  RATE_LIMIT_HASH_SECRET?: string;
+  SUPABASE_SECRET_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
+};
+
 export const RATE_LIMIT_POLICIES = {
   otpRequestIp: { limit: 5, windowSeconds: 15 * 60 },
   otpRequestIdentifier: { limit: 3, windowSeconds: 15 * 60 },
@@ -24,6 +31,26 @@ export const RATE_LIMIT_POLICIES = {
 export function getClientIp(headers: Headers): string {
   const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   return forwarded || headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+export function resolveRateLimitHashSecret(
+  environment: RateLimitSecretEnvironment
+): string | null {
+  const candidates = [
+    environment.RATE_LIMIT_HASH_SECRET,
+    environment.SUPABASE_SECRET_KEY,
+    environment.SUPABASE_SERVICE_ROLE_KEY,
+  ];
+
+  for (const candidate of candidates) {
+    const secret = candidate?.trim();
+
+    if (secret) {
+      return secret;
+    }
+  }
+
+  return null;
 }
 
 export function hashRateLimitIdentifier(params: {

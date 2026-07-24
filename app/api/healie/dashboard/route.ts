@@ -15,6 +15,7 @@ type HealieDashboardResponse =
 export const GET = withRouteMonitoring(
   {
     routeKey: 'healie_dashboard',
+    sampleRate: 1,
     slowThresholdMs: 2500,
   },
   async (request: NextRequest): Promise<NextResponse<HealieDashboardResponse>> => {

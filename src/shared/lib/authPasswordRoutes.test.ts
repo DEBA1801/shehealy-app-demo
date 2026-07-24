@@ -21,6 +21,26 @@ test('password auth routes exist for signup and signin flows', () => {
   assert.match(signinRoute, /signInWithPassword/);
   assert.match(signinRoute, /syncAuthUserRole/);
   assert.match(signinRoute, /resolveOtpAuthenticatedDestination/);
+  assert.match(signinRoute, /withRouteMonitoring/);
+  assert.match(signinRoute, /getCustomerSafeSignInError/);
+  assert.match(signinRoute, /getPasswordSigninMonitoringRouteKey/);
+  assert.match(signinRoute, /healer_signin/);
+  assert.match(signinRoute, /healie_signin/);
+  assert.match(signinRoute, /sampleRate: 1/);
+});
+
+test('admin password sign-in is server monitored before the client stores its session', () => {
+  const signinRoute = readRoute('app/api/admin/auth/signin/route.ts');
+  const loginPage = readRoute(
+    'src/features/admin/components/AdminLoginPage.tsx'
+  );
+
+  assert.match(signinRoute, /signInWithPassword/);
+  assert.match(signinRoute, /isAdminUser/);
+  assert.match(signinRoute, /routeKey: 'admin_signin'/);
+  assert.match(signinRoute, /sampleRate: 1/);
+  assert.match(loginPage, /fetch\('\/api\/admin\/auth\/signin'/);
+  assert.match(loginPage, /supabase\.auth\.setSession/);
 });
 
 test('password reset request route exists and calls resetPasswordForEmail', () => {

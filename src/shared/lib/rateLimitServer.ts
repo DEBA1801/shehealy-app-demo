@@ -5,6 +5,7 @@ import { withTimeout } from '@/lib/withTimeout';
 import {
   getClientIp,
   hashRateLimitIdentifier,
+  resolveRateLimitHashSecret,
   type RateLimitPolicy,
 } from '@/src/shared/lib/rateLimit';
 import { recordOperationalAlert } from '@/src/shared/lib/operationalAlerts';
@@ -31,7 +32,7 @@ export async function enforceRateLimit(params: {
   policy: RateLimitPolicy;
   routeKey: string;
 }): Promise<void> {
-  const secret = process.env.RATE_LIMIT_HASH_SECRET?.trim();
+  const secret = resolveRateLimitHashSecret(process.env);
 
   if (!secret) {
     throw new RateLimitUnavailableError();

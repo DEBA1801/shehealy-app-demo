@@ -1,10 +1,17 @@
 export type MonitoringOutcome = 'success' | 'client_error' | 'server_error' | 'timeout';
 
 export type MonitoredRouteKey =
+  | 'auth_signin'
+  | 'auth_signup'
+  | 'healie_signin'
+  | 'healer_signin'
+  | 'admin_signin'
   | 'auth_session_start'
+  | 'eiva_session_start'
   | 'healie_dashboard'
+  | 'patient_dashboard'
   | 'healer_dashboard'
-  | 'healer_dashboard'
+  | 'doctor_dashboard'
   | 'admin_dashboard'
   | 'payment_verify'
   | 'payment_webhook'

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseServer } from '@/lib/supabase-server';
 import { syncAuthUserRole } from '@/src/shared/lib/authOtpServer';
 import type { AuthOtpRole } from '@/src/shared/lib/authOtp';
+import { SESSION_EXPIRED_MESSAGE } from '@/src/shared/lib/customerSafeErrors';
 
 type AuthRoleRequestBody = {
   role?: unknown;
@@ -59,7 +60,7 @@ export async function POST(
 
   if (error || !data.user) {
     return NextResponse.json(
-      { error: error?.message || 'Your session is invalid or expired.' },
+      { error: SESSION_EXPIRED_MESSAGE },
       { status: 401 }
     );
   }

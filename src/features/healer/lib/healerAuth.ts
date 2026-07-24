@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import { SESSION_EXPIRED_MESSAGE } from '@/src/shared/lib/customerSafeErrors';
 import {
   canUseHealerAccount,
   getAuthAccountType,
@@ -226,10 +227,11 @@ export async function getAuthenticatedHealerFromRequest(
   );
 
   if (error) {
-    throw new HealerAuthError(
-      error.message || 'Your session is invalid or expired.',
-      401
-    );
+    console.warn('Rejected invalid Healer session.', {
+      code: error.code ?? null,
+      status: error.status ?? null,
+    });
+    throw new HealerAuthError(SESSION_EXPIRED_MESSAGE, 401);
   }
 
   return data.user ?? null;

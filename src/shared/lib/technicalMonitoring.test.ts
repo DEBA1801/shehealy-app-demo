@@ -65,3 +65,40 @@ test('withRouteMonitoring returns the original response even if monitoring write
     console.error = originalConsoleError;
   }
 });
+
+test('withRouteMonitoring waits for a sampled monitoring write to finish', async () => {
+  const originalRpc = supabaseModule.supabaseServer.rpc;
+  let releaseRpc: () => void = () => {
+    throw new Error('Monitoring RPC did not start.');
+  };
+
+  supabaseModule.supabaseServer.rpc = (() =>
+    new Promise((resolve) => {
+      releaseRpc = () => resolve({ data: null, error: null });
+    })) as unknown as typeof supabaseModule.supabaseServer.rpc;
+
+  try {
+    const monitoredHandler = monitoringModule.withRouteMonitoring(
+      {
+        routeKey: 'admin_dashboard',
+        sampleRate: 1,
+      },
+      async () => new Response('ok', { status: 200 })
+    );
+    let handlerFinished = false;
+    const responsePromise = monitoredHandler().then((response) => {
+      handlerFinished = true;
+      return response;
+    });
+
+    await Promise.resolve();
+
+    assert.equal(handlerFinished, false);
+    releaseRpc();
+
+    const response = await responsePromise;
+    assert.equal(response.status, 200);
+  } finally {
+    supabaseModule.supabaseServer.rpc = originalRpc;
+  }
+});

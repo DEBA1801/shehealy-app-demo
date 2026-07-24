@@ -26,6 +26,7 @@ function isDashboardPeriodType(value: string | null): value is DashboardPeriodTy
 export const GET = withRouteMonitoring(
   {
     routeKey: 'admin_dashboard',
+    sampleRate: 1,
     slowThresholdMs: 3000,
   },
   async (request: NextRequest): Promise<NextResponse<AdminDashboardResponse>> => {

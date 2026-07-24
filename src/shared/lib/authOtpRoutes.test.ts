@@ -18,6 +18,13 @@ test('otp auth routes exist for request and verify flows', () => {
   assert.match(verifyRoute, /verifyOtp/);
   assert.match(verifyRoute, /access_token/);
   assert.match(verifyRoute, /refresh_token/);
+  assert.match(verifyRoute, /withRouteMonitoring/);
+  assert.match(verifyRoute, /getCustomerSafeOtpError/);
+  assert.match(verifyRoute, /getOtpVerificationMonitoringRouteKey/);
+  assert.match(verifyRoute, /auth_signup/);
+  assert.match(verifyRoute, /healer_signin/);
+  assert.match(verifyRoute, /healie_signin/);
+  assert.match(verifyRoute, /sampleRate: 1/);
   assert.match(roleRoute, /export async function POST/);
   assert.match(roleRoute, /syncAuthUserRole/);
 });

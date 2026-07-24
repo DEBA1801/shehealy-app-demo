@@ -14,6 +14,7 @@ type HealerDashboardResponse =
 export const GET = withRouteMonitoring(
   {
     routeKey: "healer_dashboard",
+    sampleRate: 1,
     slowThresholdMs: 2500,
   },
   async (

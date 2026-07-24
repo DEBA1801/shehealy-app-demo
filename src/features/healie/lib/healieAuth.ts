@@ -18,6 +18,7 @@ import {
   CURRENT_CONSENT_VERSION,
   requiresCurrentConsent,
 } from "@/src/shared/lib/consent";
+import { SESSION_EXPIRED_MESSAGE } from "@/src/shared/lib/customerSafeErrors";
 
 export class HealieAuthError extends Error {
   statusCode: number;
@@ -137,10 +138,11 @@ export async function getAuthenticatedUserFromRequest(
   );
 
   if (error) {
-    throw new HealieAuthError(
-      error.message || "Your session is invalid or expired.",
-      401,
-    );
+    console.warn('Rejected invalid Healie session.', {
+      code: error.code ?? null,
+      status: error.status ?? null,
+    });
+    throw new HealieAuthError(SESSION_EXPIRED_MESSAGE, 401);
   }
 
   return data.user ?? null;

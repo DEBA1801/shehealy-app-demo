@@ -4,6 +4,11 @@ import type { Session } from '@supabase/supabase-js';
 
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '../../../lib/withTimeout.ts';
+import {
+  SESSION_EXPIRED_MESSAGE,
+  getCustomerSafeErrorMessage,
+} from './customerSafeErrors.ts';
+import { clearBrowserSupabaseSessionArtifacts } from './supabaseCookieStorage.ts';
 
 const CLIENT_SESSION_CACHE_TTL_MS = 30_000;
 
@@ -157,7 +162,25 @@ export async function clientAuthedFetchJson<T>(
     }
 
     if (!response.ok) {
-      throw new Error(data?.error ?? defaultErrorMessage);
+      if (response.status === 401) {
+        clearClientSessionCache();
+
+        try {
+          await supabase.auth.signOut({ scope: 'local' });
+        } catch (error) {
+          console.warn('Unable to clear an invalid local session cleanly.', error);
+        } finally {
+          clearBrowserSupabaseSessionArtifacts();
+          clearClientSessionCache();
+        }
+
+        await onMissingSession?.();
+        throw new Error(SESSION_EXPIRED_MESSAGE);
+      }
+
+      throw new Error(
+        getCustomerSafeErrorMessage(data?.error, defaultErrorMessage)
+      );
     }
 
     return data as T;

@@ -1,5 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 
+import { SESSION_EXPIRED_MESSAGE } from '../../../shared/lib/customerSafeErrors.ts';
+
 import { getAuthAccountType } from '../../../shared/lib/authAccountType.ts';
 
 export class AdminAuthError extends Error {
@@ -47,10 +49,11 @@ export async function requireAdminUserFromRequest(request: Request): Promise<Use
   );
 
   if (error) {
-    throw new AdminAuthError(
-      error.message || 'Your session is invalid or expired.',
-      401
-    );
+    console.warn('Rejected invalid Admin session.', {
+      code: error.code ?? null,
+      status: error.status ?? null,
+    });
+    throw new AdminAuthError(SESSION_EXPIRED_MESSAGE, 401);
   }
 
   if (!data.user || !isAdminUser(data.user)) {

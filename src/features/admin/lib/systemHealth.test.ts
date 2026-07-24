@@ -88,6 +88,53 @@ test('buildSystemHealthSummary marks repeated timeouts as degraded', () => {
   assert.equal(summary.trend.length, 7);
 });
 
+test('buildSystemHealthSummary counts role-specific sign-ins in auth and their portal', () => {
+  const now = new Date('2026-04-22T12:00:00.000Z');
+  const summary = buildSystemHealthSummary(
+    [
+      buildRow({
+        routeKey: 'auth_signin',
+        bucketStart: '2026-04-22T09:00:00.000Z',
+        requestCount: 3,
+      }),
+      buildRow({
+        routeKey: 'healer_signin',
+        bucketStart: '2026-04-22T09:30:00.000Z',
+        requestCount: 2,
+      }),
+      buildRow({
+        routeKey: 'healie_signin',
+        bucketStart: '2026-04-22T09:45:00.000Z',
+        requestCount: 1,
+      }),
+      buildRow({
+        routeKey: 'patient_dashboard',
+        bucketStart: '2026-04-22T10:00:00.000Z',
+        requestCount: 4,
+      }),
+      buildRow({
+        routeKey: 'doctor_dashboard',
+        bucketStart: '2026-04-22T11:00:00.000Z',
+        requestCount: 5,
+      }),
+    ],
+    now
+  );
+
+  assert.equal(
+    summary.checks.find((check) => check.key === 'auth')?.requestCount,
+    6
+  );
+  assert.equal(
+    summary.checks.find((check) => check.key === 'healie_portal')?.requestCount,
+    5
+  );
+  assert.equal(
+    summary.checks.find((check) => check.key === 'healer_portal')?.requestCount,
+    7
+  );
+});
+
 test('classifySystemHealthStatus treats no traffic as watch', () => {
   assert.equal(
     classifySystemHealthStatus({
@@ -262,4 +309,25 @@ test('buildPaginatedSystemHealthIssuePageFromRows paginates seven-day issue hist
   assert.equal(firstPage.issues[0]?.occurredAt, '2026-04-23T00:00:00.000Z');
   assert.equal(secondPage.issues.length, 5);
   assert.equal(secondPage.hasMore, false);
+});
+
+test('fallback issue history maps healer sign-ins to auth and healer portal', () => {
+  const page = buildPaginatedSystemHealthIssuePageFromRows({
+    rows: [
+      buildRow({
+        routeKey: 'healer_signin',
+        bucketStart: '2026-04-22T10:00:00.000Z',
+        requestCount: 4,
+        successCount: 0,
+        serverErrorCount: 4,
+      }),
+    ],
+    page: 1,
+    limit: 20,
+  });
+
+  assert.deepEqual(
+    page.issues.map((issue) => issue.area).sort(),
+    ['auth', 'healer_portal']
+  );
 });

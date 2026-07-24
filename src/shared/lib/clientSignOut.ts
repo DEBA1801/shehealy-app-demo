@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabase';
 import { clearRememberedAdminSession } from '@/src/shared/lib/authRouting';
 import { clearClientSessionCache } from '@/src/shared/lib/clientSession';
+import { clearBrowserSupabaseSessionArtifacts } from '@/src/shared/lib/supabaseCookieStorage';
 
 export async function performGlobalSignOut(): Promise<void> {
   try {
@@ -10,8 +11,14 @@ export async function performGlobalSignOut(): Promise<void> {
   } catch (error) {
     console.error('Failed to sign out globally:', error);
   } finally {
-    clearClientSessionCache();
-    clearRememberedAdminSession();
-    await supabase.auth.signOut({ scope: 'local' });
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch (error) {
+      console.error('Failed to clear the local Supabase session:', error);
+    } finally {
+      clearBrowserSupabaseSessionArtifacts();
+      clearClientSessionCache();
+      clearRememberedAdminSession();
+    }
   }
 }

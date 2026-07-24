@@ -154,7 +154,7 @@ export async function GET(): Promise<NextResponse<StartSessionResponse>> {
 
 export const POST = withRouteMonitoring(
   {
-    routeKey: "auth_session_start",
+    routeKey: "eiva_session_start",
     slowThresholdMs: 2500,
   },
   async (request: NextRequest): Promise<NextResponse<StartSessionResponse>> =>

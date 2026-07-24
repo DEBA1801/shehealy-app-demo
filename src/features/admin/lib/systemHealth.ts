@@ -72,22 +72,29 @@ const AREA_CONFIG: Array<{
   {
     key: 'auth',
     label: 'Auth',
-    routeKeys: ['auth_session_start'],
+    routeKeys: [
+      'auth_signin',
+      'auth_signup',
+      'healie_signin',
+      'healer_signin',
+      'admin_signin',
+      'auth_session_start',
+    ],
   },
   {
     key: 'healie_portal',
     label: 'Healie portal',
-    routeKeys: ['healie_dashboard'],
+    routeKeys: ['healie_signin', 'healie_dashboard', 'patient_dashboard'],
   },
   {
     key: 'healer_portal',
     label: 'Healer portal',
-    routeKeys: ['healer_dashboard'],
+    routeKeys: ['healer_signin', 'healer_dashboard', 'doctor_dashboard'],
   },
   {
     key: 'admin_portal',
     label: 'Admin portal',
-    routeKeys: ['admin_dashboard'],
+    routeKeys: ['admin_signin', 'admin_dashboard'],
   },
   {
     key: 'payments',
@@ -139,13 +146,11 @@ function isSystemHealthAreaKey(value: string): value is SystemHealthAreaKey {
   );
 }
 
-function getAreaConfigForRouteKey(
+function getAreaConfigsForRouteKey(
   routeKey: string
-): (typeof AREA_CONFIG)[number] | null {
-  return (
-    AREA_CONFIG.find((area) =>
-      area.routeKeys.includes(routeKey as MonitoredRouteKey)
-    ) ?? null
+): Array<(typeof AREA_CONFIG)[number]> {
+  return AREA_CONFIG.filter((area) =>
+    area.routeKeys.includes(routeKey as MonitoredRouteKey)
   );
 }
 
@@ -197,13 +202,13 @@ function formatAreaLabelForSentence(label: string): string {
 function getNoTrafficSummary(key: SystemHealthAreaKey): string {
   switch (key) {
     case 'auth':
-      return 'No recent sign-in or session-start activity was detected.';
+      return 'No recent sign-in activity was detected.';
     case 'healie_portal':
-      return 'No recent healie dashboard activity was detected.';
+      return 'No recent healie sign-in or dashboard activity was detected.';
     case 'healer_portal':
-      return 'No recent healer dashboard activity was detected.';
+      return 'No recent healer sign-in or dashboard activity was detected.';
     case 'admin_portal':
-      return 'No recent admin workspace activity was detected.';
+      return 'No recent admin sign-in or workspace activity was detected.';
     case 'payments':
       return 'No recent payment activity was detected.';
     case 'email':
@@ -218,13 +223,13 @@ function getNoTrafficSummary(key: SystemHealthAreaKey): string {
 function getNoTrafficDetail(key: SystemHealthAreaKey): string {
   switch (key) {
     case 'auth':
-      return 'Measured from real sign-in and session-start requests in the last 24 hours. This will update after new login or session activity is recorded.';
+      return 'Measured from password, OTP, and admin sign-in requests in the last 24 hours. This will update after new login activity is recorded.';
     case 'healie_portal':
-      return 'Measured from healie dashboard requests in the last 24 hours. This will update after healies open or refresh their portal.';
+      return 'Measured from healie sign-ins and dashboard requests in the last 24 hours.';
     case 'healer_portal':
-      return 'Measured from healer dashboard requests in the last 24 hours. This will update after healers open or refresh their portal.';
+      return 'Measured from healer sign-ins and dashboard requests in the last 24 hours.';
     case 'admin_portal':
-      return 'Measured from admin dashboard requests in the last 24 hours. This will update after admins use or refresh the workspace.';
+      return 'Measured from admin sign-ins and dashboard requests in the last 24 hours.';
     case 'payments':
       return 'Measured from payment verification and Razorpay webhook requests in the last 24 hours. This will update after new payment activity is processed.';
     case 'email':
@@ -584,49 +589,51 @@ export function buildPaginatedSystemHealthIssuePageFromRows(params: {
   const groupedRows = new Map<string, SystemHealthIssueAggregateRow>();
 
   for (const row of params.rows) {
-    const area = getAreaConfigForRouteKey(row.route_key);
+    const areas = getAreaConfigsForRouteKey(row.route_key);
 
-    if (!area) {
+    if (areas.length === 0) {
       continue;
     }
 
-    const key = `${area.key}:${row.bucket_start}`;
-    const current =
-      groupedRows.get(key) ??
-      ({
-        area: area.key,
-        bucket_start: row.bucket_start,
-        request_count: 0,
-        success_count: 0,
-        client_error_count: 0,
-        server_error_count: 0,
-        timeout_count: 0,
-        slow_count: 0,
-        total_duration_ms: 0,
-        max_duration_ms: 0,
-        updated_at: row.updated_at ?? row.bucket_start,
-      } satisfies SystemHealthIssueAggregateRow);
+    for (const area of areas) {
+      const key = `${area.key}:${row.bucket_start}`;
+      const current =
+        groupedRows.get(key) ??
+        ({
+          area: area.key,
+          bucket_start: row.bucket_start,
+          request_count: 0,
+          success_count: 0,
+          client_error_count: 0,
+          server_error_count: 0,
+          timeout_count: 0,
+          slow_count: 0,
+          total_duration_ms: 0,
+          max_duration_ms: 0,
+          updated_at: row.updated_at ?? row.bucket_start,
+        } satisfies SystemHealthIssueAggregateRow);
 
-    current.request_count = (current.request_count ?? 0) + (row.request_count ?? 0);
-    current.success_count = (current.success_count ?? 0) + (row.success_count ?? 0);
-    current.client_error_count =
-      (current.client_error_count ?? 0) + (row.client_error_count ?? 0);
-    current.server_error_count =
-      (current.server_error_count ?? 0) + (row.server_error_count ?? 0);
-    current.timeout_count = (current.timeout_count ?? 0) + (row.timeout_count ?? 0);
-    current.slow_count = (current.slow_count ?? 0) + (row.slow_count ?? 0);
-    current.total_duration_ms =
-      (current.total_duration_ms ?? 0) + (row.total_duration_ms ?? 0);
-    current.max_duration_ms = Math.max(
-      current.max_duration_ms ?? 0,
-      row.max_duration_ms ?? 0
-    );
+      current.request_count = (current.request_count ?? 0) + (row.request_count ?? 0);
+      current.success_count = (current.success_count ?? 0) + (row.success_count ?? 0);
+      current.client_error_count =
+        (current.client_error_count ?? 0) + (row.client_error_count ?? 0);
+      current.server_error_count =
+        (current.server_error_count ?? 0) + (row.server_error_count ?? 0);
+      current.timeout_count = (current.timeout_count ?? 0) + (row.timeout_count ?? 0);
+      current.slow_count = (current.slow_count ?? 0) + (row.slow_count ?? 0);
+      current.total_duration_ms =
+        (current.total_duration_ms ?? 0) + (row.total_duration_ms ?? 0);
+      current.max_duration_ms = Math.max(
+        current.max_duration_ms ?? 0,
+        row.max_duration_ms ?? 0
+      );
 
-    if ((row.updated_at ?? row.bucket_start) > (current.updated_at ?? current.bucket_start)) {
-      current.updated_at = row.updated_at ?? row.bucket_start;
+      if ((row.updated_at ?? row.bucket_start) > (current.updated_at ?? current.bucket_start)) {
+        current.updated_at = row.updated_at ?? row.bucket_start;
+      }
+
+      groupedRows.set(key, current);
     }
-
-    groupedRows.set(key, current);
   }
 
   const allIssues = buildSystemHealthIssueRecords(

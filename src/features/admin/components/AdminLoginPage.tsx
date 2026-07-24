@@ -236,18 +236,40 @@ export default function AdminLoginPage({ nextPath }: AdminLoginPageProps) {
     setError(null);
 
     try {
-      const { data, error: signInError } =
-        await supabase.auth.signInWithPassword({
+      const response = await fetch('/api/admin/auth/signin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           email: email.trim(),
           password,
-        });
+        }),
+      });
+      const result = (await response.json()) as {
+        success?: boolean;
+        access_token?: string;
+        refresh_token?: string;
+        error?: string;
+      };
 
-      if (signInError) {
-        throw signInError;
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to sign in.');
       }
 
-      if (!data.session?.access_token) {
+      if (!result.access_token || !result.refresh_token) {
         throw new Error(
+          "Unable to start your admin session. Please try again.",
+        );
+      }
+
+      const { data, error: setSessionError } = await supabase.auth.setSession({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      });
+
+      if (setSessionError || !data.session?.access_token) {
+        throw setSessionError ?? new Error(
           "Unable to start your admin session. Please try again.",
         );
       }
