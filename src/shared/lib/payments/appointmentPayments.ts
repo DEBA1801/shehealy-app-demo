@@ -948,10 +948,15 @@ async function loadPaymentAppointment(
   return data ?? null;
 }
 
-async function queueConfirmedNotifications(params: {
-  appointment: PaymentAppointmentRecord;
-  previousStatus: string;
-}): Promise<void> {
+async function queueConfirmedNotifications(
+  params: {
+    appointment: PaymentAppointmentRecord;
+    previousStatus: string;
+  },
+  options?: {
+    skipSlackNotification?: boolean;
+  }
+): Promise<void> {
   const [healerProfileResult, healerSalutationResult, healieProfileResult] = await Promise.all([
     withTimeout(
       (async () =>
@@ -1023,14 +1028,16 @@ async function queueConfirmedNotifications(params: {
     previousStatus: params.previousStatus,
     nextStatus: 'confirmed',
   });
-  await sendAdminWebhookNotification({
-    appointmentId: params.appointment.id,
-    healieUserId: params.appointment.healie_user_id,
-    healerUserId: params.appointment.healer_user_id,
-    healerName,
-    startsAt: params.appointment.starts_at,
-    consultationMode: params.appointment.mode,
-  });
+  if (!options?.skipSlackNotification) {
+    await sendAdminWebhookNotification({
+      appointmentId: params.appointment.id,
+      healieUserId: params.appointment.healie_user_id,
+      healerUserId: params.appointment.healer_user_id,
+      healerName,
+      startsAt: params.appointment.starts_at,
+      consultationMode: params.appointment.mode,
+    });
+  }
 }
 
 async function markPaymentCaptured(params: {
@@ -1091,10 +1098,13 @@ async function markPaymentCaptured(params: {
 
   invalidateHealerWorkspaceCache(appointment.healer_user_id);
 
-  await queueConfirmedNotifications({
-    appointment,
-    previousStatus: appointment.status,
-  });
+  await queueConfirmedNotifications(
+    {
+      appointment,
+      previousStatus: appointment.status,
+    },
+    { skipSlackNotification: true }
+  );
 
   try {
     await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
