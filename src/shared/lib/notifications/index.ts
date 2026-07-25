@@ -554,6 +554,8 @@ export async function sendAdminWebhookNotification(params: {
 
     const payload: any = {
       text: textContent,
+      username: 'SheHealy',
+      icon_url: `${appBaseUrl}/logo.png`,
     };
 
     // Format if Slack-specific (using high-fidelity Block Kit)
