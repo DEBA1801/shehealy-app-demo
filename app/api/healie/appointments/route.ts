@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getCustomerSafeErrorMessage } from '@/src/shared/lib/customerSafeErrors';
+
 import {
   HealieAuthError,
   getHealieProfileByUserId,
@@ -104,8 +106,12 @@ export async function GET(
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 
+    const safeMessage = getCustomerSafeErrorMessage(
+      error,
+      'Unable to load your appointments right now. Please try again shortly.'
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      { error: safeMessage },
       { status: 500 }
     );
   }
@@ -258,8 +264,12 @@ export async function POST(
       return NextResponse.json({ error: error.message }, { status: error.statusCode });
     }
 
+    const safeMessage = getCustomerSafeErrorMessage(
+      error,
+      'Unable to book your consultation right now. Please try again shortly.'
+    );
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Internal server error.' },
+      { error: safeMessage },
       { status: 500 }
     );
   }

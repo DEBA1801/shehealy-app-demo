@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase-server";
 import { withTimeout } from "@/lib/withTimeout";
+import { generateUniqueHealerSlug } from "@/src/shared/lib/healerSlug";
 import type { HealerSalutation } from "@/src/shared/lib/healerName";
 import type { HealerSpecialization } from "@/src/shared/lib/healerSpecialization";
 import type { HealerEducationEntry } from "@/src/features/healer/lib/healerAuth";
@@ -131,15 +132,7 @@ export async function createHealerAccount(
     }
 
     // 4. Create entry in healer_profiles
-    const slugBase = params.fullName
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 48);
-    const generatedSlug = slugBase
-      ? `${slugBase}-${userId.slice(0, 6)}`
-      : `healer-${userId.slice(0, 6)}`;
+    const generatedSlug = await generateUniqueHealerSlug(params.fullName, userId);
 
     const { error: healerProfileError } = await withTimeout(
       (async () =>

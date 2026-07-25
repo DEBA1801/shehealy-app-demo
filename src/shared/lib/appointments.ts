@@ -1299,7 +1299,7 @@ export async function createAppointment(params: {
     final_price_amount: finalPriceAmount,
     currency: normalizedCurrency,
     consultation_charge_type: consultationChargeType,
-    status: consultationChargeType === 'paid' ? 'payment_pending' as const : 'requested' as const,
+    status: consultationChargeType === 'paid' ? 'payment_pending' as const : 'confirmed' as const,
     booking_notes: params.bookingNotes?.trim() || null,
     booking_intake: params.bookingIntake,
     personal_snapshot: params.personalSnapshot,
@@ -1443,7 +1443,44 @@ export async function createAppointment(params: {
     }
   }
 
-  if (createdAppointment.status !== 'payment_pending') {
+  if (createdAppointment.status === 'confirmed') {
+    try {
+      await queueAppointmentStatusChangedNotification({
+        appointmentId: createdAppointment.id,
+        healieUserId: createdAppointment.healie_user_id,
+        healerName: createdAppointment.healer_name,
+        startsAt: createdAppointment.starts_at,
+        consultationMode: createdAppointment.consultation_mode,
+        previousStatus: 'requested',
+        nextStatus: 'confirmed',
+      });
+      await queueHealerAppointmentStatusChangedNotification({
+        appointmentId: createdAppointment.id,
+        healerUserId: createdAppointment.healer_user_id,
+        healieUserId: createdAppointment.healie_user_id,
+        healerName: createdAppointment.healer_name,
+        healieName: params.healieName,
+        startsAt: createdAppointment.starts_at,
+        consultationMode: createdAppointment.consultation_mode,
+        previousStatus: 'requested',
+        nextStatus: 'confirmed',
+      });
+      await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+        appointmentId: createdAppointment.id,
+        healerUserId: createdAppointment.healer_user_id,
+        previousStatus: 'requested',
+        nextStatus: 'confirmed',
+      });
+    } catch (notificationError) {
+      console.error('Failed to queue appointment confirmed notifications and sync.', {
+        appointmentId: createdAppointment.id,
+        error:
+          notificationError instanceof Error
+            ? notificationError.message
+            : 'Unknown notification error.',
+      });
+    }
+  } else if (createdAppointment.status !== 'payment_pending') {
     try {
       await queueAppointmentRequestedNotification({
         appointmentId: createdAppointment.id,

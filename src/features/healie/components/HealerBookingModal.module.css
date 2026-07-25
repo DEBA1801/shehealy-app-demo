@@ -1128,3 +1128,26 @@
   width: 100%;
   margin-top: 20px;
 }
+
+.submittingOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  gap: 16px;
+  border-radius: 16px;
+}
+
+.submittingOverlay p {
+  margin: 0;
+  font-weight: 500;
+  color: var(--color-shehealy-ink, #0f172a);
+}

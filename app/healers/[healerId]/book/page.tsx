@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import HealerBookingPage from '@/src/features/healie/components/HealerBookingPage';
 import { PublicSiteHeader, MinimalFooter } from '@/src/features/public/homepage';
@@ -43,6 +43,12 @@ export default async function PublicHealerBookingRoute({
 
   if (!healer) {
     notFound();
+  }
+
+  if (resolvedParams.healerId !== healer.slug) {
+    const query = resolvedSearchParams ? new URLSearchParams(resolvedSearchParams as any).toString() : '';
+    const queryString = query ? `?${query}` : '';
+    permanentRedirect(`/healers/${healer.slug}/book${queryString}`);
   }
 
   return (

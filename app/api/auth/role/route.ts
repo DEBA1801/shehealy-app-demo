@@ -73,6 +73,7 @@ export async function POST(
         typeof data.user.user_metadata?.full_name === 'string'
           ? data.user.user_metadata.full_name
           : null,
+      currentUserMetadata: data.user.user_metadata,
     });
 
     return NextResponse.json({ success: true }, { status: 200 });

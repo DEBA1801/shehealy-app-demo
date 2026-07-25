@@ -14,6 +14,7 @@ import { CheckCircle2, Calendar, Clock } from 'lucide-react';
 
 import ProfilePhoto from '@/src/shared/components/ProfilePhoto';
 import { supabase } from '@/lib/supabase';
+import { getCustomerSafeErrorMessage } from '@/src/shared/lib/customerSafeErrors';
 import type { HealerRecord } from '@/src/shared/lib/healers';
 import type { AppointmentDetail, AppointmentRecord } from '@/src/shared/lib/appointments';
 import {
@@ -1182,13 +1183,18 @@ export default function HealerBookingModal({
         appointmentId: data.appointment.id,
         consultationMode: data.appointment.consultation_mode,
       });
-      setSuccessMessage('Appointment requested. Opening your consultation...');
+      setSuccessMessage(
+        data.appointment.status === 'confirmed'
+          ? 'Appointment confirmed. Opening your consultation...'
+          : 'Appointment requested. Opening your consultation...'
+      );
       router.push(consultationHref);
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : 'Something went wrong while booking your appointment.'
+        getCustomerSafeErrorMessage(
+          caughtError,
+          'Something went wrong while booking your appointment.'
+        )
       );
     } finally {
       setSubmitting(false);
@@ -1795,6 +1801,12 @@ export default function HealerBookingModal({
     return (
       <div className={styles.wizardPageWrapper}>
         <div className={styles.wizardModal}>
+          {submitting && (
+            <div className={styles.submittingOverlay}>
+              <span className={styles.loader} />
+              <p>{isPaidConsultation ? 'Opening payment gateway...' : 'Confirming your consultation...'}</p>
+            </div>
+          )}
           {renderContent()}
         </div>
       </div>
@@ -1804,8 +1816,14 @@ export default function HealerBookingModal({
   return (
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.wizardModal} onClick={(event) => event.stopPropagation()}>
+        {submitting && (
+          <div className={styles.submittingOverlay}>
+            <span className={styles.loader} />
+            <p>{isPaidConsultation ? 'Opening payment gateway...' : 'Confirming your consultation...'}</p>
+          </div>
+        )}
         {onClose && (
-          <button className={styles.closeButton} onClick={onClose} aria-label="Close modal">
+          <button className={styles.closeButton} onClick={onClose} aria-label="Close modal" disabled={submitting}>
             &times;
           </button>
         )}

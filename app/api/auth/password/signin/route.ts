@@ -139,6 +139,7 @@ async function handlePasswordSignin(
         typeof sessionData.user.user_metadata?.full_name === 'string'
           ? sessionData.user.user_metadata.full_name
           : null,
+      currentUserMetadata: sessionData.user.user_metadata,
     });
 
     const destination = await resolveOtpAuthenticatedDestination({

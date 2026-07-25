@@ -186,28 +186,57 @@ export async function syncAuthUserRole(params: {
   userId: string;
   role: AuthOtpRole;
   fullName?: string | null;
+  currentUserMetadata?: Record<string, unknown> | null;
 }): Promise<void> {
-  const { data: currentUser, error: currentUserError } = await withTimeout(
-    supabaseServer.auth.admin.getUserById(params.userId),
-    8000
-  );
-
-  if (currentUserError) {
-    throw new Error(currentUserError.message || 'Failed to load the auth user.');
-  }
-
-  const existingMetadata =
-    currentUser.user?.user_metadata && typeof currentUser.user.user_metadata === 'object'
-      ? currentUser.user.user_metadata
-      : {};
+  const normalizedRole = normalizeOtpRole(params.role);
   const normalizedFullName = params.fullName?.trim();
+
+  let existingMetadata = params.currentUserMetadata;
+
+  if (existingMetadata && typeof existingMetadata === 'object') {
+    const currentRole = existingMetadata.role;
+    const currentFullName =
+      typeof existingMetadata.full_name === 'string' ? existingMetadata.full_name.trim() : '';
+
+    const roleMatches = currentRole === normalizedRole;
+    const fullNameMatches = !normalizedFullName || currentFullName === normalizedFullName;
+
+    if (roleMatches && fullNameMatches) {
+      return;
+    }
+  } else {
+    const { data: currentUser, error: currentUserError } = await withTimeout(
+      supabaseServer.auth.admin.getUserById(params.userId),
+      8000
+    );
+
+    if (currentUserError) {
+      throw new Error(currentUserError.message || 'Failed to load the auth user.');
+    }
+
+    existingMetadata =
+      currentUser.user?.user_metadata && typeof currentUser.user.user_metadata === 'object'
+        ? currentUser.user.user_metadata
+        : {};
+
+    const currentRole = existingMetadata.role;
+    const currentFullName =
+      typeof existingMetadata.full_name === 'string' ? existingMetadata.full_name.trim() : '';
+
+    const roleMatches = currentRole === normalizedRole;
+    const fullNameMatches = !normalizedFullName || currentFullName === normalizedFullName;
+
+    if (roleMatches && fullNameMatches) {
+      return;
+    }
+  }
 
   const { error: updateError } = await withTimeout(
     supabaseServer.auth.admin.updateUserById(params.userId, {
       user_metadata: {
         ...existingMetadata,
         ...(normalizedFullName ? { full_name: normalizedFullName } : {}),
-        role: normalizeOtpRole(params.role),
+        role: normalizedRole,
       },
     }),
     8000

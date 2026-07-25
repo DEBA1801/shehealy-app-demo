@@ -693,7 +693,50 @@ async function loadHealerProfileById(
     );
   }
 
-  return profileByUserId ? normalizeHealerProfileRecord(profileByUserId) : null;
+  if (profileByUserId) {
+    return normalizeHealerProfileRecord(profileByUserId);
+  }
+
+  // 3. Fallback: Query by 6-character user_id suffix (old slug format)
+  // E.g., dr-devesh-rawat-10cfa3 -> extract "10cfa3"
+  const suffixMatch = healerId.match(/-([a-f0-9]{6})$/i);
+  if (suffixMatch) {
+    const suffix = suffixMatch[1].toLowerCase();
+    const uuidMin = `${suffix}00-0000-0000-0000-000000000000`;
+    const uuidMax = `${suffix}ff-ffff-ffff-ffff-ffffffffffff`;
+
+    const { data: profilesBySuffix, error: suffixError } = await withTimeout(
+      (async () =>
+        supabaseServer
+          .from("healer_profiles")
+          .select(getHealerProfileSelectColumns(true))
+          .eq("verification_status", "verified")
+          .eq("is_accepting_healies", true)
+          .gte("user_id", uuidMin)
+          .lte("user_id", uuidMax))(),
+      8000,
+    );
+
+    const profiles = profilesBySuffix as any[] | null;
+
+    if (suffixError) {
+      console.error("Failed to query legacy healer suffix:", suffixError);
+    } else if (profiles && profiles.length > 0) {
+      // If there's exactly one match, return it
+      if (profiles.length === 1) {
+        return normalizeHealerProfileRecord(profiles[0] as HealerProfileRecord);
+      }
+      
+      // If there are multiple matches (extremely rare suffix collision), match by base slug
+      const basePart = healerId.slice(0, -7); // Remove the "-10cfa3" suffix
+      const bestMatch = profiles.find((p: any) => p.slug === basePart || p.slug.startsWith(basePart));
+      const chosenProfile = bestMatch || profiles[0];
+      
+      return normalizeHealerProfileRecord(chosenProfile as HealerProfileRecord);
+    }
+  }
+
+  return null;
 }
 
 async function loadHealerProfileByUserId(

@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const healers = await listHealers();
     const healerEntries = healers.map((healer) => ({
-      url: `${baseUrl}/healers/${healer.id}`,
+      url: `${baseUrl}/healers/${healer.slug}`,
       lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: 0.6,

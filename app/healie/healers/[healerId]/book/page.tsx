@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import HealerBookingPage from '@/src/features/healie/components/HealerBookingPage';
 import { requireHealiePageSession } from '@/src/features/healie/lib/healieServerSession';
@@ -23,13 +23,19 @@ export default async function HealerBookingRoute({
   const resolvedParams = await params;
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
 
-  await requireHealiePageSession(`/healie/healers/${resolvedParams.healerId}/book`);
-
   const healer = await getHealerById(resolvedParams.healerId);
 
   if (!healer) {
     notFound();
   }
+
+  if (resolvedParams.healerId !== healer.slug) {
+    const query = resolvedSearchParams ? new URLSearchParams(resolvedSearchParams as any).toString() : '';
+    const queryString = query ? `?${query}` : '';
+    permanentRedirect(`/healie/healers/${healer.slug}/book${queryString}`);
+  }
+
+  await requireHealiePageSession(`/healie/healers/${resolvedParams.healerId}/book`);
 
   return (
     <>

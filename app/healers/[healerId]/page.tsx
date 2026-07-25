@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import HealerProfilePage from '@/src/features/healie/components/HealerProfilePage';
 import { PublicSiteHeader, MinimalFooter } from '@/src/features/public/homepage';
@@ -39,6 +40,17 @@ export default async function PublicHealerProfileRoute({
 }: HealerProfileRouteProps) {
   const resolvedParams = await params;
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
+
+  const healer = await getHealerById(resolvedParams.healerId);
+  if (!healer) {
+    notFound();
+  }
+
+  if (resolvedParams.healerId !== healer.slug) {
+    const query = resolvedSearchParams ? new URLSearchParams(resolvedSearchParams as any).toString() : '';
+    const queryString = query ? `?${query}` : '';
+    permanentRedirect(`/healers/${healer.slug}${queryString}`);
+  }
 
   return (
     <div className="relative min-h-screen flex flex-col justify-between selection:bg-[#7c5dfa]/10 selection:text-[#7c5dfa] overflow-hidden">

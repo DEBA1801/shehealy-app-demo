@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { getCustomerSafeErrorMessage } from '@/src/shared/lib/customerSafeErrors';
+
 import {
   HealieAuthError,
   requireAuthenticatedUserFromRequest,
@@ -85,7 +87,6 @@ export const POST = withRouteMonitoring(
         );
       }
 
-      const message = error instanceof Error ? error.message : 'Internal server error.';
       const status =
         error instanceof Error &&
         (
@@ -96,6 +97,10 @@ export const POST = withRouteMonitoring(
         )
           ? 400
           : 500;
+
+      const message = status === 500
+        ? getCustomerSafeErrorMessage(error, 'Unable to verify your payment right now. Please try again shortly.')
+        : (error instanceof Error ? error.message : 'Internal server error.');
 
       return NextResponse.json(
         { error: message },

@@ -813,7 +813,7 @@ export function PublicSiteHeader({
 
           {showSignInDropdown && (
             <MobileNavDropdown
-              label="Portal Sign In"
+              label="Sign In"
               items={portalSignInChildren}
               currentPath={currentPath}
               index={filteredNavLinks.length}

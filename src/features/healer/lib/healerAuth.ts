@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js';
 
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import { generateUniqueHealerSlug } from '../../../shared/lib/healerSlug.ts';
 import { SESSION_EXPIRED_MESSAGE } from '@/src/shared/lib/customerSafeErrors';
 import {
   canUseHealerAccount,
@@ -559,10 +560,7 @@ export async function upsertHealerProfile(params: {
   const existingProfile = await getHealerProfileByUserId(params.userId);
   const shouldNotifyReviewSubmitted =
     existingProfile?.verification_status !== 'pending';
-  const slugBase = slugify(params.fullName);
-  const generatedSlug = slugBase
-    ? `${slugBase}-${params.userId.slice(0, 6)}`
-    : `healer-${params.userId.slice(0, 6)}`;
+  const generatedSlug = await generateUniqueHealerSlug(params.fullName, params.userId);
 
   await updateHealerUserMetadata({
     userId: params.userId,

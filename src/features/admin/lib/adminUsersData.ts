@@ -1,5 +1,6 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
+import { generateUniqueHealerSlug } from '@/src/shared/lib/healerSlug';
 import { upsertHealieProfile } from '@/src/features/healie/lib/healieAuth';
 import {
   type AdminUserListItem,
@@ -365,11 +366,7 @@ async function updateUserProfileRecord(params: {
     throw new Error(profileError.message || 'Failed to update the healer profile.');
   }
 
-  const slug = `${params.fullName
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'healer'}-${params.userId.slice(0, 6)}`;
+  const slug = await generateUniqueHealerSlug(params.fullName, params.userId);
 
   const { error } = await withTimeout(
     (async () =>

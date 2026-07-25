@@ -177,6 +177,7 @@ async function handleOtpVerify(
           typeof data.user.user_metadata?.full_name === 'string'
             ? data.user.user_metadata.full_name
             : null,
+        currentUserMetadata: data.user.user_metadata,
       });
     }
 

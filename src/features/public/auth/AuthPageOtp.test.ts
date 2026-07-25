@@ -95,7 +95,7 @@ test('public navigation renders portal sign-in as a mobile dropdown', () => {
   const headerSource = readSource('src/features/public/homepage/PublicSiteHeader.tsx');
 
   assert.match(headerSource, /const portalSignInChildren = \[/);
-  assert.match(headerSource, /label="Portal Sign In"/);
+  assert.match(headerSource, /label="Sign In"/);
   assert.match(headerSource, /items=\{portalSignInChildren\}/);
 });
 
