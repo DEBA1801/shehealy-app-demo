@@ -7,6 +7,7 @@ import {
   queueHealerHealieCancellationRequestedNotification,
   queueHealerAppointmentRequestedNotification,
   queueHealerAppointmentStatusChangedNotification,
+  sendAdminWebhookNotification,
 } from '@/src/shared/lib/notifications';
 import { getUserDirectoryEntry } from '@/src/shared/lib/userDirectory';
 import {
@@ -1470,6 +1471,14 @@ export async function createAppointment(params: {
         healerUserId: createdAppointment.healer_user_id,
         previousStatus: 'requested',
         nextStatus: 'confirmed',
+      });
+      await sendAdminWebhookNotification({
+        appointmentId: createdAppointment.id,
+        healieUserId: createdAppointment.healie_user_id,
+        healerUserId: createdAppointment.healer_user_id,
+        healerName: createdAppointment.healer_name,
+        startsAt: createdAppointment.starts_at,
+        consultationMode: createdAppointment.consultation_mode,
       });
     } catch (notificationError) {
       console.error('Failed to queue appointment confirmed notifications and sync.', {

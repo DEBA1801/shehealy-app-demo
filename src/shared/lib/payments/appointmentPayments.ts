@@ -10,6 +10,7 @@ import {
   queueAppointmentStatusChangedNotification,
   queueHealerAppointmentRequestedNotification,
   queueHealerAppointmentStatusChangedNotification,
+  sendAdminWebhookNotification,
 } from '@/src/shared/lib/notifications';
 import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
 import {
@@ -1021,6 +1022,14 @@ async function queueConfirmedNotifications(params: {
     consultationMode: params.appointment.mode,
     previousStatus: params.previousStatus,
     nextStatus: 'confirmed',
+  });
+  await sendAdminWebhookNotification({
+    appointmentId: params.appointment.id,
+    healieUserId: params.appointment.healie_user_id,
+    healerUserId: params.appointment.healer_user_id,
+    healerName,
+    startsAt: params.appointment.starts_at,
+    consultationMode: params.appointment.mode,
   });
 }
 
