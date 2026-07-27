@@ -2,8 +2,33 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import {
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  ShieldAlert,
+  FileText,
+  History,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Activity,
+  CalendarRange,
+  ChevronRight,
+  Inbox,
+  Clock,
+  Sparkles,
+  Lock,
+  Search,
+  Eye,
+  RotateCcw,
+  Plus,
+  Send,
+  Loader2,
+  AlertCircle
+} from "lucide-react";
 
-import AdminNotesPanel from "@/src/features/admin/components/AdminNotesPanel";
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminHealieDetail } from "@/src/features/admin/hooks/useAdminHealieDetail";
 import type { AdminHealieMutationAction } from "@/src/features/admin/lib/adminHealies";
@@ -85,7 +110,7 @@ const detailSectionLabels: Array<{
   {
     id: "audit",
     label: "Audit",
-    helper: "Recend admin actions",
+    helper: "Recent admin actions",
   },
 ];
 
@@ -105,27 +130,6 @@ function formatActivity(value: string | null | undefined): string {
   }
 
   return formatAdminDateTime(value);
-}
-
-function getAccessToneClass(accessStatus: "active" | "suspended"): string {
-  return accessStatus === "suspended"
-    ? styles.statusTerminated
-    : styles.statusVerified;
-}
-
-function getSafetyToneClass(params: {
-  riskStatus: "normal" | "flagged";
-  manualReviewRequired: boolean;
-}): string {
-  if (params.riskStatus === "flagged") {
-    return styles.statusRejected;
-  }
-
-  if (params.manualReviewRequired) {
-    return styles.statusPending;
-  }
-
-  return styles.statusVerified;
 }
 
 function getSafetyLabel(params: {
@@ -317,62 +321,30 @@ function getActionConfig(target: ModalActionTarget): ActionConfig {
 
 function HealieDetailSkeleton() {
   return (
-    <div className={styles.detailWorkspace} aria-hidden="true">
-      <section className={styles.detailHero}>
-        <div className={styles.detailHeroMain}>
-          <div
-            className={`${styles.detailAvatarSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
-          <div className={styles.detailHeroCopy}>
-            <div
-              className={`${styles.detailTitleSkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailMetaSkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
-            <div
-              className={`${styles.detailBodySkeleton} ${styles.skeletonShimmer}`.trim()}
-            />
+    <div className="flex flex-col gap-6 animate-pulse" aria-hidden="true">
+      {/* Hero Skeleton */}
+      <div className="h-36 bg-[#1a1326]/60 border border-[#3e344e]/30 rounded-2xl p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="flex items-center gap-4 w-full lg:w-auto">
+          <div className="w-20 h-20 bg-white/[0.04] rounded-2xl" />
+          <div className="flex flex-col gap-2.5">
+            <div className="h-6 w-48 bg-white/[0.04] rounded-md" />
+            <div className="h-4 w-32 bg-white/[0.04] rounded-md" />
           </div>
         </div>
-        <div className={styles.detailHeroAside}>
-          <div
-            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
-          <div
-            className={`${styles.summaryCardSkeleton} ${styles.skeletonShimmer}`.trim()}
-          />
+        <div className="flex gap-4 w-full lg:w-auto">
+          <div className="flex-1 lg:w-40 h-16 bg-white/[0.04] rounded-xl" />
+          <div className="flex-1 lg:w-40 h-16 bg-white/[0.04] rounded-xl" />
         </div>
-      </section>
+      </div>
 
-      <section className={styles.panel}>
-        <div
-          className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()}
-        />
-      </section>
+      {/* Tabs Skeleton */}
+      <div className="h-14 bg-[#171122]/80 border border-[#3c314d]/50 rounded-xl" />
 
-      <div className={styles.detailContentGrid}>
-        <div className={styles.detailPrimaryColumn}>
-          {Array.from({ length: 2 }, (_, index) => (
-            <section key={index} className={styles.panel}>
-              <div
-                className={`${styles.detailPanelSkeletonTall} ${styles.skeletonShimmer}`.trim()}
-              />
-            </section>
-          ))}
-        </div>
-        <div className={styles.detailSecondaryColumn}>
-          {Array.from({ length: 2 }, (_, index) => (
-            <section key={index} className={styles.panel}>
-              <div
-                className={`${styles.detailPanelSkeleton} ${styles.skeletonShimmer}`.trim()}
-              />
-            </section>
-          ))}
-        </div>
+      {/* Content Columns Skeleton */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="h-72 bg-[#1a1326]/60 border border-[#3e344e]/30 rounded-2xl" />
+        <div className="h-72 bg-[#1a1326]/60 border border-[#3e344e]/30 rounded-2xl" />
+        <div className="h-72 bg-[#1a1326]/60 border border-[#3e344e]/30 rounded-2xl" />
       </div>
     </div>
   );
@@ -392,6 +364,10 @@ export default function AdminHealieWorkspacePage({
   const [outreachStatus, setOutreachStatus] =
     useState<HealieOutreachStatus>("new");
   const [outreachNote, setOutreachNote] = useState("");
+
+  const [noteText, setNoteText] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+  const [noteError, setNoteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedHealie) {
@@ -471,16 +447,46 @@ export default function AdminHealieWorkspacePage({
     });
   }
 
+  async function handleAddNoteSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const trimmed = noteText.trim();
+    if (!trimmed) {
+      setNoteError("Add a note before saving.");
+      return;
+    }
+
+    setNoteSaving(true);
+    setNoteError(null);
+
+    try {
+      await detailState.addNote(trimmed);
+      setNoteText("");
+    } catch (caughtError) {
+      setNoteError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while saving the note."
+      );
+    } finally {
+      setNoteSaving(false);
+    }
+  }
+
   if (detailState.loading && !selectedHealie) {
     return <HealieDetailSkeleton />;
   }
 
   if (!selectedHealie) {
     return (
-      <section className={styles.detailPlaceholder}>
-        <p className={styles.sectionEyebrow}>Healie workspace</p>
-        <h3 className={styles.sectionTitle}>Loading healie workspace</h3>
-        <p className={styles.sectionBody}>
+      <section className="flex flex-col items-center justify-center p-12 text-center rounded-2xl bg-[#1a1326]/60 border border-[#3e344e]/40 shadow-xl max-w-2xl mx-auto my-12">
+        <AlertCircle className="w-12 h-12 text-amber-400/80 mb-4 animate-pulse" />
+        <p className="text-xs font-semibold tracking-wider uppercase text-[#c9aef7] mb-1">
+          Healie workspace
+        </p>
+        <h3 className="text-xl font-bold text-white mb-2">
+          Loading healie workspace
+        </h3>
+        <p className="text-sm text-[#a8a3b3] max-w-md">
           {detailState.error ??
             "Pulling together the healie record, support controls, and audit history."}
         </p>
@@ -498,7 +504,7 @@ export default function AdminHealieWorkspacePage({
       label: "Allow Healie access",
       description:
         selectedHealie.controls.access_status === "suspended"
-            ? "Healie access is paused until support restores it."
+          ? "Healie access is paused until support restores it."
           : "Healie can sign in and use the healie workspace.",
       enabled: selectedHealie.controls.access_status !== "suspended",
       action:
@@ -555,759 +561,873 @@ export default function AdminHealieWorkspacePage({
   ];
 
   return (
-    <div className={styles.detailWorkspace}>
-      <section className={styles.detailHero}>
-        <div className={styles.detailHeroMain}>
-          <div className={styles.detailAvatarWrap}>
+    <div className="flex flex-col gap-6">
+      {/* Hero Workspace Header */}
+      <section className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 p-6 rounded-2xl bg-gradient-to-r from-[#21192e] to-[#171122] border border-[#3c314d]/60 shadow-xl relative overflow-hidden">
+        {/* Subtle glow layers */}
+        <div className="absolute top-0 right-0 w-80 h-80 bg-[#ae87ef]/5 rounded-full blur-3xl -z-10 pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#efbfd9]/5 rounded-full blur-3xl -z-10 pointer-events-none" />
+
+        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 w-full lg:w-auto">
+          {/* Avatar Wrap */}
+          <div className="relative shrink-0">
             {selectedHealie.photo_url ? (
               <img
                 src={selectedHealie.photo_url}
                 alt={selectedHealie.full_name}
-                className={styles.detailAvatar}
+                className="w-20 h-20 rounded-2xl object-cover ring-2 ring-[#ae87ef]/40 shadow-md"
               />
             ) : (
-              <span className={styles.detailAvatarFallback}>
-                {getInitials(selectedHealie.full_name)}
-              </span>
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#ae87ef]/20 to-[#efbfd9]/10 flex items-center justify-center border border-[#ae87ef]/30 shadow-md">
+                <span className="text-2xl font-bold text-[#c9aef7]">
+                  {getInitials(selectedHealie.full_name)}
+                </span>
+              </div>
             )}
+            <span className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-[#171122] ${
+              selectedHealie.controls.access_status === "suspended" ? "bg-rose-500" : "bg-emerald-500"
+            }`} />
           </div>
 
-          <div className={styles.detailHeroCopy}>
-            <div>
-              <p className={styles.sectionEyebrow}>Healie workspace</p>
-              <h2 className={styles.detailTitle}>
-                {selectedHealie.full_name}
-              </h2>
-              <p className={styles.detailSubmeta}>
-                {selectedHealie.email ?? "Email unavailable"}{" "}
-                {selectedHealie.age !== null
-                  ? `• ${selectedHealie.age} years`
-                  : ""}
-                {selectedHealie.gender_label
-                  ? ` • ${selectedHealie.gender_label}`
-                  : ""}
-              </p>
-            </div>
-
-            <div className={styles.detailBadgeRow}>
-              <span
-                className={`${styles.statusBadge} ${getAccessToneClass(
-                  selectedHealie.controls.access_status,
-                )}`.trim()}
-              >
-                {selectedHealie.controls.access_status === "suspended"
-                  ? "Access paused"
-                  : "Active"}
+          {/* User Information */}
+          <div className="flex flex-col text-center sm:text-left gap-1.5">
+            <div className="flex justify-center sm:justify-start">
+              <span className="text-[10px] font-bold tracking-wider uppercase text-[#c9aef7] bg-[#ae87ef]/10 px-2.5 py-0.5 rounded-full border border-[#ae87ef]/20">
+                Healie Workspace
               </span>
-              <span
-                className={`${styles.statusBadge} ${getSafetyToneClass({
-                  riskStatus: selectedHealie.controls.risk_status,
-                  manualReviewRequired:
-                    selectedHealie.controls.manual_review_required,
-                })}`.trim()}
-              >
+            </div>
+            <h2 className="text-2xl font-bold text-white tracking-tight mt-0.5">
+              {selectedHealie.full_name}
+            </h2>
+            <p className="text-xs text-[#a8a3b3] flex flex-wrap justify-center sm:justify-start items-center gap-x-2.5 gap-y-1">
+              <span className="flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#6a6279]" />
+                {selectedHealie.email ?? "Email unavailable"}
+              </span>
+              {selectedHealie.age !== null && (
+                <>
+                  <span className="text-[#6a6279]">•</span>
+                  <span>{selectedHealie.age} years</span>
+                </>
+              )}
+              {selectedHealie.gender_label && (
+                <>
+                  <span className="text-[#6a6279]">•</span>
+                  <span>{selectedHealie.gender_label}</span>
+                </>
+              )}
+            </p>
+
+            {/* Micro pills */}
+            <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2 mt-1">
+              <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-medium border ${
+                selectedHealie.controls.access_status === "suspended"
+                  ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
+                  : "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+              }`}>
+                {selectedHealie.controls.access_status === "suspended" ? "Access paused" : "Active"}
+              </span>
+              
+              <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-medium border ${
+                selectedHealie.controls.risk_status === "flagged"
+                  ? "bg-rose-500/15 border-rose-500/30 text-rose-300"
+                  : selectedHealie.controls.manual_review_required
+                    ? "bg-amber-500/15 border-amber-500/30 text-amber-300"
+                    : "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+              }`}>
                 {getSafetyLabel({
                   riskStatus: selectedHealie.controls.risk_status,
-                  manualReviewRequired:
-                    selectedHealie.controls.manual_review_required,
+                  manualReviewRequired: selectedHealie.controls.manual_review_required,
                 })}
               </span>
-              {selectedHealie.controls.duplicate_status === "flagged" ? (
-                <span
-                  className={`${styles.statusBadge} ${styles.statusPending}`.trim()}
-                >
+
+              {selectedHealie.controls.duplicate_status === "flagged" && (
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full font-medium bg-amber-500/15 border border-amber-500/30 text-amber-300">
                   Duplicate flagged
                 </span>
-              ) : null}
+              )}
             </div>
           </div>
         </div>
 
-        <div className={styles.detailHeroAside}>
-          <div className={styles.summaryCard}>
-            <p className={styles.summaryLabel}>Last activity</p>
-            <p className={styles.summaryValue}>
+        {/* Stats Display */}
+        <div className="flex sm:flex-row gap-4 w-full lg:w-auto lg:self-stretch justify-between items-stretch">
+          <div className="flex-1 lg:w-44 bg-white/[0.02] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Last Activity</span>
+            <p className="text-xs font-semibold text-white mt-1">
               {formatActivity(selectedHealie.last_activity_at)}
             </p>
           </div>
-          <div className={styles.summaryCard}>
-            <p className={styles.summaryLabel}>Outreach status</p>
-            <p className={styles.summaryValue}>
+          <div className="flex-1 lg:w-44 bg-white/[0.02] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Outreach Status</span>
+            <p className="text-xs font-semibold text-[#c9aef7] mt-1 capitalize">
               {selectedHealie.controls.outreach_status.replace(/_/g, " ")}
             </p>
           </div>
         </div>
       </section>
 
-      <section className={styles.panel}>
-        <div className={styles.pageTabs}>
-          {detailSectionLabels.map((section) => (
+      {/* Tabs Navigation */}
+      <div className="flex flex-wrap gap-1.5 p-1.5 bg-[#171122]/90 border border-[#3c314d]/50 rounded-xl">
+        {detailSectionLabels.map((section) => {
+          const Icon = {
+            overview: User,
+            consultations: CalendarRange,
+            safety: ShieldAlert,
+            notes: FileText,
+            audit: History
+          }[section.id];
+
+          return (
             <button
               key={section.id}
               type="button"
-              className={`${styles.pageTab} ${
-                activeSection === section.id ? styles.pageTabActive : ""
-              }`.trim()}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                activeSection === section.id
+                  ? "bg-[#ae87ef]/15 border border-[#ae87ef]/35 text-[#c9aef7] shadow-inner"
+                  : "text-[#a8a3b3] border border-transparent hover:text-white hover:bg-white/[0.03]"
+              }`}
               onClick={() => setActiveSection(section.id)}
             >
-              <span className={styles.pageTabLabel}>{section.label}</span>
-              <span className={styles.pageTabHelper}>{section.helper}</span>
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{section.label}</span>
             </button>
-          ))}
-        </div>
-      </section>
+          );
+        })}
+      </div>
 
-      {detailState.error ? (
-        <div className={styles.errorBanner}>
-          <p className={styles.noticeTitle}>Healie detail error</p>
-          <p className={styles.helperText}>{detailState.error}</p>
+      {detailState.error && (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <div>
+            <h4 className="text-xs font-bold">Healie detail error</h4>
+            <p className="text-xs text-rose-300/80 mt-1">{detailState.error}</p>
+          </div>
         </div>
-      ) : null}
+      )}
 
-      {activeSection === "overview" ? (
-        <div className={styles.detailContentGrid}>
-          <div className={styles.detailPrimaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Overview</p>
-                  <h3 className={styles.sectionTitle}>Profile and consent</h3>
-                  <p className={styles.sectionBody}>
-                    High-level healie account context for support and safety
-                    work.
-                  </p>
-                </div>
+      {/* Overview tab */}
+      {activeSection === "overview" && (
+        <div className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Profile & Consents */}
+            <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+                <User className="w-4 h-4 text-[#c9aef7]" />
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Profile & Consent</h3>
               </div>
 
-              <div className={styles.detailInfoGrid}>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Phone number:</p>
-                  <p className={styles.detailInfoValue}>
-                    {selectedHealie.phone_number ?? "Not provided"}
-                  </p>
+              <div className="flex flex-col gap-3.5 text-xs text-[#a8a3b3]">
+                <div className="flex justify-between items-center py-0.5">
+                  <span>Phone number</span>
+                  <span className="font-semibold text-white">{selectedHealie.phone_number ?? "Not provided"}</span>
                 </div>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Created at:</p>
-                  <p className={styles.detailInfoValue}>
-                    {formatActivity(selectedHealie.created_at)}
-                  </p>
+                <div className="flex justify-between items-center py-0.5">
+                  <span>Created at</span>
+                  <span className="font-semibold text-white">{formatActivity(selectedHealie.created_at)}</span>
                 </div>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Consent to AI:</p>
-                  <p className={styles.detailInfoValue}>
-                    {selectedHealie.consent_to_ai
-                      ? "Accepted"
-                      : "Not accepted"}
-                  </p>
+                
+                <div className="flex justify-between items-center py-0.5">
+                  <span>Consent to AI</span>
+                  <span className={`px-2 py-0.5 rounded-full font-medium border text-[10px] ${
+                    selectedHealie.consent_to_ai 
+                      ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                      : "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                  }`}>
+                    {selectedHealie.consent_to_ai ? "Accepted" : "Not accepted"}
+                  </span>
                 </div>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>
-                    Consent to data processing:
-                  </p>
-                  <p className={styles.detailInfoValue}>
-                    {selectedHealie.consent_to_data_processing
-                      ? "Accepted"
-                      : "Not accepted"}
-                  </p>
+
+                <div className="flex justify-between items-center py-0.5">
+                  <span>Consent to data processing</span>
+                  <span className={`px-2 py-0.5 rounded-full font-medium border text-[10px] ${
+                    selectedHealie.consent_to_data_processing
+                      ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
+                      : "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                  }`}>
+                    {selectedHealie.consent_to_data_processing ? "Accepted" : "Not accepted"}
+                  </span>
                 </div>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>
-                    Consultation profile:
-                  </p>
-                  <p className={styles.detailInfoValue}>
+
+                <div className="flex justify-between items-start py-0.5">
+                  <span className="mt-0.5">Consultation profile</span>
+                  <span className={`text-right font-medium max-w-[160px] truncate ${
+                    selectedHealie.consultation_profile_complete ? "text-emerald-300" : "text-amber-300"
+                  }`}>
                     {selectedHealie.consultation_profile_complete
                       ? "Complete"
                       : selectedHealie.missing_profile_fields.join(", ")}
-                  </p>
+                  </span>
                 </div>
-                <div className={styles.detailInfoItem}>
-                  <p className={styles.detailInfoLabel}>Latest chat signal:</p>
-                  <p className={styles.detailInfoValue}>
+
+                <div className="flex justify-between items-center py-0.5">
+                  <span>Latest chat signal</span>
+                  <span className={`px-2 py-0.5 rounded-full font-medium border text-[10px] ${
+                    selectedHealie.latest_chat_escalation
+                      ? "bg-rose-500/10 border-rose-500/25 text-rose-300"
+                      : selectedHealie.latest_chat_severity && selectedHealie.latest_chat_severity !== "none"
+                        ? "bg-amber-500/10 border-amber-500/25 text-amber-300"
+                        : "bg-[#2d243c] border-[#3c314d] text-[#a8a3b3]"
+                  }`}>
                     {selectedHealie.latest_chat_escalation
                       ? "Escalation suggested"
                       : selectedHealie.latest_chat_severity
                         ? selectedHealie.latest_chat_severity
                         : "No active signal"}
-                  </p>
+                  </span>
                 </div>
               </div>
-            </section>
-          </div>
+            </div>
 
-          <div className={styles.detailSecondaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Snapshot</p>
-                  <h3 className={styles.sectionTitle}>Current metrics</h3>
-                </div>
+            {/* Metrics */}
+            <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+                <Activity className="w-4 h-4 text-[#c9aef7]" />
+                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Current Metrics</h3>
               </div>
 
-              <div className={styles.detailMetricsGrid}>
-                <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Assessments</p>
-                  <p className={styles.summaryValue}>
+              <div className="grid grid-cols-2 gap-3.5 h-full">
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Assessments</span>
+                  <p className="text-xl font-bold text-white mt-1">
                     {selectedHealie.metrics.completed_assessments}
                   </p>
                 </div>
-                <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Chats</p>
-                  <p className={styles.summaryValue}>
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Chats</span>
+                  <p className="text-xl font-bold text-white mt-1">
                     {selectedHealie.metrics.active_chats}
                   </p>
                 </div>
-                <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Upcoming bookings</p>
-                  <p className={styles.summaryValue}>
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Upcoming Bookings</span>
+                  <p className="text-xl font-bold text-white mt-1">
                     {selectedHealie.metrics.upcoming_appointments}
                   </p>
                 </div>
-                <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Failed notifications</p>
-                  <p className={styles.summaryValue}>
+                <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Failed Alerts</span>
+                  <p className="text-xl font-bold text-rose-400 mt-1">
                     {selectedHealie.metrics.failed_notifications}
                   </p>
                 </div>
               </div>
-            </section>
-          </div>
-
-          <section
-            className={`${styles.panel} ${styles.detailFullRowPanel}`.trim()}
-          >
-            <div className={styles.sectionHeader}>
-              <div>
-                <h3 className={styles.sectionTitle}>
-                  Healie Access & controls
-                </h3>
-                <p className={styles.sectionBody}>
-                  Control healie access to the workspace, bookings, and Eiva
-                  chat here.
-                </p>
-              </div>
             </div>
 
-            <div className={styles.controlRows}>
+            {/* Quick Outreach case */}
+            <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4 justify-between">
+              <div>
+                <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+                  <Inbox className="w-4 h-4 text-[#c9aef7]" />
+                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">Outreach & Case</h3>
+                </div>
+                <div className="mt-3.5 flex flex-col gap-2">
+                  <div className="flex justify-between items-center py-1">
+                    <span className="text-xs text-[#a8a3b3]">Outreach Status</span>
+                    <span className="text-[10px] font-semibold text-[#c9aef7] capitalize bg-[#ae87ef]/10 px-2 py-0.5 rounded border border-[#ae87ef]/20">
+                      {selectedHealie.controls.outreach_status.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center py-1">
+                    <span className="text-xs text-[#a8a3b3]">Safety Case</span>
+                    <span className="text-xs font-semibold text-white capitalize">
+                      {detailState.detail?.safety_case.status === "none"
+                        ? "No open case"
+                        : detailState.detail?.safety_case.status.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="w-full mt-4 py-2.5 bg-[#ae87ef]/10 hover:bg-[#ae87ef]/20 border border-[#ae87ef]/30 text-[#c9aef7] hover:text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                onClick={() => setActiveSection("safety")}
+              >
+                Manage Safety & Outreach
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <section className={`${styles.panel} ${styles.detailFullRowPanel}`.trim()}>
+            <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-6 relative overflow-hidden">
+              <div className="flex items-center gap-2 pb-4 border-b border-[#3c314d]/40">
+                <Lock className="w-4 h-4 text-[#c9aef7]" />
+                <h3 className="text-sm font-bold text-white">Healie Access & Controls</h3>
+              </div>
+
+              <div className={styles.controlRows}>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mt-6">
               {overviewControlRows.map((control) => (
-                <article key={control.label} className={styles.controlRow}>
-                  <div className={styles.controlRowCopy}>
-                    <p className={styles.controlRowTitle}>{control.label}</p>
-                    <p className={styles.controlRowDescription}>
+                <article
+                  key={control.label}
+                  className="flex flex-col justify-between gap-3 p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl hover:bg-white/[0.04] transition-all"
+                >
+                  <div className="flex flex-col gap-1">
+                    <p className="text-xs font-semibold text-white">{control.label}</p>
+                    <p className="text-[10px] text-[#a8a3b3] leading-relaxed">
                       {control.description}
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={control.enabled}
-                    aria-label={control.label}
-                    className={`${styles.controlToggle} ${
-                      control.enabled ? styles.controlToggleActive : ""
-                    }`.trim()}
-                    onClick={() =>
-                      setPendingModalTarget({
-                        kind: "healie",
-                        action: control.action,
-                      })
-                    }
-                  >
-                    <span
-                      className={styles.controlToggleTrack}
-                      aria-hidden="true"
+                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/[0.04]">
+                    <span className="text-[10px] font-bold text-[#827a90]">Status</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={control.enabled}
+                      aria-label={control.label}
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#ae87ef]/40 ${
+                        control.enabled ? "bg-[#ae87ef]" : "bg-[#2d243c]"
+                      }`}
+                      onClick={() =>
+                        setPendingModalTarget({
+                          kind: "healie",
+                          action: control.action,
+                        })
+                      }
                     >
-                      <span className={styles.controlToggleThumb} />
-                    </span>
-                    <span className={styles.controlToggleText}>
-                      {control.enabled ? "On" : "Off"}
-                    </span>
-                  </button>
+                      <span
+                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                          control.enabled ? "translate-x-5" : "translate-x-0"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
                 </article>
               ))}
-            </div>
+                </div>
+              </div>
 
-            <div
-              className={`${styles.actionRow} ${styles.deleteActionsRow}`.trim()}
-            >
-              <button
-                type="button"
-                className={styles.dangerButton}
-                onClick={() =>
-                  setPendingModalTarget({
-                    kind: "delete_user",
-                    action: "delete_user",
-                  })
-                }
-              >
-                Delete user
-              </button>
+            {/* Danger Zone */}
+            <div className="mt-8 border border-red-500/20 bg-red-500/[0.03] rounded-xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">Danger Zone</h4>
+                  <p className="text-xs text-[#a8a3b3] mt-1 leading-relaxed">
+                    Delete the healie account permanently. This cannot be undone.
+                  </p>
+                </div>
+              </div>
+              
+              <div className={`${styles.actionRow} ${styles.deleteActionsRow} shrink-0`.trim()}>
+                <button
+                  type="button"
+                  className={`${styles.dangerButton} px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold transition-colors duration-200 cursor-pointer`}
+                  onClick={() =>
+                    setPendingModalTarget({
+                      kind: "delete_user",
+                      action: "delete_user",
+                    })
+                  }
+                >
+                  Delete user
+                </button>
+              </div>
+            </div>
             </div>
           </section>
         </div>
-      ) : null}
+      )}
 
-      {activeSection === "consultations" ? (
-        <div className={styles.detailContentGrid}>
-          <div className={styles.detailPrimaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Consultations</p>
-                  <h3 className={styles.sectionTitle}>Booking support</h3>
-                  <p className={styles.sectionBody}>
-                    Upcoming and recent consultations, with admin-side cancel
-                    support.
-                  </p>
+      {/* Consultations tab */}
+      {activeSection === "consultations" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Booking List */}
+          <div className="lg:col-span-2 border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+              <CalendarRange className="w-4 h-4 text-[#c9aef7]" />
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Consultations Booking Support</h3>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {detailState.detail?.consultations.length === 0 ? (
+                <div className="py-12 text-center flex flex-col items-center justify-center">
+                  <Calendar className="w-8 h-8 text-[#6a6279] mb-2" />
+                  <p className="text-sm font-semibold text-white">No consultations yet</p>
+                  <p className="text-xs text-[#a8a3b3] mt-1">This healie does not have consultation records yet.</p>
                 </div>
-              </div>
+              ) : (
+                detailState.detail?.consultations.map((consultation) => {
+                  const cancellable = [
+                    "payment_pending",
+                    "requested",
+                    "confirmed",
+                  ].includes(consultation.status);
+                  const hasPendingCancellation =
+                    hasPendingHealieCancellationRequest({
+                      status: consultation.status,
+                      healie_cancellation_requested_at:
+                        consultation.healie_cancellation_requested_at,
+                    });
 
-              <div className={styles.slotList}>
-                {detailState.detail?.consultations.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>No consultations yet</p>
-                    <p className={styles.helperText}>
-                      This healie does not have consultation records yet.
-                    </p>
-                  </div>
-                ) : (
-                  detailState.detail?.consultations.map((consultation) => {
-                    const cancellable = [
-                      "payment_pending",
-                      "requested",
-                      "confirmed",
-                    ].includes(consultation.status);
-                    const hasPendingCancellation =
-                      hasPendingHealieCancellationRequest({
-                        status: consultation.status,
-                        healie_cancellation_requested_at:
-                          consultation.healie_cancellation_requested_at,
-                      });
-
-                    return (
-                      <article
-                        key={consultation.id}
-                        className={styles.slotCard}
-                      >
-                        <div className={styles.actionSummaryText}>
-                          <p className={styles.actionSummaryTitle}>
-                            {consultation.healer_name}
-                          </p>
-                          <p className={styles.actionSummaryMeta}>
-                            {formatAdminDateTime(consultation.starts_at)} •{" "}
-                            {consultation.consultation_mode}
-                          </p>
-                          <p className={styles.actionSummaryBody}>
+                  return (
+                    <article
+                      key={consultation.id}
+                      className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.04] transition-all"
+                    >
+                      <div className="flex flex-col gap-1 text-xs">
+                        <p className="font-bold text-white text-sm">
+                          {consultation.healer_name}
+                        </p>
+                        <p className="text-[#a8a3b3] flex items-center gap-1.5 mt-0.5">
+                          <Clock className="w-3.5 h-3.5 text-[#6a6279]" />
+                          {formatAdminDateTime(consultation.starts_at)}
+                          <span className="text-[#6a6279]">•</span>
+                          <span className="capitalize">{consultation.consultation_mode}</span>
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                          <span className="px-2 py-0.5 bg-[#ae87ef]/10 border border-[#ae87ef]/20 rounded text-[#c9aef7] text-[10px] font-semibold uppercase">
                             Status: {consultation.status}
-                            {consultation.payment_status
-                              ? ` • Payment ${consultation.payment_status}`
-                              : ""}
-                            {consultation.payment_source_label
-                              ? ` • ${consultation.payment_source_label}`
-                              : ""}
-                          </p>
-                          {consultation.booking_notes ? (
-                            <p className={styles.actionSummaryBody}>
-                              Healie note: {consultation.booking_notes}
-                            </p>
-                          ) : null}
-                          {hasPendingCancellation ? (
-                            <p className={styles.actionSummaryBody}>
-                              Cancellation requested:{" "}
-                              {formatAdminDateTime(
-                                consultation.healie_cancellation_requested_at,
-                              )}{" "}
-                              • Review payment and refund handling before
-                              cancelling.
-                            </p>
-                          ) : null}
+                          </span>
+                          {consultation.payment_status && (
+                            <span className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded text-emerald-300 text-[10px] font-semibold uppercase">
+                              Payment: {consultation.payment_status}
+                            </span>
+                          )}
+                          {consultation.payment_source_label && (
+                            <span className="text-[10px] text-[#827a90]">
+                              ({consultation.payment_source_label})
+                            </span>
+                          )}
                         </div>
-                        <div className={styles.actionRow}>
-                          {cancellable ? (
-                            <button
-                              type="button"
-                              className={styles.dangerButton}
-                              onClick={() =>
-                                setPendingModalTarget({
-                                  kind: "appointment",
-                                  action: "cancel_appointment",
-                                  appointmentId: consultation.id,
-                                })
-                              }
-                            >
-                              {hasPendingCancellation
-                                ? "Approve and cancel"
-                                : "Cancel"}
-                            </button>
-                          ) : null}
-                        </div>
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            </section>
+                        
+                        {consultation.booking_notes && (
+                          <div className="mt-2.5 p-2 bg-[#171122]/80 border border-[#3c314d]/40 rounded text-[11px] text-[#a8a3b3] italic leading-normal">
+                            Healie note: {consultation.booking_notes}
+                          </div>
+                        )}
+
+                        {hasPendingCancellation && (
+                          <div className="mt-2.5 p-2 bg-rose-500/10 border border-rose-500/25 rounded text-[10px] text-rose-300 flex items-start gap-2">
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <div>
+                              <p className="font-semibold">Cancellation Requested</p>
+                              <p className="text-rose-300/80 mt-0.5">
+                                Requested at {formatAdminDateTime(consultation.healie_cancellation_requested_at)}. Review payment/refunds before canceling.
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="shrink-0 flex items-end justify-end">
+                        {cancellable && (
+                          <button
+                            type="button"
+                            className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                            onClick={() =>
+                              setPendingModalTarget({
+                                kind: "appointment",
+                                action: "cancel_appointment",
+                                appointmentId: consultation.id,
+                              })
+                            }
+                          >
+                            {hasPendingCancellation ? "Approve and cancel" : "Cancel"}
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
 
-          <div className={styles.detailSecondaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Notifications</p>
-                  <h3 className={styles.sectionTitle}>
-                    Failed delivery follow-up
-                  </h3>
-                  <p className={styles.sectionBody}>
-                    Retry healie-facing emails that failed, bounced, or were
-                    suppressed.
-                  </p>
+          {/* Secondary Notifications Column */}
+          <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+              <Mail className="w-4 h-4 text-[#c9aef7]" />
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Notifications</h3>
+            </div>
+
+            <p className="text-xs text-[#a8a3b3] leading-relaxed">
+              Retry email notifications that bounced, failed or were suppressed.
+            </p>
+
+            <div className="flex flex-col gap-3.5 mt-2">
+              {detailState.detail?.notifications.length === 0 ? (
+                <div className="py-8 text-center flex flex-col items-center justify-center">
+                  <Mail className="w-7 h-7 text-[#6a6279] mb-1.5" />
+                  <p className="text-xs font-semibold text-white">No notifications</p>
+                  <p className="text-[10px] text-[#827a90] mt-0.5">Email history unavailable.</p>
                 </div>
-              </div>
+              ) : (
+                detailState.detail?.notifications.map((notification) => {
+                  const retryable =
+                    notification.queue_status === "failed" ||
+                    notification.delivery_status === "bounced" ||
+                    notification.delivery_status === "complained" ||
+                    notification.delivery_status === "suppressed";
 
-              <div className={styles.timelineList}>
-                {detailState.detail?.notifications.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>
-                      No notification history
-                    </p>
-                    <p className={styles.helperText}>
-                      Email notification records are not available yet for this
-                      healie.
-                    </p>
-                  </div>
-                ) : (
-                  detailState.detail?.notifications.map((notification) => {
-                    const retryable =
-                      notification.queue_status === "failed" ||
-                      notification.delivery_status === "bounced" ||
-                      notification.delivery_status === "complained" ||
-                      notification.delivery_status === "suppressed";
-
-                    return (
-                      <article
-                        key={notification.id}
-                        className={styles.timelineItem}
-                      >
-                        <div className={styles.timelineHeader}>
-                          <div>
-                            <h3 className={styles.timelineTitle}>
-                              {notification.subject ??
-                                notification.template_key}
-                            </h3>
-                            <p className={styles.timelineMeta}>
-                              {formatAdminDateTime(notification.created_at)} •{" "}
-                              {notification.queue_status} /{" "}
-                              {notification.delivery_status}
-                            </p>
-                          </div>
-                        </div>
-                        <p className={styles.timelineBody}>
-                          {notification.last_error ??
-                            `Sent to ${notification.to_email}.`}
+                  return (
+                    <article
+                      key={notification.id}
+                      className="p-3.5 bg-white/[0.01] border border-white/[0.04] rounded-xl flex flex-col gap-2 hover:bg-white/[0.03] transition-all"
+                    >
+                      <div>
+                        <h4 className="text-xs font-semibold text-white truncate max-w-full">
+                          {notification.subject ?? notification.template_key}
+                        </h4>
+                        <p className="text-[10px] text-[#827a90] mt-0.5">
+                          {formatAdminDateTime(notification.created_at)} • {notification.queue_status} / {notification.delivery_status}
                         </p>
-                        {retryable ? (
-                          <div className={styles.actionRow}>
-                            <button
-                              type="button"
-                              className={styles.secondaryButton}
-                              onClick={() =>
-                                setPendingModalTarget({
-                                  kind: "notification",
-                                  action: "retry_notification",
-                                  notificationId: notification.id,
-                                })
-                              }
-                            >
-                              Retry email
-                            </button>
-                          </div>
-                        ) : null}
-                      </article>
-                    );
-                  })
-                )}
-              </div>
-            </section>
+                      </div>
+                      
+                      <p className="text-[11px] text-[#a8a3b3] leading-relaxed break-words">
+                        {notification.last_error ?? `Sent to ${notification.to_email}.`}
+                      </p>
+
+                      {retryable && (
+                        <div className="mt-1 flex justify-end">
+                          <button
+                            type="button"
+                            className="px-3 py-1.5 bg-[#ae87ef]/10 hover:bg-[#ae87ef]/20 border border-[#ae87ef]/30 text-[#c9aef7] hover:text-white rounded-lg text-[10px] font-semibold transition-all cursor-pointer"
+                            onClick={() =>
+                              setPendingModalTarget({
+                                kind: "notification",
+                                action: "retry_notification",
+                                notificationId: notification.id,
+                              })
+                            }
+                          >
+                            Retry email
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
-      ) : null}
+      )}
 
-      {activeSection === "safety" ? (
-        <div className={styles.detailContentGrid}>
-          <div className={styles.detailPrimaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <h3 className={styles.sectionTitle}>Latest Eiva Activity</h3>
-                  <p className={styles.sectionBody}>
-                    Review the latest assessment and Eiva signals before taking
-                    safety actions.
-                  </p>
+      {/* Safety tab */}
+      {activeSection === "safety" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Risk Signals timeline */}
+          <div className="lg:col-span-2 border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+              <ShieldAlert className="w-4 h-4 text-[#c9aef7]" />
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Latest Eiva Activity</h3>
+            </div>
+
+            <div className="flex flex-col gap-4 relative pl-4 border-l border-[#3c314d]/40 ml-2 mt-2">
+              {detailState.detail?.risk_signals.length === 0 ? (
+                <div className="py-12 text-center pl-0 flex flex-col items-center justify-center -ml-4">
+                  <ShieldAlert className="w-8 h-8 text-[#6a6279] mb-2" />
+                  <p className="text-sm font-semibold text-white">No safety signals</p>
+                  <p className="text-xs text-[#a8a3b3] mt-1">We have not recorded recent safety concerns.</p>
                 </div>
-              </div>
-
-              <div className={styles.timelineList}>
-                {detailState.detail?.risk_signals.length === 0 ? (
-                  <div className={styles.emptyState}>
-                    <p className={styles.noticeTitle}>
-                      No current safety signals
-                    </p>
-                    <p className={styles.helperText}>
-                      We have not recorded recent assessment or Eiva signals
-                      that need review.
-                    </p>
-                  </div>
-                ) : (
-                  detailState.detail?.risk_signals.map((signal) => (
-                    <article key={signal.id} className={styles.timelineItem}>
-                      <div className={styles.timelineHeader}>
-                        <div>
-                          <h3 className={styles.timelineTitle}>
-                            {signal.title}
-                          </h3>
-                          <p className={styles.timelineMeta}>
-                            {formatAdminDateTime(signal.timestamp)} •{" "}
-                            {signal.source} • {signal.severity}
-                          </p>
+              ) : (
+                detailState.detail?.risk_signals.map((signal) => {
+                  const isFlagged = signal.severity === "high";
+                  return (
+                    <div key={signal.id} className="relative group">
+                      {/* Timeline dot */}
+                      <span className={`absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-[#171122] ${
+                        isFlagged ? "bg-rose-500" : "bg-amber-400"
+                      }`} />
+                      
+                      <div className="p-3.5 bg-white/[0.01] border border-white/[0.04] rounded-xl hover:bg-white/[0.03] transition-all">
+                        <div className="flex justify-between items-start gap-2">
+                          <h4 className="text-xs font-bold text-white">{signal.title}</h4>
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
+                            isFlagged ? "bg-rose-500/10 text-rose-300 border border-rose-500/20" : "bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                          }`}>
+                            {signal.severity}
+                          </span>
                         </div>
+                        <p className="text-[10px] text-[#827a90] mt-1">
+                          {formatAdminDateTime(signal.timestamp)} • Source: {signal.source}
+                        </p>
+                        <p className="text-xs text-[#a8a3b3] mt-2.5 leading-relaxed">
+                          {signal.summary}
+                        </p>
                       </div>
-                      <p className={styles.timelineBody}>{signal.summary}</p>
-                    </article>
-                  ))
-                )}
-              </div>
-            </section>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
 
-          <div className={styles.detailSecondaryColumn}>
-            <section className={styles.panel}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Case management</p>
-                  <h3 className={styles.sectionTitle}>
-                    Outreach and review state
-                  </h3>
-                  <p className={styles.sectionBody}>
-                    Track follow-up ownership without editing healie-authored
-                    history.
-                  </p>
-                </div>
-              </div>
+          {/* Case management */}
+          <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-5">
+            <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+              <Activity className="w-4 h-4 text-[#c9aef7]" />
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Case Management</h3>
+            </div>
 
-              <div className={styles.summaryCard}>
-                <p className={styles.summaryLabel}>Safety case</p>
-                <p className={styles.summaryValue}>
+            {/* Safety Case Status Card */}
+            <div className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex flex-col justify-between">
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#827a90]">Safety Case Status</span>
+                <p className="text-sm font-bold text-white mt-1 capitalize">
                   {detailState.detail?.safety_case.status === "none"
                     ? "No open case"
                     : detailState.detail?.safety_case.status.replace(/_/g, " ")}
                 </p>
-                <p className={styles.summaryMeta}>
-                  {detailState.detail?.safety_case.updated_at
-                    ? `Updated ${formatAdminDateTime(detailState.detail.safety_case.updated_at)}`
-                    : "No healie risk case has been created yet."}
+              </div>
+              {detailState.detail?.safety_case.updated_at && (
+                <p className="text-[10px] text-[#827a90] mt-3">
+                  Updated: {formatAdminDateTime(detailState.detail.safety_case.updated_at)}
+                </p>
+              )}
+            </div>
+
+            {/* Outreach Form */}
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-[#a8a3b3]">Outreach Status</span>
+                <select
+                  className="w-full bg-[#171122] border border-[#3c314d] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#ae87ef]"
+                  value={outreachStatus}
+                  onChange={(event) =>
+                    setOutreachStatus(event.target.value as HealieOutreachStatus)
+                  }
+                >
+                  <option value="new">New</option>
+                  <option value="under_review">Under review</option>
+                  <option value="contact_attempted">Contact attempted</option>
+                  <option value="resolved">Resolved</option>
+                </select>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-[#a8a3b3]">Outreach Note</span>
+                <textarea
+                  rows={3}
+                  className="w-full bg-[#171122] border border-[#3c314d] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#ae87ef] placeholder-[#6a6279]"
+                  value={outreachNote}
+                  onChange={(event) => setOutreachNote(event.target.value)}
+                  placeholder="Add a brief outreach or safety handoff note."
+                />
+              </div>
+
+              <button
+                type="button"
+                className="w-full py-2 bg-[#ae87ef] hover:bg-[#ae87ef]/90 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                onClick={() => void handleOutreachSave()}
+                disabled={detailState.actionPending}
+              >
+                Save outreach status
+              </button>
+            </div>
+
+            {/* Urgent Review Case Gating */}
+            <div className="p-4 bg-rose-500/[0.03] border border-rose-500/20 rounded-xl flex flex-col gap-3">
+              <div>
+                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                  Urgent review
+                </h4>
+                <p className="text-[10px] text-[#a8a3b3] mt-1 leading-normal">
+                  Open a safety review case if this healie needs immediate team attention.
                 </p>
               </div>
-
-              <div className={styles.formStack}>
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Outreach status</span>
-                  <select
-                    className={styles.selectField}
-                    value={outreachStatus}
-                    onChange={(event) =>
-                      setOutreachStatus(
-                        event.target.value as HealieOutreachStatus,
-                      )
-                    }
-                  >
-                    <option value="new">New</option>
-                    <option value="under_review">Under review</option>
-                    <option value="contact_attempted">Contact attempted</option>
-                    <option value="resolved">Resolved</option>
-                  </select>
-                </label>
-
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Outreach note</span>
-                  <textarea
-                    className={styles.textArea}
-                    value={outreachNote}
-                    onChange={(event) => setOutreachNote(event.target.value)}
-                    placeholder="Add a brief outreach or safety handoff note."
-                  />
-                </label>
-
-                <div className={styles.actionRow}>
-                  <button
-                    type="button"
-                    className={styles.primaryButton}
-                    onClick={() => void handleOutreachSave()}
-                    disabled={detailState.actionPending}
-                  >
-                    Save outreach status
-                  </button>
-                </div>
+              
+              <div className="flex gap-2.5 mt-1">
+                <button
+                  type="button"
+                  className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-bold transition-colors cursor-pointer"
+                  onClick={() =>
+                    setPendingModalTarget({
+                      kind: "healie",
+                      action: "flag_risk",
+                    })
+                  }
+                >
+                  Flag Urgent
+                </button>
+                <button
+                  type="button"
+                  className="flex-1 py-2 bg-[#2d243c] hover:bg-white/[0.04] border border-[#3c314d] text-white rounded-lg text-[10px] font-bold transition-all cursor-pointer"
+                  onClick={() =>
+                    setPendingModalTarget({
+                      kind: "healie",
+                      action: "resolve_risk",
+                    })
+                  }
+                >
+                  Resolve
+                </button>
               </div>
-
-              <div className={styles.actionCardGrid}>
-                <article className={styles.actionCard}>
-                  <div className={styles.actionSummaryText}>
-                    <p className={styles.actionSummaryTitle}>Urgent review</p>
-                    <p className={styles.actionSummaryMeta}>
-                      Open a healie risk case when support or safety review is
-                      needed now.
-                    </p>
-                  </div>
-                  <div className={styles.actionRow}>
-                    <button
-                      type="button"
-                      className={styles.dangerButton}
-                      onClick={() =>
-                        setPendingModalTarget({
-                          kind: "healie",
-                          action: "flag_risk",
-                        })
-                      }
-                    >
-                      Flag urgent review
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() =>
-                        setPendingModalTarget({
-                          kind: "healie",
-                          action: "resolve_risk",
-                        })
-                      }
-                    >
-                      Resolve review
-                    </button>
-                  </div>
-                </article>
-              </div>
-            </section>
-          </div>
-        </div>
-      ) : null}
-
-      {activeSection === "notes" ? (
-        <AdminNotesPanel
-          title="Internal healie notes"
-          notes={detailState.detail?.notes ?? []}
-          onSubmit={(noteText) => detailState.addNote(noteText)}
-        />
-      ) : null}
-
-      {activeSection === "audit" ? (
-        <section className={styles.panel}>
-          <div className={styles.sectionHeader}>
-            <div>
-              <p className={styles.sectionEyebrow}>Audit</p>
-              <h3 className={styles.sectionTitle}>Recent admin actions</h3>
-              <p className={styles.sectionBody}>
-                Every sensitive support or safety action is logged with actor,
-                time, and reason.
-              </p>
             </div>
           </div>
+        </div>
+      )}
 
-          <div className={styles.timelineList}>
-            {detailState.detail?.recent_actions.length === 0 ? (
-              <div className={styles.emptyState}>
-                <p className={styles.noticeTitle}>No admin actions yet</p>
-                <p className={styles.helperText}>
-                  This healie record does not have audit entries yet.
-                </p>
+      {/* Notes tab */}
+      {activeSection === "notes" && (
+        <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+            <FileText className="w-4 h-4 text-[#c9aef7]" />
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Internal healie notes</h3>
+          </div>
+
+          <form onSubmit={handleAddNoteSubmit} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-semibold text-[#a8a3b3]">New note</span>
+              <textarea
+                rows={3}
+                className="w-full bg-[#171122] border border-[#3c314d] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#ae87ef] placeholder-[#6a6279]"
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Add collaborative support or review context."
+              />
+            </div>
+            
+            {noteError && (
+              <p className="text-xs text-rose-400 font-semibold">{noteError}</p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-4 py-2 bg-[#ae87ef] hover:bg-[#ae87ef]/90 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                disabled={noteSaving}
+              >
+                {noteSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Add Note
+              </button>
+            </div>
+          </form>
+
+          {/* Notes List */}
+          <div className="flex flex-col gap-3.5 mt-2 pt-2 border-t border-[#3c314d]/40">
+            {(!detailState.detail?.notes || detailState.detail.notes.length === 0) ? (
+              <div className="py-8 text-center text-xs text-[#827a90]">
+                No notes have been added yet.
               </div>
             ) : (
-              detailState.detail?.recent_actions.map((action) => (
-                <article key={action.id} className={styles.timelineItem}>
-                  <div className={styles.timelineHeader}>
-                    <div>
-                      <h3 className={styles.timelineTitle}>
-                        {action.action_type.replace(/_/g, " ")}
-                      </h3>
-                      <p className={styles.timelineMeta}>
-                        {formatAdminDateTime(action.created_at)} •{" "}
-                        {action.actor.full_name ??
-                          action.actor.email ??
-                          "Admin"}
-                      </p>
-                    </div>
+              detailState.detail.notes.map((note) => (
+                <article
+                  key={note.id}
+                  className="p-4 bg-white/[0.01] border border-white/[0.04] rounded-xl flex flex-col gap-2 hover:bg-white/[0.02] transition-all"
+                >
+                  <div className="flex items-center justify-between text-[10px] text-[#827a90]">
+                    <span className="font-bold text-white">
+                      {note.author.full_name ?? note.author.email ?? "Admin"}
+                    </span>
+                    <span>{formatAdminDateTime(note.created_at)}</span>
                   </div>
-                  <p className={styles.timelineBody}>
-                    {action.reason ??
-                      "No explicit reason was recorded for this action."}
+                  <p className="text-xs text-[#a8a3b3] leading-relaxed whitespace-pre-wrap">
+                    {note.note_text}
                   </p>
                 </article>
               ))
             )}
           </div>
-        </section>
-      ) : null}
+        </div>
+      )}
 
-      {pendingModalTarget ? (
-        <div className={styles.modalOverlay} role="presentation">
-          <div className={`${styles.modalCard} ${styles.panel}`.trim()}>
-            <div className={styles.sectionHeader}>
-              <div>
-                <p className={styles.sectionEyebrow}>
-                  {pendingModalTarget.kind === "delete_user"
-                    ? "Delete account"
-                    : "Confirm action"}
-                </p>
-                <h3 className={styles.sectionTitle}>
-                  {pendingModalTarget.kind === "delete_user"
-                    ? "Are you sure you want to Delete this healie?"
-                    : getActionConfig(pendingModalTarget).title}
-                </h3>
-                {pendingModalTarget.kind === "delete_user" ? null : (
-                  <p className={styles.sectionBody}>
-                    {getActionConfig(pendingModalTarget).helper}
-                  </p>
-                )}
+      {/* Audit tab */}
+      {activeSection === "audit" && (
+        <section className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
+            <History className="w-4 h-4 text-[#c9aef7]" />
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Recent Admin Actions</h3>
+          </div>
+
+          <p className="text-xs text-[#a8a3b3]">
+            IMMUTABLE LOG: Every sensitive support or safety action is cataloged here with reason and actor details.
+          </p>
+
+          <div className="flex flex-col gap-4 relative pl-4 border-l border-[#3c314d]/40 ml-2 mt-2">
+            {detailState.detail?.recent_actions.length === 0 ? (
+              <div className="py-12 text-center pl-0 flex flex-col items-center justify-center -ml-4">
+                <History className="w-8 h-8 text-[#6a6279] mb-2" />
+                <p className="text-sm font-semibold text-white">No actions recorded</p>
+                <p className="text-xs text-[#a8a3b3] mt-1">No auditable actions have been made yet on this healie.</p>
               </div>
+            ) : (
+              detailState.detail?.recent_actions.map((action) => (
+                <div key={action.id} className="relative group">
+                  <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#ae87ef] ring-4 ring-[#171122]" />
+                  
+                  <div className="p-3.5 bg-white/[0.01] border border-white/[0.04] rounded-xl hover:bg-white/[0.02] transition-all">
+                    <div className="flex justify-between items-start gap-2">
+                      <h4 className="text-xs font-bold text-white capitalize">
+                        {action.action_type.replace(/_/g, " ")}
+                      </h4>
+                      <span className="text-[10px] text-[#827a90]">
+                        {formatAdminDateTime(action.created_at)}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[#827a90] mt-0.5">
+                      Actor: {action.actor.full_name ?? action.actor.email ?? "Admin"}
+                    </p>
+                    <p className="text-xs text-[#a8a3b3] mt-2.5 leading-relaxed italic bg-[#171122]/60 p-2.5 border border-[#3c314d]/30 rounded">
+                      {action.reason ?? "No explicit reason was recorded for this action."}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Action Gating Modal */}
+      {pendingModalTarget && (
+        <div className="fixed inset-0 bg-[#0c0814]/70 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-fade-in" role="presentation">
+          <div className="w-full max-w-md bg-[#1a1326] border border-[#3e344e] rounded-2xl p-6 shadow-2xl relative flex flex-col gap-4">
+            
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] font-bold text-[#c9aef7] uppercase tracking-wider">
+                {pendingModalTarget.kind === "delete_user" ? "Delete account" : "Confirm action"}
+              </span>
+              <h3 className="text-base font-bold text-white">
+                {pendingModalTarget.kind === "delete_user"
+                  ? "Are you sure you want to Delete this healie?"
+                  : getActionConfig(pendingModalTarget).title}
+              </h3>
+              {pendingModalTarget.kind !== "delete_user" && (
+                <p className="text-xs text-[#a8a3b3] mt-1 leading-normal">
+                  {getActionConfig(pendingModalTarget).helper}
+                </p>
+              )}
             </div>
 
             {pendingModalTarget.kind === "delete_user" ? (
-              <div className={styles.deleteWarningCard}>
-                <div className={styles.deleteWarningCopy}>
-                  <p className={styles.deleteWarningTitle}>
-                    This action is permanent
-                  </p>
-                  <p className={styles.deleteWarningBody}>
-                    This action cannot be undone. The healie's sign-in and
-                    profile data will be removed. Historical appointment,
-                    payment, and audit records will be retained.
-                  </p>
-                </div>
+              <div className="border border-rose-500/20 bg-rose-500/5 rounded-xl p-4 text-xs text-rose-300 leading-normal flex flex-col gap-2">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-400" />
+                  This action is permanent
+                </p>
+                <p className="text-rose-300/80">
+                  This action cannot be undone. The healie's sign-in and profile data will be removed. Historical appointment, payment, and audit records will be retained.
+                </p>
               </div>
             ) : (
-              <label className={styles.modalField}>
-                <span className={styles.fieldLabel}>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-[#a8a3b3]">
                   {getActionConfig(pendingModalTarget).reasonLabel}
                 </span>
                 <textarea
-                  className={styles.modalTextArea}
+                  className="w-full bg-[#171122] border border-[#3c314d] rounded-xl p-3 text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#ae87ef] placeholder-[#6a6279]"
+                  rows={3}
                   value={modalReason}
                   onChange={(event) => setModalReason(event.target.value)}
-                  placeholder={
-                    getActionConfig(pendingModalTarget).reasonPlaceholder
-                  }
+                  placeholder={getActionConfig(pendingModalTarget).reasonPlaceholder}
                 />
-              </label>
+              </div>
             )}
 
-            {modalError ? (
-              <p className={styles.modalError}>{modalError}</p>
-            ) : null}
+            {modalError && (
+              <p className="text-xs text-rose-400 font-semibold">{modalError}</p>
+            )}
 
-            <div
-              className={`${styles.actionRow} ${styles.modalActionRow}`.trim()}
-            >
+            <div className="flex justify-end gap-2.5 mt-2">
               <button
                 type="button"
-                className={styles.secondaryButton}
+                className="px-4 py-2 bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] text-[#a8a3b3] hover:text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 onClick={() => {
                   setPendingModalTarget(null);
                   setModalReason("");
@@ -1319,12 +1439,11 @@ export default function AdminHealieWorkspacePage({
               </button>
               <button
                 type="button"
-                className={
-                  pendingModalTarget.kind === "delete_user" ||
-                  getActionConfig(pendingModalTarget).tone === "danger"
-                    ? styles.dangerButton
-                    : styles.primaryButton
-                }
+                className={`px-4 py-2 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  pendingModalTarget.kind === "delete_user" || getActionConfig(pendingModalTarget).tone === "danger"
+                    ? "bg-rose-600 hover:bg-rose-500"
+                    : "bg-[#ae87ef] hover:bg-[#ae87ef]/90"
+                }`}
                 onClick={() => void handleActionSubmit()}
                 disabled={detailState.actionPending}
               >
@@ -1339,7 +1458,7 @@ export default function AdminHealieWorkspacePage({
             </div>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }
