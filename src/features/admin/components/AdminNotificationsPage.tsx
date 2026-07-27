@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type KeyboardEvent, useCallback, useEffect, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { AdminNotification } from '@/src/features/admin/lib/adminNotifications';
 import styles from '@/src/shared/components/NotificationsIndexPage.module.css';
@@ -182,6 +182,12 @@ export default function AdminNotificationsPage({
     void loadNotifications({ offset: 0, replace: true });
   }, [initialNotifications, loadNotifications, reloadKey]);
 
+  const sortedNotifications = useMemo(() => {
+    return [...notifications].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+  }, [notifications]);
+
   return (
     <div className={styles.shell}>
       <div className={styles.layout}>
@@ -253,7 +259,7 @@ export default function AdminNotificationsPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {notifications.map((notification) => (
+                  {sortedNotifications.map((notification) => (
                     <tr
                       key={notification.id}
                       role="link"
@@ -267,7 +273,7 @@ export default function AdminNotificationsPage({
                         <p className={styles.notificationMessage}>{notification.message}</p>
                       </td>
                       <td className={styles.notificationTimestamp}>
-                        {formatNotificationTimestamp(notification.timestamp)}
+                        {formatNotificationTimestamp(notification.created_at)}
                       </td>
                     </tr>
                   ))}

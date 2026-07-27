@@ -13,6 +13,7 @@ export type UserNotificationDraft = {
 };
 
 export type PersistedUserNotification = UserNotificationDraft & {
+  created_at: string;
   read_at: string | null;
   is_read: boolean;
 };
@@ -24,6 +25,7 @@ type UserNotificationRow = {
   message: string;
   href: string;
   event_timestamp: string;
+  created_at: string;
   read_at: string | null;
 };
 
@@ -35,6 +37,7 @@ function mapNotificationRow(row: UserNotificationRow): PersistedUserNotification
     message: row.message,
     timestamp: row.event_timestamp,
     href: row.href,
+    created_at: row.created_at,
     read_at: row.read_at,
     is_read: Boolean(row.read_at),
   };
@@ -89,10 +92,11 @@ export async function listPersistedUserNotifications(params: {
 
   let query = supabaseServer
     .from('user_notifications')
-    .select('notification_key, kind, title, message, href, event_timestamp, read_at')
+    .select('notification_key, kind, title, message, href, event_timestamp, created_at, read_at')
     .eq('recipient_user_id', params.recipientUserId)
     .eq('recipient_role', params.recipientRole)
-    .order('event_timestamp', { ascending: false })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(params.offset, params.offset + params.limit - 1);
 
   if (params.unreadOnly) {

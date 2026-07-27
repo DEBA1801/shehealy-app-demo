@@ -201,7 +201,7 @@ export default function HealerNotificationsPage({
 
   const sortedNotifications = useMemo(() => {
     return [...notifications].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
   }, [notifications]);
 
@@ -303,10 +303,10 @@ export default function HealerNotificationsPage({
                         <td className={styles.timeCell}>
                           <time
                             className={styles.notificationTimestamp}
-                            dateTime={notification.timestamp}
+                            dateTime={notification.created_at}
                           >
                             {formatNotificationTimestamp(
-                              notification.timestamp,
+                              notification.created_at,
                             )}
                           </time>
                         </td>

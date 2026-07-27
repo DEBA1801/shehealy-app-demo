@@ -24,4 +24,6 @@ test('user notifications migrations support admin recipients and realtime public
   assert.match(sql, /realtime_tables text\[\]/);
   assert.match(sql, /recipient_user_id, notification_key/);
   assert.match(sql, /create unique index user_notifications_recipient_notification_key_idx/);
+  assert.match(sql, /user_notifications_recipient_role_created_idx/);
+  assert.match(sql, /recipient_user_id, recipient_role, created_at desc, id desc/);
 });

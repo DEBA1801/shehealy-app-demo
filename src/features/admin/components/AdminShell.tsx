@@ -114,7 +114,7 @@ function NotificationBell(params: {
                   <p className={styles.notificationItemTitle}>{notification.title}</p>
                   <p className={styles.notificationItemBody}>{notification.message}</p>
                   <p className={styles.notificationItemMeta}>
-                    {formatNotificationTimestamp(notification.timestamp)}
+                    {formatNotificationTimestamp(notification.created_at)}
                   </p>
                 </Link>
               ))
