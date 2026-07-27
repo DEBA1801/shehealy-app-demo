@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -301,16 +301,10 @@ function ConsultationTrendChart({
 
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <AreaChart
+      <LineChart
         data={consultationTrend}
         margin={{ top: 16, right: 8, left: -18, bottom: 4 }}
       >
-        <defs>
-          <linearGradient id="consultationGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#c8a4ff" stopOpacity={0.25} />
-            <stop offset="95%" stopColor="#c8a4ff" stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <CartesianGrid
           strokeDasharray="3 3"
           stroke="rgba(148, 163, 184, 0.08)"
@@ -341,17 +335,16 @@ function ConsultationTrendChart({
             "Consultations",
           ]}
         />
-        <Area
+        <Line
           type="monotone"
           dataKey="consultations"
           name="Consultations"
           stroke="#c8a4ff"
           strokeWidth={2.5}
-          fill="url(#consultationGrad)"
           dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#e9d5ff" }}
         />
-      </AreaChart>
+      </LineChart>
     </ResponsiveContainer>
   );
 }
@@ -367,20 +360,10 @@ function RevenueTrendChart({
 
   return (
     <ResponsiveContainer width="100%" height={240}>
-      <AreaChart
+      <LineChart
         data={revenueTrend}
         margin={{ top: 16, right: 8, left: -8, bottom: 4 }}
       >
-        <defs>
-          <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.25} />
-            <stop offset="95%" stopColor="#60a5fa" stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id="paymentsGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#4ade80" stopOpacity={0.15} />
-            <stop offset="95%" stopColor="#4ade80" stopOpacity={0} />
-          </linearGradient>
-        </defs>
         <CartesianGrid
           strokeDasharray="3 3"
           stroke="rgba(148, 163, 184, 0.08)"
@@ -413,27 +396,25 @@ function RevenueTrendChart({
             name,
           ]}
         />
-        <Area
+        <Line
           type="monotone"
           dataKey="revenue"
           name="Revenue"
           stroke="#60a5fa"
           strokeWidth={2.5}
-          fill="url(#revenueGrad)"
           dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#93c5fd" }}
         />
-        <Area
+        <Line
           type="monotone"
           dataKey="payments"
-          name="Captured payments"
+          name="Paid Bookings"
           stroke="#4ade80"
           strokeWidth={2}
-          fill="url(#paymentsGrad)"
           dot={false}
           activeDot={{ ...CHART_ACTIVE_DOT_STYLE, stroke: "#86efac" }}
         />
-      </AreaChart>
+      </LineChart>
     </ResponsiveContainer>
   );
 }
@@ -615,6 +596,51 @@ export default function AdminDashboardEnhanced({
   initialDashboardData = null,
 }: AdminDashboardEnhancedProps) {
   const [period, setPeriod] = useState<PeriodType>("today");
+  const [customStart, setCustomStart] = useState<string>("");
+  const [customEnd, setCustomEnd] = useState<string>("");
+  const [tempStart, setTempStart] = useState<string>("");
+  const [tempEnd, setTempEnd] = useState<string>("");
+  const [dateError, setDateError] = useState<string | null>(null);
+
+  const customRange = useMemo(() => {
+    if (period === "custom" && customStart && customEnd) {
+      // Set hours to start/end of day to avoid time shift issues
+      const start = new Date(customStart);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(customEnd);
+      end.setHours(23, 59, 59, 999);
+      return { start, end };
+    }
+    return undefined;
+  }, [period, customStart, customEnd]);
+
+  const handlePeriodChange = (nextPeriod: PeriodType) => {
+    setPeriod(nextPeriod);
+    setDateError(null);
+    if (nextPeriod !== "custom") {
+      setCustomStart("");
+      setCustomEnd("");
+      setTempStart("");
+      setTempEnd("");
+    }
+  };
+
+  const handleApplyCustomRange = () => {
+    if (!tempStart || !tempEnd) {
+      setDateError("Please select both start and end dates.");
+      return;
+    }
+    const start = new Date(tempStart);
+    const end = new Date(tempEnd);
+    if (start > end) {
+      setDateError("Start date cannot be after end date.");
+      return;
+    }
+    setDateError(null);
+    setCustomStart(tempStart);
+    setCustomEnd(tempEnd);
+  };
+
   const [activeTab, setActiveTab] =
     useState<DashboardWorkspaceTabId>("overview");
   const {
@@ -633,7 +659,7 @@ export default function AdminDashboardEnhanced({
     systemHealthRefreshing,
     systemHealthError,
     refreshSystemHealth,
-  } = useDashboardData(period, undefined, initialDashboardData);
+  } = useDashboardData(period, customRange, initialDashboardData);
   const periodReference = getPeriodReference(period);
   const hasDashboardData =
     metrics !== null ||
@@ -770,17 +796,83 @@ export default function AdminDashboardEnhanced({
         </div>
         <div className={styles.headerRight}>
           <div className={styles.headerControls}>
-            <select
-              value={period}
-              onChange={(event) => setPeriod(event.target.value as PeriodType)}
-              className={styles.periodSelector}
-              aria-label="Select reporting period"
-            >
-              <option value="today">Today</option>
-              <option value="7days">Last 7 Days</option>
-              <option value="30days">Last 30 Days</option>
-              <option value="90days">Last 90 Days</option>
-            </select>
+            <div className={styles.segmentedControl} role="group" aria-label="Reporting period filter">
+              <button
+                type="button"
+                className={`${styles.segmentedPill} ${period === "today" ? styles.segmentedPillActive : ""}`}
+                onClick={() => handlePeriodChange("today")}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                className={`${styles.segmentedPill} ${period === "7days" ? styles.segmentedPillActive : ""}`}
+                onClick={() => handlePeriodChange("7days")}
+              >
+                7D
+              </button>
+              <button
+                type="button"
+                className={`${styles.segmentedPill} ${period === "30days" ? styles.segmentedPillActive : ""}`}
+                onClick={() => handlePeriodChange("30days")}
+              >
+                30D
+              </button>
+              <button
+                type="button"
+                className={`${styles.segmentedPill} ${period === "90days" ? styles.segmentedPillActive : ""}`}
+                onClick={() => handlePeriodChange("90days")}
+              >
+                90D
+              </button>
+              <button
+                type="button"
+                className={`${styles.segmentedPill} ${period === "custom" ? styles.segmentedPillActive : ""}`}
+                onClick={() => handlePeriodChange("custom")}
+              >
+                Custom
+              </button>
+            </div>
+            {period === "custom" && (
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="date"
+                  value={tempStart}
+                  onChange={(e) => {
+                    setTempStart(e.target.value);
+                    setDateError(null);
+                  }}
+                  className={styles.periodSelector}
+                  aria-label="Start date"
+                  style={{ width: "135px", padding: "0 10px", minHeight: "36px" }}
+                />
+                <span style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.85rem" }}>to</span>
+                <input
+                  type="date"
+                  value={tempEnd}
+                  onChange={(e) => {
+                    setTempEnd(e.target.value);
+                    setDateError(null);
+                  }}
+                  className={styles.periodSelector}
+                  aria-label="End date"
+                  style={{ width: "135px", padding: "0 10px", minHeight: "36px" }}
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyCustomRange}
+                  className={styles.exportButton}
+                  style={{ background: "rgba(174, 135, 239, 0.2)", color: "#ffffff", borderColor: "rgba(174, 135, 239, 0.4)" }}
+                >
+                  Apply
+                </button>
+                {dateError && (
+                  <span style={{ color: "#ff6b6b", fontSize: "0.78rem", fontWeight: 600, marginLeft: "4px" }} role="alert">
+                    {dateError}
+                  </span>
+                )}
+              </div>
+            )}
             <button
               type="button"
               onClick={handleExport}
@@ -828,110 +920,125 @@ export default function AdminDashboardEnhanced({
             ? Array.from({ length: 4 }, (_, index) => (
                 <DashboardMetricSkeletonCard key={index} />
               ))
-            : metricItems.map((metric) => (
-                <div
-                  key={metric.label}
-                  className={`${styles.metricCardEnhanced} ${styles[`metric-${metric.color}`]}`}
-                >
-                  <div className={styles.metricCardInner}>
-                    <div className={styles.metricIconWrapper}>
-                      <svg
-                        className={styles.metricCardIcon}
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                      >
-                        {metric.icon === "users" ? (
-                          <>
-                            <circle cx="12" cy="8" r="4" strokeWidth="2" />
-                            <path
-                              d="M 4 20 Q 4 16 12 16 Q 20 16 20 20"
-                              strokeWidth="2"
-                            />
-                          </>
-                        ) : null}
-                        {metric.icon === "healer" ? (
-                          <>
-                            <circle cx="12" cy="7.5" r="3.25" strokeWidth="2" />
-                            <path
-                              d="M 6 20 Q 6 14.5 12 14.5 Q 18 14.5 18 20"
-                              strokeWidth="2"
-                            />
-                            <path
-                              d="M 18.5 6.5 V 11.5"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M 16 9 H 21"
-                              strokeWidth="1.8"
-                              strokeLinecap="round"
-                            />
-                          </>
-                        ) : null}
-                        {metric.icon === "calendar" ? (
-                          <>
-                            <rect
-                              x="3"
-                              y="4"
-                              width="18"
-                              height="16"
-                              rx="2"
-                              strokeWidth="2"
-                            />
-                            <path d="M 3 10 L 21 10" strokeWidth="2" />
-                            <path d="M 7 14 L 7 18" strokeWidth="2" />
-                            <path d="M 12 14 L 12 18" strokeWidth="2" />
-                            <path d="M 17 14 L 17 18" strokeWidth="2" />
-                          </>
-                        ) : null}
-                        {metric.icon === "rupee" ? (
-                          <>
-                            <path
-                              d="M 7 6 H 17"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M 7 10 H 16"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M 9 6 C 13.5 6 15 7.5 15 10 C 15 12.5 13 14 10.5 14 H 9"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                            <path
-                              d="M 9 14 L 16.5 20"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                            />
-                          </>
-                        ) : null}
-                      </svg>
-                    </div>
-                    <div className={styles.metricContent}>
-                      <p className={styles.metricLabel}>{metric.label}</p>
-                      <div className={styles.metricValueRow}>
-                        <span className={styles.metricValueLarge}>
-                          {metric.format === "currency"
-                            ? formatCurrency(metric.value)
-                            : metric.value.toLocaleString("en-IN")}
-                        </span>
-                        <span
-                          className={`${styles.metricTrendBadge} ${
-                            metric.trend >= 0 ? "" : styles.trendDown
-                          }`}
+            : metricItems.map((metric) => {
+                let href = "/admin";
+                if (metric.label === "Total Healies") {
+                  href = "/admin?workspace=healies";
+                } else if (metric.label === "Active Healers") {
+                  href = "/admin?workspace=healers";
+                } else if (metric.label === "Consultations") {
+                  href = "/admin?workspace=appointments";
+                } else if (metric.label === "Revenue") {
+                  href = "/admin?workspace=payments";
+                }
+
+                return (
+                  <Link
+                    key={metric.label}
+                    href={href}
+                    className={`${styles.metricCardEnhanced} ${styles[`metric-${metric.color}`]}`}
+                    style={{ textDecoration: "none", cursor: "pointer" }}
+                  >
+                    <div className={styles.metricCardInner}>
+                      <div className={styles.metricIconWrapper}>
+                        <svg
+                          className={styles.metricCardIcon}
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
                         >
-                          {metric.trend >= 0 ? "+" : ""}
-                          {metric.trend.toFixed(1)}%
-                        </span>
+                          {metric.icon === "users" ? (
+                            <>
+                              <circle cx="12" cy="8" r="4" strokeWidth="2" />
+                              <path
+                                d="M 4 20 Q 4 16 12 16 Q 20 16 20 20"
+                                strokeWidth="2"
+                              />
+                            </>
+                          ) : null}
+                          {metric.icon === "healer" ? (
+                            <>
+                              <circle cx="12" cy="7.5" r="3.25" strokeWidth="2" />
+                              <path
+                                d="M 6 20 Q 6 14.5 12 14.5 Q 18 14.5 18 20"
+                                strokeWidth="2"
+                              />
+                              <path
+                                d="M 18.5 6.5 V 11.5"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M 16 9 H 21"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                              />
+                            </>
+                          ) : null}
+                          {metric.icon === "calendar" ? (
+                            <>
+                              <rect
+                                x="3"
+                                y="4"
+                                width="18"
+                                height="16"
+                                rx="2"
+                                strokeWidth="2"
+                              />
+                              <path d="M 3 10 L 21 10" strokeWidth="2" />
+                              <path d="M 7 14 L 7 18" strokeWidth="2" />
+                              <path d="M 12 14 L 12 18" strokeWidth="2" />
+                              <path d="M 17 14 L 17 18" strokeWidth="2" />
+                            </>
+                          ) : null}
+                          {metric.icon === "rupee" ? (
+                            <>
+                              <path
+                                d="M 7 6 H 17"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M 7 10 H 16"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M 9 6 C 13.5 6 15 7.5 15 10 C 15 12.5 13 14 10.5 14 H 9"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d="M 9 14 L 16.5 20"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                              />
+                            </>
+                          ) : null}
+                        </svg>
+                      </div>
+                      <div className={styles.metricContent}>
+                        <p className={styles.metricLabel}>{metric.label}</p>
+                        <div className={styles.metricValueRow}>
+                          <span className={styles.metricValueLarge}>
+                            {metric.format === "currency"
+                              ? formatCurrency(metric.value)
+                              : metric.value.toLocaleString("en-IN")}
+                          </span>
+                          <span
+                            className={`${styles.metricTrendBadge} ${
+                              metric.trend >= 0 ? "" : styles.trendDown
+                            }`}
+                          >
+                            {metric.trend >= 0 ? "+" : ""}
+                            {metric.trend.toFixed(1)}%
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </Link>
+                );
+              })}
         </div>
       </div>
 
@@ -1261,7 +1368,7 @@ export default function AdminDashboardEnhanced({
                       <>
                         <div className={styles.overviewStat}>
                           <span className={styles.overviewStatLabel}>
-                            Captured revenue
+                            Platform revenue
                           </span>
                           <strong className={styles.overviewStatValue}>
                             {formatCurrency(metrics?.revenue ?? 0)}

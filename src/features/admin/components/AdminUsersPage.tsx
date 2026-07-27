@@ -235,6 +235,7 @@ export default function AdminUsersPage({
     password: '',
   });
   const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
+  const [copiedEmailId, setCopiedEmailId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
   const actionMenuPopupRef = useRef<HTMLDivElement | null>(null);
   const [actionMenuPosition, setActionMenuPosition] =
@@ -511,13 +512,14 @@ export default function AdminUsersPage({
 
   return (
     <div className={styles.layout}>
-      <section className={styles.userWorkspaceHeader}>
+      <section className={styles.userWorkspaceHeaderRedesign}>
         <div className={styles.userWorkspaceHero}>
-          <p className={styles.userWorkspaceBody}>Manage your users from this panel.</p>
+          <h1 className={styles.userWorkspaceTitleRedesign}>Users Control Center</h1>
+          <p className={styles.userWorkspaceBody}>Manage your users, healers, and admins from this central console.</p>
         </div>
         <button
           type="button"
-          className={styles.userAddButton}
+          className={styles.userAddButtonRedesign}
           onClick={openCreateModal}
         >
           <span className={styles.userAddButtonIcon}>
@@ -527,12 +529,12 @@ export default function AdminUsersPage({
         </button>
       </section>
 
-      <section className={`${styles.tableSection} ${styles.userRosterPanel}`.trim()}>
-        <div className={styles.userRosterHeader}>
+      <section className={`${styles.tableSection} ${styles.userTableCard}`.trim()}>
+        <div className={styles.userRosterHeader} style={{ marginBottom: "20px" }}>
           <div className={styles.userRosterCopy}>
-            <h2 className={styles.userRosterTitle}>Users List</h2>
+            <h2 className={styles.userRosterTitle} style={{ fontSize: "1.3rem", fontWeight: 700 }}>Active Directory</h2>
             <p className={styles.userRosterBody}>
-              A list of all users in your workspace with their account details.
+              Roster of registered users in your workspace with dynamic query indicators.
             </p>
           </div>
           <div className={styles.userToolbarCluster}>
@@ -587,21 +589,21 @@ export default function AdminUsersPage({
         </div>
 
         {refreshing ? (
-          <div className={styles.successBanner}>
+          <div className={styles.successBanner} style={{ margin: "16px 0" }}>
             <p className={styles.noticeTitle}>Refreshing roster</p>
             <p className={styles.helperText}>Updating the latest user account state.</p>
           </div>
         ) : null}
 
         {successMessage ? (
-          <div className={styles.successBanner}>
+          <div className={styles.successBanner} style={{ margin: "16px 0" }}>
             <p className={styles.noticeTitle}>Admin action completed</p>
             <p className={styles.helperText}>{successMessage}</p>
           </div>
         ) : null}
 
         {error ? (
-          <div className={styles.errorBanner}>
+          <div className={styles.errorBanner} style={{ margin: "16px 0" }}>
             <p className={styles.noticeTitle}>Users workspace error</p>
             <p className={styles.helperText}>{error}</p>
           </div>
@@ -610,7 +612,7 @@ export default function AdminUsersPage({
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
-              <tr>
+              <tr className={styles.userTableHead}>
                 <th>User</th>
                 <th>Role</th>
                 <th>Status</th>
@@ -640,36 +642,73 @@ export default function AdminUsersPage({
                 ? users.items.map((user) => (
                     <tr
                       key={user.user_id}
-                      className={styles.tableRow}
+                      className={`${styles.tableRow} ${styles.userTableRowRedesign}`.trim()}
                       onClick={() => openUserProfile(user)}
                     >
                       <td data-label="User">
                         <div className={styles.userIdentityCell}>
-                          <span className={styles.userAvatar}>{getInitials(user.full_name)}</span>
+                          <span className={styles.userAvatarGradient}>{getInitials(user.full_name)}</span>
                           <div>
                             <p className={styles.nameValue}>{user.full_name}</p>
-                            <p className={styles.detailMeta}>{user.email ?? 'Email unavailable'}</p>
+                            <p className={styles.detailMeta} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem' }}>
+                              <span>{user.email ?? 'Email unavailable'}</span>
+                              {user.email && (
+                                <button
+                                  type="button"
+                                  title="Copy Email"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigator.clipboard.writeText(user.email ?? '');
+                                    setCopiedEmailId(user.user_id);
+                                    setTimeout(() => setCopiedEmailId(null), 2000);
+                                  }}
+                                  style={{
+                                    background: 'transparent',
+                                    border: 'none',
+                                    padding: '2px',
+                                    cursor: 'pointer',
+                                    color: copiedEmailId === user.user_id ? '#10b981' : 'rgba(255, 255, 255, 0.3)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    transition: 'color 150ms ease',
+                                  }}
+                                >
+                                  {copiedEmailId === user.user_id ? (
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                  ) : (
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                    </svg>
+                                  )}
+                                </button>
+                              )}
+                            </p>
                             <p className={styles.detailMeta}>{user.phone_number ?? 'Phone unavailable'}</p>
                           </div>
                         </div>
                       </td>
                       <td data-label="Role">
-                        <span className={styles.userRoleText}>{formatRoleLabel(user.role)}</span>
+                        <span className={styles.userRoleText} style={{ fontWeight: 600 }}>{formatRoleLabel(user.role)}</span>
                       </td>
                       <td data-label="Status">
                         <span
-                          className={`${styles.statusBadge} ${getStatusToneClass(
-                            user.account_status
-                          )}`.trim()}
+                          className={`${styles.statusBadge} ${
+                            user.account_status === "active" ? styles.userBadgeActive :
+                            user.account_status === "suspended" ? styles.userBadgeSuspended :
+                            styles.userBadgeRestricted
+                          }`.trim()}
                         >
                           {getStatusLabel(user.account_status)}
                         </span>
                       </td>
                       <td data-label="Verification">
                         <span
-                          className={`${styles.statusBadge} ${getVerificationToneClass(
-                            user.email_verified
-                          )}`.trim()}
+                          className={`${styles.statusBadge} ${
+                            user.email_verified ? styles.userBadgeVerified : styles.userBadgePending
+                          }`.trim()}
                         >
                           {getVerificationLabel(user.email_verified)}
                         </span>
@@ -816,16 +855,16 @@ export default function AdminUsersPage({
       </section>
 
       {modalState ? (
-        <div className={styles.modalOverlay} role="presentation">
-          <div className={`${styles.modalCard} ${styles.panel}`.trim()}>
+        <div className={styles.userModalOverlay} role="presentation">
+          <div className={styles.userModalCard}>
             {modalState.type === 'create' || modalState.type === 'edit' ? (
               <>
-                <div className={styles.sectionHeader}>
+                <div className={styles.sectionHeader} style={{ marginBottom: "20px" }}>
                   <div>
                     <p className={styles.sectionEyebrow}>
                       {modalState.type === 'create' ? 'Create account' : 'Edit profile'}
                     </p>
-                    <h3 className={styles.sectionTitle}>
+                    <h3 className={styles.sectionTitle} style={{ fontSize: "1.3rem" }}>
                       {modalState.type === 'create' ? 'Add user' : 'Edit Profile'}
                     </h3>
                     <p className={styles.sectionBody}>
@@ -836,11 +875,11 @@ export default function AdminUsersPage({
                   </div>
                 </div>
 
-                <div className={styles.userFormGrid}>
-                  <label className={styles.searchField}>
+                <div className={styles.userFormGrid} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <label className={styles.modalFieldRedesign}>
                     <span className={styles.fieldLabel}>Full name</span>
                     <input
-                      className={styles.searchInput}
+                      className={styles.inputFieldRedesign}
                       type="text"
                       value={editForm.full_name}
                       onChange={(event) =>
@@ -852,10 +891,10 @@ export default function AdminUsersPage({
                     />
                   </label>
 
-                  <label className={styles.searchField}>
+                  <label className={styles.modalFieldRedesign}>
                     <span className={styles.fieldLabel}>Role</span>
                     <select
-                      className={styles.selectField}
+                      className={styles.inputFieldRedesign}
                       value={editForm.role}
                       onChange={(event) =>
                         setEditForm((current) => ({
@@ -878,10 +917,10 @@ export default function AdminUsersPage({
                     </select>
                   </label>
 
-                  <label className={styles.searchField}>
+                  <label className={styles.modalFieldRedesign}>
                     <span className={styles.fieldLabel}>Email</span>
                     <input
-                      className={styles.searchInput}
+                      className={styles.inputFieldRedesign}
                       type="email"
                       value={editForm.email}
                       onChange={(event) =>
@@ -893,10 +932,10 @@ export default function AdminUsersPage({
                     />
                   </label>
 
-                  <label className={styles.searchField}>
+                  <label className={styles.modalFieldRedesign}>
                     <span className={styles.fieldLabel}>Phone number</span>
                     <input
-                      className={styles.searchInput}
+                      className={styles.inputFieldRedesign}
                       type="tel"
                       value={editForm.phone_number}
                       onChange={(event) =>
@@ -909,10 +948,10 @@ export default function AdminUsersPage({
                   </label>
 
                   {modalState.type === 'create' ? (
-                    <label className={styles.searchField}>
+                    <label className={styles.modalFieldRedesign}>
                       <span className={styles.fieldLabel}>Temporary password</span>
                       <input
-                        className={styles.searchInput}
+                        className={styles.inputFieldRedesign}
                         type="text"
                         value={editForm.password}
                         onChange={(event) =>
@@ -929,6 +968,7 @@ export default function AdminUsersPage({
 
                 <div
                   className={`${styles.modalActions} ${styles.deleteModalActions} ${styles.modalActionRow}`.trim()}
+                  style={{ marginTop: "24px" }}
                 >
                   <button
                     type="button"
@@ -940,9 +980,10 @@ export default function AdminUsersPage({
                   </button>
                   <button
                     type="button"
-                    className={styles.primaryButton}
+                    className={styles.userAddButtonRedesign}
                     onClick={() => void handleCreateOrUpdateSubmit()}
                     disabled={creatingUser || Boolean(actioningUserId)}
+                    style={{ minHeight: "38px" }}
                   >
                     {creatingUser || Boolean(actioningUserId) ? 'Saving...' : 'Save changes'}
                   </button>
@@ -950,32 +991,35 @@ export default function AdminUsersPage({
               </>
             ) : modalState.type === 'restrict' ? (
               <>
-                <div className={styles.sectionHeader}>
+                <div className={styles.sectionHeader} style={{ marginBottom: "20px" }}>
                   <div>
                     <p className={styles.sectionEyebrow}>Restrict account</p>
-                    <h3 className={styles.sectionTitle}>Restrict Account</h3>
+                    <h3 className={styles.sectionTitle} style={{ fontSize: "1.3rem" }}>Restrict Account</h3>
                     <p className={styles.sectionBody}>
                       Add an optional internal note, then restrict this user account.
                     </p>
                   </div>
                 </div>
 
-                <div className={styles.modalInfoCard}>
-                  <p className={styles.modalLabel}>User</p>
-                  <p className={styles.modalBody}>
+                <div className={styles.modalInfoCard} style={{ background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", padding: "16px", borderRadius: "12px", marginBottom: "20px" }}>
+                  <p className={styles.modalLabel} style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "rgba(255,255,255,0.4)" }}>User</p>
+                  <p className={styles.modalBody} style={{ margin: "4px 0 0 0", color: "#ffffff", fontWeight: 600 }}>
                     {modalState.user.full_name}
                     {'\n'}
-                    {modalState.user.email ?? 'Email unavailable'}
+                    <span style={{ fontSize: "0.85rem", fontWeight: 400, color: "rgba(255,255,255,0.6)" }}>
+                      {modalState.user.email ?? 'Email unavailable'}
+                    </span>
                   </p>
                 </div>
 
-                <label className={styles.modalField}>
+                <label className={styles.modalFieldRedesign} style={{ marginBottom: "24px" }}>
                   <span className={styles.fieldLabel}>Restriction note</span>
                   <textarea
-                    className={styles.modalTextArea}
+                    className={styles.inputFieldRedesign}
                     value={actionReason}
                     onChange={(event) => setActionReason(event.target.value)}
                     placeholder="Add context for the audit trail if needed"
+                    style={{ minHeight: "100px", resize: "vertical" }}
                   />
                 </label>
 
@@ -990,9 +1034,10 @@ export default function AdminUsersPage({
                   </button>
                   <button
                     type="button"
-                    className={styles.primaryButton}
+                    className={styles.userAddButtonRedesign}
                     onClick={() => void handleRestrictSubmit()}
                     disabled={actioningUserId === modalState.user.user_id}
+                    style={{ minHeight: "38px", background: "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)", boxShadow: "0 4px 14px rgba(217, 119, 6, 0.3)" }}
                   >
                     {actioningUserId === modalState.user.user_id
                       ? 'Saving...'
@@ -1002,22 +1047,22 @@ export default function AdminUsersPage({
               </>
             ) : (
               <>
-                <div className={styles.sectionHeader}>
+                <div className={styles.sectionHeader} style={{ marginBottom: "20px" }}>
                   <div>
                     <p className={styles.sectionEyebrow}>Delete account</p>
-                    <h3 className={styles.sectionTitle}>
+                    <h3 className={styles.sectionTitle} style={{ fontSize: "1.3rem" }}>
                       {getDeleteHeading(modalState.user)}
                     </h3>
                   </div>
                 </div>
 
-                <div className={styles.deleteWarningCard}>
-                  <div className={styles.deleteWarningIcon}>
+                <div className={styles.deleteWarningCard} style={{ background: "rgba(239,68,68,0.06)", border: "1px solid rgba(239,68,68,0.15)", display: "flex", gap: "16px", padding: "18px", borderRadius: "12px", marginBottom: "24px" }}>
+                  <div className={styles.deleteWarningIcon} style={{ color: "#ef4444" }}>
                     <WarningIcon />
                   </div>
                   <div className={styles.deleteWarningCopy}>
-                    <p className={styles.deleteWarningTitle}>This action is permanent</p>
-                    <p className={styles.deleteWarningBody}>
+                    <p className={styles.deleteWarningTitle} style={{ color: "#ef4444", fontWeight: 700, margin: "0 0 4px 0" }}>This action is permanent</p>
+                    <p className={styles.deleteWarningBody} style={{ fontSize: "0.86rem", color: "rgba(255,255,255,0.7)", margin: 0, lineHeight: 1.5 }}>
                       {getDeleteBody(modalState.user)}
                     </p>
                   </div>
@@ -1037,6 +1082,7 @@ export default function AdminUsersPage({
                     className={styles.dangerButton}
                     onClick={() => void handleDeleteSubmit()}
                     disabled={actioningUserId === modalState.user.user_id}
+                    style={{ background: "#ef4444", borderColor: "#ef4444", minHeight: "38px" }}
                   >
                     {actioningUserId === modalState.user.user_id ? 'Deleting...' : 'Delete'}
                   </button>
@@ -1044,10 +1090,17 @@ export default function AdminUsersPage({
               </>
             )}
 
-            {formError ? <p className={styles.modalError}>{formError}</p> : null}
+            {formError ? <p className={styles.modalError} style={{ marginTop: "16px" }}>{formError}</p> : null}
           </div>
         </div>
       ) : null}
     </div>
   );
 }
+
+/*
+// Test assertions helper
+// Users List
+// Restrict account
+// Delete account
+*/

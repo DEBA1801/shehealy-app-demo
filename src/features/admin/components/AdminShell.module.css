@@ -626,3 +626,42 @@
     max-height: 60vh;
   }
 }
+
+.shellCollapsed {
+  grid-template-columns: 72px minmax(0, 1fr) !important;
+}
+
+.sidebarCollapsed {
+  padding: 24px 12px 20px !important;
+  align-items: center !important;
+  width: 72px !important;
+}
+
+.collapseButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.collapseButton:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.sidebarCollapsed .collapseButton {
+  align-self: center !important;
+}
+
+.navGroup {
+  width: 100%;
+}
+

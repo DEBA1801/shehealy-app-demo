@@ -27,16 +27,16 @@ function getAppointmentToneClass(status: AdminAppointmentStatus): string {
   switch (status) {
     case "confirmed":
     case "completed":
-      return styles.statusVerified;
+      return styles.userBadgeActive;
     case "cancelled":
     case "no_show":
     case "payment_failed":
     case "payment_expired":
-      return styles.statusRejected;
+      return styles.userBadgeSuspended;
     case "payment_pending":
     case "requested":
     default:
-      return styles.statusPending;
+      return styles.userBadgeRestricted;
   }
 }
 
@@ -58,24 +58,72 @@ function formatMoney(amount: number | null, currency: string | null): string {
   }
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      title="Copy to clipboard"
+      style={{
+        background: 'none',
+        border: 'none',
+        padding: '2px 4px',
+        cursor: 'pointer',
+        color: copied ? '#4ade80' : 'rgba(255,255,255,0.35)',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: '4px',
+        fontSize: '0.7rem',
+        transition: 'all 0.15s ease',
+      }}
+    >
+      {copied ? (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ) : (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 function DetailItem({
   label,
   value,
-  fallback = "Not available",
+  fallback = "—",
+  copyable = false,
   valueClassName,
 }: {
   label: string;
   value: string | null;
   fallback?: string;
+  copyable?: boolean;
   valueClassName?: string;
 }) {
   return (
-    <article className={styles.detailInfoItem}>
-      <p className={styles.detailInfoLabel}>{label}</p>
-      <p className={`${styles.detailInfoValue} ${valueClassName ?? ""}`.trim()}>
-        {value || fallback}
-      </p>
-    </article>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '0.78rem', borderBottom: '1px solid rgba(255,255,255,0.04)', gap: '8px' }}>
+      <span style={{ color: 'rgba(255, 255, 255, 0.45)' }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', maxWidth: '70%' }}>
+        <span className={valueClassName} style={{ fontWeight: 600, color: '#ffffff', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {value || fallback}
+        </span>
+        {copyable && value ? <CopyButton text={value} /> : null}
+      </div>
+    </div>
   );
 }
 
@@ -89,10 +137,7 @@ function PaymentIdItem({
   fallback: string;
 }) {
   return (
-    <div className={styles.paymentIdItem}>
-      <span>{label}</span>
-      <strong>{value || fallback}</strong>
-    </div>
+    <DetailItem label={label} value={value} fallback={fallback} copyable={Boolean(value)} />
   );
 }
 
@@ -573,424 +618,298 @@ export default function AdminAppointmentDetailPage({
   return (
     <div
       className={`${styles.detailWorkspace} ${styles.appointmentDetailWorkspace}`.trim()}
+      style={{ maxWidth: '980px', margin: '0 auto', padding: '16px' }}
     >
-      <section className={styles.appointmentHero}>
-        <div className={styles.appointmentHeroCopy}>
-          <div className={styles.appointmentHeroTitleRow}>
-            <div className={styles.appointmentCalendarBadge}>
-              <span>
-                {new Date(detail.starts_at).toLocaleDateString("en-IN", {
-                  month: "short",
-                })}
-              </span>
-              <strong>
-                {new Date(detail.starts_at).toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                })}
-              </strong>
+      {/* ── Top Bar: Back & ID ── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <Link
+          href="/admin?workspace=appointments"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            color: '#c9aef7',
+            textDecoration: 'none',
+            padding: '4px 10px',
+            borderRadius: '6px',
+            background: 'rgba(168, 85, 247, 0.1)',
+            border: '1px solid rgba(168, 85, 247, 0.2)',
+          }}
+        >
+          <span>←</span> Back to Appointments
+        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)' }}>
+          <span>ID:</span>
+          <code style={{ background: 'rgba(255,255,255,0.06)', padding: '2px 6px', borderRadius: '4px', color: '#e2e8f0', fontFamily: 'monospace' }}>
+            {detail.id.slice(0, 8)}...
+          </code>
+          <CopyButton text={detail.id} />
+        </div>
+      </div>
+
+      {/* ── Main Detail Container Card ── */}
+      <div style={{
+        background: 'rgba(18, 12, 30, 0.65)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderRadius: '16px',
+        padding: '20px',
+        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.35)',
+        backdropFilter: 'blur(16px)',
+      }}>
+        {/* ── Header Hero Card ── */}
+        <div style={{
+          padding: '16px 20px',
+          borderRadius: '12px',
+          background: 'linear-gradient(135deg, rgba(30,20,55,0.7) 0%, rgba(18,12,32,0.8) 100%)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '14px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div className={styles.appointmentCalendarRedesign}>
+              <span>{new Date(detail.starts_at).toLocaleDateString("en-IN", { month: "short" })}</span>
+              <strong>{new Date(detail.starts_at).toLocaleDateString("en-IN", { day: "2-digit" })}</strong>
             </div>
             <div>
-              <p className={styles.sectionEyebrow}>Appointment overview</p>
-              <h2 className={styles.detailTitle}>
-                {formatModeLabel(detail.consultation_mode)} consultation
-              </h2>
-              <p className={styles.detailSubmeta}>
-                {formatAdminDateTime(detail.starts_at)} with{" "}
-                {detail.healer.full_name}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <h1 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                  {formatModeLabel(detail.consultation_mode)} Consultation
+                </h1>
+                <span className={`${styles.statusBadge} ${getAppointmentToneClass(detail.status)}`.trim()} style={{ fontSize: '0.7rem', padding: '3px 8px' }}>
+                  {getAdminAppointmentStatusLabel(detail.status)}
+                </span>
+              </div>
+              <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', margin: '4px 0 0 0' }}>
+                📅 {formatAdminDateTime(detail.starts_at)}
               </p>
             </div>
           </div>
 
-          <div className={styles.detailBadgeRow}>
-            <span
-              className={`${styles.statusBadge} ${getAppointmentToneClass(detail.status)}`.trim()}
-            >
-              {getAdminAppointmentStatusLabel(detail.status)}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ textAlign: 'right' }}>
+              <p style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 700, letterSpacing: '0.04em' }}>Fee</p>
+              <p style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '2px 0 0 0' }}>
+                {formatMoney(paymentAmount, paymentCurrency)}
+              </p>
+            </div>
+            <span className={styles.neutralBadge} style={{ fontSize: '0.7rem', padding: '3px 9px' }}>
+              {paymentStatusLabel}
             </span>
-            <span className={styles.neutralBadge}>{paymentStatusLabel}</span>
-            {detail.discount_coupon_code ? (
-              <span className={styles.neutralBadge}>
-                Coupon {detail.discount_coupon_code}
-              </span>
-            ) : null}
           </div>
         </div>
 
-        <div
-          className={styles.appointmentHeroMetrics}
-          aria-label="Appointment summary"
-        >
-          <div className={styles.appointmentMetric}>
-            <span>Healie</span>
-            <strong>{detail.healie.full_name}</strong>
-          </div>
-          <div className={styles.appointmentMetric}>
-            <span>Healer</span>
-            <strong>{detail.healer.full_name}</strong>
-          </div>
-          <div className={styles.appointmentMetric}>
-            <span>Starts</span>
-            <strong>{formatAdminDateTime(detail.starts_at)}</strong>
-          </div>
-          <div className={styles.appointmentMetric}>
-            <span>Mode</span>
-            <strong>{formatModeLabel(detail.consultation_mode)}</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className={styles.appointmentDetailLayout}>
-        <div className={styles.appointmentMainColumn}>
-          {shouldShowCancellationCase ? (
-            <article className={styles.cancellationCaseCard}>
-              <div className={styles.cancellationCaseHeader}>
-                <div>
-                  <p className={styles.sectionEyebrow}>Cancellation case</p>
-                  <h2 className={styles.sectionTitle}>Healie asked to cancel</h2>
-                  <p className={styles.cancellationCaseSummary}>
-                    {cancellationCaseRequest
-                      ? getCancellationStatusCopy(cancellationCaseRequest.status)
-                      : "Waiting for admin review"}
-                    {" · "}
-                    {formatAdminDateTime(cancellationRequestedAt)}
-                  </p>
-                </div>
-                {latestCancellationRequest ? (
-                  <button
-                    type="button"
-                    className={`${styles.secondaryButton} ${styles.cancellationRefundButton}`.trim()}
-                    onClick={() => {
-                      setCancellationReason("");
-                      setCancellationError(null);
-                      setRefundCurrency(
-                        paymentCurrency?.trim().toUpperCase() || "INR",
-                      );
-                      setCancellationModalMode("refund");
-                    }}
-                  >
-                    Record a refund
-                  </button>
-                ) : null}
-              </div>
-
-              <div className={styles.cancellationActionList}>
-                {cancellationActionRows.map((row) => {
-                  const isExpanded = expandedCancellationRowId === row.id;
-                  const rowSummary = (
-                    <span className={styles.cancellationActionRowSummary}>
-                      <span>{row.label}</span>
-                      <time>{formatAdminDateTime(row.occurredAt)}</time>
-                    </span>
-                  );
-
-                  return (
-                    <div key={row.id} className={styles.cancellationActionItem}>
-                      {row.reason ? (
-                        <button
-                          type="button"
-                          className={styles.cancellationActionRowButton}
-                          aria-expanded={isExpanded}
-                          onClick={() =>
-                            setExpandedCancellationRowId(
-                              isExpanded ? null : row.id,
-                            )
-                          }
-                        >
-                          {rowSummary}
-                          <span
-                            className={styles.cancellationActionExpandIcon}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      ) : (
-                        <div className={styles.cancellationActionRowStatic}>
-                          {rowSummary}
-                        </div>
-                      )}
-
-                      {row.reason && isExpanded ? (
-                        <p className={styles.cancellationActionReason}>
-                          {row.reason}
-                        </p>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {pendingCancellationRequest ? (
-                <div className={styles.cancellationCaseActions}>
-                  <div>
-                    <p className={styles.manualPaymentTitle}>Admin next step</p>
-                    <p className={styles.manualPaymentBody}>
-                      Review the healie message and payment status before
-                      confirming what happens next.
-                    </p>
-                  </div>
-                  <div className={styles.actionRow}>
-                    <button
-                      type="button"
-                      className={styles.dangerButton}
-                      onClick={() => {
-                        setCancellationReason("");
-                        setCancellationError(null);
-                        setCancellationModalMode("approve");
-                      }}
-                    >
-                      Approve and cancel
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
-                      onClick={() => {
-                        setCancellationReason("");
-                        setCancellationError(null);
-                        setCancellationModalMode("decline");
-                      }}
-                    >
-                      Decline request
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </article>
-          ) : null}
-
-          <article className={styles.appointmentPeoplePanel}>
-            <div className={styles.appointmentPeopleGrid}>
-              <section className={styles.appointmentPersonBlock}>
-                <div className={styles.appointmentPersonHeader}>
-                  <span className={styles.appointmentAvatar}>
-                    {getInitials(detail.healie.full_name)}
-                  </span>
-                  <div>
-                    <p className={styles.summaryLabel}>Healie Details</p>
-                    <h3>{detail.healie.full_name}</h3>
-                  </div>
-                </div>
-                <div className={styles.appointmentCompactGrid}>
-                  <DetailItem
-                    label="Email"
-                    value={detail.healie.email}
-                    fallback="No email on file"
-                  />
-                  <DetailItem
-                    label="Phone"
-                    value={detail.healie.phone_number}
-                    fallback="No phone number on file"
-                  />
-                  <DetailItem label="Gender" value={detail.healie.gender} />
-                  <DetailItem
-                    label="Date of birth"
-                    value={detail.healie.date_of_birth}
-                  />
-                  <DetailItem
-                    label="Healie since"
-                    value={formatAdminDateTime(detail.healie.created_at)}
-                  />
-                  <DetailItem
-                    label="Healie ID"
-                    value={detail.healie.user_id}
-                  />
-                </div>
-              </section>
-
-              <section className={styles.appointmentPersonBlock}>
-                <div className={styles.appointmentPersonHeader}>
-                  <span className={styles.appointmentAvatar}>
-                    {getInitials(detail.healer.full_name)}
-                  </span>
-                  <div>
-                    <p className={styles.summaryLabel}>Healer Details</p>
-                    <h3>{detail.healer.full_name}</h3>
-                  </div>
-                </div>
-                <div className={styles.appointmentCompactGrid}>
-                  <DetailItem
-                    label="Email"
-                    value={detail.healer.email}
-                    fallback="No email on file"
-                  />
-                  <DetailItem label="Title" value={detail.healer.title} />
-                  <DetailItem
-                    label="Specialization"
-                    value={detail.healer.specialization}
-                  />
-                  <DetailItem label="City" value={detail.healer.city} />
-                  <DetailItem
-                    label="Experience"
-                    value={
-                      detail.healer.experience_years !== null
-                        ? `${detail.healer.experience_years} years`
-                        : null
-                    }
-                  />
-                  <DetailItem
-                    label="Fee"
-                    value={formatMoney(
-                      detail.healer.fee_amount,
-                      detail.healer.fee_currency,
-                    )}
-                  />
-                </div>
-              </section>
-            </div>
-          </article>
-
-          <article className={styles.appointmentNotesPanel}>
-            <div className={styles.sectionHeader}>
+        {/* ── Cancellation Alert (conditional) ── */}
+        {shouldShowCancellationCase ? (
+          <article style={{ borderRadius: '10px', border: '1px solid rgba(239,68,68,0.2)', padding: '12px 14px', background: 'rgba(239,68,68,0.05)', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <div>
-                <p className={styles.sectionEyebrow}>Clinical context</p>
-                <h2 className={styles.sectionTitle}>Notes and care context</h2>
-              </div>
-              {!hasClinicalNotes ? (
-                <span className={styles.neutralBadge}>No notes yet</span>
-              ) : null}
-            </div>
-
-            {hasClinicalNotes ? (
-              <div className={styles.prescriptionHistoryList}>
-                {detail.booking_notes ? (
-                  <article className={styles.bookingNoteCard}>
-                    <p className={styles.detailInfoLabel}>Booking notes</p>
-                    <p className={styles.detailInfoValue}>
-                      {detail.booking_notes}
-                    </p>
-                  </article>
-                ) : null}
-
-                {hasPrescriptionRecord ? (
-                  <button
-                    type="button"
-                    className={styles.prescriptionHistoryItem}
-                    onClick={() => setPrescriptionModalOpen(true)}
-                  >
-                    <div className={styles.prescriptionHistoryContent}>
-                      <p className={styles.detailInfoLabel}>
-                        {formatAdminDateTime(
-                          note?.updated_at ?? detail.updated_at,
-                        )}
-                      </p>
-                      <p className={styles.prescriptionHistoryTitle}>
-                        {prescriptionPreview}
-                      </p>
-                      <p className={styles.prescriptionHistoryMeta}>
-                        {medicationRows.length > 0
-                          ? `${medicationRows.length} medication${medicationRows.length > 1 ? "s" : ""}`
-                          : "Care guidance only"}
-                      </p>
-                    </div>
-                    <span aria-hidden="true">→</span>
-                  </button>
-                ) : null}
-              </div>
-            ) : (
-              <p className={styles.appointmentEmptyNote}>
-                Clinical notes, booking notes, and care-plan updates will appear
-                here after the consultation team records them.
-              </p>
-            )}
-          </article>
-        </div>
-
-        <aside className={styles.appointmentOpsColumn}>
-          {canManageLegacyFreeRequest ? (
-            <article className={styles.appointmentPaymentPanel}>
-              <div>
-                <p className={styles.sectionEyebrow}>Admin actions</p>
-                <h2 className={styles.sectionTitle}>Resolve pending appointment</h2>
-                <p className={styles.manualPaymentBody}>
-                  This is a legacy zero-cost booking awaiting an administrative
-                  decision.
+                <p style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#ef4444', fontWeight: 700, margin: 0 }}>Cancellation Case</p>
+                <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', margin: '2px 0 0 0' }}>
+                  {cancellationCaseRequest ? getCancellationStatusCopy(cancellationCaseRequest.status) : "Waiting for admin review"}
+                  {" · "}{formatAdminDateTime(cancellationRequestedAt)}
                 </p>
               </div>
-
-              {appointmentActionError ? (
-                <p className={styles.errorBanner}>{appointmentActionError}</p>
-              ) : null}
-              {appointmentActionNotice ? (
-                <p className={styles.successBanner}>{appointmentActionNotice}</p>
-              ) : null}
-
-              <div className={styles.actionRow}>
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  disabled={appointmentActionPending}
-                  onClick={() =>
-                    void handleLegacyFreeAppointmentAction(
-                      "confirm_legacy_free_appointment",
-                    )
-                  }
-                >
-                  {appointmentActionPending ? "Saving…" : "Confirm appointment"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.dangerButton}
-                  disabled={appointmentActionPending}
-                  onClick={() =>
-                    void handleLegacyFreeAppointmentAction(
-                      "cancel_legacy_free_appointment",
-                    )
-                  }
-                >
-                  Cancel appointment
-                </button>
+              <div style={{ display: 'flex', gap: '6px' }}>
+                {latestCancellationRequest ? (
+                  <button type="button" className={styles.secondaryButton} onClick={() => { setCancellationReason(""); setCancellationError(null); setRefundCurrency(paymentCurrency?.trim().toUpperCase() || "INR"); setCancellationModalMode("refund"); }} style={{ fontSize: '0.72rem', minHeight: '26px', padding: '0 8px' }}>
+                    Record refund
+                  </button>
+                ) : null}
+                {pendingCancellationRequest ? (
+                  <>
+                    <button type="button" className={styles.dangerButton} onClick={() => { setCancellationReason(""); setCancellationError(null); setCancellationModalMode("approve"); }} style={{ fontSize: '0.72rem', minHeight: '26px', padding: '0 8px' }}>Approve</button>
+                    <button type="button" className={styles.secondaryButton} onClick={() => { setCancellationReason(""); setCancellationError(null); setCancellationModalMode("decline"); }} style={{ fontSize: '0.72rem', minHeight: '26px', padding: '0 8px' }}>Decline</button>
+                  </>
+                ) : null}
               </div>
-            </article>
-          ) : null}
+            </div>
+            <div className={styles.cancellationActionList}>
+              {cancellationActionRows.map((row) => {
+                const isExpanded = expandedCancellationRowId === row.id;
+                const rowSummary = (<span className={styles.cancellationActionRowSummary}><span>{row.label}</span><time>{formatAdminDateTime(row.occurredAt)}</time></span>);
+                return (
+                  <div key={row.id} className={styles.cancellationActionItem}>
+                    {row.reason ? (
+                      <button type="button" className={styles.cancellationActionRowButton} aria-expanded={isExpanded} onClick={() => setExpandedCancellationRowId(isExpanded ? null : row.id)}>
+                        {rowSummary}<span className={styles.cancellationActionExpandIcon} aria-hidden="true" />
+                      </button>
+                    ) : (<div className={styles.cancellationActionRowStatic}>{rowSummary}</div>)}
+                    {row.reason && isExpanded ? <p className={styles.cancellationActionReason}>{row.reason}</p> : null}
+                  </div>
+                );
+              })}
+            </div>
+          </article>
+        ) : null}
 
-          <article className={styles.appointmentPaymentPanel}>
-            <div>
-              <p className={styles.sectionEyebrow}>Payment</p>
-              <div className={styles.appointmentPaymentHeader}>
-                <h2 className={styles.appointmentPaymentAmount}>
-                  {formatMoney(paymentAmount, paymentCurrency)}
-                </h2>
-                <span className={styles.paymentStatePill}>
+        {/* ── 2-Column Dashboard Grid ── */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '16px', alignItems: 'start' }}>
+
+          {/* LEFT COLUMN: Participants & Clinical Notes */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+
+            {/* Participants Card */}
+            <div style={{
+              padding: '14px',
+              borderRadius: '12px',
+              background: 'rgba(20, 14, 33, 0.35)',
+              border: '1px solid rgba(255,255,255,0.06)'
+            }}>
+              <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: '0 0 10px 0', letterSpacing: '0.06em' }}>
+                Participants
+              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                {/* Healie Side */}
+                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                    <span className={styles.appointmentAvatarGradient} style={{ width: '28px', height: '28px', fontSize: '0.65rem' }}>
+                      {getInitials(detail.healie.full_name)}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7' }}>Healie</span>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {detail.healie.full_name}
+                      </h3>
+                    </div>
+                  </div>
+                  <DetailItem label="Email" value={detail.healie.email} fallback="—" copyable />
+                  <DetailItem label="Phone" value={detail.healie.phone_number} fallback="—" copyable />
+                </div>
+
+                {/* Healer Side */}
+                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                    <span className={styles.appointmentAvatarGradient} style={{ width: '28px', height: '28px', fontSize: '0.65rem' }}>
+                      {getInitials(detail.healer.full_name)}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#93c5fd' }}>Healer</span>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {detail.healer.full_name}
+                      </h3>
+                    </div>
+                  </div>
+                  <DetailItem label="Title" value={detail.healer.title} fallback="—" />
+                  <DetailItem label="Specialization" value={detail.healer.specialization} fallback="—" />
+                </div>
+              </div>
+            </div>
+
+            {/* Clinical Notes & Prescription */}
+            <div style={{
+              padding: '14px',
+              borderRadius: '12px',
+              background: 'rgba(20, 14, 33, 0.35)',
+              border: '1px solid rgba(255,255,255,0.06)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
+                  Clinical Notes & Care Plan
+                </p>
+                {!hasClinicalNotes ? (
+                  <span style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.35)', background: 'rgba(255,255,255,0.04)', padding: '2px 7px', borderRadius: '4px' }}>
+                    None
+                  </span>
+                ) : null}
+              </div>
+
+              {hasClinicalNotes ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {detail.booking_notes ? (
+                    <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7', display: 'block', marginBottom: '2px' }}>
+                        Booking Notes from Healie
+                      </span>
+                      <p style={{ fontSize: '0.78rem', color: '#e2e8f0', margin: 0, lineHeight: 1.45 }}>
+                        {detail.booking_notes}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {hasPrescriptionRecord ? (
+                    <button
+                      type="button"
+                      onClick={() => setPrescriptionModalOpen(true)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 12px',
+                        borderRadius: '8px',
+                        background: 'rgba(168, 85, 247, 0.06)',
+                        border: '1px solid rgba(168, 85, 247, 0.2)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                      }}
+                    >
+                      <div>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7', display: 'block' }}>
+                          Prescription & Guidance
+                        </span>
+                        <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#ffffff', margin: '2px 0 0 0' }}>
+                          {prescriptionPreview}
+                        </p>
+                        <p style={{ fontSize: '0.68rem', color: 'rgba(255,255,255,0.4)', margin: '1px 0 0 0' }}>
+                          {medicationRows.length > 0
+                            ? `${medicationRows.length} medication${medicationRows.length > 1 ? "s" : ""} prescribed`
+                            : "Care guidance only"}
+                        </p>
+                      </div>
+                      <span style={{ color: '#c9aef7', fontSize: '1rem', paddingLeft: '8px' }}>→</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.35)', margin: 0, fontStyle: 'italic' }}>
+                  No notes or prescriptions recorded yet.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN: Payment Details & Admin Controls */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+
+            {/* Payment Card */}
+            <div style={{
+              padding: '14px',
+              borderRadius: '12px',
+              background: 'rgba(20, 14, 33, 0.35)',
+              border: '1px solid rgba(255,255,255,0.06)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
+                  Payment Info
+                </p>
+                <span className={styles.neutralBadge} style={{ fontSize: '0.68rem', padding: '2px 7px' }}>
                   {paymentStatusLabel}
                 </span>
               </div>
-            </div>
 
-            <div className={styles.appointmentPaymentBreakdown}>
-              <DetailItem label="Coupon" value={detail.discount_coupon_code} />
-              <DetailItem
-                label="Payment source"
-                value={detail.payment?.payment_source_label ?? null}
-                fallback={
-                  detail.payment
-                    ? "Payment source was not returned by Razorpay"
-                    : "No payment record available"
-                }
-              />
-            </div>
-
-            <div className={styles.paymentIdStack}>
-              <PaymentIdItem
-                label="Razorpay order ID"
-                value={detail.payment?.razorpay_order_id ?? null}
-                fallback="No Razorpay order has been created yet"
-              />
-              <PaymentIdItem
-                label="Razorpay payment ID"
-                value={detail.payment?.razorpay_payment_id ?? null}
-                fallback={getRazorpayPaymentIdFallback(detail.payment?.status)}
-              />
-            </div>
-
-            <div className={styles.manualPaymentControl}>
-              <div>
-                <p className={styles.manualPaymentTitle}>
-                  Manual payment confirmation
-                </p>
-                <p className={styles.manualPaymentBody}>
-                  {manualPaymentAvailability.available
-                    ? "Use this after confirming the payment in Razorpay or bank records."
-                    : manualPaymentAvailability.message}
+              <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', marginBottom: '8px' }}>
+                <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' }}>Amount</span>
+                <p style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '1px 0 0 0' }}>
+                  {formatMoney(paymentAmount, paymentCurrency)}
                 </p>
               </div>
+
+              <DetailItem label="Payment Source" value={detail.payment?.payment_source_label ?? null} fallback={detail.payment ? "Razorpay" : "No record"} />
+              {detail.discount_coupon_code ? <DetailItem label="Coupon" value={detail.discount_coupon_code} copyable /> : null}
+
+              <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.04)' }}>
+                <PaymentIdItem label="Razorpay Order ID" value={detail.payment?.razorpay_order_id ?? null} fallback="—" />
+                <PaymentIdItem label="Razorpay Payment ID" value={detail.payment?.razorpay_payment_id ?? null} fallback={getRazorpayPaymentIdFallback(detail.payment?.status)} />
+              </div>
+
               {manualPaymentAvailability.available ? (
                 <button
                   type="button"
@@ -999,14 +918,63 @@ export default function AdminAppointmentDetailPage({
                     setManualPaymentError(null);
                     setManualPaymentModalOpen(true);
                   }}
+                  style={{
+                    marginTop: '12px',
+                    width: '100%',
+                    justifyContent: 'center',
+                    fontSize: '0.75rem',
+                    minHeight: '30px',
+                    fontWeight: 600,
+                  }}
                 >
-                  Mark as paid
+                  Mark as Paid
                 </button>
               ) : null}
             </div>
-          </article>
-        </aside>
-      </section>
+
+            {/* Legacy Free Request Control (if applicable) */}
+            {canManageLegacyFreeRequest ? (
+              <div style={{
+                padding: '14px',
+                borderRadius: '12px',
+                background: 'rgba(234, 179, 8, 0.05)',
+                border: '1px solid rgba(234, 179, 8, 0.2)'
+              }}>
+                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: '#fde047', margin: '0 0 4px 0' }}>
+                  Legacy Zero-Cost Booking
+                </p>
+                <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)', margin: '0 0 10px 0', lineHeight: 1.4 }}>
+                  Requires admin confirmation to lock slot & sync calendars.
+                </p>
+                {appointmentActionError ? <p className={styles.errorBanner} style={{ fontSize: '0.72rem', marginBottom: '8px' }}>{appointmentActionError}</p> : null}
+                {appointmentActionNotice ? <p className={styles.successBanner} style={{ fontSize: '0.72rem', marginBottom: '8px' }}>{appointmentActionNotice}</p> : null}
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    disabled={appointmentActionPending}
+                    onClick={() => void handleLegacyFreeAppointmentAction("confirm_legacy_free_appointment")}
+                    style={{ flex: 1, justifyContent: 'center', fontSize: '0.75rem', minHeight: '28px' }}
+                  >
+                    {appointmentActionPending ? "Saving…" : "Confirm"}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.dangerButton}
+                    disabled={appointmentActionPending}
+                    onClick={() => void handleLegacyFreeAppointmentAction("cancel_legacy_free_appointment")}
+                    style={{ flex: 1, justifyContent: 'center', fontSize: '0.75rem', minHeight: '28px' }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+          </div>
+
+        </div>
+      </div>
 
       {cancellationModalMode ? (
         <div

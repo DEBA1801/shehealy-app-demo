@@ -107,6 +107,7 @@ function formatDateLabel(value: string): string {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "Asia/Kolkata",
   }).format(date);
 }
 
@@ -120,6 +121,7 @@ function formatTimeLabel(value: string): string {
   return new Intl.DateTimeFormat("en-IN", {
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Kolkata",
   }).format(date);
 }
 

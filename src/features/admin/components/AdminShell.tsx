@@ -22,6 +22,7 @@ import { useNotificationRealtimeRefresh } from "@/src/shared/hooks/useNotificati
 import {
   adminCouponsNavItems,
   adminPrimaryNavItems,
+  adminNavGroups,
   type AdminNavItem,
 } from "@/src/features/admin/lib/adminNav";
 import {
@@ -43,6 +44,7 @@ function formatNotificationTimestamp(timestamp: string): string {
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "Asia/Kolkata",
   }).format(date);
 }
 
@@ -457,18 +459,21 @@ function NavLink({
   item,
   pathname,
   searchParams,
+  isCollapsed = false,
 }: {
   item: AdminNavItem;
   pathname: string;
   searchParams: URLSearchParams;
+  isCollapsed?: boolean;
 }) {
   return (
     <Link
       href={item.href}
       className={`${styles.navLink} ${isActive(pathname, item.href, searchParams) ? styles.navLinkActive : ""}`.trim()}
+      style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
     >
       <AdminNavIcon icon={item.icon} />
-      <span>{item.label}</span>
+      {!isCollapsed && <span>{item.label}</span>}
     </Link>
   );
 }
@@ -477,6 +482,23 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("shehealy:admin:sidebar-collapsed") === "true";
+    }
+    return false;
+  });
+
+  const toggleSidebar = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        localStorage.setItem("shehealy:admin:sidebar-collapsed", String(next));
+      }
+      return next;
+    });
+  };
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
@@ -589,7 +611,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       };
     }
     if (searchParams.get("workspace") === "healies") {
-      return { label: "Healies", current: "Healie Roster" };
+      return { label: "Healies", current: "Healie Directory" };
     }
     if (
       searchParams.get("workspace") === "healers" ||
@@ -821,7 +843,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={`${styles.shell} ${isCollapsed ? styles.shellCollapsed : ""}`.trim()}>
       {mobileMenuOpen ? (
         <button
           type="button"
@@ -849,270 +871,318 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
       <>
         <aside
-          className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""}`.trim()}
+          className={`${styles.sidebar} ${mobileMenuOpen ? styles.sidebarOpen : ""} ${isCollapsed ? styles.sidebarCollapsed : ""}`.trim()}
         >
             <div className={styles.brandBlock}>
-              <div className={styles.brand}>
+              <div className={styles.brand} style={isCollapsed ? { justifyContent: "center" } : {}}>
                 <div className={styles.brandMark}>
                   <AdminBrandIcon />
                 </div>
-                <span>Admin</span>
+                {!isCollapsed && <span>Admin</span>}
               </div>
-              <p className={styles.caption}>Control Center</p>
+              {!isCollapsed && <p className={styles.caption}>Control Center</p>}
             </div>
 
             <nav aria-label="Admin navigation" className={styles.navSection}>
-              <div className={styles.navList}>
-                {adminPrimaryNavItems.map((item) => {
-                  const isHealers = item.label === "Healers";
-                  const isHealies = item.label === "Healies";
-                  const isCoupons = item.label === "Coupons";
-                  const isAppointments = item.label === "Appointments";
-                  const isHealerActive =
-                    isActive(pathname, item.href, searchParams) ||
-                    pathname.startsWith("/admin/healers");
-                  const isHealieActive =
-                    isActive(pathname, item.href, searchParams) ||
-                    pathname.startsWith("/admin/healies");
-                  const isCouponActive = pathname.startsWith("/admin/coupons");
-                  const isAppointmentActive =
-                    isActive(pathname, item.href, searchParams) ||
-                    pathname.startsWith("/admin/appointments");
+              {adminNavGroups.map((group) => (
+                <div key={group.title} className={styles.navGroup} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  {!isCollapsed && (
+                    <h4 className={styles.navLabel} style={{ marginTop: "12px", marginBottom: "4px" }}>
+                      {group.title}
+                    </h4>
+                  )}
+                  <div className={styles.navList}>
+                    {group.items.map((item) => {
+                      const isHealers = item.label === "Healers";
+                      const isHealies = item.label === "Healies";
+                      const isCoupons = item.label === "Coupons";
+                      const isAppointments = item.label === "Appointments";
+                      const isHealerActive =
+                        isActive(pathname, item.href, searchParams) ||
+                        pathname.startsWith("/admin/healers");
+                      const isHealieActive =
+                        isActive(pathname, item.href, searchParams) ||
+                        pathname.startsWith("/admin/healies");
+                      const isCouponActive = pathname.startsWith("/admin/coupons");
+                      const isAppointmentActive =
+                        isActive(pathname, item.href, searchParams) ||
+                        pathname.startsWith("/admin/appointments");
 
-                  if (isHealers) {
-                    const isAddActive = selectedHealerUserId === "add";
-                    const isListActive = !selectedHealerUserId && (searchParams.get("workspace") === "healers" || pathname.endsWith("/healers"));
-                    return (
-                      <div key={item.href}>
-                        <button
-                          type="button"
-                          className={`${styles.navLink} ${isHealerActive ? styles.navLinkActive : ""}`.trim()}
-                          onClick={() => {
-                            toggleSection("healers");
-                            setMobileMenuOpen(false);
-                          }}
-                        >
-                          <AdminNavIcon icon={item.icon} />
-                          <span>{item.label}</span>
-                          <svg
-                            className={`${styles.chevron} ${expandedSections.healers ? styles.chevronOpen : ""}`.trim()}
-                            viewBox="0 0 18 18"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M6 7l3 3 3-3"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
+                      if (isHealers) {
+                        const isAddActive = selectedHealerUserId === "add";
+                        const isListActive = !selectedHealerUserId && (searchParams.get("workspace") === "healers" || pathname.endsWith("/healers"));
+                        return (
+                          <div key={item.href} title={isCollapsed ? item.label : undefined}>
+                            <button
+                              type="button"
+                              className={`${styles.navLink} ${isHealerActive ? styles.navLinkActive : ""}`.trim()}
+                              onClick={() => {
+                                toggleSection("healers");
+                                setMobileMenuOpen(false);
+                              }}
+                              style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
+                            >
+                              <AdminNavIcon icon={item.icon} />
+                              {!isCollapsed && <span>{item.label}</span>}
+                              {!isCollapsed && (
+                                <svg
+                                  className={`${styles.chevron} ${expandedSections.healers ? styles.chevronOpen : ""}`.trim()}
+                                  viewBox="0 0 18 18"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M6 7l3 3 3-3"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </button>
 
-                        {expandedSections.healers && (
-                          <div className={styles.subnavSection}>
-                            <div className={styles.subnavList}>
-                              <Link
-                                href="/admin?workspace=healers"
-                                className={`${styles.subnavLink} ${isListActive ? styles.subnavLinkActive : ""}`.trim()}
-                                onClick={() => setMobileMenuOpen(false)}
-                              >
-                                <span className={styles.subnavDot} />
-                                Healer directory
-                              </Link>
-                              <Link
-                                href="/admin/healers/add"
-                                className={`${styles.subnavLink} ${isAddActive ? styles.subnavLinkActive : ""}`.trim()}
-                                onClick={() => setMobileMenuOpen(false)}
-                              >
-                                <span className={styles.subnavDot} />
-                                Add Healer
-                              </Link>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  if (isHealies) {
-                    return (
-                      <div key={item.href}>
-                        <button
-                          type="button"
-                          className={`${styles.navLink} ${isHealieActive ? styles.navLinkActive : ""}`.trim()}
-                          onClick={() => {
-                            toggleSection("healies");
-                            setMobileMenuOpen(false);
-                          }}
-                        >
-                          <AdminNavIcon icon={item.icon} />
-                          <span>{item.label}</span>
-                          <svg
-                            className={`${styles.chevron} ${expandedSections.healies ? styles.chevronOpen : ""}`.trim()}
-                            viewBox="0 0 18 18"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M6 7l3 3 3-3"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        {expandedSections.healies && (
-                          <div className={styles.subnavSection}>
-                            <div className={styles.subnavList}>
-                              <Link
-                                href="/admin?workspace=healies"
-                                className={`${styles.subnavLink} ${!pathHealieUserId && searchParams.get("workspace") === "healies" ? styles.subnavLinkActive : ""}`.trim()}
-                                onClick={() => setMobileMenuOpen(false)}
-                              >
-                                <span className={styles.subnavDot} />
-                                Healie roster
-                              </Link>
-                              <button
-                                type="button"
-                                disabled={!pathHealieUserId}
-                                className={`${styles.subnavLink} ${pathHealieUserId ? styles.subnavLinkActive : styles.subnavLinkDisabled}`.trim()}
-                                onClick={() => {
-                                  if (pathHealieUserId) {
-                                    window.location.href = `/admin/healies/${pathHealieUserId}`;
-                                    setMobileMenuOpen(false);
-                                  }
-                                }}
-                                title={
-                                  !pathHealieUserId
-                                    ? "Select a Healie from the roster first"
-                                    : ""
-                                }
-                              >
-                                <span className={styles.subnavDot} />
-                                Healie workspace
-                                {!pathHealieUserId && (
-                                  <svg
-                                    className={styles.lockIcon}
-                                    viewBox="0 0 16 16"
-                                    fill="none"
-                                    aria-hidden="true"
-                                  >
-                                    <rect
-                                      x="4"
-                                      y="7"
-                                      width="8"
-                                      height="6"
-                                      rx="1"
-                                      stroke="currentColor"
-                                      strokeWidth="1.2"
-                                    />
-                                    <path
-                                      d="M6 7V5a2 2 0 1 1 4 0v2"
-                                      stroke="currentColor"
-                                      strokeWidth="1.2"
-                                      strokeLinecap="round"
-                                    />
-                                  </svg>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  if (isCoupons) {
-                    return (
-                      <div key={item.href}>
-                        <button
-                          type="button"
-                          className={`${styles.navLink} ${isCouponActive ? styles.navLinkActive : ""}`.trim()}
-                          onClick={() => {
-                            toggleSection("coupons");
-                            setMobileMenuOpen(false);
-                          }}
-                        >
-                          <AdminNavIcon icon={item.icon} />
-                          <span>{item.label}</span>
-                          <svg
-                            className={`${styles.chevron} ${expandedSections.coupons ? styles.chevronOpen : ""}`.trim()}
-                            viewBox="0 0 18 18"
-                            fill="none"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M6 7l3 3 3-3"
-                              stroke="currentColor"
-                              strokeWidth="1.5"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-
-                        {expandedSections.coupons && (
-                          <div className={styles.subnavSection}>
-                            <div className={styles.subnavList}>
-                              {adminCouponsNavItems.map((subnavItem) => {
-                                const isSubnavActive =
-                                  subnavItem.href === "/admin/coupons"
-                                    ? pathname === "/admin/coupons"
-                                    : pathname === subnavItem.href;
-
-                                return (
+                            {!isCollapsed && expandedSections.healers && (
+                              <div className={styles.subnavSection}>
+                                <div className={styles.subnavList}>
                                   <Link
-                                    key={subnavItem.href}
-                                    href={subnavItem.href}
-                                    className={`${styles.subnavLink} ${isSubnavActive ? styles.subnavLinkActive : ""}`.trim()}
+                                    href="/admin?workspace=healers"
+                                    className={`${styles.subnavLink} ${isListActive ? styles.subnavLinkActive : ""}`.trim()}
                                     onClick={() => setMobileMenuOpen(false)}
                                   >
                                     <span className={styles.subnavDot} />
-                                    {subnavItem.label}
+                                    Healer directory
                                   </Link>
-                                );
-                              })}
-                            </div>
+                                  <Link
+                                    href="/admin/healers/add"
+                                    className={`${styles.subnavLink} ${isAddActive ? styles.subnavLinkActive : ""}`.trim()}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                  >
+                                    <span className={styles.subnavDot} />
+                                    Add Healer
+                                  </Link>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  }
+                        );
+                      }
 
-                  if (isAppointments) {
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={`${styles.navLink} ${isAppointmentActive ? styles.navLinkActive : ""}`.trim()}
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        <AdminNavIcon icon={item.icon} />
-                        <span>{item.label}</span>
-                      </Link>
-                    );
-                  }
+                      if (isHealies) {
+                        return (
+                          <div key={item.href} title={isCollapsed ? item.label : undefined}>
+                            <button
+                              type="button"
+                              className={`${styles.navLink} ${isHealieActive ? styles.navLinkActive : ""}`.trim()}
+                              onClick={() => {
+                                toggleSection("healies");
+                                setMobileMenuOpen(false);
+                              }}
+                              style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
+                            >
+                              <AdminNavIcon icon={item.icon} />
+                              {!isCollapsed && <span>{item.label}</span>}
+                              {!isCollapsed && (
+                                <svg
+                                  className={`${styles.chevron} ${expandedSections.healies ? styles.chevronOpen : ""}`.trim()}
+                                  viewBox="0 0 18 18"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M6 7l3 3 3-3"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </button>
 
-                  return (
-                    <NavLink
-                      key={item.href}
-                      item={item}
-                      pathname={pathname}
-                      searchParams={searchParams}
-                    />
-                  );
-                })}
-              </div>
+                            {!isCollapsed && expandedSections.healies && (
+                              <div className={styles.subnavSection}>
+                                <div className={styles.subnavList}>
+                                  <Link
+                                    href="/admin?workspace=healies"
+                                    className={`${styles.subnavLink} ${!pathHealieUserId && searchParams.get("workspace") === "healies" ? styles.subnavLinkActive : ""}`.trim()}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                  >
+                                    <span className={styles.subnavDot} />
+                                    Healie Directory
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    disabled={!pathHealieUserId}
+                                    className={`${styles.subnavLink} ${pathHealieUserId ? styles.subnavLinkActive : styles.subnavLinkDisabled}`.trim()}
+                                    onClick={() => {
+                                      if (pathHealieUserId) {
+                                        window.location.href = `/admin/healies/${pathHealieUserId}`;
+                                        setMobileMenuOpen(false);
+                                      }
+                                    }}
+                                    title={
+                                      !pathHealieUserId
+                                        ? "Select a Healie from the directory first"
+                                        : ""
+                                    }
+                                  >
+                                    <span className={styles.subnavDot} />
+                                    Healie workspace
+                                    {!pathHealieUserId && (
+                                      <svg
+                                        className={styles.lockIcon}
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        aria-hidden="true"
+                                      >
+                                        <rect
+                                          x="4"
+                                          y="7"
+                                          width="8"
+                                          height="6"
+                                          rx="1"
+                                          stroke="currentColor"
+                                          strokeWidth="1.2"
+                                        />
+                                        <path
+                                          d="M6 7V5a2 2 0 1 1 4 0v2"
+                                          stroke="currentColor"
+                                          strokeWidth="1.2"
+                                          strokeLinecap="round"
+                                        />
+                                      </svg>
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (isCoupons) {
+                        return (
+                          <div key={item.href} title={isCollapsed ? item.label : undefined}>
+                            <button
+                              type="button"
+                              className={`${styles.navLink} ${isCouponActive ? styles.navLinkActive : ""}`.trim()}
+                              onClick={() => {
+                                toggleSection("coupons");
+                                setMobileMenuOpen(false);
+                              }}
+                              style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
+                            >
+                              <AdminNavIcon icon={item.icon} />
+                              {!isCollapsed && <span>{item.label}</span>}
+                              {!isCollapsed && (
+                                <svg
+                                  className={`${styles.chevron} ${expandedSections.coupons ? styles.chevronOpen : ""}`.trim()}
+                                  viewBox="0 0 18 18"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M6 7l3 3 3-3"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+
+                            {!isCollapsed && expandedSections.coupons && (
+                              <div className={styles.subnavSection}>
+                                <div className={styles.subnavList}>
+                                  {adminCouponsNavItems.map((subnavItem) => {
+                                    const isSubnavActive =
+                                      subnavItem.href === "/admin/coupons"
+                                        ? pathname === "/admin/coupons"
+                                        : pathname === subnavItem.href;
+
+                                    return (
+                                      <Link
+                                        key={subnavItem.href}
+                                        href={subnavItem.href}
+                                        className={`${styles.subnavLink} ${isSubnavActive ? styles.subnavLinkActive : ""}`.trim()}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                      >
+                                        <span className={styles.subnavDot} />
+                                        {subnavItem.label}
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      if (isAppointments) {
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            title={isCollapsed ? item.label : undefined}
+                            className={`${styles.navLink} ${isAppointmentActive ? styles.navLinkActive : ""}`.trim()}
+                            onClick={() => setMobileMenuOpen(false)}
+                            style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
+                          >
+                            <AdminNavIcon icon={item.icon} />
+                            {!isCollapsed && <span>{item.label}</span>}
+                          </Link>
+                        );
+                      }
+
+                      return (
+                        <div key={item.href} title={isCollapsed ? item.label : undefined} style={isCollapsed ? { width: "100%" } : {}}>
+                          <NavLink
+                            item={item}
+                            pathname={pathname}
+                            searchParams={searchParams}
+                            isCollapsed={isCollapsed}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
 
-            <div className={styles.utilityBlock}>
+            <div className={styles.utilityBlock} style={{ display: "flex", flexDirection: "column", gap: "10px", width: "100%", marginTop: "auto" }}>
+              <button
+                type="button"
+                className={styles.collapseButton}
+                onClick={toggleSidebar}
+                aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                style={{ width: "100%" }}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "16px", height: "16px" }} aria-hidden="true">
+                  {isCollapsed ? (
+                    <path d="M13 5l7 7-7 7M5 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+                  ) : (
+                    <path d="M11 19l-7-7 7-7M19 19l-7-7 7-7" strokeLinecap="round" strokeLinejoin="round" />
+                  )}
+                </svg>
+              </button>
               <GlobalSignOutButton
                 className={styles.signOutButton}
                 redirectTo="/admin/login"
+                idleLabel={
+                  isCollapsed ? (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ width: "18px", height: "18px" }} aria-hidden="true">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  ) : (
+                    "Log out"
+                  )
+                }
+                pendingLabel={isCollapsed ? "..." : "Logging out..."}
+                style={isCollapsed ? { padding: "0", justifyContent: "center", width: "100%" } : {}}
               />
             </div>
         </aside>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import AdminInlineLoader from "@/src/features/admin/components/AdminInlineLoader";
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
@@ -108,7 +108,11 @@ export default function AdminHealieDirectoryPage({
   initialHealieRoster = null,
 }: AdminHealieDirectoryPageProps) {
   const router = useRouter();
-  const [selectedView, setSelectedView] = useState<AdminHealieView>("all");
+  const searchParams = useSearchParams();
+  const viewQuery = searchParams.get("view") as AdminHealieView;
+  const validViews: AdminHealieView[] = ["all", "active", "safety", "manual_review", "suspended"];
+  const initialView = validViews.includes(viewQuery) ? viewQuery : "all";
+  const [selectedView, setSelectedView] = useState<AdminHealieView>(initialView);
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue.trim());
   const [page, setPage] = useState(1);

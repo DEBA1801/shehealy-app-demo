@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
@@ -32,16 +32,16 @@ function getAppointmentToneClass(status: AdminAppointmentStatus): string {
   switch (status) {
     case 'confirmed':
     case 'completed':
-      return styles.statusVerified;
+      return styles.userBadgeActive;
     case 'cancelled':
     case 'no_show':
     case 'payment_failed':
     case 'payment_expired':
-      return styles.statusRejected;
+      return styles.userBadgeSuspended;
     case 'payment_pending':
     case 'requested':
     default:
-      return styles.statusPending;
+      return styles.userBadgeRestricted;
   }
 }
 
@@ -82,7 +82,7 @@ function AppointmentRow({
 
   return (
     <tr
-      className={styles.tableRow}
+      className={`${styles.tableRow} ${styles.appointmentTableRowHover}`.trim()}
       onClick={() => onOpen(item.id)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -93,41 +93,42 @@ function AppointmentRow({
       tabIndex={0}
     >
       <td data-label="Appointment">
-        <p className={styles.nameValue}>{formatAdminDateTime(item.starts_at)}</p>
-        <p className={styles.detailMeta}>{formatModeLabel(item.consultation_mode)}</p>
+        <p className={styles.nameValue} style={{ fontSize: '0.85rem' }}>{formatAdminDateTime(item.starts_at)}</p>
+        <p className={styles.detailMeta} style={{ fontSize: '0.74rem' }}>{formatModeLabel(item.consultation_mode)}</p>
       </td>
       <td data-label="Healie">
-        <p className={styles.nameValue}>{item.healie.full_name}</p>
-        <p className={styles.detailMeta}>{item.healie.email ?? 'Email unavailable'}</p>
+        <p className={styles.nameValue} style={{ fontSize: '0.85rem' }}>{item.healie.full_name}</p>
+        <p className={styles.detailMeta} style={{ fontSize: '0.74rem' }}>{item.healie.email ?? 'Email unavailable'}</p>
       </td>
       <td data-label="Healer">
-        <p className={styles.nameValue}>{item.healer.full_name}</p>
-        <p className={styles.detailMeta}>{item.healer.email ?? 'Email unavailable'}</p>
+        <p className={styles.nameValue} style={{ fontSize: '0.85rem' }}>{item.healer.full_name}</p>
+        <p className={styles.detailMeta} style={{ fontSize: '0.74rem' }}>{item.healer.email ?? 'Email unavailable'}</p>
       </td>
       <td data-label="Status">
-        <div className={styles.statusCell}>
+        <div className={styles.statusCell} style={{ gap: '4px' }}>
           <span
             className={`${styles.statusBadge} ${getAppointmentToneClass(
               item.status
             )}`.trim()}
+            style={{ fontSize: '0.72rem', padding: '2px 6px' }}
           >
             {getAdminAppointmentStatusLabel(item.status)}
           </span>
           {pendingCancellationRequest ? (
-            <span className={styles.neutralBadge}>
-              Healie requested cancellation
+            <span className={styles.neutralBadge} style={{ fontSize: '0.72rem', padding: '2px 6px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.15)', color: '#ef4444' }}>
+              Cancellation Requested
             </span>
           ) : null}
         </div>
       </td>
       <td data-label="Payment">
-        <p className={styles.nameValue}>
+        <p className={styles.nameValue} style={{ fontSize: '0.85rem' }}>
           {formatMoney(item.final_price_amount, item.currency)}
         </p>
-        <p className={styles.detailMeta}>
+        <p className={styles.detailMeta} style={{ fontSize: '0.74rem' }}>
           {formatPaymentStatus(item.payment_status)}
           {pendingCancellationRequest
-            ? ` • Requested ${formatAdminDateTime(pendingCancellationRequest.requested_at)}`
+            ? ` • Req ${formatAdminDateTime(pendingCancellationRequest.requested_at)}`
             : ''}
         </p>
       </td>
@@ -143,8 +144,11 @@ export default function AdminAppointmentsPage({
   initialAppointments = null,
 }: AdminAppointmentsPageProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const filterQuery = searchParams.get('status') as AdminAppointmentStatusFilter;
+  const initialFilter = STATUS_FILTERS.includes(filterQuery) ? filterQuery : 'all';
   const [selectedFilter, setSelectedFilter] =
-    useState<AdminAppointmentStatusFilter>('all');
+    useState<AdminAppointmentStatusFilter>(initialFilter);
   const [page, setPage] = useState(1);
   const { appointments, loading, error } = useAdminAppointments(
     {
@@ -171,26 +175,20 @@ export default function AdminAppointmentsPage({
 
   return (
     <div className={styles.layout}>
-      <section className={styles.panel}>
-        <div className={styles.sectionHeader}>
-          <div>
-            <p className={styles.sectionEyebrow}>Appointment operations</p>
-            <h2 className={styles.sectionTitle}>Appointments overview</h2>
-            <p className={styles.sectionBody}>
-              Review the latest consultations, payment state, and appointment status
-              before opening the full appointment record.
-            </p>
-          </div>
+      <section className={styles.userWorkspaceHeaderRedesign}>
+        <div className={styles.userWorkspaceHero}>
+          <h1 className={styles.userWorkspaceTitleRedesign}>Consultations Directory</h1>
+          <p className={styles.userWorkspaceBody}>Review booking channels, scheduling operations, and payment records.</p>
         </div>
       </section>
 
       <section
-        className={`${styles.tableSection} ${styles.appointmentsTableSection}`.trim()}
+        className={`${styles.tableSection} ${styles.appointmentPanelCompact}`.trim()}
       >
-        <div className={styles.couponTableHeader}>
+        <div className={styles.couponTableHeader} style={{ marginBottom: "16px" }}>
           <div>
-            <p className={styles.tableTotalLabel}>Total appointments</p>
-            <p className={styles.tableTotalValue}>{appointments.summary.all}</p>
+            <p className={styles.tableTotalLabel} style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'rgba(255, 255, 255, 0.4)' }}>Total appointments</p>
+            <p className={styles.tableTotalValue} style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>{appointments.summary.all}</p>
           </div>
 
           <div className={styles.couponFilterGroup} aria-label="Filter appointments">
@@ -208,6 +206,7 @@ export default function AdminAppointmentsPage({
                 onFocus={() => warmFilter(filter)}
                 onMouseEnter={() => warmFilter(filter)}
                 onPointerDown={() => warmFilter(filter)}
+                style={{ fontSize: '0.8rem', padding: '4px 10px' }}
               >
                 <span>{getAdminAppointmentStatusFilterLabel(filter)}</span>
                 <span className={styles.couponFilterCount}>
@@ -219,7 +218,7 @@ export default function AdminAppointmentsPage({
         </div>
 
         {error ? (
-          <div className={styles.errorBanner}>
+          <div className={styles.errorBanner} style={{ margin: '12px 0' }}>
             <p className={styles.noticeTitle}>Appointments error</p>
             <p className={styles.helperText}>{error}</p>
           </div>
@@ -228,7 +227,7 @@ export default function AdminAppointmentsPage({
         <div className={`${styles.tableWrap} ${styles.appointmentsTableWrap}`.trim()}>
           <table className={styles.table}>
             <thead>
-              <tr>
+              <tr className={styles.userTableHead}>
                 <th>Appointment</th>
                 <th>Healie</th>
                 <th>Healer</th>
@@ -266,7 +265,7 @@ export default function AdminAppointmentsPage({
           </table>
         </div>
 
-        <div className={styles.paginationBar}>
+        <div className={styles.paginationBar} style={{ marginTop: '16px' }}>
           <div className={styles.paginationMeta}>
             Showing {appointments.items.length} of {appointments.total} appointment
             {appointments.total === 1 ? '' : 's'}.

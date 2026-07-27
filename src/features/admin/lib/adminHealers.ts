@@ -160,7 +160,7 @@ const adminDateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
-  timeZone: 'UTC',
+  timeZone: 'Asia/Kolkata',
 });
 
 export function normalizeAdminHealerView(
@@ -254,5 +254,5 @@ export function formatAdminDateTime(value: string | null | undefined): string {
     return 'Not available';
   }
 
-  return `${adminDateTimeFormatter.format(date)} UTC`;
+  return `${adminDateTimeFormatter.format(date)} IST`;
 }

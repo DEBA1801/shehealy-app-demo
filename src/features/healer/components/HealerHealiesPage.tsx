@@ -103,6 +103,7 @@ function formatDateLabel(dateString: string | null): string {
 
   return new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",
+    timeZone: "Asia/Kolkata",
   }).format(date);
 }
 

@@ -1781,9 +1781,7 @@ export default function EivaChatPage({
                 </div>
                 <div className={styles.composerMeta}>
                   <span>
-                    Eiva is SheHealy&apos;s Emotionally Intelligent Virtual
-                    Assistant and is here only to provide support. EIVA does not
-                    provide any diagnosis
+                    Eiva supports, not diagnoses.
                   </span>
                 </div>
               </div>
