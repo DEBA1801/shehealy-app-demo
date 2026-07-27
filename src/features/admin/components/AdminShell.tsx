@@ -777,7 +777,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   });
 
   const unreadNotifications = useMemo(
-    () => notifications.filter((notification) => !notification.is_read),
+    () =>
+      [...notifications]
+        .filter((notification) => !notification.is_read)
+        .sort(
+          (a, b) =>
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+        ),
     [notifications],
   );
 

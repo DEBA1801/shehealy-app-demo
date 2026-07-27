@@ -248,7 +248,7 @@ function NotificationBell(params: {
                   <p className={styles.notificationItemTitle}>{notification.title}</p>
                   <p className={styles.notificationItemBody}>{notification.message}</p>
                   <p className={styles.notificationItemMeta}>
-                    {formatNotificationTimestamp(notification.timestamp)}
+                    {formatNotificationTimestamp(notification.created_at)}
                   </p>
                 </Link>
               ))
@@ -532,7 +532,7 @@ export default function HealieShell({ children }: { children: ReactNode }) {
     () =>
       [...notifications]
         .filter((notification) => !notification.is_read)
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
     [notifications]
   );
 

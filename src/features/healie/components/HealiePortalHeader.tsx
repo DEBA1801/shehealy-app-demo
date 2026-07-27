@@ -198,7 +198,7 @@ function renderNotificationBell(params: {
                     {notification.message}
                   </p>
                   <p className={styles.notificationItemMeta}>
-                    {formatNotificationTimestamp(notification.timestamp)}
+                    {formatNotificationTimestamp(notification.created_at)}
                   </p>
                 </Link>
               ))
@@ -333,8 +333,8 @@ export default function HealiePortalHeader() {
           return;
         }
 
-        const seenStorageKey = `healie-portal-notifications-seen-at:${session.user.id}`;
-        const clearedStorageKey = `healie-portal-notifications-cleared-at:${session.user.id}`;
+        const seenStorageKey = `healie-portal-notifications-seen-created-at-v2:${session.user.id}`;
+        const clearedStorageKey = `healie-portal-notifications-cleared-created-at-v2:${session.user.id}`;
         const dismissedStorageKey = `healie-portal-notifications-dismissed:${session.user.id}`;
         const storedSeenAt = window.localStorage.getItem(seenStorageKey);
         const storedClearedAt = window.localStorage.getItem(clearedStorageKey);
@@ -422,14 +422,14 @@ export default function HealiePortalHeader() {
       const clearedAt = new Date(notificationsClearedAt).getTime();
       if (!Number.isNaN(clearedAt)) {
         filtered = baseNotifications.filter((notification) => {
-          const notificationTime = new Date(notification.timestamp).getTime();
+          const notificationTime = new Date(notification.created_at).getTime();
           return !Number.isNaN(notificationTime) && notificationTime > clearedAt;
         });
       }
     }
 
     return [...filtered].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
   }, [dismissedNotificationIds, notifications, notificationsClearedAt]);
 
@@ -445,7 +445,7 @@ export default function HealiePortalHeader() {
     }
 
     return visibleNotifications.filter((notification) => {
-      const notificationTime = new Date(notification.timestamp).getTime();
+      const notificationTime = new Date(notification.created_at).getTime();
       return !Number.isNaN(notificationTime) && notificationTime > seenAt;
     }).length;
   }, [visibleNotifications, notificationsSeenAt]);
@@ -461,7 +461,7 @@ export default function HealiePortalHeader() {
   const notificationCount = visibleNotifications.length;
 
   function markNotificationsSeen() {
-    const latestTimestamp = visibleNotifications[0]?.timestamp;
+    const latestTimestamp = visibleNotifications[0]?.created_at;
 
     if (!latestTimestamp || !notificationSeenStorageKey) {
       return;
@@ -472,7 +472,7 @@ export default function HealiePortalHeader() {
   }
 
   function clearAllNotifications() {
-    const latestTimestamp = visibleNotifications[0]?.timestamp;
+    const latestTimestamp = visibleNotifications[0]?.created_at;
 
     if (!latestTimestamp) {
       return;

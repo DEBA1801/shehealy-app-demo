@@ -34,3 +34,20 @@ test('all notification panels use creation time for feed order and display', () 
 
   assert.match(adminShell, /formatNotificationTimestamp\(notification\.created_at\)/);
 });
+
+test('notification bell panels order and display notifications by creation time', () => {
+  const panelSources = [
+    readSource('src/features/healie/components/HealieShell.tsx'),
+    readSource('src/features/healer/components/HealerShell.tsx'),
+    readSource('src/features/admin/components/AdminShell.tsx'),
+    readSource('src/features/healie/components/HealiePortalHeader.tsx'),
+  ];
+
+  for (const source of panelSources) {
+    assert.match(source, /new Date\(b\.created_at\).*new Date\(a\.created_at\)/);
+    assert.match(source, /formatNotificationTimestamp\(notification\.created_at\)/);
+  }
+
+  assert.match(panelSources[3] ?? '', /notifications-seen-created-at-v2/);
+  assert.match(panelSources[3] ?? '', /notifications-cleared-created-at-v2/);
+});
