@@ -1,12 +1,14 @@
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Heading,
   Hr,
   Html,
   Preview,
+  Row,
   Section,
   Text,
 } from '@react-email/components';
@@ -78,39 +80,55 @@ function EmailLayout({
       <Preview>{preview}</Preview>
       <Body style={bodyStyle}>
         <Section style={canvasStyle}>
-          <Container style={isAdmin ? { ...containerStyle, ...adminContainerStyle } : containerStyle}>
-            <Section style={isAdmin ? { ...heroStyle, ...adminHeroStyle } : heroStyle}>
-              <Text style={isAdmin ? { ...brandStyle, ...adminBrandStyle } : brandStyle}>SheHealy</Text>
-              <Text style={isAdmin ? { ...eyebrowStyle, ...adminEyebrowStyle } : eyebrowStyle}>{eyebrow}</Text>
-              <Heading style={isAdmin ? { ...headingStyle, ...adminHeadingStyle } : headingStyle}>{heading}</Heading>
-              <Text style={isAdmin ? { ...introStyle, ...adminIntroStyle } : introStyle}>{intro}</Text>
-              {ctaHref && ctaLabel ? (
-                <Section style={heroCtaSectionStyle}>
-                  <Button href={ctaHref} style={isAdmin ? { ...buttonStyle, ...adminButtonStyle } : buttonStyle}>
-                    {ctaLabel}
-                  </Button>
+          <Row>
+            <Column style={canvasCellStyle}>
+              <Container style={isAdmin ? { ...containerStyle, ...adminContainerStyle } : containerStyle}>
+                <Section style={isAdmin ? { ...heroStyle, ...adminHeroStyle } : heroStyle}>
+                  <Row>
+                    <Column style={isAdmin ? adminHeroContentStyle : heroContentStyle}>
+                      <Text style={isAdmin ? { ...brandStyle, ...adminBrandStyle } : brandStyle}>SheHealy</Text>
+                      <Text style={isAdmin ? { ...eyebrowStyle, ...adminEyebrowStyle } : eyebrowStyle}>{eyebrow}</Text>
+                      <Heading style={isAdmin ? { ...headingStyle, ...adminHeadingStyle } : headingStyle}>{heading}</Heading>
+                      <Text style={isAdmin ? { ...introStyle, ...adminIntroStyle } : introStyle}>{intro}</Text>
+                      {ctaHref && ctaLabel ? (
+                        <Section style={heroCtaSectionStyle}>
+                          <Button href={ctaHref} style={isAdmin ? { ...buttonStyle, ...adminButtonStyle } : buttonStyle}>
+                            {ctaLabel}
+                          </Button>
+                        </Section>
+                      ) : null}
+                    </Column>
+                  </Row>
                 </Section>
-              ) : null}
-            </Section>
 
-            <Section style={contentStyle}>{children}</Section>
+                <Section style={contentStyle}>
+                  <Row>
+                    <Column style={contentCellStyle}>{children}</Column>
+                  </Row>
+                </Section>
 
-            <Hr style={dividerStyle} />
+                <Hr style={dividerStyle} />
 
-            <Section style={footerSectionStyle}>
-              <Text style={footerHeadingStyle}>Why you received this</Text>
-              <Text style={footerTextStyle}>
-                {footerMessage ??
-                  'This is a transactional SheHealy email sent because of account, consultation, or case activity that needs your attention.'}
-              </Text>
-              {!footerMessage ? (
-                <Text style={footerTextStyle}>
-                  If you were not expecting this email, please review your account
-                  activity or contact the SheHealy team before taking further action.
-                </Text>
-              ) : null}
-            </Section>
-          </Container>
+                <Section style={footerSectionStyle}>
+                  <Row>
+                    <Column style={footerCellStyle}>
+                      <Text style={footerHeadingStyle}>Why you received this</Text>
+                      <Text style={footerTextStyle}>
+                        {footerMessage ??
+                          'This is a transactional SheHealy email sent because of account, consultation, or case activity that needs your attention.'}
+                      </Text>
+                      {!footerMessage ? (
+                        <Text style={footerTextStyle}>
+                          If you were not expecting this email, please review your account
+                          activity or contact the SheHealy team before taking further action.
+                        </Text>
+                      ) : null}
+                    </Column>
+                  </Row>
+                </Section>
+              </Container>
+            </Column>
+          </Row>
         </Section>
       </Body>
     </Html>
@@ -135,8 +153,12 @@ function card(
 
   return (
     <Section style={{ ...cardBaseStyle, ...toneStyle }}>
-      <Text style={cardTitleStyle}>{title}</Text>
-      {children}
+      <Row>
+        <Column style={cardContentStyle}>
+          <Text style={cardTitleStyle}>{title}</Text>
+          {children}
+        </Column>
+      </Row>
     </Section>
   );
 }
@@ -144,8 +166,12 @@ function card(
 function detailRow({ label, value }: DetailRowProps): ReactElement {
   return (
     <Section style={detailRowStyle}>
-      <Text style={detailLabelStyle}>{label}</Text>
-      <Text style={detailValueStyle}>{value}</Text>
+      <Row>
+        <Column style={detailRowContentStyle}>
+          <Text style={detailLabelStyle}>{label}</Text>
+          <Text style={detailValueStyle}>{value}</Text>
+        </Column>
+      </Row>
     </Section>
   );
 }
@@ -175,11 +201,39 @@ function bulletList(items: string[]): ReactElement {
   );
 }
 
-function actionReminder(text: string): ReactElement {
+function actionReminder(text: string, tone: 'dark' | 'soft' = 'dark'): ReactElement {
+  const isSoft = tone === 'soft';
+
   return (
-    <Section style={actionReminderStyle}>
-      <Text style={actionReminderLabelStyle}>Next step</Text>
-      <Text style={actionReminderTextStyle}>{text}</Text>
+    <Section
+      style={
+        isSoft
+          ? { ...actionReminderStyle, ...actionReminderSoftStyle }
+          : actionReminderStyle
+      }
+    >
+      <Row>
+        <Column style={actionReminderContentStyle}>
+          <Text
+            style={
+              isSoft
+                ? { ...actionReminderLabelStyle, ...actionReminderSoftLabelStyle }
+                : actionReminderLabelStyle
+            }
+          >
+            Next step
+          </Text>
+          <Text
+            style={
+              isSoft
+                ? { ...actionReminderTextStyle, ...actionReminderSoftTextStyle }
+                : actionReminderTextStyle
+            }
+          >
+            {text}
+          </Text>
+        </Column>
+      </Row>
     </Section>
   );
 }
@@ -1336,7 +1390,8 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
               'soft'
             )}
             {actionReminder(
-              'Use the button above to create your password. This secure invitation link can only be used once.'
+              'Use the button above to create your password. This secure invitation link can only be used once.',
+              'soft'
             )}
           </EmailLayout>
         ),
@@ -1407,7 +1462,11 @@ const canvasStyle = {
   backgroundColor: '#fcf9ff',
   backgroundImage:
     'linear-gradient(180deg, #fffdfd 0%, #f7f2ff 52%, #fcf9ff 100%)',
-  padding: '24px 12px',
+  width: '100%',
+};
+
+const canvasCellStyle = {
+  padding: '32px 12px',
 };
 
 const containerStyle = {
@@ -1427,13 +1486,19 @@ const heroStyle = {
   backgroundColor: '#f7f2ff',
   backgroundImage:
     'linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(247,242,255,0.96) 100%)',
-  padding: '24px 24px 20px',
+};
+
+const heroContentStyle = {
+  padding: '24px 24px 22px',
 };
 
 const adminHeroStyle = {
   backgroundColor: '#30273a',
   backgroundImage: 'none',
-  padding: '30px 28px 28px',
+};
+
+const adminHeroContentStyle = {
+  padding: '32px 32px 30px',
 };
 
 const adminBrandStyle = {
@@ -1491,7 +1556,11 @@ const heroCtaSectionStyle = {
 };
 
 const contentStyle = {
-  padding: '24px 24px 4px',
+  backgroundColor: '#ffffff',
+};
+
+const contentCellStyle = {
+  padding: '26px 28px 8px',
 };
 
 const paragraphStyle = {
@@ -1502,9 +1571,12 @@ const paragraphStyle = {
 };
 
 const cardBaseStyle = {
-  borderRadius: '0',
+  borderRadius: '10px',
   marginBottom: '16px',
-  padding: '18px',
+};
+
+const cardContentStyle = {
+  padding: '18px 20px',
 };
 
 const cardDefaultStyle = {
@@ -1536,7 +1608,10 @@ const detailRowWrapperStyle = {
 const detailRowStyle = {
   backgroundColor: '#ffffff',
   border: '1px solid #f1ecfb',
-  borderRadius: '0',
+  borderRadius: '7px',
+};
+
+const detailRowContentStyle = {
   padding: '11px 12px',
 };
 
@@ -1581,9 +1656,25 @@ const bulletTextStyle = {
 
 const actionReminderStyle = {
   backgroundColor: '#31293f',
-  borderRadius: '0',
+  borderRadius: '10px',
   marginBottom: '16px',
-  padding: '16px 24px',
+};
+
+const actionReminderContentStyle = {
+  padding: '16px 20px',
+};
+
+const actionReminderSoftStyle = {
+  backgroundColor: '#f4eff8',
+  border: '1px solid #e5d9ef',
+};
+
+const actionReminderSoftLabelStyle = {
+  color: '#71469b',
+};
+
+const actionReminderSoftTextStyle = {
+  color: '#43384d',
 };
 
 const actionReminderLabelStyle = {
@@ -1620,11 +1711,15 @@ const adminButtonStyle = {
 
 const dividerStyle = {
   borderColor: '#eee4ff',
-  margin: '4px 24px 0',
+  margin: '8px 28px 0',
 };
 
 const footerSectionStyle = {
-  padding: '18px 24px 22px',
+  backgroundColor: '#ffffff',
+};
+
+const footerCellStyle = {
+  padding: '20px 28px 26px',
 };
 
 const footerHeadingStyle = {

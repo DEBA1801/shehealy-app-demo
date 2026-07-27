@@ -24,3 +24,7 @@ test('admin invitation flow provides distinct expired, accepted, and revoked sta
   assert.match(component, /Admin account already created/);
   assert.match(component, /Admin invitation revoked/);
 });
+
+test('admin account success state is center aligned as one visual group', () => {
+  assert.match(component, /styles\.stateContent\} \$\{styles\.centeredState/);
+});

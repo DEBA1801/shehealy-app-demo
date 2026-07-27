@@ -86,3 +86,14 @@ test('healer profile reminder email template includes reminder-specific payload 
   assert.match(templatesSource, /reminder_message/);
   assert.match(templatesSource, /healer_onboarding_url/);
 });
+
+test('email layout uses client-safe table cell padding', () => {
+  const templatesSource = readSource('src/shared/lib/notifications/templates.tsx');
+
+  assert.match(templatesSource, /<Column style=\{canvasCellStyle\}>/);
+  assert.match(templatesSource, /adminHeroContentStyle/);
+  assert.match(templatesSource, /<Column style=\{contentCellStyle\}>/);
+  assert.match(templatesSource, /<Column style=\{cardContentStyle\}>/);
+  assert.match(templatesSource, /<Column style=\{actionReminderContentStyle\}>/);
+  assert.match(templatesSource, /<Column style=\{footerCellStyle\}>/);
+});

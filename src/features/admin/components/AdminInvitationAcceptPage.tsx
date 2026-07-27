@@ -180,7 +180,7 @@ export default function AdminInvitationAcceptPage({ token }: Props) {
         ) : null}
 
         {!loading && complete && invitation ? (
-          <div className={styles.stateContent}>
+          <div className={`${styles.stateContent} ${styles.centeredState}`.trim()}>
             <div className={`${styles.stateIcon} ${styles.successIcon}`.trim()}>
               <CheckIcon />
             </div>
