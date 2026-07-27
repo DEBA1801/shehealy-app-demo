@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
   buildGoogleCalendarEventPayload,
   getGoogleCalendarSyncActionForAppointmentChange,
 } from "./googleCalendarSync.ts";
+
+const googleCalendarSyncSource = readFileSync(
+  new URL("./googleCalendarSync.ts", import.meta.url),
+  "utf8",
+);
 
 test("google calendar event payload keeps healie details privacy-safe", () => {
   const payload = buildGoogleCalendarEventPayload({
@@ -84,5 +90,19 @@ test("google calendar sync action maps appointment lifecycle changes", () => {
       startsChanged: false,
     }),
     null,
+  );
+});
+
+test("queued calendar lifecycle jobs dispatch immediately", () => {
+  assert.match(
+    googleCalendarSyncSource,
+    /if \(params\.dispatchImmediately !== false\) \{[\s\S]*dispatchPendingGoogleCalendarSyncJobs\(\{[\s\S]*jobId: data\.id/,
+  );
+});
+
+test("bulk resync queues all appointments before dispatching the batch", () => {
+  assert.match(
+    googleCalendarSyncSource,
+    /queueAppointmentGoogleCalendarSyncJob\(\{[\s\S]*action: "upsert",[\s\S]*dispatchImmediately: false,[\s\S]*dispatchPendingGoogleCalendarSyncJobs\(\{/,
   );
 });

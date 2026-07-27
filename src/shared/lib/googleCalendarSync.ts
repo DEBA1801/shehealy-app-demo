@@ -930,6 +930,7 @@ export async function queueAppointmentGoogleCalendarSyncJob(params: {
   healerUserId?: string;
   action: GoogleCalendarSyncAction;
   idempotencyKey?: string;
+  dispatchImmediately?: boolean;
 }): Promise<{ queued: boolean; jobId: string | null; reason?: string }> {
   const healerUserId = params.healerUserId;
 
@@ -985,6 +986,14 @@ export async function queueAppointmentGoogleCalendarSyncJob(params: {
     }
 
     throw new Error(error?.message || "Failed to queue Google Calendar sync.");
+  }
+
+  if (params.dispatchImmediately !== false) {
+    await dispatchPendingGoogleCalendarSyncJobs({
+      batchSize: 1,
+      healerUserId,
+      jobId: data.id,
+    });
   }
 
   return { queued: true, jobId: data.id };
@@ -1368,6 +1377,7 @@ async function processGoogleCalendarSyncJob(
 export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
   batchSize?: number;
   healerUserId?: string;
+  jobId?: string;
 }): Promise<{
   attempted: number;
   succeeded: number;
@@ -1389,6 +1399,10 @@ export async function dispatchPendingGoogleCalendarSyncJobs(params?: {
 
   if (params?.healerUserId) {
     query = query.eq("healer_user_id", params.healerUserId);
+  }
+
+  if (params?.jobId) {
+    query = query.eq("id", params.jobId);
   }
 
   const { data, error } = await withTimeout(
@@ -1480,6 +1494,7 @@ export async function resyncHealerGoogleCalendar(
       appointmentId: appointment.id,
       healerUserId,
       action: "upsert",
+      dispatchImmediately: false,
     });
     queued += result.queued ? 1 : 0;
   }
