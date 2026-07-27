@@ -4,6 +4,7 @@ import test from "node:test";
 
 import {
   buildGoogleCalendarEventPayload,
+  buildGoogleCalendarHealerAppointmentUrl,
   getGoogleCalendarSyncActionForAppointmentChange,
 } from "./googleCalendarSync.ts";
 
@@ -48,6 +49,17 @@ test("google calendar event payload includes location only for in-person consult
   assert.equal(payload.summary, "SheHealy: Asha - in_person");
   assert.equal(payload.location, "Clinic 2");
   assert.equal(payload.end.dateTime, "2099-06-01T10:30:00.000Z");
+});
+
+test("google calendar appointment links always use the production site", () => {
+  assert.equal(
+    buildGoogleCalendarHealerAppointmentUrl("appointment-123"),
+    "https://shehealy.com/healer/consultations/appointment-123",
+  );
+  assert.doesNotMatch(
+    buildGoogleCalendarHealerAppointmentUrl("appointment-123"),
+    /ngrok|localhost/,
+  );
 });
 
 test("google calendar sync action maps appointment lifecycle changes", () => {

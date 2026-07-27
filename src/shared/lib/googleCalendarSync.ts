@@ -7,12 +7,18 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-import { buildAppUrl } from "./notifications/config.ts";
-
 export const GOOGLE_CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   "https://www.googleapis.com/auth/calendar.events",
 ] as const;
+
+const GOOGLE_CALENDAR_APPOINTMENT_ORIGIN = "https://shehealy.com";
+
+export function buildGoogleCalendarHealerAppointmentUrl(
+  appointmentId: string,
+): string {
+  return `${GOOGLE_CALENDAR_APPOINTMENT_ORIGIN}/healer/consultations/${encodeURIComponent(appointmentId)}`;
+}
 
 export type GoogleCalendarSyncAction = "upsert" | "delete";
 
@@ -1161,8 +1167,8 @@ async function upsertAppointmentCalendarEvent(params: {
     endsAt: params.appointment.ends_at,
     consultationMode: params.appointment.mode,
     locationLabel,
-    healerAppointmentUrl: buildAppUrl(
-      `/healer/consultations/${params.appointment.id}`,
+    healerAppointmentUrl: buildGoogleCalendarHealerAppointmentUrl(
+      params.appointment.id,
     ),
   });
   const shouldMoveCalendarEvent = Boolean(
