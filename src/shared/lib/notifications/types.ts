@@ -29,6 +29,7 @@ export type EmailTemplateKey =
   | 'eiva_payment_pending'
   | 'eiva_payment_halted'
   | 'eiva_payment_recovered'
+  | 'admin_invitation'
   | 'contact_inquiry_submitted';
 
 export type EmailRecipientRole = 'healer' | 'healie' | 'admin';
@@ -278,6 +279,12 @@ export type EmailNotificationPayloadMap = {
     healie_name: string;
     plan_name: string;
     manage_url: string;
+  };
+  admin_invitation: {
+    invitee_name: string;
+    inviter_name: string;
+    invite_url: string;
+    expires_at: string;
   };
   contact_inquiry_submitted: {
     name: string;

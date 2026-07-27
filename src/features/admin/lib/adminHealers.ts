@@ -8,7 +8,8 @@ export type AdminEntityType =
   | 'admin'
   | 'appointment'
   | 'payout'
-  | 'donation';
+  | 'donation'
+  | 'admin_invitation';
 export type AdminHealerVerificationStatus = 'pending' | 'verified' | 'rejected';
 export type AdminHealerMutationAction = 'terminate' | 'restore' | 'send_reminder';
 export type AdminHealerView =

@@ -26,6 +26,7 @@ export const RATE_LIMIT_POLICIES = {
   donationIp: { limit: 10, windowSeconds: 60 * 60 },
   donationEmail: { limit: 5, windowSeconds: 24 * 60 * 60 },
   donationVerifyIp: { limit: 20, windowSeconds: 60 * 60 },
+  adminInvitationAcceptIp: { limit: 10, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export function getClientIp(headers: Headers): string {

@@ -7,6 +7,7 @@ export function shouldBypassAdminShell(pathname: string | null | undefined): boo
 
   return (
     pathname.startsWith(ADMIN_LOGIN_PATH) ||
+    pathname.startsWith("/admin/invite") ||
     pathname.startsWith("/admin/auth") ||
     pathname.startsWith("/admin/onboarding") ||
     pathname.startsWith("/healer") ||

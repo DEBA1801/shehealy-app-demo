@@ -2,6 +2,7 @@ export type AuthAccountType = 'healie' | 'healer' | 'admin';
 
 type AuthAccountUser = {
   email?: string | null;
+  app_metadata?: Record<string, unknown> | null;
   user_metadata?: Record<string, unknown> | null;
 };
 
@@ -32,11 +33,15 @@ export function getAuthMetadataRole(
     return 'healer';
   }
 
-  return role === 'admin' ? role : null;
+  return null;
 }
 
 export function getAuthAccountType(user: AuthAccountUser): AuthAccountType | null {
   if (isConfiguredAdminEmail(user.email)) {
+    return 'admin';
+  }
+
+  if (user.app_metadata?.role === 'admin') {
     return 'admin';
   }
 

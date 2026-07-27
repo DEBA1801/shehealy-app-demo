@@ -50,6 +50,8 @@ type EmailLayoutProps = {
   children: ReactNode;
   ctaLabel?: string;
   ctaHref?: string | null;
+  footerMessage?: string;
+  variant?: 'default' | 'admin';
 };
 
 type DetailRowProps = {
@@ -65,22 +67,26 @@ function EmailLayout({
   children,
   ctaLabel,
   ctaHref,
+  footerMessage,
+  variant = 'default',
 }: EmailLayoutProps): ReactElement {
+  const isAdmin = variant === 'admin';
+
   return (
     <Html>
       <Head />
       <Preview>{preview}</Preview>
       <Body style={bodyStyle}>
         <Section style={canvasStyle}>
-          <Container style={containerStyle}>
-            <Section style={heroStyle}>
-              <Text style={brandStyle}>SheHealy</Text>
-              <Text style={eyebrowStyle}>{eyebrow}</Text>
-              <Heading style={headingStyle}>{heading}</Heading>
-              <Text style={introStyle}>{intro}</Text>
+          <Container style={isAdmin ? { ...containerStyle, ...adminContainerStyle } : containerStyle}>
+            <Section style={isAdmin ? { ...heroStyle, ...adminHeroStyle } : heroStyle}>
+              <Text style={isAdmin ? { ...brandStyle, ...adminBrandStyle } : brandStyle}>SheHealy</Text>
+              <Text style={isAdmin ? { ...eyebrowStyle, ...adminEyebrowStyle } : eyebrowStyle}>{eyebrow}</Text>
+              <Heading style={isAdmin ? { ...headingStyle, ...adminHeadingStyle } : headingStyle}>{heading}</Heading>
+              <Text style={isAdmin ? { ...introStyle, ...adminIntroStyle } : introStyle}>{intro}</Text>
               {ctaHref && ctaLabel ? (
                 <Section style={heroCtaSectionStyle}>
-                  <Button href={ctaHref} style={buttonStyle}>
+                  <Button href={ctaHref} style={isAdmin ? { ...buttonStyle, ...adminButtonStyle } : buttonStyle}>
                     {ctaLabel}
                   </Button>
                 </Section>
@@ -94,13 +100,15 @@ function EmailLayout({
             <Section style={footerSectionStyle}>
               <Text style={footerHeadingStyle}>Why you received this</Text>
               <Text style={footerTextStyle}>
-                This is a transactional SheHealy email sent because of account,
-                consultation, or case activity that needs your attention.
+                {footerMessage ??
+                  'This is a transactional SheHealy email sent because of account, consultation, or case activity that needs your attention.'}
               </Text>
-              <Text style={footerTextStyle}>
-                If you were not expecting this email, please review your account
-                activity or contact the SheHealy team before taking further action.
-              </Text>
+              {!footerMessage ? (
+                <Text style={footerTextStyle}>
+                  If you were not expecting this email, please review your account
+                  activity or contact the SheHealy team before taking further action.
+                </Text>
+              ) : null}
             </Section>
           </Container>
         </Section>
@@ -1294,6 +1302,46 @@ function renderTemplateNode<TTemplateKey extends EmailTemplateKey>(
         ),
       };
     }
+    case 'admin_invitation': {
+      const typedPayload =
+        payload as EmailNotificationPayloadMap['admin_invitation'];
+
+      return {
+        templateKey,
+        subject: 'You’re invited to the SheHealy Admin Portal',
+        textFallback: `Hi ${typedPayload.invitee_name}, ${typedPayload.inviter_name} invited you to join SheHealy as an administrator. Create your admin account before ${formatNotificationDateTime(typedPayload.expires_at)} using this one-time link: ${typedPayload.invite_url}`,
+        reactNode: (
+          <EmailLayout
+            preview="Create your SheHealy administrator account."
+            eyebrow="SheHealy Admin Portal"
+            heading="Set up your admin access"
+            intro={`Hi ${typedPayload.invitee_name}, ${typedPayload.inviter_name} invited you to join SheHealy as an administrator.`}
+            ctaLabel="Set up admin account"
+            ctaHref={typedPayload.invite_url}
+            footerMessage="An existing SheHealy administrator invited this email address. If you were not expecting admin access, do not use the link."
+            variant="admin"
+          >
+            {card(
+              'Invitation details',
+              detailList([
+                {
+                  label: 'Access',
+                  value: 'SheHealy Administrator',
+                },
+                {
+                  label: 'Expires',
+                  value: formatNotificationDateTime(typedPayload.expires_at),
+                },
+              ]),
+              'soft'
+            )}
+            {actionReminder(
+              'Use the button above to create your password. This secure invitation link can only be used once.'
+            )}
+          </EmailLayout>
+        ),
+      };
+    }
     case 'contact_inquiry_submitted': {
       const typedPayload =
         payload as EmailNotificationPayloadMap['contact_inquiry_submitted'];
@@ -1371,11 +1419,37 @@ const containerStyle = {
   boxShadow: '0 20px 56px rgba(49, 41, 63, 0.08)',
 };
 
+const adminContainerStyle = {
+  borderRadius: '16px',
+};
+
 const heroStyle = {
   backgroundColor: '#f7f2ff',
   backgroundImage:
     'linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(247,242,255,0.96) 100%)',
   padding: '24px 24px 20px',
+};
+
+const adminHeroStyle = {
+  backgroundColor: '#30273a',
+  backgroundImage: 'none',
+  padding: '30px 28px 28px',
+};
+
+const adminBrandStyle = {
+  color: '#d6c2ef',
+};
+
+const adminEyebrowStyle = {
+  color: '#bdb3c6',
+};
+
+const adminHeadingStyle = {
+  color: '#ffffff',
+};
+
+const adminIntroStyle = {
+  color: '#ded8e4',
 };
 
 const brandStyle = {
@@ -1537,6 +1611,11 @@ const buttonStyle = {
   fontWeight: '700',
   padding: '13px 22px',
   textDecoration: 'none',
+};
+
+const adminButtonStyle = {
+  backgroundColor: '#8057ad',
+  borderRadius: '8px',
 };
 
 const dividerStyle = {

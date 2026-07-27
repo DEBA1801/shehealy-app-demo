@@ -3245,6 +3245,16 @@ export const emailTemplatePreviewExamples: {
       manage_url: buildAppUrl('/healie/profile'),
     },
   },
+  {
+    templateKey: 'admin_invitation',
+    recipientRole: 'admin',
+    payload: {
+      invitee_name: 'Priya Shah',
+      inviter_name: 'SheHealy Operations',
+      invite_url: 'https://shehealy.com/admin/invite/demo',
+      expires_at: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
+    },
+  },
 ];
 
 export { renderEmailTemplate };

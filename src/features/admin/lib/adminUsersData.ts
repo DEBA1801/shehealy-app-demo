@@ -34,6 +34,7 @@ type AuthUserRecord = {
   last_sign_in_at?: string | null;
   email_confirmed_at?: string | null;
   banned_until?: string | null;
+  app_metadata?: Record<string, unknown> | null;
   user_metadata?: Record<string, unknown> | null;
 };
 
@@ -55,8 +56,16 @@ function parsePageParam(value: number, fallback: number): number {
 function getUserRole(user: AuthUserRecord): AdminUserRole | null {
   const accountType = getAuthAccountType({
     email: user.email ?? null,
+    app_metadata: user.app_metadata ?? null,
     user_metadata: user.user_metadata ?? null,
   });
+
+  // Legacy administrator accounts may still carry their display role in user
+  // metadata. This makes them visible in the protected roster without using
+  // that editable field to authorize admin access.
+  if (accountType === null && user.user_metadata?.role === 'admin') {
+    return 'admin';
+  }
 
   return accountType === 'healie' ||
     accountType === 'healer' ||

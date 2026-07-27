@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 
 import AdminInlineLoader from '@/src/features/admin/components/AdminInlineLoader';
 import styles from '@/src/features/admin/components/AdminPortalPage.module.css';
+import { useAdminInvitations } from '@/src/features/admin/hooks/useAdminInvitations';
 import { useAdminUsers } from '@/src/features/admin/hooks/useAdminUsers';
 import type {
   AdminUserListItem,
@@ -41,6 +42,7 @@ type ActionMenuPosition = {
 };
 
 type UserModalState =
+  | { type: 'invite-admin' }
   | { type: 'create' }
   | {
       type: 'edit';
@@ -76,6 +78,20 @@ function PlusIcon() {
         strokeLinecap="round"
         strokeWidth="1.9"
       />
+    </svg>
+  );
+}
+
+function InviteIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
+      <path
+        d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path d="m5 8 7 5 7-5" fill="none" stroke="currentColor" strokeWidth="1.7" />
     </svg>
   );
 }
@@ -227,6 +243,7 @@ export default function AdminUsersPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [actionReason, setActionReason] = useState('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const [editForm, setEditForm] = useState({
     full_name: '',
     email: '',
@@ -234,6 +251,7 @@ export default function AdminUsersPage({
     role: 'healie' as AdminUserRole,
     password: '',
   });
+  const [inviteForm, setInviteForm] = useState({ full_name: '', email: '' });
   const [actionMenuUserId, setActionMenuUserId] = useState<string | null>(null);
   const [copiedEmailId, setCopiedEmailId] = useState<string | null>(null);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -260,6 +278,7 @@ export default function AdminUsersPage({
     },
     initialUsers
   );
+  const invitations = useAdminInvitations('/admin?workspace=users');
 
   const activeMenuUser =
     users.items.find((item) => item.user_id === actionMenuUserId) ?? null;
@@ -321,6 +340,21 @@ export default function AdminUsersPage({
   }, [successMessage]);
 
   useEffect(() => {
+    if (!modalState) {
+      return;
+    }
+
+    function closeModal(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !invitations.submitting) {
+        setModalState(null);
+      }
+    }
+
+    window.addEventListener('keydown', closeModal);
+    return () => window.removeEventListener('keydown', closeModal);
+  }, [invitations.submitting, modalState]);
+
+  useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
 
@@ -379,6 +413,61 @@ export default function AdminUsersPage({
     });
     setFormError(null);
     setModalState({ type: 'create' });
+  }
+
+  function openInviteModal() {
+    setInviteForm({ full_name: '', email: '' });
+    setFormError(null);
+    setInviteNotice(null);
+    setModalState({ type: 'invite-admin' });
+    void invitations.load().catch((caughtError) => {
+      setFormError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : 'Unable to load invitations.'
+      );
+    });
+  }
+
+  async function handleInviteSubmit(): Promise<void> {
+    setFormError(null);
+
+    if (!inviteForm.full_name.trim() || !inviteForm.email.trim()) {
+      setFormError('Full name and email are required.');
+      return;
+    }
+
+    try {
+      const result = await invitations.invite({
+        full_name: inviteForm.full_name.trim(),
+        email: inviteForm.email.trim(),
+      });
+      setInviteForm({ full_name: '', email: '' });
+      setInviteNotice(result.resent ? 'Invitation resent.' : 'Invitation sent.');
+    } catch (caughtError) {
+      setFormError(
+        caughtError instanceof Error ? caughtError.message : 'Unable to send invitation.'
+      );
+    }
+  }
+
+  async function handleInvitationAction(
+    invitationId: string,
+    action: 'resend' | 'revoke'
+  ): Promise<void> {
+    setFormError(null);
+    setInviteNotice(null);
+
+    try {
+      await invitations.act(invitationId, action);
+      setInviteNotice(action === 'resend' ? 'Invitation resent.' : 'Invitation revoked.');
+    } catch (caughtError) {
+      setFormError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : `Unable to ${action} invitation.`
+      );
+    }
   }
 
   function openEditModal(user: AdminUserListItem) {
@@ -517,16 +606,26 @@ export default function AdminUsersPage({
           <h1 className={styles.userWorkspaceTitleRedesign}>Users Control Center</h1>
           <p className={styles.userWorkspaceBody}>Manage your users, healers, and admins from this central console.</p>
         </div>
-        <button
-          type="button"
-          className={styles.userAddButtonRedesign}
-          onClick={openCreateModal}
-        >
-          <span className={styles.userAddButtonIcon}>
-            <PlusIcon />
-          </span>
-          <span>Add user</span>
-        </button>
+        <div className={styles.userHeaderActions}>
+          <button
+            type="button"
+            className={styles.userInviteButton}
+            onClick={openInviteModal}
+          >
+            <InviteIcon />
+            <span>Invite admin</span>
+          </button>
+          <button
+            type="button"
+            className={styles.userAddButtonRedesign}
+            onClick={openCreateModal}
+          >
+            <span className={styles.userAddButtonIcon}>
+              <PlusIcon />
+            </span>
+            <span>Add user</span>
+          </button>
+        </div>
       </section>
 
       <section className={`${styles.tableSection} ${styles.userTableCard}`.trim()}>
@@ -855,16 +954,153 @@ export default function AdminUsersPage({
       </section>
 
       {modalState ? (
-        <div className={styles.userModalOverlay} role="presentation">
-          <div className={styles.userModalCard}>
-            {modalState.type === 'create' || modalState.type === 'edit' ? (
+        <div
+          className={styles.userModalOverlay}
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.currentTarget === event.target && !invitations.submitting) {
+              setModalState(null);
+            }
+          }}
+        >
+          <div
+            className={styles.userModalCard}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="user-modal-title"
+          >
+            {modalState.type === 'invite-admin' ? (
+              <>
+                <div className={styles.inviteModalHeader}>
+                  <div>
+                    <p className={styles.sectionEyebrow}>Administrators</p>
+                    <h3 id="user-modal-title" className={styles.sectionTitle}>
+                      Invite an administrator
+                    </h3>
+                    <p className={styles.sectionBody}>
+                      They’ll receive a secure account setup link, valid for 48 hours.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.inviteModalClose}
+                    aria-label="Close invitation dialog"
+                    onClick={() => setModalState(null)}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className={styles.inviteFormGrid}>
+                  <label className={styles.modalFieldRedesign}>
+                    <span className={styles.fieldLabel}>Administrator name</span>
+                    <input
+                      className={styles.inputFieldRedesign}
+                      type="text"
+                      autoComplete="name"
+                      autoFocus
+                      value={inviteForm.full_name}
+                      onChange={(event) =>
+                        setInviteForm((current) => ({
+                          ...current,
+                          full_name: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label className={styles.modalFieldRedesign}>
+                    <span className={styles.fieldLabel}>Work email</span>
+                    <input
+                      className={styles.inputFieldRedesign}
+                      type="email"
+                      autoComplete="email"
+                      value={inviteForm.email}
+                      onChange={(event) =>
+                        setInviteForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          void handleInviteSubmit();
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className={styles.inviteActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    onClick={() => setModalState(null)}
+                    disabled={invitations.submitting}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.userAddButtonRedesign}
+                    onClick={() => void handleInviteSubmit()}
+                    disabled={invitations.submitting}
+                  >
+                    {invitations.submitting ? 'Sending…' : 'Send admin invite'}
+                  </button>
+                </div>
+
+                {formError ? <p className={styles.modalError}>{formError}</p> : null}
+                {inviteNotice ? (
+                  <p className={styles.inviteNotice}>{inviteNotice}</p>
+                ) : null}
+
+                <div className={styles.invitationList}>
+                  <p className={styles.invitationListTitle}>Admin invitations</p>
+                  {invitations.loading ? (
+                    <AdminInlineLoader label="Loading invitations" />
+                  ) : invitations.items.length ? (
+                    invitations.items.map((invitation) => (
+                      <div className={styles.invitationRow} key={invitation.id}>
+                        <div className={styles.invitationIdentity}>
+                          <span className={styles.invitationName}>{invitation.full_name}</span>
+                          <span className={styles.invitationMeta}>
+                            {invitation.email} · {invitation.status === 'pending' ? 'Pending' : 'Expired'}
+                          </span>
+                        </div>
+                        <div className={styles.invitationRowActions}>
+                          <button
+                            type="button"
+                            onClick={() => void handleInvitationAction(invitation.id, 'resend')}
+                            disabled={invitations.actioningId === invitation.id}
+                          >
+                            Resend
+                          </button>
+                          {invitation.status === 'pending' ? (
+                            <button
+                              type="button"
+                              className={styles.invitationRevoke}
+                              onClick={() => void handleInvitationAction(invitation.id, 'revoke')}
+                              disabled={invitations.actioningId === invitation.id}
+                            >
+                              Revoke
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className={styles.invitationEmpty}>No pending invitations.</p>
+                  )}
+                </div>
+              </>
+            ) : modalState.type === 'create' || modalState.type === 'edit' ? (
               <>
                 <div className={styles.sectionHeader} style={{ marginBottom: "20px" }}>
                   <div>
                     <p className={styles.sectionEyebrow}>
                       {modalState.type === 'create' ? 'Create account' : 'Edit profile'}
                     </p>
-                    <h3 className={styles.sectionTitle} style={{ fontSize: "1.3rem" }}>
+                    <h3 id="user-modal-title" className={styles.sectionTitle} style={{ fontSize: "1.3rem" }}>
                       {modalState.type === 'create' ? 'Add user' : 'Edit Profile'}
                     </h3>
                     <p className={styles.sectionBody}>
@@ -1090,7 +1326,7 @@ export default function AdminUsersPage({
               </>
             )}
 
-            {formError ? <p className={styles.modalError} style={{ marginTop: "16px" }}>{formError}</p> : null}
+            {formError && modalState.type !== 'invite-admin' ? <p className={styles.modalError} style={{ marginTop: "16px" }}>{formError}</p> : null}
           </div>
         </div>
       ) : null}

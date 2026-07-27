@@ -1,0 +1,386 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(136, 93, 192, 0.1), transparent 28%),
+    #f4f1f7;
+  color: #2b2433;
+}
+
+.card {
+  width: min(100%, 500px);
+  overflow: hidden;
+  border: 1px solid #e2dce8;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(45, 35, 56, 0.12);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 19px 26px;
+  border-bottom: 1px solid #ece7f0;
+  background: #fbfafc;
+}
+
+.brandMark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #69459a;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.brand,
+.portalLabel {
+  margin: 0;
+}
+
+.brand {
+  color: #2b2433;
+  font-size: 0.93rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.portalLabel {
+  margin-top: 1px;
+  color: #756d7c;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.stateContent {
+  padding: 30px 34px 32px;
+}
+
+.stateIcon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #f0eaf7;
+  color: #69459a;
+}
+
+.stateIcon svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.successIcon {
+  background: #e8f7ef;
+  color: #168653;
+}
+
+.successIcon svg {
+  stroke-width: 2.2;
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  color: #69459a;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #27202f;
+  font-size: clamp(1.65rem, 6vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.intro {
+  margin: 10px 0 24px;
+  color: #625a69;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.intro strong {
+  overflow-wrap: anywhere;
+  color: #332b3b;
+  font-weight: 700;
+}
+
+.accountSummary {
+  display: grid;
+  gap: 0;
+  margin-bottom: 24px;
+  padding: 3px 15px;
+  border: 1px solid #e6e0ea;
+  border-radius: 12px;
+  background: #fbfafc;
+}
+
+.accountSummary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 47px;
+  border-bottom: 1px solid #ece7f0;
+}
+
+.accountSummary > div:last-child {
+  border-bottom: 0;
+}
+
+.accountSummary span {
+  color: #77707d;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.accountSummary strong {
+  overflow-wrap: anywhere;
+  color: #332b3b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field > span {
+  color: #403747;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+  padding: 0 13px;
+  border: 1px solid #d8d0df;
+  border-radius: 9px;
+  outline: 0;
+  background: #ffffff;
+  color: #29212f;
+  font: inherit;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.field input:focus {
+  border-color: #7951ac;
+  box-shadow: 0 0 0 3px rgba(105, 69, 154, 0.13);
+}
+
+.passwordField {
+  position: relative;
+}
+
+.passwordField input {
+  padding-right: 64px;
+}
+
+.passwordField button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 50px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #69459a;
+  cursor: pointer;
+  font-size: 0.73rem;
+  font-weight: 800;
+}
+
+.passwordField button:hover {
+  background: #f1ecf6;
+}
+
+.passwordChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: -3px;
+}
+
+.passwordChecks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #8b8490;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.passwordChecks svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.passwordChecks .checkComplete {
+  color: #168653;
+}
+
+.primaryAction {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border: 1px solid #69459a;
+  border-radius: 9px;
+  background: #69459a;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.primaryAction:hover {
+  border-color: #59367f;
+  background: #59367f;
+  box-shadow: 0 7px 18px rgba(81, 50, 116, 0.18);
+}
+
+.primaryAction:focus-visible,
+.passwordField button:focus-visible {
+  outline: 3px solid rgba(105, 69, 154, 0.25);
+  outline-offset: 2px;
+}
+
+.primaryAction:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.securityNote,
+.completionNote {
+  margin: 17px 0 0;
+  color: #77707d;
+  font-size: 0.72rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.completionNote {
+  margin-top: 13px;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #f0c7c9;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #a2343b;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.loadingState {
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 13px;
+  padding: 30px;
+  color: #756d7c;
+  font-size: 0.82rem;
+}
+
+.loadingState p {
+  margin: 0;
+}
+
+.spinner {
+  width: 25px;
+  height: 25px;
+  border: 2px solid #ddd5e3;
+  border-top-color: #69459a;
+  border-radius: 50%;
+  animation: invitationSpin 700ms linear infinite;
+}
+
+@keyframes invitationSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+
+  .field input,
+  .primaryAction {
+    transition: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .page {
+    align-items: start;
+    padding: 14px 10px;
+  }
+
+  .card {
+    border-radius: 16px;
+  }
+
+  .cardHeader {
+    padding: 16px 19px;
+  }
+
+  .stateContent {
+    padding: 25px 20px 27px;
+  }
+
+  .accountSummary > div {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 0;
+  }
+
+  .accountSummary strong {
+    text-align: left;
+  }
+}

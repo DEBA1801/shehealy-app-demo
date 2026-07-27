@@ -33,9 +33,20 @@ test('metadata role is the account type source of truth', () => {
   assert.equal(
     getAuthAccountType({
       email: 'admin@example.com',
-      user_metadata: { role: 'admin' },
+      app_metadata: { role: 'admin' },
+      user_metadata: {},
     }),
     'admin'
+  );
+});
+
+test('user-editable metadata cannot grant admin access', () => {
+  assert.equal(
+    getAuthAccountType({
+      email: 'not-an-admin@example.com',
+      user_metadata: { role: 'admin' },
+    }),
+    null
   );
 });
 

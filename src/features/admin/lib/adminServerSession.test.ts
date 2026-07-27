@@ -9,9 +9,11 @@ import {
 function buildUser(input: {
   email?: string | null;
   role?: string | null;
+  appRole?: string | null;
 }) {
   return {
     email: input.email ?? null,
+    app_metadata: input.appRole ? { role: input.appRole } : {},
     user_metadata: input.role ? { role: input.role } : {},
   };
 }
@@ -49,8 +51,12 @@ test('admin routes allow authenticated admin sessions through', () => {
   );
 });
 
-test('isAdminUser accepts metadata admin role', () => {
-  assert.equal(isAdminUser(buildUser({ role: 'admin' })), true);
+test('isAdminUser accepts server-controlled admin role', () => {
+  assert.equal(isAdminUser(buildUser({ appRole: 'admin' })), true);
+});
+
+test('isAdminUser rejects user-editable admin role', () => {
+  assert.equal(isAdminUser(buildUser({ role: 'admin' })), false);
 });
 
 test('isAdminUser accepts configured admin emails case-insensitively', () => {

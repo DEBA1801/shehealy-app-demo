@@ -27,6 +27,7 @@ function getBearerToken(request: Request): string | null {
 
 export function isAdminUser(user: {
   email?: string | null;
+  app_metadata?: Record<string, unknown>;
   user_metadata?: Record<string, unknown>;
 }): boolean {
   return getAuthAccountType(user) === 'admin';

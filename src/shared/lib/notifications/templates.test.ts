@@ -36,6 +36,7 @@ const ACTIVE_TEMPLATE_KEYS = [
   'eiva_payment_pending',
   'eiva_payment_halted',
   'eiva_payment_recovered',
+  'admin_invitation',
   'contact_inquiry_submitted',
 ] as const;
 

@@ -16,6 +16,10 @@ test("shouldHideAdminShell hides the shell on admin login routes", () => {
   assert.equal(shouldHideAdminShell("/admin/login/help"), true);
 });
 
+test("shouldHideAdminShell hides the shell on public admin invitation routes", () => {
+  assert.equal(shouldHideAdminShell("/admin/invite/secure-token"), true);
+});
+
 test("shouldHideAdminShell keeps the shell visible inside the signed-in admin area", () => {
   assert.equal(shouldHideAdminShell("/admin"), false);
   assert.equal(shouldHideAdminShell("/admin/healies"), false);
