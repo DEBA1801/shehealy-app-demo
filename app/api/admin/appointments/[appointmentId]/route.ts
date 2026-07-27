@@ -7,6 +7,8 @@ import {
 import type { AdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointments';
 import {
   approveAdminAppointmentCancellationRequest,
+  cancelAdminLegacyFreeAppointment,
+  confirmAdminLegacyFreeAppointment,
   declineAdminAppointmentCancellationRequest,
   getAdminAppointmentDetail,
   recordAdminAppointmentCancellationRefund,
@@ -58,6 +60,17 @@ function getAppointmentMutationErrorStatus(error: unknown): number {
   if (
     error.message ===
     'No pending cancellation request was found for this appointment.'
+  ) {
+    return 400;
+  }
+
+  if (
+    error.message ===
+      'Admin legacy actions are available only for unpaid zero-cost requested appointments.' ||
+    error.message ===
+      'This appointment has already started and can no longer be changed.' ||
+    error.message ===
+      'The appointment status changed before it could be confirmed.'
   ) {
     return 400;
   }
@@ -126,6 +139,24 @@ export async function PATCH(
 
     if (typeof body.action !== 'string') {
       return NextResponse.json({ error: 'A valid action is required.' }, { status: 400 });
+    }
+
+    if (body.action === 'confirm_legacy_free_appointment') {
+      const detail = await confirmAdminLegacyFreeAppointment({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    if (body.action === 'cancel_legacy_free_appointment') {
+      const detail = await cancelAdminLegacyFreeAppointment({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
     }
 
     if (body.action === 'approve_cancellation_request') {

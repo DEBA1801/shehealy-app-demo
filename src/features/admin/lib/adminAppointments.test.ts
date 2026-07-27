@@ -1,12 +1,30 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import {
   getAdminAppointmentStatusFilterLabel,
   getAdminAppointmentStatusFilterStatuses,
   getAdminAppointmentStatusLabel,
+  isAdminLegacyFreeRequestedAppointment,
   normalizeAdminAppointmentStatusFilter,
 } from './adminAppointments.ts';
+
+const adminAppointmentsDataSource = readFileSync(
+  new URL('./adminAppointmentsData.ts', import.meta.url),
+  'utf8'
+);
+const adminAppointmentRouteSource = readFileSync(
+  new URL(
+    '../../../../app/api/admin/appointments/[appointmentId]/route.ts',
+    import.meta.url
+  ),
+  'utf8'
+);
+const adminAppointmentDetailSource = readFileSync(
+  new URL('../components/AdminAppointmentDetailPage.tsx', import.meta.url),
+  'utf8'
+);
 
 test('normalizeAdminAppointmentStatusFilter defaults unknown values to all', () => {
   assert.equal(normalizeAdminAppointmentStatusFilter('confirmed'), 'confirmed');
@@ -40,4 +58,63 @@ test('appointment status labels use readable copy', () => {
     'Cancellation requests'
   );
   assert.equal(getAdminAppointmentStatusFilterLabel('completed'), 'Completed');
+});
+
+test('admin appointment lists are ordered by record creation time', () => {
+  const createdAtOrders = adminAppointmentsDataSource.match(
+    /\.order\('created_at', \{ ascending: false \}\)/g
+  );
+
+  assert.equal(createdAtOrders?.length, 2);
+  assert.doesNotMatch(
+    adminAppointmentsDataSource,
+    /applyAppointmentStatusFilter\([\s\S]*?\.order\('starts_at'/
+  );
+});
+
+test('legacy admin actions are limited to unpaid zero-cost requested appointments', () => {
+  assert.equal(
+    isAdminLegacyFreeRequestedAppointment({
+      status: 'requested',
+      finalPriceAmount: 0,
+      basePriceAmount: 0,
+      hasPayment: false,
+    }),
+    true
+  );
+  assert.equal(
+    isAdminLegacyFreeRequestedAppointment({
+      status: 'requested',
+      finalPriceAmount: 500,
+      basePriceAmount: 500,
+      hasPayment: false,
+    }),
+    false
+  );
+  assert.equal(
+    isAdminLegacyFreeRequestedAppointment({
+      status: 'requested',
+      finalPriceAmount: 0,
+      basePriceAmount: 0,
+      hasPayment: true,
+    }),
+    false
+  );
+});
+
+test('admin appointment detail exposes protected legacy resolution actions', () => {
+  assert.match(
+    adminAppointmentRouteSource,
+    /requireAdminUserFromRequest\(request\)/
+  );
+  assert.match(
+    adminAppointmentRouteSource,
+    /confirm_legacy_free_appointment/
+  );
+  assert.match(
+    adminAppointmentRouteSource,
+    /cancel_legacy_free_appointment/
+  );
+  assert.match(adminAppointmentDetailSource, /"Confirm appointment"/);
+  assert.match(adminAppointmentDetailSource, />\s*Cancel appointment/);
 });

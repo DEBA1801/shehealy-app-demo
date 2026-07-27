@@ -21,12 +21,14 @@ import {
   type AdminAppointmentStatus,
   type AdminAppointmentStatusFilter,
   type AdminAppointmentSummary,
+  isAdminLegacyFreeRequestedAppointment,
 } from '@/src/features/admin/lib/adminAppointments';
 import { buildManualPaymentCapturePayload } from '@/src/features/admin/lib/adminManualPayment';
 import {
   invalidateAdminWorkspaceCache,
   logAdminAction,
 } from '@/src/features/admin/lib/adminPortal';
+import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
 import {
   approvePendingAppointmentCancellationRequestForAppointment,
   countPendingAppointmentCancellationRequests,
@@ -37,7 +39,13 @@ import {
   recordAppointmentCancellationRefund,
   selectPendingCancellationRequestAppointmentIds,
 } from '@/src/shared/lib/appointmentCancellationRequests';
-import { queueAppointmentCancellationRequestDeclinedNotification } from '@/src/shared/lib/notifications';
+import {
+  queueAppointmentCancellationRequestDeclinedNotification,
+  queueAppointmentStatusChangedNotification,
+  queueHealerAppointmentStatusChangedNotification,
+} from '@/src/shared/lib/notifications';
+import { enqueueAppointmentGoogleCalendarSyncFromStatusChange } from '@/src/shared/lib/googleCalendarSync';
+import { ensureAppointmentVideoRoom } from '@/src/shared/lib/videoConsultations';
 
 type RawAdminAppointment = {
   id: string;
@@ -129,7 +137,8 @@ async function selectAppointmentRows(params: {
     .from('appointments')
     .select(pricingAppointmentSelect(), { count: 'exact' });
   query = applyAppointmentStatusFilter(query, params.status)
-    .order('starts_at', { ascending: false })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, to);
 
   const { data, error, count } = await withTimeout((async () => query)(), 8000);
@@ -151,7 +160,8 @@ async function selectAppointmentRows(params: {
     .from('appointments')
     .select(baseAppointmentSelect(), { count: 'exact' });
   fallbackQuery = applyAppointmentStatusFilter(fallbackQuery, params.status)
-    .order('starts_at', { ascending: false })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
     .range(from, to);
 
   const fallback = await withTimeout((async () => fallbackQuery)(), 8000);
@@ -600,6 +610,200 @@ export async function markAdminAppointmentPaymentPaid(params: {
   });
 
   return getAdminAppointmentDetail(captureResult.appointmentId);
+}
+
+async function getAdminLegacyFreeRequestedAppointment(
+  appointmentId: string
+): Promise<{
+  row: RawAdminAppointment;
+  healerName: string;
+  healieName: string;
+}> {
+  const row = await getAppointmentRowById(appointmentId);
+
+  if (!row) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  const payment = await getLatestAppointmentPaymentSummary({
+    appointmentId: row.id,
+    healieUserId: row.healie_user_id,
+  });
+
+  if (
+    !isAdminLegacyFreeRequestedAppointment({
+      status: row.status,
+      finalPriceAmount: row.final_price_amount ?? row.price_amount ?? null,
+      basePriceAmount: row.base_price_amount ?? row.price_amount ?? null,
+      hasPayment: Boolean(payment),
+    })
+  ) {
+    throw new Error(
+      'Admin legacy actions are available only for unpaid zero-cost requested appointments.'
+    );
+  }
+
+  if (new Date(row.starts_at).getTime() <= Date.now()) {
+    throw new Error('This appointment has already started and can no longer be changed.');
+  }
+
+  const [directory, healerDetail] = await Promise.all([
+    getUserDirectoryEntries([row.healie_user_id, row.healer_user_id]),
+    getHealerAppointmentDetailByUserId(row.healer_user_id),
+  ]);
+
+  return {
+    row,
+    healerName:
+      healerDetail?.name ??
+      directory.get(row.healer_user_id)?.full_name?.trim() ??
+      'SheHealy healer',
+    healieName:
+      directory.get(row.healie_user_id)?.full_name?.trim() ??
+      'SheHealy healie',
+  };
+}
+
+export async function confirmAdminLegacyFreeAppointment(params: {
+  adminUserId: string;
+  appointmentId: string;
+}): Promise<AdminAppointmentDetail> {
+  const { row, healerName, healieName } =
+    await getAdminLegacyFreeRequestedAppointment(params.appointmentId);
+  const updatedAt = new Date().toISOString();
+  const { data, error } = await withTimeout(
+    (async () =>
+      supabaseServer
+        .from('appointments')
+        .update({ status: 'confirmed', updated_at: updatedAt })
+        .eq('id', row.id)
+        .eq('status', 'requested')
+        .select('id')
+        .maybeSingle<{ id: string }>())(),
+    8000
+  );
+
+  if (error) {
+    throw new Error(error.message || 'Failed to confirm the appointment.');
+  }
+
+  if (!data) {
+    throw new Error('The appointment status changed before it could be confirmed.');
+  }
+
+  invalidateHealerWorkspaceCache(row.healer_user_id);
+  invalidateAdminWorkspaceCache();
+
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'legacy_free_appointment_confirmed',
+    entityType: 'appointment',
+    entityId: row.id,
+    targetUserId: row.healie_user_id,
+    reason: 'Admin confirmed a legacy zero-cost requested appointment.',
+    metadata: {
+      healer_user_id: row.healer_user_id,
+      previous_status: row.status,
+      next_status: 'confirmed',
+      confirmed_at: updatedAt,
+    },
+  });
+
+  if (row.mode === 'video') {
+    try {
+      await ensureAppointmentVideoRoom(row.id);
+    } catch (videoRoomError) {
+      console.error('Failed to prepare video room after admin confirmation.', {
+        appointmentId: row.id,
+        error:
+          videoRoomError instanceof Error
+            ? videoRoomError.message
+            : 'Unknown video room error.',
+      });
+    }
+  }
+
+  try {
+    await Promise.all([
+      queueAppointmentStatusChangedNotification({
+        appointmentId: row.id,
+        healieUserId: row.healie_user_id,
+        healerName,
+        startsAt: row.starts_at,
+        consultationMode: row.mode,
+        previousStatus: row.status,
+        nextStatus: 'confirmed',
+      }),
+      queueHealerAppointmentStatusChangedNotification({
+        appointmentId: row.id,
+        healerUserId: row.healer_user_id,
+        healieUserId: row.healie_user_id,
+        healerName,
+        healieName,
+        startsAt: row.starts_at,
+        consultationMode: row.mode,
+        previousStatus: row.status,
+        nextStatus: 'confirmed',
+      }),
+    ]);
+  } catch (notificationError) {
+    console.error('Failed to queue admin appointment confirmation notifications.', {
+      appointmentId: row.id,
+      error:
+        notificationError instanceof Error
+          ? notificationError.message
+          : 'Unknown notification error.',
+    });
+  }
+
+  try {
+    await enqueueAppointmentGoogleCalendarSyncFromStatusChange({
+      appointmentId: row.id,
+      healerUserId: row.healer_user_id,
+      previousStatus: row.status,
+      nextStatus: 'confirmed',
+    });
+  } catch (calendarSyncError) {
+    console.error('Failed to queue Google Calendar sync after admin confirmation.', {
+      appointmentId: row.id,
+      error:
+        calendarSyncError instanceof Error
+          ? calendarSyncError.message
+          : 'Unknown Google Calendar sync error.',
+    });
+  }
+
+  return getAdminAppointmentDetail(row.id);
+}
+
+export async function cancelAdminLegacyFreeAppointment(params: {
+  adminUserId: string;
+  appointmentId: string;
+}): Promise<AdminAppointmentDetail> {
+  const { row } = await getAdminLegacyFreeRequestedAppointment(
+    params.appointmentId
+  );
+
+  await cancelAppointment({
+    userId: row.healie_user_id,
+    appointmentId: row.id,
+    cancelledByRole: 'admin',
+  });
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'legacy_free_appointment_cancelled',
+    entityType: 'appointment',
+    entityId: row.id,
+    targetUserId: row.healie_user_id,
+    reason: 'Admin cancelled a legacy zero-cost requested appointment.',
+    metadata: {
+      healer_user_id: row.healer_user_id,
+      previous_status: row.status,
+      next_status: 'cancelled',
+    },
+  });
+
+  return getAdminAppointmentDetail(row.id);
 }
 
 export async function approveAdminAppointmentCancellationRequest(params: {

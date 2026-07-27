@@ -7,6 +7,7 @@ import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
 import { useAdminAppointmentDetail } from "@/src/features/admin/hooks/useAdminAppointmentDetail";
 import {
   getAdminAppointmentStatusLabel,
+  isAdminLegacyFreeRequestedAppointment,
   type AdminAppointmentRefundStatus,
   type AdminAppointmentStatus,
 } from "@/src/features/admin/lib/adminAppointments";
@@ -209,8 +210,14 @@ export default function AdminAppointmentDetailPage({
 }: {
   appointmentId: string;
 }) {
-  const { detail, loading, error, markPaymentPaid, mutateCancellationRequest } =
-    useAdminAppointmentDetail(appointmentId);
+  const {
+    detail,
+    loading,
+    error,
+    markPaymentPaid,
+    mutateCancellationRequest,
+    mutateLegacyFreeAppointment,
+  } = useAdminAppointmentDetail(appointmentId);
   const [isPrescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [isManualPaymentModalOpen, setManualPaymentModalOpen] = useState(false);
   const [cancellationModalMode, setCancellationModalMode] = useState<
@@ -233,6 +240,14 @@ export default function AdminAppointmentDetailPage({
   const [refundAmount, setRefundAmount] = useState("");
   const [refundCurrency, setRefundCurrency] = useState("INR");
   const [providerRefundId, setProviderRefundId] = useState("");
+  const [appointmentActionPending, setAppointmentActionPending] =
+    useState(false);
+  const [appointmentActionError, setAppointmentActionError] = useState<
+    string | null
+  >(null);
+  const [appointmentActionNotice, setAppointmentActionNotice] = useState<
+    string | null
+  >(null);
 
   const medicationRows = useMemo(
     () =>
@@ -377,6 +392,44 @@ export default function AdminAppointmentDetailPage({
     }
   }
 
+  async function handleLegacyFreeAppointmentAction(
+    action:
+      | "confirm_legacy_free_appointment"
+      | "cancel_legacy_free_appointment",
+  ) {
+    const isConfirm = action === "confirm_legacy_free_appointment";
+    const confirmed = window.confirm(
+      isConfirm
+        ? "Confirm this appointment? The healie and healer will be notified and the healer's Google Calendar will be synchronized."
+        : "Cancel this appointment? The healie and healer will be notified and the reserved slot will be reopened.",
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setAppointmentActionPending(true);
+    setAppointmentActionError(null);
+    setAppointmentActionNotice(null);
+
+    try {
+      await mutateLegacyFreeAppointment(action);
+      setAppointmentActionNotice(
+        isConfirm
+          ? "Appointment confirmed successfully."
+          : "Appointment cancelled successfully.",
+      );
+    } catch (caughtError) {
+      setAppointmentActionError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while updating the appointment.",
+      );
+    } finally {
+      setAppointmentActionPending(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className={styles.detailWorkspace}>
@@ -426,6 +479,13 @@ export default function AdminAppointmentDetailPage({
     paymentStatus: detail.payment?.status ?? null,
     hasPayment: Boolean(detail.payment),
   });
+  const canManageLegacyFreeRequest =
+    isAdminLegacyFreeRequestedAppointment({
+      status: detail.status,
+      finalPriceAmount: detail.final_price_amount,
+      basePriceAmount: detail.base_price_amount,
+      hasPayment: Boolean(detail.payment),
+    });
   const note = detail.consultation_note;
   const hasClinicalNotes = Boolean(detail.booking_notes || note);
   const hasPrescriptionRecord = Boolean(
@@ -834,6 +894,53 @@ export default function AdminAppointmentDetailPage({
         </div>
 
         <aside className={styles.appointmentOpsColumn}>
+          {canManageLegacyFreeRequest ? (
+            <article className={styles.appointmentPaymentPanel}>
+              <div>
+                <p className={styles.sectionEyebrow}>Admin actions</p>
+                <h2 className={styles.sectionTitle}>Resolve pending appointment</h2>
+                <p className={styles.manualPaymentBody}>
+                  This is a legacy zero-cost booking awaiting an administrative
+                  decision.
+                </p>
+              </div>
+
+              {appointmentActionError ? (
+                <p className={styles.errorBanner}>{appointmentActionError}</p>
+              ) : null}
+              {appointmentActionNotice ? (
+                <p className={styles.successBanner}>{appointmentActionNotice}</p>
+              ) : null}
+
+              <div className={styles.actionRow}>
+                <button
+                  type="button"
+                  className={styles.primaryButton}
+                  disabled={appointmentActionPending}
+                  onClick={() =>
+                    void handleLegacyFreeAppointmentAction(
+                      "confirm_legacy_free_appointment",
+                    )
+                  }
+                >
+                  {appointmentActionPending ? "Saving…" : "Confirm appointment"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.dangerButton}
+                  disabled={appointmentActionPending}
+                  onClick={() =>
+                    void handleLegacyFreeAppointmentAction(
+                      "cancel_legacy_free_appointment",
+                    )
+                  }
+                >
+                  Cancel appointment
+                </button>
+              </div>
+            </article>
+          ) : null}
+
           <article className={styles.appointmentPaymentPanel}>
             <div>
               <p className={styles.sectionEyebrow}>Payment</p>

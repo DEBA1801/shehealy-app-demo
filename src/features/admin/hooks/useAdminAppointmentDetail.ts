@@ -179,6 +179,36 @@ export function useAdminAppointmentDetail(
     return data.detail;
   }
 
+  async function mutateLegacyFreeAppointment(
+    action:
+      | 'confirm_legacy_free_appointment'
+      | 'cancel_legacy_free_appointment'
+  ): Promise<AdminAppointmentDetail> {
+    if (!appointmentId) {
+      throw new Error('appointmentId is required.');
+    }
+
+    setError(null);
+    const data = await adminFetchJson<AdminAppointmentMarkPaidResponse>(
+      `/api/admin/appointments/${encodeURIComponent(appointmentId)}`,
+      {
+        method: 'PATCH',
+        nextPath: `/admin/appointments/${appointmentId}`,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action }),
+      }
+    );
+
+    if ('error' in data) {
+      throw new Error(data.error || 'Failed to update the appointment.');
+    }
+
+    setDetail(data.detail);
+    return data.detail;
+  }
+
   return {
     detail,
     loading,
@@ -186,5 +216,6 @@ export function useAdminAppointmentDetail(
     reloadDetail,
     markPaymentPaid,
     mutateCancellationRequest,
+    mutateLegacyFreeAppointment,
   };
 }

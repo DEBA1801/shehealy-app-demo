@@ -166,6 +166,22 @@ export type AdminAppointmentsResponse =
     }
   | { error: string };
 
+export function isAdminLegacyFreeRequestedAppointment(params: {
+  status: string;
+  finalPriceAmount: number | null;
+  basePriceAmount: number | null;
+  hasPayment: boolean;
+}): boolean {
+  const amount = params.finalPriceAmount ?? params.basePriceAmount;
+
+  return (
+    params.status === 'requested' &&
+    !params.hasPayment &&
+    amount !== null &&
+    amount <= 0
+  );
+}
+
 export function normalizeAdminAppointmentStatusFilter(
   value: string | null | undefined,
 ): AdminAppointmentStatusFilter {
