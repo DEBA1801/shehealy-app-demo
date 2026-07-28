@@ -35,7 +35,7 @@ const CHART_TOOLTIP_CONTENT_STYLE = {
 };
 const CHART_TOOLTIP_LABEL_STYLE = {
   color: "rgba(255, 255, 255, 0.72)",
-  fontWeight: 700,
+  fontWeight: 600,
 };
 const CHART_TOOLTIP_ITEM_STYLE = {
   color: "rgba(255, 255, 255, 0.92)",

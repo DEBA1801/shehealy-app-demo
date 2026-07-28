@@ -483,7 +483,7 @@ export default function AdminHealieWorkspacePage({
         <p className="text-xs font-semibold tracking-wider uppercase text-[#c9aef7] mb-1">
           Healie workspace
         </p>
-        <h3 className="text-xl font-bold text-white mb-2">
+        <h3 className="text-xl font-semibold text-white mb-2">
           Loading healie workspace
         </h3>
         <p className="text-sm text-[#a8a3b3] max-w-md">
@@ -579,7 +579,7 @@ export default function AdminHealieWorkspacePage({
               />
             ) : (
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-[#ae87ef]/20 to-[#efbfd9]/10 flex items-center justify-center border border-[#ae87ef]/30 shadow-md">
-                <span className="text-2xl font-bold text-[#c9aef7]">
+                <span className="text-2xl font-semibold text-[#c9aef7]">
                   {getInitials(selectedHealie.full_name)}
                 </span>
               </div>
@@ -592,11 +592,11 @@ export default function AdminHealieWorkspacePage({
           {/* User Information */}
           <div className="flex flex-col text-center sm:text-left gap-1.5">
             <div className="flex justify-center sm:justify-start">
-              <span className="text-[10px] font-bold tracking-wider uppercase text-[#c9aef7] bg-[#ae87ef]/10 px-2.5 py-0.5 rounded-full border border-[#ae87ef]/20">
+              <span className="text-[10px] font-medium tracking-wider uppercase text-[#c9aef7] bg-[#ae87ef]/10 px-2.5 py-0.5 rounded-full border border-[#ae87ef]/20">
                 Healie Workspace
               </span>
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight mt-0.5">
+            <h2 className="text-2xl font-semibold text-white tracking-tight mt-0.5">
               {selectedHealie.full_name}
             </h2>
             <p className="text-xs text-[#a8a3b3] flex flex-wrap justify-center sm:justify-start items-center gap-x-2.5 gap-y-1">
@@ -653,13 +653,13 @@ export default function AdminHealieWorkspacePage({
         {/* Stats Display */}
         <div className="flex sm:flex-row gap-4 w-full lg:w-auto lg:self-stretch justify-between items-stretch">
           <div className="flex-1 lg:w-44 bg-white/[0.02] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Last Activity</span>
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Last Activity</span>
             <p className="text-xs font-semibold text-white mt-1">
               {formatActivity(selectedHealie.last_activity_at)}
             </p>
           </div>
           <div className="flex-1 lg:w-44 bg-white/[0.02] border border-white/[0.06] rounded-xl p-3.5 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Outreach Status</span>
+            <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Outreach Status</span>
             <p className="text-xs font-semibold text-[#c9aef7] mt-1 capitalize">
               {selectedHealie.controls.outreach_status.replace(/_/g, " ")}
             </p>
@@ -700,7 +700,7 @@ export default function AdminHealieWorkspacePage({
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 flex items-start gap-3">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
           <div>
-            <h4 className="text-xs font-bold">Healie detail error</h4>
+            <h4 className="text-xs font-medium">Healie detail error</h4>
             <p className="text-xs text-rose-300/80 mt-1">{detailState.error}</p>
           </div>
         </div>
@@ -714,7 +714,7 @@ export default function AdminHealieWorkspacePage({
             <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
               <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
                 <User className="w-4 h-4 text-[#c9aef7]" />
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Profile & Consent</h3>
+                <h3 className="text-xs font-medium text-white uppercase tracking-wider">Profile & Consent</h3>
               </div>
 
               <div className="flex flex-col gap-3.5 text-xs text-[#a8a3b3]">
@@ -783,31 +783,31 @@ export default function AdminHealieWorkspacePage({
             <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
               <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
                 <Activity className="w-4 h-4 text-[#c9aef7]" />
-                <h3 className="text-xs font-bold text-white uppercase tracking-wider">Current Metrics</h3>
+                <h3 className="text-xs font-medium text-white uppercase tracking-wider">Current Metrics</h3>
               </div>
 
               <div className="grid grid-cols-2 gap-3.5 h-full">
                 <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Assessments</span>
-                  <p className="text-xl font-bold text-white mt-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Assessments</span>
+                  <p className="text-xl font-semibold text-white mt-1">
                     {selectedHealie.metrics.completed_assessments}
                   </p>
                 </div>
                 <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Chats</span>
-                  <p className="text-xl font-bold text-white mt-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Chats</span>
+                  <p className="text-xl font-semibold text-white mt-1">
                     {selectedHealie.metrics.active_chats}
                   </p>
                 </div>
                 <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Upcoming Bookings</span>
-                  <p className="text-xl font-bold text-white mt-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Upcoming Bookings</span>
+                  <p className="text-xl font-semibold text-white mt-1">
                     {selectedHealie.metrics.upcoming_appointments}
                   </p>
                 </div>
                 <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 flex flex-col justify-between hover:bg-white/[0.04] transition-all">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#827a90]">Failed Alerts</span>
-                  <p className="text-xl font-bold text-rose-400 mt-1">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#827a90]">Failed Alerts</span>
+                  <p className="text-xl font-semibold text-rose-400 mt-1">
                     {selectedHealie.metrics.failed_notifications}
                   </p>
                 </div>
@@ -819,7 +819,7 @@ export default function AdminHealieWorkspacePage({
               <div>
                 <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
                   <Inbox className="w-4 h-4 text-[#c9aef7]" />
-                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">Outreach & Case</h3>
+                  <h3 className="text-xs font-medium text-white uppercase tracking-wider">Outreach & Case</h3>
                 </div>
                 <div className="mt-3.5 flex flex-col gap-2">
                   <div className="flex justify-between items-center py-1">
@@ -853,7 +853,7 @@ export default function AdminHealieWorkspacePage({
             <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-6 relative overflow-hidden">
               <div className="flex items-center gap-2 pb-4 border-b border-[#3c314d]/40">
                 <Lock className="w-4 h-4 text-[#c9aef7]" />
-                <h3 className="text-sm font-bold text-white">Healie Access & Controls</h3>
+                <h3 className="text-sm font-semibold text-white">Healie Access & Controls</h3>
               </div>
 
               <div className={styles.controlRows}>
@@ -871,7 +871,7 @@ export default function AdminHealieWorkspacePage({
                   </div>
 
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/[0.04]">
-                    <span className="text-[10px] font-bold text-[#827a90]">Status</span>
+                    <span className="text-[10px] font-medium text-[#827a90]">Status</span>
                     <button
                       type="button"
                       role="switch"
@@ -905,7 +905,7 @@ export default function AdminHealieWorkspacePage({
               <div className="flex items-start gap-3">
                 <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wider">Danger Zone</h4>
+                  <h4 className="text-xs font-medium text-white uppercase tracking-wider">Danger Zone</h4>
                   <p className="text-xs text-[#a8a3b3] mt-1 leading-relaxed">
                     Delete the healie account permanently. This cannot be undone.
                   </p>
@@ -939,7 +939,7 @@ export default function AdminHealieWorkspacePage({
           <div className="lg:col-span-2 border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
             <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
               <CalendarRange className="w-4 h-4 text-[#c9aef7]" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Consultations Booking Support</h3>
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Consultations Booking Support</h3>
             </div>
 
             <div className="flex flex-col gap-3">
@@ -969,7 +969,7 @@ export default function AdminHealieWorkspacePage({
                       className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.04] transition-all"
                     >
                       <div className="flex flex-col gap-1 text-xs">
-                        <p className="font-bold text-white text-sm">
+                        <p className="font-semibold text-white text-sm">
                           {consultation.healer_name}
                         </p>
                         <p className="text-[#a8a3b3] flex items-center gap-1.5 mt-0.5">
@@ -1041,7 +1041,7 @@ export default function AdminHealieWorkspacePage({
           <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
             <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
               <Mail className="w-4 h-4 text-[#c9aef7]" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Notifications</h3>
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Notifications</h3>
             </div>
 
             <p className="text-xs text-[#a8a3b3] leading-relaxed">
@@ -1114,7 +1114,7 @@ export default function AdminHealieWorkspacePage({
           <div className="lg:col-span-2 border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
             <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
               <ShieldAlert className="w-4 h-4 text-[#c9aef7]" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Latest Eiva Activity</h3>
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Latest Eiva Activity</h3>
             </div>
 
             <div className="flex flex-col gap-4 relative pl-4 border-l border-[#3c314d]/40 ml-2 mt-2">
@@ -1136,7 +1136,7 @@ export default function AdminHealieWorkspacePage({
                       
                       <div className="p-3.5 bg-white/[0.01] border border-white/[0.04] rounded-xl hover:bg-white/[0.03] transition-all">
                         <div className="flex justify-between items-start gap-2">
-                          <h4 className="text-xs font-bold text-white">{signal.title}</h4>
+                          <h4 className="text-xs font-medium text-white">{signal.title}</h4>
                           <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider ${
                             isFlagged ? "bg-rose-500/10 text-rose-300 border border-rose-500/20" : "bg-amber-500/10 text-amber-300 border border-amber-500/20"
                           }`}>
@@ -1161,14 +1161,14 @@ export default function AdminHealieWorkspacePage({
           <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-5">
             <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
               <Activity className="w-4 h-4 text-[#c9aef7]" />
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">Case Management</h3>
+              <h3 className="text-xs font-medium text-white uppercase tracking-wider">Case Management</h3>
             </div>
 
             {/* Safety Case Status Card */}
             <div className="p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl flex flex-col justify-between">
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#827a90]">Safety Case Status</span>
-                <p className="text-sm font-bold text-white mt-1 capitalize">
+                <p className="text-sm font-semibold text-white mt-1 capitalize">
                   {detailState.detail?.safety_case.status === "none"
                     ? "No open case"
                     : detailState.detail?.safety_case.status.replace(/_/g, " ")}
@@ -1223,7 +1223,7 @@ export default function AdminHealieWorkspacePage({
             {/* Urgent Review Case Gating */}
             <div className="p-4 bg-rose-500/[0.03] border border-rose-500/20 rounded-xl flex flex-col gap-3">
               <div>
-                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                <h4 className="text-xs font-medium text-white flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                   Urgent review
                 </h4>
@@ -1235,7 +1235,7 @@ export default function AdminHealieWorkspacePage({
               <div className="flex gap-2.5 mt-1">
                 <button
                   type="button"
-                  className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-bold transition-colors cursor-pointer"
+                  className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-[10px] font-medium transition-colors cursor-pointer"
                   onClick={() =>
                     setPendingModalTarget({
                       kind: "healie",
@@ -1247,7 +1247,7 @@ export default function AdminHealieWorkspacePage({
                 </button>
                 <button
                   type="button"
-                  className="flex-1 py-2 bg-[#2d243c] hover:bg-white/[0.04] border border-[#3c314d] text-white rounded-lg text-[10px] font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2 bg-[#2d243c] hover:bg-white/[0.04] border border-[#3c314d] text-white rounded-lg text-[10px] font-medium transition-all cursor-pointer"
                   onClick={() =>
                     setPendingModalTarget({
                       kind: "healie",
@@ -1268,7 +1268,7 @@ export default function AdminHealieWorkspacePage({
         <div className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-5">
           <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
             <FileText className="w-4 h-4 text-[#c9aef7]" />
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Internal healie notes</h3>
+            <h3 className="text-xs font-medium text-white uppercase tracking-wider">Internal healie notes</h3>
           </div>
 
           <form onSubmit={handleAddNoteSubmit} className="flex flex-col gap-3">
@@ -1312,7 +1312,7 @@ export default function AdminHealieWorkspacePage({
                   className="p-4 bg-white/[0.01] border border-white/[0.04] rounded-xl flex flex-col gap-2 hover:bg-white/[0.02] transition-all"
                 >
                   <div className="flex items-center justify-between text-[10px] text-[#827a90]">
-                    <span className="font-bold text-white">
+                    <span className="font-semibold text-white">
                       {note.author.full_name ?? note.author.email ?? "Admin"}
                     </span>
                     <span>{formatAdminDateTime(note.created_at)}</span>
@@ -1332,7 +1332,7 @@ export default function AdminHealieWorkspacePage({
         <section className="border border-[#3c314d]/50 bg-[#1a1326]/60 rounded-2xl p-5 flex flex-col gap-4">
           <div className="flex items-center gap-2 pb-3 border-b border-[#3c314d]/40">
             <History className="w-4 h-4 text-[#c9aef7]" />
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">Recent Admin Actions</h3>
+            <h3 className="text-xs font-medium text-white uppercase tracking-wider">Recent Admin Actions</h3>
           </div>
 
           <p className="text-xs text-[#a8a3b3]">
@@ -1353,7 +1353,7 @@ export default function AdminHealieWorkspacePage({
                   
                   <div className="p-3.5 bg-white/[0.01] border border-white/[0.04] rounded-xl hover:bg-white/[0.02] transition-all">
                     <div className="flex justify-between items-start gap-2">
-                      <h4 className="text-xs font-bold text-white capitalize">
+                      <h4 className="text-xs font-medium text-white capitalize">
                         {action.action_type.replace(/_/g, " ")}
                       </h4>
                       <span className="text-[10px] text-[#827a90]">
@@ -1380,10 +1380,10 @@ export default function AdminHealieWorkspacePage({
           <div className="w-full max-w-md bg-[#1a1326] border border-[#3e344e] rounded-2xl p-6 shadow-2xl relative flex flex-col gap-4">
             
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-bold text-[#c9aef7] uppercase tracking-wider">
+              <span className="text-[10px] font-medium text-[#c9aef7] uppercase tracking-wider">
                 {pendingModalTarget.kind === "delete_user" ? "Delete account" : "Confirm action"}
               </span>
-              <h3 className="text-base font-bold text-white">
+              <h3 className="text-base font-semibold text-white">
                 {pendingModalTarget.kind === "delete_user"
                   ? "Are you sure you want to Delete this healie?"
                   : getActionConfig(pendingModalTarget).title}
@@ -1397,7 +1397,7 @@ export default function AdminHealieWorkspacePage({
 
             {pendingModalTarget.kind === "delete_user" ? (
               <div className="border border-rose-500/20 bg-rose-500/5 rounded-xl p-4 text-xs text-rose-300 leading-normal flex flex-col gap-2">
-                <p className="font-bold flex items-center gap-1.5">
+                <p className="font-semibold flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-rose-400" />
                   This action is permanent
                 </p>

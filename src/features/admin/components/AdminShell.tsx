@@ -21,6 +21,7 @@ import {
 import { useNotificationRealtimeRefresh } from "@/src/shared/hooks/useNotificationRealtimeRefresh";
 import {
   adminCouponsNavItems,
+  adminPaymentsNavItems,
   adminPrimaryNavItems,
   adminNavGroups,
   type AdminNavItem,
@@ -897,6 +898,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                       const isHealies = item.label === "Healies";
                       const isCoupons = item.label === "Coupons";
                       const isAppointments = item.label === "Appointments";
+                      const isPayments = item.label === "Payments";
                       const isHealerActive =
                         isActive(pathname, item.href, searchParams) ||
                         pathname.startsWith("/admin/healers");
@@ -907,6 +909,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                       const isAppointmentActive =
                         isActive(pathname, item.href, searchParams) ||
                         pathname.startsWith("/admin/appointments");
+                      const isPaymentActive =
+                        isActive(pathname, item.href, searchParams) ||
+                        pathname.startsWith("/admin/payments") ||
+                        searchParams.get("workspace") === "payments-analytics";
 
                       if (isHealers) {
                         const isAddActive = selectedHealerUserId === "add";
@@ -1134,6 +1140,66 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                             <AdminNavIcon icon={item.icon} />
                             {!isCollapsed && <span>{item.label}</span>}
                           </Link>
+                        );
+                      }
+
+                      if (isPayments) {
+                        return (
+                          <div key={item.href} title={isCollapsed ? item.label : undefined}>
+                            <button
+                              type="button"
+                              className={`${styles.navLink} ${isPaymentActive ? styles.navLinkActive : ""}`.trim()}
+                              onClick={() => {
+                                toggleSection("payments");
+                                setMobileMenuOpen(false);
+                              }}
+                              style={isCollapsed ? { width: "100%", justifyContent: "center" } : {}}
+                            >
+                              <AdminNavIcon icon={item.icon} />
+                              {!isCollapsed && <span>{item.label}</span>}
+                              {!isCollapsed && (
+                                <svg
+                                  className={`${styles.chevron} ${expandedSections.payments ? styles.chevronOpen : ""}`.trim()}
+                                  viewBox="0 0 18 18"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M6 7l3 3 3-3"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+
+                            {!isCollapsed && expandedSections.payments && (
+                              <div className={styles.subnavSection}>
+                                <div className={styles.subnavList}>
+                                  {adminPaymentsNavItems.map((subnavItem) => {
+                                    const isSubnavActive =
+                                      subnavItem.href === "/admin?workspace=payments"
+                                        ? searchParams.get("workspace") === "payments" || (!searchParams.get("workspace") && pathname === "/admin/payments")
+                                        : searchParams.get("workspace") === "payments-analytics";
+
+                                    return (
+                                      <Link
+                                        key={subnavItem.href}
+                                        href={subnavItem.href}
+                                        className={`${styles.subnavLink} ${isSubnavActive ? styles.subnavLinkActive : ""}`.trim()}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                      >
+                                        <span className={styles.subnavDot} />
+                                        {subnavItem.label}
+                                      </Link>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         );
                       }
 

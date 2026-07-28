@@ -631,7 +631,7 @@ export default function AdminUsersPage({
       <section className={`${styles.tableSection} ${styles.userTableCard}`.trim()}>
         <div className={styles.userRosterHeader} style={{ marginBottom: "20px" }}>
           <div className={styles.userRosterCopy}>
-            <h2 className={styles.userRosterTitle} style={{ fontSize: "1.3rem", fontWeight: 700 }}>Active Directory</h2>
+            <h2 className={styles.userRosterTitle} style={{ fontSize: "1.3rem", fontWeight: 600 }}>Active Directory</h2>
             <p className={styles.userRosterBody}>
               Roster of registered users in your workspace with dynamic query indicators.
             </p>
@@ -1297,7 +1297,7 @@ export default function AdminUsersPage({
                     <WarningIcon />
                   </div>
                   <div className={styles.deleteWarningCopy}>
-                    <p className={styles.deleteWarningTitle} style={{ color: "#ef4444", fontWeight: 700, margin: "0 0 4px 0" }}>This action is permanent</p>
+                    <p className={styles.deleteWarningTitle} style={{ color: "#ef4444", fontWeight: 600, margin: "0 0 4px 0" }}>This action is permanent</p>
                     <p className={styles.deleteWarningBody} style={{ fontSize: "0.86rem", color: "rgba(255,255,255,0.7)", margin: 0, lineHeight: 1.5 }}>
                       {getDeleteBody(modalState.user)}
                     </p>

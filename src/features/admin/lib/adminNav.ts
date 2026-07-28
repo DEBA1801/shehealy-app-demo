@@ -33,6 +33,11 @@ export const adminCouponsNavItems: AdminSubnavItem[] = [
   { href: "/admin/coupons/add-new", label: "Add new" },
 ];
 
+export const adminPaymentsNavItems: AdminSubnavItem[] = [
+  { href: "/admin?workspace=payments", label: "Healer payouts" },
+  { href: "/admin?workspace=payments-analytics", label: "Analytics" },
+];
+
 export type AdminNavGroup = {
   title: string;
   items: AdminNavItem[];

@@ -39,7 +39,7 @@
   cursor: pointer;
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 650;
+  font-weight: 600;
   transition: color 180ms ease;
 }
 
@@ -159,7 +159,7 @@
   margin-bottom: 3px;
   color: var(--text-muted);
   font-size: 0.7rem;
-  font-weight: 750;
+  font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
 }
@@ -168,7 +168,7 @@
   margin: 0;
   color: var(--text);
   font-size: 1.14rem;
-  font-weight: 680;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -199,7 +199,7 @@
 .fieldLabel {
   color: var(--text-soft);
   font-size: 0.8rem;
-  font-weight: 680;
+  font-weight: 500;
   letter-spacing: 0.012em;
 }
 
@@ -292,7 +292,7 @@ select.input {
   right: 13px;
   color: var(--text-muted);
   font-size: 0.73rem;
-  font-weight: 700;
+  font-weight: 600;
   pointer-events: none;
 }
 
@@ -313,7 +313,7 @@ select.input {
   padding: 0;
   color: var(--text);
   font-size: 0.89rem;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .subsectionLegend > span:first-child {
@@ -331,7 +331,7 @@ select.input {
 .requiredText {
   color: var(--text-muted);
   font-size: 0.68rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -363,7 +363,7 @@ select.input {
   margin-bottom: 13px;
   color: var(--text-muted);
   font-size: 0.72rem;
-  font-weight: 730;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -414,7 +414,7 @@ select.input {
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 680;
+  font-weight: 600;
   transition:
     color 180ms ease,
     border-color 180ms ease,
@@ -711,7 +711,7 @@ select.input {
   cursor: pointer;
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 680;
+  font-weight: 600;
   transition:
     color 180ms ease,
     border-color 180ms ease,
@@ -771,7 +771,7 @@ select.input {
 .progressHeader > div > span {
   color: var(--text-soft);
   font-size: 0.83rem;
-  font-weight: 680;
+  font-weight: 600;
 }
 
 .progressHeader strong {
@@ -838,7 +838,7 @@ select.input {
   background: rgba(255, 255, 255, 0.03);
   color: var(--text-muted);
   font-size: 0.66rem;
-  font-weight: 750;
+  font-weight: 600;
 }
 
 .navStatusComplete {
@@ -979,7 +979,7 @@ select.input {
   cursor: pointer;
   font: inherit;
   font-size: 0.8rem;
-  font-weight: 720;
+  font-weight: 600;
   transition:
     color 180ms ease,
     border-color 180ms ease,
@@ -1059,7 +1059,7 @@ select.input {
   border-radius: 999px;
   background: rgba(248, 113, 113, 0.16);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .errorBanner h2 {
@@ -1117,7 +1117,7 @@ select.input {
   margin: 0 0 7px;
   color: var(--success);
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1175,7 +1175,7 @@ select.input {
   overflow-wrap: anywhere;
   color: var(--text);
   font-size: 0.86rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .passwordValue {

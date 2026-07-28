@@ -8,6 +8,7 @@ import AdminAppointmentsPage from "@/src/features/admin/components/AdminAppointm
 import AdminHealieDirectoryPage from "@/src/features/admin/components/AdminHealieDirectoryPage";
 import AdminHealieWorkspacePage from "@/src/features/admin/components/AdminHealieWorkspacePage";
 import AdminPaymentsPage from "@/src/features/admin/components/AdminPaymentsPage";
+import AdminPaymentsAnalyticsPage from "@/src/features/admin/components/AdminPaymentsAnalyticsPage";
 import AdminUsersPage from "@/src/features/admin/components/AdminUsersPage";
 import AdminDashboardEnhanced from "@/src/features/admin/components/AdminDashboardEnhanced";
 import AdminSystemHealthIssuesPage from "@/src/features/admin/components/AdminSystemHealthIssuesPage";
@@ -48,9 +49,11 @@ export default function AdminResetPage({
           ? "users"
         : pathSegments[1] === "appointments" || workspaceParam === "appointments"
           ? "appointments"
-          : pathSegments[1] === "payments" || workspaceParam === "payments"
-            ? "payments"
-            : "dashboard";
+          : workspaceParam === "payments-analytics"
+            ? "payments-analytics"
+            : pathSegments[1] === "payments" || workspaceParam === "payments"
+              ? "payments"
+              : "dashboard";
   const selectedHealerUserId = pathHealerUserId ?? searchParams.get("healer");
 
   return (
@@ -63,7 +66,7 @@ export default function AdminResetPage({
           padding: "36px",
         }}
       >
-        {(activeWorkspace === "dashboard" || activeWorkspace === "payments") && (
+        {activeWorkspace === "dashboard" && (
           <div
             style={{
               display: "flex",
@@ -73,23 +76,19 @@ export default function AdminResetPage({
               gap: "16px",
             }}
           >
-            {activeWorkspace === "dashboard" ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <h2
-                  style={{
-                    fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
-                    fontWeight: 800,
-                    letterSpacing: "-0.04em",
-                    lineHeight: 0.96,
-                    margin: 0,
-                  }}
-                >
-                  Admin workspace
-                </h2>
-              </div>
-            ) : (
-              <div />
-            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <h2
+                style={{
+                  fontSize: "clamp(1.8rem, 4vw, 2.8rem)",
+                  fontWeight: 600,
+                  letterSpacing: "-0.04em",
+                  lineHeight: 0.96,
+                  margin: 0,
+                }}
+              >
+                Admin workspace
+              </h2>
+            </div>
             <div id="admin-workspace-header-actions" />
           </div>
         )}
@@ -139,6 +138,8 @@ export default function AdminResetPage({
                 : null
             }
           />
+        ) : activeWorkspace === "payments-analytics" ? (
+          <AdminPaymentsAnalyticsPage />
         ) : activeWorkspace === "payments" ? (
           <AdminPaymentsPage
             initialPayouts={

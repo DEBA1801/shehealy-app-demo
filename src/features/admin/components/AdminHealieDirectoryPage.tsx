@@ -367,7 +367,7 @@ export default function AdminHealieDirectoryPage({
                           </div>
                         )}
                         <div style={{ display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 }}>
-                          <span style={{ fontWeight: 700, color: "var(--admin-text-strong)", fontSize: "0.86rem" }}>
+                          <span style={{ fontWeight: 600, color: "var(--admin-text-strong)", fontSize: "0.86rem" }}>
                             {item.full_name}
                           </span>
                           <span style={{ fontSize: "0.74rem", color: "var(--admin-text-muted)" }}>

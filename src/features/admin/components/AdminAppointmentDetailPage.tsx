@@ -844,7 +844,7 @@ export default function AdminAppointmentDetailPage({
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <h1 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                <h1 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#ffffff', margin: 0 }}>
                   {formatModeLabel(detail.consultation_mode)} Consultation
                 </h1>
                 <span className={`${styles.statusBadge} ${getAppointmentToneClass(detail.status)}`.trim()} style={{ fontSize: '0.7rem', padding: '3px 8px' }}>
@@ -859,8 +859,8 @@ export default function AdminAppointmentDetailPage({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <div style={{ textAlign: 'right' }}>
-              <p style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 700, letterSpacing: '0.04em' }}>Fee</p>
-              <p style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '2px 0 0 0' }}>
+              <p style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 600, letterSpacing: '0.04em' }}>Fee</p>
+              <p style={{ fontSize: '1.25rem', fontWeight: 600, color: '#ffffff', margin: '2px 0 0 0' }}>
                 {formatMoney(paymentAmount, paymentCurrency)}
               </p>
             </div>
@@ -881,7 +881,7 @@ export default function AdminAppointmentDetailPage({
           <article className={styles.cancellationCaseCard} style={{ borderRadius: '10px', border: '1px solid rgba(239,68,68,0.2)', padding: '12px 14px', background: 'rgba(239,68,68,0.05)', marginBottom: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <div>
-                <p style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#ef4444', fontWeight: 700, margin: 0 }}>Cancellation Case</p>
+                <p style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#ef4444', fontWeight: 600, margin: 0 }}>Cancellation Case</p>
                 <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.6)', margin: '2px 0 0 0' }}>
                   {cancellationCaseRequest ? getCancellationStatusCopy(cancellationCaseRequest.status) : "Waiting for admin review"}
                   {" · "}{formatAdminDateTime(cancellationRequestedAt)}
@@ -933,7 +933,7 @@ export default function AdminAppointmentDetailPage({
               background: 'rgba(20, 14, 33, 0.35)',
               border: '1px solid rgba(255,255,255,0.06)'
             }}>
-              <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: '0 0 10px 0', letterSpacing: '0.06em' }}>
+              <p style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: '0 0 10px 0', letterSpacing: '0.06em' }}>
                 Participants
               </p>
 
@@ -946,8 +946,8 @@ export default function AdminAppointmentDetailPage({
                       name={detail.healie.full_name}
                     />
                     <div style={{ minWidth: 0 }}>
-                      <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7' }}>Healie</span>
-                      <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', color: '#c9aef7' }}>Healie</span>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {detail.healie.full_name}
                       </h3>
                     </div>
@@ -964,8 +964,8 @@ export default function AdminAppointmentDetailPage({
                       name={detail.healer.full_name}
                     />
                     <div style={{ minWidth: 0 }}>
-                      <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#93c5fd' }}>Healer</span>
-                      <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', color: '#93c5fd' }}>Healer</span>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {detail.healer.full_name}
                       </h3>
                     </div>
@@ -984,7 +984,7 @@ export default function AdminAppointmentDetailPage({
               border: '1px solid rgba(255,255,255,0.06)'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
+                <p style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
                   Clinical Notes & Care Plan
                 </p>
                 {!hasClinicalNotes ? (
@@ -998,7 +998,7 @@ export default function AdminAppointmentDetailPage({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {detail.booking_notes ? (
                     <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(255, 255, 255, 0.02)', border: '1px solid rgba(255, 255, 255, 0.04)' }}>
-                      <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7', display: 'block', marginBottom: '2px' }}>
+                      <span style={{ fontSize: '0.62rem', fontWeight: 600, textTransform: 'uppercase', color: '#c9aef7', display: 'block', marginBottom: '2px' }}>
                         Booking Notes from Healie
                       </span>
                       <p style={{ fontSize: '0.78rem', color: '#e2e8f0', margin: 0, lineHeight: 1.45 }}>
@@ -1025,7 +1025,7 @@ export default function AdminAppointmentDetailPage({
                       }}
                     >
                       <div>
-                        <span style={{ fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7', display: 'block' }}>
+                        <span style={{ fontSize: '0.62rem', fontWeight: 600, textTransform: 'uppercase', color: '#c9aef7', display: 'block' }}>
                           Prescription & Guidance
                         </span>
                         <p style={{ fontSize: '0.78rem', fontWeight: 600, color: '#ffffff', margin: '2px 0 0 0' }}>
@@ -1060,7 +1060,7 @@ export default function AdminAppointmentDetailPage({
               border: '1px solid rgba(255,255,255,0.06)'
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
+                <p style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
                   Payment Info
                 </p>
                 <span className={styles.neutralBadge} style={{ fontSize: '0.68rem', padding: '2px 7px' }}>
@@ -1070,7 +1070,7 @@ export default function AdminAppointmentDetailPage({
 
               <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', marginBottom: '8px' }}>
                 <span style={{ fontSize: '0.6rem', color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase' }}>Amount</span>
-                <p style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '1px 0 0 0' }}>
+                <p style={{ fontSize: '1.25rem', fontWeight: 600, color: '#ffffff', margin: '1px 0 0 0' }}>
                   {formatMoney(paymentAmount, paymentCurrency)}
                 </p>
               </div>

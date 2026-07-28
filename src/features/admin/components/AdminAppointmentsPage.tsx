@@ -188,7 +188,7 @@ export default function AdminAppointmentsPage({
         <div className={styles.couponTableHeader} style={{ marginBottom: "16px" }}>
           <div>
             <p className={styles.tableTotalLabel} style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'rgba(255, 255, 255, 0.4)' }}>Total appointments</p>
-            <p className={styles.tableTotalValue} style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', marginTop: '2px' }}>{appointments.summary.all}</p>
+            <p className={styles.tableTotalValue} style={{ fontSize: '1.25rem', fontWeight: 600, color: '#ffffff', marginTop: '2px' }}>{appointments.summary.all}</p>
           </div>
 
           <div className={styles.couponFilterGroup} aria-label="Filter appointments">
