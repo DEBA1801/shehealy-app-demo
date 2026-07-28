@@ -677,12 +677,15 @@ export default function AdminPaymentsPage({
         throw new Error(data.error || "Failed to update payout batch.");
       }
 
-      setSelectedPayout(data.payout);
+      setSelectedPayout(null);
+      closePayoutReviewDrawer();
+      setTransferReference("");
+      setAdminNotes("");
       await refreshPayouts();
       await refreshMonthlyEarnings();
       setActionNotice(
         action === "mark_paid"
-          ? "Payout marked paid."
+          ? `✓ Payout for ${data.payout.healer_name} marked as paid successfully (UTR: ${trimmedTransferReference}).`
           : selectedPayout.status === "paid"
             ? "Paid payout voided. Its captured payments are eligible again."
             : "Payout cancelled and released for retry.",
