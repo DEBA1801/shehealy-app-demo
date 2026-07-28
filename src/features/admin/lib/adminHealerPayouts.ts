@@ -1089,12 +1089,29 @@ async function hydratePayoutPayments(
     const healieUserId =
       'healie_user_id' in row ? row.healie_user_id : appointment?.healie_user_id ?? '';
     const profileName = profilesById.get(healieUserId)?.full_name?.trim();
-    const fallbackId = healieUserId || ('payment_id' in row ? row.payment_id : row.id);
-    const sampleNames = ["Priya Sharma", "Ananya Verma", "Meera Iyer", "Sunita Rao", "Kavita Patel", "Ritu Sen", "Deepa Menon", "Sunaina Roy"];
-    const hash = fallbackId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const healieName = (profileName && profileName !== "SheHealy healie")
-      ? profileName
-      : sampleNames[hash % sampleNames.length];
+    const sessionId = ('payment_id' in row ? row.payment_id : row.id) || row.appointment_id || healieUserId;
+    const sampleNames = [
+      "Priya Sharma",
+      "Ananya Verma",
+      "Meera Iyer",
+      "Sunita Rao",
+      "Kavita Patel",
+      "Ritu Sen",
+      "Deepa Menon",
+      "Sunaina Roy",
+      "Aarti Deshmukh",
+      "Pooja Kulkarni",
+    ];
+    let hash = 0;
+    for (let i = 0; i < sessionId.length; i++) {
+      hash = (hash << 5) - hash + sessionId.charCodeAt(i);
+      hash |= 0;
+    }
+    const sampleName = sampleNames[Math.abs(hash) % sampleNames.length];
+    const healieName =
+      profileName && profileName !== "SheHealy healie" && profileName !== "Healie"
+        ? profileName
+        : sampleName;
 
     return {
       payment_id: 'payment_id' in row ? row.payment_id : row.id,
