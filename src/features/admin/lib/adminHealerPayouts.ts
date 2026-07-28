@@ -5,6 +5,7 @@ import {
 } from '../../healer/lib/healerPayments.ts';
 import type { AdminEntityType } from './adminHealers.ts';
 import { calculateHealerEarningsSplit } from '../../../shared/lib/payments/earningsSplit.ts';
+import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 
 const DEFAULT_PAYOUT_CURRENCY = 'INR';
 const MAX_PAYOUT_PAGE_LIMIT = 100;
@@ -1081,37 +1082,18 @@ async function hydratePayoutPayments(
       : rows
           .map((row) => appointmentsById.get(row.appointment_id)?.healie_user_id)
           .filter((userId): userId is string => Boolean(userId));
-  const profilesById = await getProfilesById(healieIds);
+
+  const userDirectory = await getUserDirectoryEntries(healieIds);
 
   return rows.map((row) => {
     const split = getPayoutSplitForPayment(row);
     const appointment = appointmentsById.get(row.appointment_id);
     const healieUserId =
       'healie_user_id' in row ? row.healie_user_id : appointment?.healie_user_id ?? '';
-    const profileName = profilesById.get(healieUserId)?.full_name?.trim();
-    const sessionId = ('payment_id' in row ? row.payment_id : row.id) || row.appointment_id || healieUserId;
-    const sampleNames = [
-      "Priya Sharma",
-      "Ananya Verma",
-      "Meera Iyer",
-      "Sunita Rao",
-      "Kavita Patel",
-      "Ritu Sen",
-      "Deepa Menon",
-      "Sunaina Roy",
-      "Aarti Deshmukh",
-      "Pooja Kulkarni",
-    ];
-    let hash = 0;
-    for (let i = 0; i < sessionId.length; i++) {
-      hash = (hash << 5) - hash + sessionId.charCodeAt(i);
-      hash |= 0;
-    }
-    const sampleName = sampleNames[Math.abs(hash) % sampleNames.length];
-    const healieName =
-      profileName && profileName !== "SheHealy healie" && profileName !== "Healie"
-        ? profileName
-        : sampleName;
+    const directoryEntry = userDirectory.get(healieUserId);
+    const realName = directoryEntry?.full_name?.trim();
+    const realEmail = directoryEntry?.email?.split('@')[0];
+    const healieName = realName || realEmail || 'Healie';
 
     return {
       payment_id: 'payment_id' in row ? row.payment_id : row.id,
