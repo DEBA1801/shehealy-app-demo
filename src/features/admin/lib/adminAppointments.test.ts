@@ -25,6 +25,10 @@ const adminAppointmentDetailSource = readFileSync(
   new URL('../components/AdminAppointmentDetailPage.tsx', import.meta.url),
   'utf8'
 );
+const adminAppointmentHookSource = readFileSync(
+  new URL('../hooks/useAdminAppointmentDetail.ts', import.meta.url),
+  'utf8'
+);
 
 test('normalizeAdminAppointmentStatusFilter defaults unknown values to all', () => {
   assert.equal(normalizeAdminAppointmentStatusFilter('confirmed'), 'confirmed');
@@ -117,4 +121,44 @@ test('admin appointment detail exposes protected legacy resolution actions', () 
   );
   assert.match(adminAppointmentDetailSource, /"Confirm appointment"/);
   assert.match(adminAppointmentDetailSource, />\s*Cancel appointment/);
+});
+
+test('admin appointment rescheduling is authenticated, audited, and available in the detail UI', () => {
+  assert.match(adminAppointmentRouteSource, /reschedule_appointment/);
+  assert.match(adminAppointmentRouteSource, /requireAdminUserFromRequest\(request\)/);
+  assert.match(
+    adminAppointmentsDataSource,
+    /actionType: 'appointment_rescheduled_by_admin'/
+  );
+  assert.match(adminAppointmentsDataSource, /previous_starts_at/);
+  assert.match(adminAppointmentsDataSource, /next_starts_at/);
+  assert.match(adminAppointmentHookSource, /rescheduleAppointment/);
+  assert.match(adminAppointmentDetailSource, />\s*Reschedule\s*</);
+  assert.match(adminAppointmentDetailSource, /Required reason/);
+  assert.match(adminAppointmentDetailSource, /notifyHealie/);
+  assert.match(adminAppointmentDetailSource, /notifyHealer/);
+});
+
+test('admin appointment cancellation is protected, audited, and available in the action rail', () => {
+  assert.match(adminAppointmentRouteSource, /cancel_appointment/);
+  assert.match(adminAppointmentRouteSource, /requireAdminUserFromRequest\(request\)/);
+  assert.match(adminAppointmentsDataSource, /cancelAdminAppointment/);
+  assert.match(
+    adminAppointmentsDataSource,
+    /actionType: 'appointment_cancelled_by_admin'/
+  );
+  assert.match(adminAppointmentHookSource, /cancelAppointment/);
+  assert.match(adminAppointmentDetailSource, /Appointment actions/);
+  assert.match(adminAppointmentDetailSource, />\s*Cancel appointment\s*</);
+  assert.match(adminAppointmentDetailSource, /Requires a reason and confirmation/);
+});
+
+test('admin appointment detail supplies and renders healie and healer profile photos', () => {
+  assert.match(adminAppointmentsDataSource, /createHealieProfilePhotoSignedUrl/);
+  assert.match(adminAppointmentsDataSource, /photo_url: healiePhotoUrl/);
+  assert.match(adminAppointmentsDataSource, /photo_url: healerDetail\?\.photoUrl \?\? null/);
+  assert.match(adminAppointmentDetailSource, /function AppointmentAvatar/);
+  assert.match(adminAppointmentDetailSource, /imageUrl=\{detail\.healie\.photo_url\}/);
+  assert.match(adminAppointmentDetailSource, /imageUrl=\{detail\.healer\.photo_url\}/);
+  assert.match(adminAppointmentDetailSource, /onError=\{\(\) => setImageFailed\(true\)\}/);
 });

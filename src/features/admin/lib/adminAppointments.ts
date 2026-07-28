@@ -122,6 +122,7 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
   discount_value: number | null;
   payment: AppointmentPaymentSummary | null;
   healie: AdminAppointmentParty & {
+    photo_url: string | null;
     created_at: string | null;
     phone_number: string | null;
     gender: string | null;
@@ -129,6 +130,7 @@ export type AdminAppointmentDetail = AdminAppointmentListItem & {
   };
   healer: AdminAppointmentParty & {
     slug: string | null;
+    photo_url: string | null;
     title: string | null;
     specialization: string | null;
     experience_years: number | null;

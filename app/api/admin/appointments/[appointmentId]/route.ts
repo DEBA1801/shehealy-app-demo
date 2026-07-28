@@ -7,11 +7,13 @@ import {
 import type { AdminAppointmentDetail } from '@/src/features/admin/lib/adminAppointments';
 import {
   approveAdminAppointmentCancellationRequest,
+  cancelAdminAppointment,
   cancelAdminLegacyFreeAppointment,
   confirmAdminLegacyFreeAppointment,
   declineAdminAppointmentCancellationRequest,
   getAdminAppointmentDetail,
   recordAdminAppointmentCancellationRefund,
+  rescheduleAdminAppointment,
 } from '@/src/features/admin/lib/adminAppointmentsData';
 import type { AdminAppointmentRefundStatus } from '@/src/features/admin/lib/adminAppointments';
 
@@ -38,6 +40,10 @@ type AdminAppointmentMutationBody = {
   currency?: unknown;
   provider_refund_id?: unknown;
   notes?: unknown;
+  starts_at?: unknown;
+  ends_at?: unknown;
+  notify_healie?: unknown;
+  notify_healer?: unknown;
 };
 
 const REFUND_STATUSES: AdminAppointmentRefundStatus[] = [
@@ -71,6 +77,34 @@ function getAppointmentMutationErrorStatus(error: unknown): number {
       'This appointment has already started and can no longer be changed.' ||
     error.message ===
       'The appointment status changed before it could be confirmed.'
+  ) {
+    return 400;
+  }
+
+  if (error.message === 'The selected time overlaps with another booked appointment.') {
+    return 409;
+  }
+
+  if (
+    error.message === 'Only future requested or confirmed appointments can be rescheduled.' ||
+    error.message === 'Please choose a valid future start and end time.' ||
+    error.message === 'Appointments can only be rescheduled to a future time.' ||
+    error.message === 'A reason is required to reschedule this appointment.' ||
+    error.message ===
+      'Resolve the pending cancellation request before rescheduling this appointment.' ||
+    error.message === 'Choose a new time before rescheduling the appointment.'
+  ) {
+    return 400;
+  }
+
+  if (
+    error.message === 'A reason is required to cancel this appointment.' ||
+    error.message ===
+      'Review the pending cancellation request before cancelling this appointment.' ||
+    error.message ===
+      'Only pending, requested, or confirmed consultations can be cancelled.' ||
+    error.message ===
+      'This consultation cannot be cancelled because it has already started.'
   ) {
     return 400;
   }
@@ -154,6 +188,51 @@ export async function PATCH(
       const detail = await cancelAdminLegacyFreeAppointment({
         adminUserId: adminUser.id,
         appointmentId: normalizedAppointmentId,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    if (body.action === 'reschedule_appointment') {
+      if (typeof body.starts_at !== 'string' || typeof body.ends_at !== 'string') {
+        return NextResponse.json(
+          { error: 'Please specify both start and end times.' },
+          { status: 400 }
+        );
+      }
+
+      if (typeof body.reason !== 'string' || !body.reason.trim()) {
+        return NextResponse.json(
+          { error: 'A reason is required to reschedule this appointment.' },
+          { status: 400 }
+        );
+      }
+
+      const detail = await rescheduleAdminAppointment({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+        startsAt: body.starts_at,
+        endsAt: body.ends_at,
+        reason: body.reason,
+        notifyHealie: body.notify_healie !== false,
+        notifyHealer: body.notify_healer !== false,
+      });
+
+      return NextResponse.json({ success: true, detail }, { status: 200 });
+    }
+
+    if (body.action === 'cancel_appointment') {
+      if (typeof body.reason !== 'string' || !body.reason.trim()) {
+        return NextResponse.json(
+          { error: 'A reason is required to cancel this appointment.' },
+          { status: 400 }
+        );
+      }
+
+      const detail = await cancelAdminAppointment({
+        adminUserId: adminUser.id,
+        appointmentId: normalizedAppointmentId,
+        reason: body.reason,
       });
 
       return NextResponse.json({ success: true, detail }, { status: 200 });

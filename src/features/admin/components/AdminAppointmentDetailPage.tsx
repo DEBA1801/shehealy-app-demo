@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import styles from "@/src/features/admin/components/AdminPortalPage.module.css";
@@ -56,6 +57,27 @@ function formatMoney(amount: number | null, currency: string | null): string {
   } catch {
     return `${normalizedCurrency} ${amount}`;
   }
+}
+
+function toDateInputValue(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  const normalized = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return normalized.toISOString().slice(0, 10);
+}
+
+function toTimeInputValue(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -152,6 +174,41 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
+}
+
+function AppointmentAvatar({
+  imageUrl,
+  name,
+}: {
+  imageUrl: string | null;
+  name: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
+  if (!imageUrl || imageFailed) {
+    return (
+      <span className={styles.appointmentAvatarGradient} aria-hidden="true">
+        {getInitials(name)}
+      </span>
+    );
+  }
+
+  return (
+    <Image
+      className={styles.appointmentAvatarImage}
+      src={imageUrl}
+      alt={`${name} profile photo`}
+      width={40}
+      height={40}
+      sizes="40px"
+      unoptimized
+      onError={() => setImageFailed(true)}
+    />
+  );
 }
 
 function formatModeLabel(mode: string): string {
@@ -262,11 +319,13 @@ export default function AdminAppointmentDetailPage({
     markPaymentPaid,
     mutateCancellationRequest,
     mutateLegacyFreeAppointment,
+    rescheduleAppointment,
+    cancelAppointment,
   } = useAdminAppointmentDetail(appointmentId);
   const [isPrescriptionModalOpen, setPrescriptionModalOpen] = useState(false);
   const [isManualPaymentModalOpen, setManualPaymentModalOpen] = useState(false);
   const [cancellationModalMode, setCancellationModalMode] = useState<
-    "approve" | "decline" | "refund" | null
+    "approve" | "decline" | "refund" | "cancel" | null
   >(null);
   const [manualPaymentReason, setManualPaymentReason] = useState("");
   const [manualPaymentId, setManualPaymentId] = useState("");
@@ -293,6 +352,16 @@ export default function AdminAppointmentDetailPage({
   const [appointmentActionNotice, setAppointmentActionNotice] = useState<
     string | null
   >(null);
+  const [isRescheduleModalOpen, setRescheduleModalOpen] = useState(false);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleStartTime, setRescheduleStartTime] = useState("");
+  const [rescheduleEndTime, setRescheduleEndTime] = useState("");
+  const [rescheduleReason, setRescheduleReason] = useState("");
+  const [notifyHealie, setNotifyHealie] = useState(true);
+  const [notifyHealer, setNotifyHealer] = useState(true);
+  const [reschedulePending, setReschedulePending] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [rescheduleTimezone, setRescheduleTimezone] = useState("");
 
   const medicationRows = useMemo(
     () =>
@@ -303,10 +372,17 @@ export default function AdminAppointmentDetailPage({
   );
 
   useEffect(() => {
+    setRescheduleTimezone(
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "your device timezone",
+    );
+  }, []);
+
+  useEffect(() => {
     if (
       !isPrescriptionModalOpen &&
       !isManualPaymentModalOpen &&
-      !cancellationModalMode
+      !cancellationModalMode &&
+      !isRescheduleModalOpen
     ) {
       return;
     }
@@ -315,7 +391,12 @@ export default function AdminAppointmentDetailPage({
       if (event.key === "Escape") {
         setPrescriptionModalOpen(false);
         setManualPaymentModalOpen(false);
-        setCancellationModalMode(null);
+        if (!cancellationPending) {
+          setCancellationModalMode(null);
+        }
+        if (!reschedulePending) {
+          setRescheduleModalOpen(false);
+        }
       }
     }
 
@@ -327,7 +408,14 @@ export default function AdminAppointmentDetailPage({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isPrescriptionModalOpen, isManualPaymentModalOpen, cancellationModalMode]);
+  }, [
+    isPrescriptionModalOpen,
+    isManualPaymentModalOpen,
+    cancellationModalMode,
+    cancellationPending,
+    isRescheduleModalOpen,
+    reschedulePending,
+  ]);
 
   async function handleManualPaymentSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -369,7 +457,7 @@ export default function AdminAppointmentDetailPage({
       cancellationModalMode === "refund" ? latestRequest : pendingRequest;
     const trimmedReason = cancellationReason.trim();
 
-    if (!targetRequest) {
+    if (cancellationModalMode !== "cancel" && !targetRequest) {
       setCancellationError("No cancellation request is available for this action.");
       return;
     }
@@ -397,22 +485,24 @@ export default function AdminAppointmentDetailPage({
     setCancellationPending(true);
 
     try {
-      if (cancellationModalMode === "approve") {
+      if (cancellationModalMode === "cancel") {
+        await cancelAppointment(trimmedReason);
+      } else if (cancellationModalMode === "approve") {
         await mutateCancellationRequest({
           action: "approve_cancellation_request",
-          requestId: targetRequest.id,
+          requestId: targetRequest!.id,
           reason: trimmedReason,
         });
       } else if (cancellationModalMode === "decline") {
         await mutateCancellationRequest({
           action: "decline_cancellation_request",
-          requestId: targetRequest.id,
+          requestId: targetRequest!.id,
           reason: trimmedReason,
         });
       } else {
         await mutateCancellationRequest({
           action: "record_refund_status",
-          requestId: targetRequest.id,
+          requestId: targetRequest!.id,
           refundStatus,
           amountSubunits,
           currency: refundCurrency,
@@ -472,6 +562,74 @@ export default function AdminAppointmentDetailPage({
       );
     } finally {
       setAppointmentActionPending(false);
+    }
+  }
+
+  function openRescheduleModal() {
+    if (!detail) {
+      return;
+    }
+
+    setRescheduleDate(toDateInputValue(detail.starts_at));
+    setRescheduleStartTime(toTimeInputValue(detail.starts_at));
+    setRescheduleEndTime(
+      toTimeInputValue(detail.ends_at ?? detail.starts_at),
+    );
+    setRescheduleReason("");
+    setNotifyHealie(true);
+    setNotifyHealer(true);
+    setRescheduleError(null);
+    setAppointmentActionNotice(null);
+    setRescheduleModalOpen(true);
+  }
+
+  async function handleRescheduleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const startsAt = new Date(`${rescheduleDate}T${rescheduleStartTime}:00`);
+    const endsAt = new Date(`${rescheduleDate}T${rescheduleEndTime}:00`);
+    const reason = rescheduleReason.trim();
+
+    if (
+      Number.isNaN(startsAt.getTime()) ||
+      Number.isNaN(endsAt.getTime()) ||
+      endsAt <= startsAt
+    ) {
+      setRescheduleError("Choose a valid start and end time.");
+      return;
+    }
+
+    if (startsAt.getTime() <= Date.now()) {
+      setRescheduleError("The new appointment time must be in the future.");
+      return;
+    }
+
+    if (!reason) {
+      setRescheduleError("Add a reason before rescheduling the appointment.");
+      return;
+    }
+
+    setReschedulePending(true);
+    setRescheduleError(null);
+
+    try {
+      await rescheduleAppointment({
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        reason,
+        notifyHealie,
+        notifyHealer,
+      });
+      setRescheduleModalOpen(false);
+      setAppointmentActionNotice("Appointment rescheduled successfully.");
+    } catch (caughtError) {
+      setRescheduleError(
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Something went wrong while rescheduling the appointment.",
+      );
+    } finally {
+      setReschedulePending(false);
     }
   }
 
@@ -574,6 +732,13 @@ export default function AdminAppointmentDetailPage({
     healie_cancellation_requested_at:
       detail.healie_cancellation_requested_at,
   }) || Boolean(pendingCancellationRequest);
+  const canAdminReschedule =
+    (detail.status === "requested" || detail.status === "confirmed") &&
+    new Date(detail.starts_at).getTime() > Date.now() &&
+    !hasPendingCancellationRequest;
+  const canAdminCancel =
+    ["payment_pending", "requested", "confirmed"].includes(detail.status) &&
+    new Date(detail.starts_at).getTime() > Date.now();
   const shouldShowCancellationCase =
     detail.cancellation_requests.length > 0 || hasPendingCancellationRequest;
   const cancellationActionRows: CancellationActionRow[] = [
@@ -618,7 +783,6 @@ export default function AdminAppointmentDetailPage({
   return (
     <div
       className={`${styles.detailWorkspace} ${styles.appointmentDetailWorkspace}`.trim()}
-      style={{ maxWidth: '980px', margin: '0 auto', padding: '16px' }}
     >
       {/* ── Top Bar: Back & ID ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
@@ -649,12 +813,13 @@ export default function AdminAppointmentDetailPage({
         </div>
       </div>
 
+      <div className={styles.appointmentDetailLayout}>
+        <main className={styles.appointmentMainColumn}>
       {/* ── Main Detail Container Card ── */}
-      <div style={{
+      <div className={styles.appointmentPrimaryCard} style={{
         background: 'rgba(18, 12, 30, 0.65)',
         border: '1px solid rgba(255, 255, 255, 0.08)',
         borderRadius: '16px',
-        padding: '20px',
         boxShadow: '0 12px 40px rgba(0, 0, 0, 0.35)',
         backdropFilter: 'blur(16px)',
       }}>
@@ -692,7 +857,7 @@ export default function AdminAppointmentDetailPage({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <div style={{ textAlign: 'right' }}>
               <p style={{ fontSize: '0.62rem', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', margin: 0, fontWeight: 700, letterSpacing: '0.04em' }}>Fee</p>
               <p style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', margin: '2px 0 0 0' }}>
@@ -705,9 +870,15 @@ export default function AdminAppointmentDetailPage({
           </div>
         </div>
 
+        {appointmentActionNotice ? (
+          <p className={styles.successBanner} role="status" style={{ margin: '0 0 16px', padding: '10px 12px', fontSize: '0.78rem' }}>
+            {appointmentActionNotice}
+          </p>
+        ) : null}
+
         {/* ── Cancellation Alert (conditional) ── */}
         {shouldShowCancellationCase ? (
-          <article style={{ borderRadius: '10px', border: '1px solid rgba(239,68,68,0.2)', padding: '12px 14px', background: 'rgba(239,68,68,0.05)', marginBottom: '16px' }}>
+          <article className={styles.cancellationCaseCard} style={{ borderRadius: '10px', border: '1px solid rgba(239,68,68,0.2)', padding: '12px 14px', background: 'rgba(239,68,68,0.05)', marginBottom: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <div>
                 <p style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#ef4444', fontWeight: 700, margin: 0 }}>Cancellation Case</p>
@@ -750,7 +921,7 @@ export default function AdminAppointmentDetailPage({
         ) : null}
 
         {/* ── 2-Column Dashboard Grid ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '16px', alignItems: 'start' }}>
+        <div className={styles.appointmentDetailContentGrid}>
 
           {/* LEFT COLUMN: Participants & Clinical Notes */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -770,9 +941,10 @@ export default function AdminAppointmentDetailPage({
                 {/* Healie Side */}
                 <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <span className={styles.appointmentAvatarGradient} style={{ width: '28px', height: '28px', fontSize: '0.65rem' }}>
-                      {getInitials(detail.healie.full_name)}
-                    </span>
+                    <AppointmentAvatar
+                      imageUrl={detail.healie.photo_url}
+                      name={detail.healie.full_name}
+                    />
                     <div style={{ minWidth: 0 }}>
                       <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#c9aef7' }}>Healie</span>
                       <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -787,9 +959,10 @@ export default function AdminAppointmentDetailPage({
                 {/* Healer Side */}
                 <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <span className={styles.appointmentAvatarGradient} style={{ width: '28px', height: '28px', fontSize: '0.65rem' }}>
-                      {getInitials(detail.healer.full_name)}
-                    </span>
+                    <AppointmentAvatar
+                      imageUrl={detail.healer.photo_url}
+                      name={detail.healer.full_name}
+                    />
                     <div style={{ minWidth: 0 }}>
                       <span style={{ fontSize: '0.6rem', fontWeight: 700, textTransform: 'uppercase', color: '#93c5fd' }}>Healer</span>
                       <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -910,71 +1083,308 @@ export default function AdminAppointmentDetailPage({
                 <PaymentIdItem label="Razorpay Payment ID" value={detail.payment?.razorpay_payment_id ?? null} fallback={getRazorpayPaymentIdFallback(detail.payment?.status)} />
               </div>
 
-              {manualPaymentAvailability.available ? (
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  onClick={() => {
-                    setManualPaymentError(null);
-                    setManualPaymentModalOpen(true);
-                  }}
-                  style={{
-                    marginTop: '12px',
-                    width: '100%',
-                    justifyContent: 'center',
-                    fontSize: '0.75rem',
-                    minHeight: '30px',
-                    fontWeight: 600,
-                  }}
-                >
-                  Mark as Paid
-                </button>
-              ) : null}
             </div>
-
-            {/* Legacy Free Request Control (if applicable) */}
-            {canManageLegacyFreeRequest ? (
-              <div style={{
-                padding: '14px',
-                borderRadius: '12px',
-                background: 'rgba(234, 179, 8, 0.05)',
-                border: '1px solid rgba(234, 179, 8, 0.2)'
-              }}>
-                <p style={{ fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', color: '#fde047', margin: '0 0 4px 0' }}>
-                  Legacy Zero-Cost Booking
-                </p>
-                <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)', margin: '0 0 10px 0', lineHeight: 1.4 }}>
-                  Requires admin confirmation to lock slot & sync calendars.
-                </p>
-                {appointmentActionError ? <p className={styles.errorBanner} style={{ fontSize: '0.72rem', marginBottom: '8px' }}>{appointmentActionError}</p> : null}
-                {appointmentActionNotice ? <p className={styles.successBanner} style={{ fontSize: '0.72rem', marginBottom: '8px' }}>{appointmentActionNotice}</p> : null}
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    type="button"
-                    className={styles.primaryButton}
-                    disabled={appointmentActionPending}
-                    onClick={() => void handleLegacyFreeAppointmentAction("confirm_legacy_free_appointment")}
-                    style={{ flex: 1, justifyContent: 'center', fontSize: '0.75rem', minHeight: '28px' }}
-                  >
-                    {appointmentActionPending ? "Saving…" : "Confirm"}
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.dangerButton}
-                    disabled={appointmentActionPending}
-                    onClick={() => void handleLegacyFreeAppointmentAction("cancel_legacy_free_appointment")}
-                    style={{ flex: 1, justifyContent: 'center', fontSize: '0.75rem', minHeight: '28px' }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            ) : null}
 
           </div>
 
         </div>
       </div>
+        </main>
+
+        <aside className={styles.appointmentOpsColumn} aria-labelledby="appointment-actions-title">
+          <section className={styles.appointmentActionsCard}>
+            <div className={styles.appointmentActionsHeader}>
+              <h2 id="appointment-actions-title">Appointment actions</h2>
+              <p>Manage this consultation</p>
+            </div>
+
+            {appointmentActionError ? (
+              <p className={styles.errorBanner} role="alert">
+                {appointmentActionError}
+              </p>
+            ) : null}
+
+            <div className={styles.appointmentActionsList}>
+              <button
+                type="button"
+                className={styles.appointmentActionButton}
+                onClick={openRescheduleModal}
+                disabled={!canAdminReschedule || appointmentActionPending}
+              >
+                <span className={styles.appointmentActionIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M20 11a8 8 0 0 0-14.8-4M4 4v5h5M4 13a8 8 0 0 0 14.8 4M20 20v-5h-5" />
+                  </svg>
+                </span>
+                <span>
+                  <strong>Reschedule</strong>
+                  <small>{canAdminReschedule ? "Choose a new date and time" : "Unavailable for this appointment"}</small>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.appointmentActionButton} ${styles.appointmentActionButtonDanger}`.trim()}
+                onClick={() => {
+                  setCancellationReason("");
+                  setCancellationError(null);
+                  setCancellationModalMode(
+                    pendingCancellationRequest ? "approve" : "cancel",
+                  );
+                }}
+                disabled={!canAdminCancel || appointmentActionPending}
+              >
+                <span className={styles.appointmentActionIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m9 9 6 6M15 9l-6 6" />
+                  </svg>
+                </span>
+                <span>
+                  <strong>Cancel appointment</strong>
+                  <small>
+                    {pendingCancellationRequest
+                      ? "Review the healie's pending request"
+                      : canAdminCancel
+                        ? "Requires a reason and confirmation"
+                        : "Unavailable for this appointment"}
+                  </small>
+                </span>
+              </button>
+
+              {manualPaymentAvailability.available ? (
+                <button
+                  type="button"
+                  className={styles.appointmentActionButton}
+                  onClick={() => {
+                    setManualPaymentError(null);
+                    setManualPaymentModalOpen(true);
+                  }}
+                >
+                  <span className={styles.appointmentActionIcon} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <rect x="3" y="6" width="18" height="13" rx="2" />
+                      <path d="M3 10h18M7 15h4" />
+                    </svg>
+                  </span>
+                  <span>
+                    <strong>Mark as paid</strong>
+                    <small>Record a verified manual payment</small>
+                  </span>
+                </button>
+              ) : null}
+
+              {canManageLegacyFreeRequest ? (
+                <button
+                  type="button"
+                  className={styles.appointmentActionButton}
+                  disabled={appointmentActionPending}
+                  onClick={() => void handleLegacyFreeAppointmentAction("confirm_legacy_free_appointment")}
+                >
+                  <span className={styles.appointmentActionIcon} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                      <path d="m5 12 4 4L19 6" />
+                    </svg>
+                  </span>
+                  <span>
+                    <strong>{appointmentActionPending ? "Saving…" : "Confirm appointment"}</strong>
+                    <small>Confirm this legacy zero-cost booking</small>
+                  </span>
+                </button>
+              ) : null}
+            </div>
+
+            <p className={styles.appointmentActionsFootnote}>
+              Any changes are recorded in the admin audit logs for reference
+            </p>
+          </section>
+        </aside>
+      </div>
+
+      {isRescheduleModalOpen ? (
+        <div
+          className={styles.modalOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-reschedule-modal-title"
+          onClick={() => {
+            if (!reschedulePending) {
+              setRescheduleModalOpen(false);
+            }
+          }}
+        >
+          <form
+            className={`${styles.modalCard} ${styles.panel} ${styles.rescheduleModalCard}`.trim()}
+            onSubmit={handleRescheduleSubmit}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className={styles.rescheduleModalHeader}>
+              <div className={styles.rescheduleModalTitleRow}>
+                <span className={styles.rescheduleModalIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M8 3v3M16 3v3M4 9h16" />
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M8 15h8M13 12l3 3-3 3" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 id="admin-reschedule-modal-title" className={styles.sectionTitle}>
+                    Reschedule appointment
+                  </h3>
+                  <p className={styles.sectionBody}>Choose a new date and time.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className={styles.rescheduleModalClose}
+                aria-label="Close reschedule dialog"
+                onClick={() => {
+                  setRescheduleModalOpen(false);
+                  setRescheduleError(null);
+                }}
+                disabled={reschedulePending}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </header>
+
+            <div className={styles.rescheduleModalBody}>
+              <section className={styles.rescheduleCurrentSummary}>
+                <div className={styles.rescheduleCurrentDate}>
+                  <span>
+                    {new Date(detail.starts_at).toLocaleDateString("en-IN", { month: "short" })}
+                  </span>
+                  <strong>
+                    {new Date(detail.starts_at).toLocaleDateString("en-IN", { day: "2-digit" })}
+                  </strong>
+                </div>
+                <div className={styles.rescheduleCurrentCopy}>
+                  <span>Current appointment</span>
+                  <strong>{formatAdminDateTime(detail.starts_at)}</strong>
+                </div>
+                <span className={styles.rescheduleAppointmentMode}>
+                  {formatModeLabel(detail.consultation_mode)}
+                </span>
+              </section>
+
+              <fieldset className={styles.rescheduleScheduleFields}>
+                <legend className={styles.rescheduleScheduleHeading}>
+                  <span>New schedule</span>
+                  <small>{rescheduleTimezone || "Device timezone"}</small>
+                </legend>
+                <div className={styles.rescheduleFieldGrid}>
+                  <label className={styles.modalField}>
+                    <span className={styles.fieldLabel}>Date</span>
+                    <input
+                      className={styles.inputFieldRedesign}
+                      type="date"
+                      min={toDateInputValue(new Date().toISOString())}
+                      value={rescheduleDate}
+                      onChange={(event) => setRescheduleDate(event.target.value)}
+                      autoFocus
+                      required
+                    />
+                  </label>
+                  <label className={styles.modalField}>
+                    <span className={styles.fieldLabel}>Start time</span>
+                    <input
+                      className={styles.inputFieldRedesign}
+                      type="time"
+                      value={rescheduleStartTime}
+                      onChange={(event) => setRescheduleStartTime(event.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className={styles.modalField}>
+                    <span className={styles.fieldLabel}>End time</span>
+                    <input
+                      className={styles.inputFieldRedesign}
+                      type="time"
+                      value={rescheduleEndTime}
+                      onChange={(event) => setRescheduleEndTime(event.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+              </fieldset>
+
+              <label className={styles.modalField}>
+                <span className={styles.fieldLabel}>Reason for rescheduling</span>
+                <textarea
+                  className={styles.modalTextArea}
+                  value={rescheduleReason}
+                  onChange={(event) => setRescheduleReason(event.target.value)}
+                  placeholder="Why is this appointment being rescheduled?"
+                  required
+                />
+              </label>
+
+              <fieldset className={styles.rescheduleNotifications}>
+                <legend>Notify participants</legend>
+                <div className={styles.rescheduleNotificationGrid}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={notifyHealie}
+                      onChange={(event) => setNotifyHealie(event.target.checked)}
+                    />
+                    <span>
+                      <strong>{detail.healie.full_name}</strong>
+                      <small>Healie</small>
+                    </span>
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={notifyHealer}
+                      onChange={(event) => setNotifyHealer(event.target.checked)}
+                    />
+                    <span>
+                      <strong>{detail.healer.full_name}</strong>
+                      <small>Healer</small>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              {rescheduleError ? (
+                <p className={styles.modalError} role="alert">
+                  {rescheduleError}
+                </p>
+              ) : null}
+            </div>
+
+            <footer className={styles.rescheduleModalActions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => {
+                  setRescheduleModalOpen(false);
+                  setRescheduleError(null);
+                }}
+                disabled={reschedulePending}
+              >
+                Keep current time
+              </button>
+              <button
+                type="submit"
+                className={styles.primaryButton}
+                disabled={
+                  reschedulePending ||
+                  !rescheduleDate ||
+                  !rescheduleStartTime ||
+                  !rescheduleEndTime ||
+                  !rescheduleReason.trim()
+                }
+              >
+                {reschedulePending ? "Rescheduling..." : "Confirm reschedule"}
+              </button>
+            </footer>
+          </form>
+        </div>
+      ) : null}
 
       {cancellationModalMode ? (
         <div
@@ -989,32 +1399,94 @@ export default function AdminAppointmentDetailPage({
           }}
         >
           <form
-            className={`${styles.modalCard} ${styles.panel}`.trim()}
+            className={`${styles.modalCard} ${styles.panel} ${styles.cancellationModalCard}`.trim()}
             onSubmit={handleCancellationSubmit}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className={styles.sectionHeader}>
-              <div>
-                <p className={styles.sectionEyebrow}>Cancellation request</p>
-                <h3
-                  id="cancellation-request-modal-title"
-                  className={styles.sectionTitle}
-                >
-                  {cancellationModalMode === "approve"
-                    ? "Approve and cancel"
-                    : cancellationModalMode === "decline"
-                      ? "Decline request"
-                      : "Record a refund"}
-                </h3>
-                <p className={styles.sectionBody}>
-                  {cancellationModalMode === "approve"
-                    ? "The healie will see that the cancellation was approved."
-                    : cancellationModalMode === "decline"
-                      ? "The healie will see why the appointment is staying active."
-                      : "Add the refund details that should be shared with the healie once email sending is connected."}
-                </p>
+            <header className={styles.cancellationModalHeader}>
+              <div className={styles.cancellationModalTitleRow}>
+                <span className={styles.cancellationModalIcon} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M8 3v3M16 3v3M4 9h16" />
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="m9 13 6 6M15 13l-6 6" />
+                  </svg>
+                </span>
+                <div>
+                  <h3
+                    id="cancellation-request-modal-title"
+                    className={styles.sectionTitle}
+                  >
+                    {cancellationModalMode === "approve"
+                      ? "Approve cancellation?"
+                      : cancellationModalMode === "decline"
+                        ? "Decline request?"
+                        : cancellationModalMode === "cancel"
+                          ? "Cancel appointment?"
+                          : "Record refund"}
+                  </h3>
+                  {cancellationModalMode === "decline" ? (
+                    <p className={styles.sectionBody}>The appointment will remain active.</p>
+                  ) : cancellationModalMode === "refund" ? (
+                    <p className={styles.sectionBody}>Save the refund details for reference.</p>
+                  ) : null}
+                </div>
               </div>
-            </div>
+              <button
+                type="button"
+                className={styles.cancellationModalClose}
+                aria-label="Close cancellation dialog"
+                onClick={() => {
+                  setCancellationModalMode(null);
+                  setCancellationError(null);
+                }}
+                disabled={cancellationPending}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </header>
+
+            <div className={styles.cancellationModalBody}>
+              <section
+                className={styles.cancellationAppointmentSummary}
+                aria-label="Appointment being updated"
+              >
+                <div className={styles.cancellationAppointmentDate}>
+                  <span>
+                    {new Date(detail.starts_at).toLocaleDateString("en-IN", { month: "short" })}
+                  </span>
+                  <strong>
+                    {new Date(detail.starts_at).toLocaleDateString("en-IN", { day: "2-digit" })}
+                  </strong>
+                </div>
+                <div className={styles.cancellationAppointmentCopy}>
+                  <strong>{formatAdminDateTime(detail.starts_at)}</strong>
+                  <span>{detail.healie.full_name} with {detail.healer.full_name}</span>
+                </div>
+                <span className={styles.cancellationAppointmentMode}>
+                  {formatModeLabel(detail.consultation_mode)}
+                </span>
+              </section>
+
+              {cancellationModalMode === "cancel" || cancellationModalMode === "approve" ? (
+                <div className={styles.cancellationConsequences}>
+                  <span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M8 3v3M16 3v3M4 9h16" />
+                      <rect x="3" y="5" width="18" height="16" rx="3" />
+                    </svg>
+                    Slot will be released
+                  </span>
+                  <span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+                    </svg>
+                    Both participants will be notified
+                  </span>
+                </div>
+              ) : null}
 
             {cancellationModalMode === "refund" ? (
               <>
@@ -1070,34 +1542,40 @@ export default function AdminAppointmentDetailPage({
               </>
             ) : null}
 
-            <label className={styles.modalField}>
-              <span className={styles.fieldLabel}>
-                {cancellationModalMode === "refund"
-                  ? "Message for this update"
-                  : "Required reason"}
-              </span>
-              <textarea
-                className={styles.modalTextArea}
-                value={cancellationReason}
-                onChange={(event) => setCancellationReason(event.target.value)}
-                placeholder={
-                  cancellationModalMode === "approve"
-                    ? "Cancellation approved after reviewing the appointment and payment."
+              <label className={styles.modalField}>
+                <span className={styles.fieldLabel}>
+                  {cancellationModalMode === "refund"
+                    ? "Refund note"
                     : cancellationModalMode === "decline"
-                      ? "Appointment remains active because..."
-                      : "Refund amount, provider reference, and note for the healie."
-                }
-                required
-              />
-            </label>
+                      ? "Reason for declining"
+                      : "Reason for cancellation"}
+                </span>
+                <textarea
+                  className={styles.modalTextArea}
+                  value={cancellationReason}
+                  onChange={(event) => setCancellationReason(event.target.value)}
+                  placeholder={
+                    cancellationModalMode === "approve"
+                      ? "Why is this cancellation being approved?"
+                      : cancellationModalMode === "decline"
+                        ? "Why is this request being declined?"
+                        : cancellationModalMode === "cancel"
+                          ? "Why is this appointment being cancelled?"
+                          : "Add a note about this refund."
+                  }
+                  autoFocus
+                  required
+                />
+              </label>
 
-            {cancellationError ? (
-              <p className={styles.modalError} role="alert">
-                {cancellationError}
-              </p>
-            ) : null}
+              {cancellationError ? (
+                <p className={styles.modalError} role="alert">
+                  {cancellationError}
+                </p>
+              ) : null}
+            </div>
 
-            <div className={styles.actionRow}>
+            <footer className={styles.cancellationModalActions}>
               <button
                 type="button"
                 className={styles.secondaryButton}
@@ -1105,16 +1583,20 @@ export default function AdminAppointmentDetailPage({
                   setCancellationModalMode(null);
                   setCancellationError(null);
                 }}
-                disabled={cancellationPending}
+                disabled={cancellationPending || !cancellationReason.trim()}
               >
-                Cancel
+                {cancellationModalMode === "cancel" || cancellationModalMode === "approve"
+                  ? "Keep appointment"
+                  : "Go back"}
               </button>
               <button
                 type="submit"
                 className={
                   cancellationModalMode === "approve"
                     ? styles.dangerButton
-                    : styles.primaryButton
+                    : cancellationModalMode === "cancel"
+                      ? styles.dangerButton
+                      : styles.primaryButton
                 }
                 disabled={cancellationPending}
               >
@@ -1124,9 +1606,11 @@ export default function AdminAppointmentDetailPage({
                     ? "Approve and cancel"
                     : cancellationModalMode === "decline"
                       ? "Decline request"
-                      : "Record a refund"}
+                      : cancellationModalMode === "cancel"
+                        ? "Cancel appointment"
+                        : "Record a refund"}
               </button>
-            </div>
+            </footer>
           </form>
         </div>
       ) : null}

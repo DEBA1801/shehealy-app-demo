@@ -209,6 +209,74 @@ export function useAdminAppointmentDetail(
     return data.detail;
   }
 
+  async function rescheduleAppointment(params: {
+    startsAt: string;
+    endsAt: string;
+    reason: string;
+    notifyHealie: boolean;
+    notifyHealer: boolean;
+  }): Promise<AdminAppointmentDetail> {
+    if (!appointmentId) {
+      throw new Error('appointmentId is required.');
+    }
+
+    setError(null);
+    const data = await adminFetchJson<AdminAppointmentMarkPaidResponse>(
+      `/api/admin/appointments/${encodeURIComponent(appointmentId)}`,
+      {
+        method: 'PATCH',
+        nextPath: `/admin/appointments/${appointmentId}`,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'reschedule_appointment',
+          starts_at: params.startsAt,
+          ends_at: params.endsAt,
+          reason: params.reason,
+          notify_healie: params.notifyHealie,
+          notify_healer: params.notifyHealer,
+        }),
+      }
+    );
+
+    if ('error' in data) {
+      throw new Error(data.error || 'Failed to reschedule the appointment.');
+    }
+
+    setDetail(data.detail);
+    return data.detail;
+  }
+
+  async function cancelAppointment(reason: string): Promise<AdminAppointmentDetail> {
+    if (!appointmentId) {
+      throw new Error('appointmentId is required.');
+    }
+
+    setError(null);
+    const data = await adminFetchJson<AdminAppointmentMarkPaidResponse>(
+      `/api/admin/appointments/${encodeURIComponent(appointmentId)}`,
+      {
+        method: 'PATCH',
+        nextPath: `/admin/appointments/${appointmentId}`,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'cancel_appointment',
+          reason,
+        }),
+      }
+    );
+
+    if ('error' in data) {
+      throw new Error(data.error || 'Failed to cancel the appointment.');
+    }
+
+    setDetail(data.detail);
+    return data.detail;
+  }
+
   return {
     detail,
     loading,
@@ -217,5 +285,7 @@ export function useAdminAppointmentDetail(
     markPaymentPaid,
     mutateCancellationRequest,
     mutateLegacyFreeAppointment,
+    rescheduleAppointment,
+    cancelAppointment,
   };
 }

@@ -28,6 +28,21 @@ function readDashboardPage(): string {
   return readFileSync(dashboardPath, 'utf8');
 }
 
+test('single appointment detail uses a left-aligned proportional two-column workspace', () => {
+  const stylesheet = readStylesheet();
+  const component = readAppointmentDetailPage();
+
+  assert.match(
+    stylesheet,
+    /\.appointmentDetailWorkspace\s*\{[\s\S]*?width:\s*100%;[\s\S]*?max-width:\s*1500px;[\s\S]*?margin:\s*0;/
+  );
+  assert.match(
+    stylesheet,
+    /\.appointmentDetailLayout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*3fr\)\s*minmax\(280px,\s*1fr\);/
+  );
+  assert.doesNotMatch(component, /maxWidth:\s*'980px'/);
+});
+
 test('detailMetricsGrid keeps healie snapshot cards in a 2x2 layout by default', () => {
   const stylesheet = readStylesheet();
 
@@ -55,17 +70,21 @@ test('controls section defines row-based toggle styles', () => {
   assert.match(stylesheet, /\.controlToggleActive\s*\{/);
 });
 
-test('appointment payment column aligns with the healie and healer details card', () => {
+test('appointment actions use a sticky right rail on desktop and stack responsively', () => {
   const stylesheet = readStylesheet();
+  const component = readAppointmentDetailPage();
 
   assert.match(
     stylesheet,
-    /\.appointmentOpsColumn\s*\{[\s\S]*?align-self:\s*start;[\s\S]*?position:\s*static;[\s\S]*?\}/
+    /\.appointmentOpsColumn\s*\{[\s\S]*?align-self:\s*start;[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*24px;[\s\S]*?\}/
   );
   assert.match(
     stylesheet,
-    /\.appointmentPeoplePanel\s*\{[\s\S]*?padding:\s*0;[\s\S]*?border:\s*0;[\s\S]*?background:\s*transparent;[\s\S]*?box-shadow:\s*none;[\s\S]*?backdrop-filter:\s*none;[\s\S]*?\}/
+    /@media\s*\(max-width:\s*1024px\)\s*\{[\s\S]*?\.appointmentDetailLayout[\s\S]*?grid-template-columns:\s*1fr;[\s\S]*?\.appointmentOpsColumn\s*\{[\s\S]*?position:\s*static;/
   );
+  assert.match(component, /id="appointment-actions-title">Appointment actions</);
+  assert.match(component, />\s*Reschedule\s*</);
+  assert.match(component, />\s*Cancel appointment\s*</);
 });
 
 test('cancellation case renders as expandable action rows', () => {
@@ -122,6 +141,43 @@ test('cancellation refund action uses healie-facing refund copy', () => {
   assert.match(component, /Refund details/);
   assert.doesNotMatch(component, /Record refund status/);
   assert.doesNotMatch(component, /No refund audit yet/);
+});
+
+test('appointment cancellation modal uses concise copy and dedicated styling', () => {
+  const component = readAppointmentDetailPage();
+  const stylesheet = readStylesheet();
+
+  assert.match(component, /styles\.cancellationModalCard/);
+  assert.match(component, /Cancel appointment\?/);
+  assert.match(component, /Slot will be released/);
+  assert.match(component, /Both participants will be notified/);
+  assert.match(component, /Reason for cancellation/);
+  assert.match(component, /Why is this appointment being cancelled\?/);
+  assert.match(component, /Keep appointment/);
+  assert.doesNotMatch(component, /Cancellation request<\/p>/);
+  assert.doesNotMatch(component, /reopen the reserved slot/);
+  assert.match(stylesheet, /\.cancellationModalCard\s*\{/);
+  assert.match(stylesheet, /\.cancellationModalHeader\s*\{/);
+  assert.match(stylesheet, /\.cancellationModalIcon\s*\{/);
+  assert.match(stylesheet, /\.cancellationAppointmentSummary\s*\{/);
+  assert.match(stylesheet, /\.cancellationConsequences\s*\{/);
+});
+
+test('appointment reschedule modal uses the shared operational dialog pattern', () => {
+  const component = readAppointmentDetailPage();
+  const stylesheet = readStylesheet();
+
+  assert.match(component, /styles\.rescheduleModalHeader/);
+  assert.match(component, /Choose a new date and time\./);
+  assert.match(component, /Current appointment/);
+  assert.match(component, /Reason for rescheduling/);
+  assert.match(component, /Notify participants/);
+  assert.match(component, /Keep current time/);
+  assert.doesNotMatch(component, /Schedule adjustment/);
+  assert.doesNotMatch(component, /The healer remains assigned/);
+  assert.match(stylesheet, /\.rescheduleCurrentSummary\s*\{/);
+  assert.match(stylesheet, /\.rescheduleNotificationGrid\s*\{/);
+  assert.match(stylesheet, /\.rescheduleModalActions\s*\{/);
 });
 
 test('admin overview consultation chart uses the shared interactive chart framework', () => {

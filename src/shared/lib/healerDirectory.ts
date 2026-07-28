@@ -73,6 +73,7 @@ export type HealerRecord = {
 export type HealerAppointmentDetailRecord = {
   userId: string;
   slug: string;
+  photoUrl: string | null;
   name: string;
   title: string;
   specialization: HealerSpecialization | null;
@@ -1267,6 +1268,10 @@ export async function getHealerAppointmentDetailByUserId(
   return {
     userId: healerProfile.user_id,
     slug: healerProfile.slug,
+    photoUrl: createHealerProfilePhotoProxyUrl(
+      healerProfile.slug,
+      healerProfile.photo_path,
+    ),
     name: formatHealerDisplayName(
       profilesById.get(healerProfile.user_id)?.full_name,
       healerProfile.slug,

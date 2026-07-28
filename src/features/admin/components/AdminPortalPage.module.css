@@ -530,6 +530,11 @@
 }
 
 .appointmentDetailWorkspace {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0;
+  padding: 18px 0 28px;
+  box-sizing: border-box;
   gap: 22px;
 }
 
@@ -647,8 +652,8 @@
 
 .appointmentDetailLayout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 0.45fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -662,7 +667,160 @@
 
 .appointmentOpsColumn {
   align-self: start;
-  position: static;
+  position: sticky;
+  top: 24px;
+}
+
+.appointmentPrimaryCard,
+.appointmentActionsCard {
+  border: 1px solid var(--admin-panel-border);
+  border-radius: 18px;
+  background: rgba(18, 12, 30, 0.68);
+  box-shadow: var(--admin-panel-shadow);
+  backdrop-filter: blur(18px);
+}
+
+.appointmentPrimaryCard {
+  padding: clamp(22px, 2vw, 30px);
+}
+
+.appointmentDetailContentGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.appointmentActionsCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+}
+
+.appointmentActionsHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.appointmentActionsHeader h2,
+.appointmentActionsHeader p,
+.appointmentActionsFootnote {
+  margin: 0;
+}
+
+.appointmentActionsHeader h2 {
+  color: var(--admin-text-strong);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.appointmentActionsHeader > p:last-child {
+  color: var(--admin-text-soft);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.appointmentActionsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.appointmentActionButton {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 11px;
+  align-items: center;
+  min-height: 68px;
+  padding: 11px 12px;
+  border: 1px solid rgba(174, 135, 239, 0.18);
+  border-radius: 12px;
+  background: rgba(174, 135, 239, 0.06);
+  color: var(--admin-text-strong);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.appointmentActionButton:hover:not(:disabled) {
+  border-color: rgba(174, 135, 239, 0.38);
+  background: rgba(174, 135, 239, 0.12);
+}
+
+.appointmentActionButton:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.28);
+  outline-offset: 2px;
+}
+
+.appointmentActionButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.appointmentActionButtonDanger {
+  border-color: rgba(248, 113, 113, 0.2);
+  background: rgba(248, 113, 113, 0.06);
+}
+
+.appointmentActionButtonDanger:hover:not(:disabled) {
+  border-color: rgba(248, 113, 113, 0.42);
+  background: rgba(248, 113, 113, 0.12);
+}
+
+.appointmentActionIcon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c9aef7;
+}
+
+.appointmentActionButtonDanger .appointmentActionIcon {
+  color: #fca5a5;
+}
+
+.appointmentActionIcon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.appointmentActionButton > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.appointmentActionButton strong {
+  font-size: 0.82rem;
+}
+
+.appointmentActionButton small {
+  color: var(--admin-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+.appointmentActionsFootnote {
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--admin-text-muted);
+  font-size: 0.69rem;
+  line-height: 1.45;
 }
 
 .appointmentPeoplePanel,
@@ -3423,6 +3581,242 @@
   line-height: 1.5;
 }
 
+.cancellationModalCard {
+  width: min(100%, 540px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+  padding: 0;
+  border-color: rgba(255, 255, 255, 0.11);
+  border-radius: 20px;
+  background: #151020;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.62);
+}
+
+.cancellationModalHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: start;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cancellationModalTitleRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.cancellationModalTitleRow .sectionTitle,
+.cancellationModalTitleRow .sectionBody {
+  margin: 0;
+}
+
+.cancellationModalTitleRow .sectionTitle {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.cancellationModalTitleRow .sectionBody {
+  margin-top: 6px;
+  color: var(--admin-text-soft);
+}
+
+.cancellationModalIcon {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(251, 113, 133, 0.25);
+  border-radius: 13px;
+  background: rgba(251, 113, 133, 0.1);
+  color: #fda4af;
+}
+
+.cancellationModalIcon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cancellationModalClose {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--admin-text-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.cancellationModalClose:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--admin-text-strong);
+}
+
+.cancellationModalClose:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.3);
+  outline-offset: 2px;
+}
+
+.cancellationModalClose:disabled {
+  cursor: wait;
+  opacity: 0.45;
+}
+
+.cancellationModalClose svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.cancellationModalBody {
+  padding: 20px 24px 24px;
+}
+
+.cancellationAppointmentSummary {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.cancellationAppointmentDate {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: rgba(174, 135, 239, 0.1);
+  color: #d8c4fa;
+}
+
+.cancellationAppointmentDate span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.cancellationAppointmentDate strong {
+  margin-top: 3px;
+  color: var(--admin-text-strong);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.cancellationAppointmentCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cancellationAppointmentCopy strong,
+.cancellationAppointmentCopy span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cancellationAppointmentCopy strong {
+  color: var(--admin-text-strong);
+  font-size: 0.86rem;
+}
+
+.cancellationAppointmentCopy span {
+  color: var(--admin-text-soft);
+  font-size: 0.76rem;
+}
+
+.cancellationAppointmentMode {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--admin-text-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.cancellationConsequences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cancellationConsequences span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(251, 113, 133, 0.055);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.cancellationConsequences svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: #fda4af;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cancellationModalCard .modalField {
+  margin-top: 18px;
+}
+
+.cancellationModalCard .modalTextArea {
+  min-height: 108px;
+  border-radius: 12px;
+  background: rgba(5, 3, 10, 0.45);
+}
+
+.cancellationModalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(5, 3, 10, 0.18);
+}
+
+.cancellationModalActions button {
+  min-width: 138px;
+  justify-content: center;
+}
+
 .prescriptionModalCard {
   width: min(100%, 980px);
   max-height: min(90vh, 920px);
@@ -3594,10 +3988,378 @@
   margin-top: 14px;
 }
 
+.rescheduleModalCard {
+  width: min(100%, 620px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+  padding: 0;
+  border-color: rgba(255, 255, 255, 0.11);
+  border-radius: 20px;
+  background: #151020;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.62);
+}
+
+.rescheduleModalHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: start;
+  padding: 24px 24px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.rescheduleModalTitleRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.rescheduleModalTitleRow .sectionTitle,
+.rescheduleModalTitleRow .sectionBody {
+  margin: 0;
+}
+
+.rescheduleModalTitleRow .sectionTitle {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.rescheduleModalTitleRow .sectionBody {
+  margin-top: 6px;
+  color: var(--admin-text-soft);
+}
+
+.rescheduleModalIcon {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(174, 135, 239, 0.28);
+  border-radius: 13px;
+  background: rgba(174, 135, 239, 0.11);
+  color: #c9aef7;
+}
+
+.rescheduleModalIcon svg,
+.rescheduleModalClose svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rescheduleModalClose {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--admin-text-muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.rescheduleModalClose:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--admin-text-strong);
+}
+
+.rescheduleModalClose:focus-visible {
+  outline: 3px solid rgba(174, 135, 239, 0.3);
+  outline-offset: 2px;
+}
+
+.rescheduleModalClose:disabled {
+  cursor: wait;
+  opacity: 0.45;
+}
+
+.rescheduleModalClose svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rescheduleModalBody {
+  padding: 20px 24px 24px;
+}
+
+.rescheduleCurrentSummary {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.rescheduleCurrentDate {
+  display: flex;
+  width: 48px;
+  height: 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: rgba(174, 135, 239, 0.11);
+  color: #d8c4fa;
+}
+
+.rescheduleCurrentDate span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.rescheduleCurrentDate strong {
+  margin-top: 3px;
+  color: var(--admin-text-strong);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.rescheduleCurrentCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rescheduleCurrentCopy span {
+  color: var(--admin-text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.rescheduleCurrentCopy strong {
+  overflow: hidden;
+  color: var(--admin-text-strong);
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rescheduleAppointmentMode {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--admin-text-soft);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.rescheduleScheduleFields {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.rescheduleScheduleHeading {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.rescheduleScheduleHeading > span {
+  padding: 0;
+  color: var(--admin-text-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.rescheduleScheduleHeading > small {
+  color: var(--admin-text-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.rescheduleFieldGrid {
+  display: grid;
+  grid-template-columns: 1.25fr repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rescheduleModalCard .rescheduleFieldGrid .modalField {
+  margin-top: 10px;
+}
+
+.rescheduleModalCard .inputFieldRedesign,
+.rescheduleModalCard .modalTextArea {
+  border-radius: 12px;
+  background: rgba(5, 3, 10, 0.45);
+}
+
+.rescheduleModalCard .modalTextArea {
+  min-height: 96px;
+}
+
+.rescheduleNotifications {
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.rescheduleNotifications legend {
+  padding: 0;
+  color: var(--admin-text-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.rescheduleNotificationGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.rescheduleNotifications label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.rescheduleNotifications label:hover {
+  border-color: rgba(174, 135, 239, 0.24);
+  background: rgba(174, 135, 239, 0.06);
+}
+
+.rescheduleNotifications input {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  accent-color: #ae87ef;
+}
+
+.rescheduleNotifications label > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rescheduleNotifications strong,
+.rescheduleNotifications small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rescheduleNotifications strong {
+  color: var(--admin-text-strong);
+  font-size: 0.78rem;
+}
+
+.rescheduleNotifications small {
+  color: var(--admin-text-muted);
+  font-size: 0.68rem;
+}
+
+.rescheduleModalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(5, 3, 10, 0.18);
+}
+
+.rescheduleModalActions button {
+  min-width: 146px;
+  justify-content: center;
+}
+
 .modalError {
   margin: 10px 0 0;
   color: #b91c1c;
   font-size: 0.86rem;
+}
+
+@media (max-width: 640px) {
+  .rescheduleFieldGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .rescheduleModalHeader,
+  .rescheduleModalBody {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .rescheduleCurrentSummary {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .rescheduleAppointmentMode {
+    display: none;
+  }
+
+  .rescheduleNotificationGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .rescheduleModalActions {
+    padding: 14px 18px;
+  }
+
+  .rescheduleModalActions button {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cancellationModalHeader,
+  .cancellationModalBody {
+    padding-right: 18px;
+    padding-left: 18px;
+  }
+
+  .cancellationAppointmentSummary {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+
+  .cancellationAppointmentMode {
+    display: none;
+  }
+
+  .cancellationConsequences {
+    grid-template-columns: 1fr;
+  }
+
+  .cancellationModalActions {
+    padding: 14px 18px;
+  }
+
+  .cancellationModalActions button {
+    min-width: 0;
+    flex: 1;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -3629,7 +4391,8 @@
   .detailHero,
   .detailContentGrid,
   .appointmentHero,
-  .appointmentDetailLayout {
+  .appointmentDetailLayout,
+  .appointmentDetailContentGrid {
     grid-template-columns: 1fr;
   }
 
@@ -6923,6 +7686,17 @@
   font-size: 0.85rem;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(139, 92, 246, 0.1);
+}
+
+.appointmentAvatarImage {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid rgba(174, 135, 239, 0.25);
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.14);
 }
 
 .appointmentCalendarRedesign {

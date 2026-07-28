@@ -48,6 +48,10 @@ import {
 } from "@/src/shared/lib/assessmentSummary";
 import { normalizeOverdueAppointmentsStatus } from "@/src/shared/lib/appointments";
 import {
+  canRescheduleAppointment,
+  rescheduleAppointmentSlot,
+} from "@/src/shared/lib/appointmentRescheduling";
+import {
   expirePendingPaymentHolds,
   getLatestAppointmentPaymentSummary,
   getLatestAppointmentPaymentSummaryMap,
@@ -1341,11 +1345,7 @@ function canHealerRescheduleAppointment(appointment: {
   starts_at: string;
   status: string;
 }): boolean {
-  return (
-    (appointment.status === "requested" ||
-      appointment.status === "confirmed") &&
-    getTimestampMs(appointment.starts_at) > Date.now()
-  );
+  return canRescheduleAppointment(appointment);
 }
 
 function assertValidHealerAppointmentStatusTransition(params: {
@@ -4484,34 +4484,20 @@ export async function rescheduleHealerAppointment(params: {
     });
   }
 
-  const [currentSlotResult, overlappingSlotsResult] = await Promise.all([
-    appointment.slot_id
-      ? withTimeout(
-          (async () =>
-            supabaseServer
-              .from("healer_availability_slots")
-              .select(
-                "id, healer_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
-              )
-              .eq("id", appointment.slot_id)
-              .eq("healer_user_id", params.healerUserId)
-              .maybeSingle<RawSlotRecord>())(),
-          8000,
-        )
-      : Promise.resolve({ data: null, error: null }),
-    withTimeout(
-      (async () =>
-        supabaseServer
-          .from("healer_availability_slots")
-          .select(
-            "id, healer_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
-          )
-          .eq("healer_user_id", params.healerUserId)
-          .lt("starts_at", params.endsAt)
-          .gt("ends_at", params.startsAt))(),
-      8000,
-    ),
-  ]);
+  const currentSlotResult = appointment.slot_id
+    ? await withTimeout(
+        (async () =>
+          supabaseServer
+            .from("healer_availability_slots")
+            .select(
+              "id, healer_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
+            )
+            .eq("id", appointment.slot_id)
+            .eq("healer_user_id", params.healerUserId)
+            .maybeSingle<RawSlotRecord>())(),
+        8000,
+      )
+    : { data: null, error: null };
 
   if (currentSlotResult.error) {
     throw new Error(
@@ -4519,116 +4505,23 @@ export async function rescheduleHealerAppointment(params: {
     );
   }
 
-  if (overlappingSlotsResult.error) {
-    throw new Error(
-      overlappingSlotsResult.error.message ||
-        "Failed to validate the new schedule.",
-    );
-  }
-
   const currentSlot = currentSlotResult.data ?? null;
-  const overlappingSlots = (overlappingSlotsResult.data ??
-    []) as RawSlotRecord[];
-  const conflictingBookedSlot = overlappingSlots.find(
-    (slot) => slot.status === "booked" && slot.id !== appointment.slot_id,
-  );
-
-  if (conflictingBookedSlot) {
-    throw new Error(
-      "The selected time overlaps with another of your booked appointments.",
-    );
-  }
-
-  const replaceableSlotIds = overlappingSlots
-    .filter(
-      (slot) => slot.id !== appointment.slot_id && slot.status !== "booked",
-    )
-    .map((slot) => slot.id);
-
-  if (replaceableSlotIds.length > 0) {
-    const { error: deleteError } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from("healer_availability_slots")
-          .delete()
-          .in("id", replaceableSlotIds)
-          .eq("healer_user_id", params.healerUserId))(),
-      8000,
-    );
-
-    if (deleteError) {
-      throw new Error(
-        deleteError.message || "Failed to prepare the new appointment time.",
-      );
-    }
-  }
-
-  if (currentSlot) {
-    const { error: reopenError } = await withTimeout(
-      (async () =>
-        supabaseServer
-          .from("healer_availability_slots")
-          .update({ status: "available" })
-          .eq("id", currentSlot.id)
-          .eq("healer_user_id", params.healerUserId))(),
-      8000,
-    );
-
-    if (reopenError) {
-      throw new Error(
-        reopenError.message || "Failed to reopen the current appointment slot.",
-      );
-    }
-  }
-
-  const { data: targetSlot, error: targetSlotError } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("healer_availability_slots")
-        .insert({
-          healer_user_id: params.healerUserId,
-          starts_at: params.startsAt,
-          ends_at: params.endsAt,
-          mode: appointment.mode,
-          status: "booked",
-          location_label: currentSlot?.location_label?.trim() || "Online",
-          meeting_provider: currentSlot?.meeting_provider?.trim() || null,
-          metadata: {},
-        })
-        .select(
-          "id, healer_user_id:healer_user_id, starts_at, ends_at, mode, status, location_label, meeting_provider",
-        )
-        .single<RawSlotRecord>())(),
-    8000,
-  );
-
-  if (targetSlotError || !targetSlot) {
-    throw new Error(
-      targetSlotError?.message || "Failed to reserve the new appointment slot.",
-    );
-  }
-
-  const { error: updateAppointmentError } = await withTimeout(
-    (async () =>
-      supabaseServer
-        .from("appointments")
-        .update({
-          slot_id: targetSlot.id,
-          starts_at: targetSlot.starts_at,
-          ends_at: targetSlot.ends_at,
-          mode: targetSlot.mode,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", params.appointmentId)
-        .eq("healer_user_id", params.healerUserId))(),
-    8000,
-  );
-
-  if (updateAppointmentError) {
-    throw new Error(
-      updateAppointmentError.message || "Failed to reschedule the appointment.",
-    );
-  }
+  const rescheduleResult = await rescheduleAppointmentSlot({
+    appointmentId: params.appointmentId,
+    healerUserId: params.healerUserId,
+    startsAt: params.startsAt,
+    endsAt: params.endsAt,
+  });
+  const targetSlot: RawSlotRecord = {
+    id: rescheduleResult.nextSlotId,
+    healer_user_id: params.healerUserId,
+    starts_at: rescheduleResult.nextStartsAt,
+    ends_at: rescheduleResult.nextEndsAt,
+    mode: appointment.mode,
+    status: "booked",
+    location_label: currentSlot?.location_label?.trim() || "Online",
+    meeting_provider: currentSlot?.meeting_provider?.trim() || null,
+  };
 
   invalidateHealerDirectoryCache();
   invalidateHealerWorkspaceCache(params.healerUserId);

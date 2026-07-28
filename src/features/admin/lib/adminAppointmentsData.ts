@@ -9,6 +9,7 @@ import {
 import { getHealerAppointmentDetailByUserId } from '@/src/shared/lib/healers';
 import { getUserDirectoryEntries } from '@/src/shared/lib/userDirectory';
 import { getHealieProfileByUserId } from '@/src/features/healie/lib/healieAuth';
+import { createHealieProfilePhotoSignedUrl } from '@/src/features/healie/lib/healiePhotos';
 import { cancelAppointment } from '@/src/shared/lib/appointments';
 import type { HealerConsultationMode } from '@/src/shared/lib/healers';
 import type { AppointmentPaymentSummary } from '@/src/shared/lib/payments/appointmentPayments';
@@ -29,6 +30,7 @@ import {
   logAdminAction,
 } from '@/src/features/admin/lib/adminPortal';
 import { invalidateHealerWorkspaceCache } from '@/src/features/healer/lib/healerWorkspaceCache';
+import { rescheduleHealerAppointment } from '@/src/features/healer/lib/healerPortal';
 import {
   approvePendingAppointmentCancellationRequestForAppointment,
   countPendingAppointmentCancellationRequests,
@@ -541,6 +543,9 @@ export async function getAdminAppointmentDetail(
     healerSlug: healerDetail?.slug ?? healerSlugs.get(row.healer_user_id)?.slug ?? null,
     pendingCancellationRequest,
   });
+  const healiePhotoUrl = await createHealieProfilePhotoSignedUrl(
+    healieProfile?.photo_path,
+  );
 
   return {
     ...listItem,
@@ -553,6 +558,7 @@ export async function getAdminAppointmentDetail(
     payment,
     healie: {
       ...listItem.healie,
+      photo_url: healiePhotoUrl,
       created_at: healieProfile?.created_at ?? null,
       phone_number: healieProfile?.phone_number ?? null,
       gender: healieProfile?.gender ?? null,
@@ -560,6 +566,7 @@ export async function getAdminAppointmentDetail(
     },
     healer: {
       ...listItem.healer,
+      photo_url: healerDetail?.photoUrl ?? null,
       title: healerDetail?.title ?? null,
       specialization: healerDetail?.specialization ?? null,
       experience_years: healerDetail?.experienceYears ?? null,
@@ -570,6 +577,136 @@ export async function getAdminAppointmentDetail(
     consultation_note: consultationNote,
     cancellation_requests: cancellationRequests,
   };
+}
+
+export async function rescheduleAdminAppointment(params: {
+  adminUserId: string;
+  appointmentId: string;
+  startsAt: string;
+  endsAt: string;
+  reason: string;
+  notifyHealie: boolean;
+  notifyHealer: boolean;
+}): Promise<AdminAppointmentDetail> {
+  const appointmentId = params.appointmentId.trim();
+  const reason = params.reason.trim();
+
+  if (!appointmentId) {
+    throw new Error('appointment_id is required.');
+  }
+
+  if (!reason) {
+    throw new Error('A reason is required to reschedule this appointment.');
+  }
+
+  const row = await getAppointmentRowById(appointmentId);
+
+  if (!row) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (await getPendingAppointmentCancellationRequest(appointmentId)) {
+    throw new Error(
+      'Resolve the pending cancellation request before rescheduling this appointment.'
+    );
+  }
+
+  if (row.starts_at === params.startsAt && row.ends_at === params.endsAt) {
+    throw new Error('Choose a new time before rescheduling the appointment.');
+  }
+
+  await rescheduleHealerAppointment({
+    healerUserId: row.healer_user_id,
+    appointmentId,
+    startsAt: params.startsAt,
+    endsAt: params.endsAt,
+    reason,
+    notifyHealie: params.notifyHealie,
+    notifyHealer: params.notifyHealer,
+  });
+
+  const updated = await getAppointmentRowById(appointmentId);
+
+  if (!updated) {
+    throw new Error('Failed to load the rescheduled appointment.');
+  }
+
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'appointment_rescheduled_by_admin',
+    entityType: 'appointment',
+    entityId: appointmentId,
+    targetUserId: row.healie_user_id,
+    reason,
+    metadata: {
+      healer_user_id: row.healer_user_id,
+      healie_user_id: row.healie_user_id,
+      previous_slot_id: row.slot_id,
+      next_slot_id: updated.slot_id,
+      previous_starts_at: row.starts_at,
+      previous_ends_at: row.ends_at,
+      next_starts_at: updated.starts_at,
+      next_ends_at: updated.ends_at,
+      notify_healie: params.notifyHealie,
+      notify_healer: params.notifyHealer,
+    },
+  });
+
+  return getAdminAppointmentDetail(appointmentId);
+}
+
+export async function cancelAdminAppointment(params: {
+  adminUserId: string;
+  appointmentId: string;
+  reason: string;
+}): Promise<AdminAppointmentDetail> {
+  const appointmentId = params.appointmentId.trim();
+  const reason = params.reason.trim();
+
+  if (!appointmentId) {
+    throw new Error('appointment_id is required.');
+  }
+
+  if (!reason) {
+    throw new Error('A reason is required to cancel this appointment.');
+  }
+
+  const row = await getAppointmentRowById(appointmentId);
+
+  if (!row) {
+    throw new Error('appointment_id was not found.');
+  }
+
+  if (await getPendingAppointmentCancellationRequest(appointmentId)) {
+    throw new Error(
+      'Review the pending cancellation request before cancelling this appointment.'
+    );
+  }
+
+  await cancelAppointment({
+    userId: row.healie_user_id,
+    appointmentId,
+    cancelledByRole: 'admin',
+  });
+
+  await logAdminAction({
+    adminUserId: params.adminUserId,
+    actionType: 'appointment_cancelled_by_admin',
+    entityType: 'appointment',
+    entityId: appointmentId,
+    targetUserId: row.healie_user_id,
+    reason,
+    metadata: {
+      healer_user_id: row.healer_user_id,
+      healie_user_id: row.healie_user_id,
+      previous_status: row.status,
+      next_status: 'cancelled',
+      slot_id: row.slot_id,
+      starts_at: row.starts_at,
+    },
+  });
+
+  return getAdminAppointmentDetail(appointmentId);
 }
 
 export async function markAdminAppointmentPaymentPaid(params: {
