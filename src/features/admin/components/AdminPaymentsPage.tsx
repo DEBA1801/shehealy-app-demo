@@ -737,12 +737,14 @@ export default function AdminPaymentsPage({
   }
 
   function openBulkMarkPaidModal() {
-    const batchesToMark = payouts.items.filter((p) =>
-      selectedBatchIds.includes(p.id) && (p.status === "pending" || p.status === "processing"),
+    const batchesToMark = payouts.items.filter(
+      (p) =>
+        selectedBatchIds.includes(p.id) &&
+        (p.status === "pending_transfer" || p.status === "draft"),
     );
 
     if (batchesToMark.length === 0) {
-      setActionError("No pending or processing settlement batches selected.");
+      setActionError("No pending transfer settlement batches selected.");
       return;
     }
 
@@ -751,8 +753,10 @@ export default function AdminPaymentsPage({
   }
 
   async function executeBulkMarkBatchesPaid() {
-    const batchesToMark = payouts.items.filter((p) =>
-      selectedBatchIds.includes(p.id) && (p.status === "pending" || p.status === "processing"),
+    const batchesToMark = payouts.items.filter(
+      (p) =>
+        selectedBatchIds.includes(p.id) &&
+        (p.status === "pending_transfer" || p.status === "draft"),
     );
 
     if (batchesToMark.length === 0) return;
@@ -768,7 +772,7 @@ export default function AdminPaymentsPage({
 
     try {
       for (const batch of batchesToMark) {
-        const data = await adminFetchJson<PayoutActionResponse>(
+        const data = await adminFetchJson<PayoutUpdateResponse>(
           `/api/admin/healer-payouts/${batch.id}`,
           {
             method: "PATCH",
