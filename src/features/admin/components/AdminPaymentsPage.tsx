@@ -182,7 +182,7 @@ function getHealerInitials(name: string): string {
 
 function bankSummary(bank: AdminHealerBankAccountDetails | null): string {
   if (!bank?.saved) return "Bank details not saved";
-  return `${bank.bank_name} • ${bank.ifsc_code} • Acc ****${bank.account_number_last4}`;
+  return `${bank.bank_name} • ${bank.ifsc_code} • Acc ${bank.account_number || `****${bank.account_number_last4}`}`;
 }
 
 function calculateTrend(
