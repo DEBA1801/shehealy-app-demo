@@ -137,10 +137,14 @@ function DetailItem({
   valueClassName?: string;
 }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '0.78rem', borderBottom: '1px solid rgba(255,255,255,0.04)', gap: '8px' }}>
-      <span style={{ color: 'rgba(255, 255, 255, 0.45)' }}>{label}</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', maxWidth: '70%' }}>
-        <span className={valueClassName} style={{ fontWeight: 600, color: '#ffffff', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', fontSize: '0.78rem', borderBottom: '1px solid rgba(255,255,255,0.04)', gap: '8px', minWidth: 0 }}>
+      <span style={{ color: 'rgba(255, 255, 255, 0.45)', flexShrink: 0 }}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', maxWidth: '70%', minWidth: 0 }}>
+        <span
+          className={valueClassName}
+          style={{ fontWeight: 600, color: '#ffffff', textAlign: 'right', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
+          title={value || fallback}
+        >
           {value || fallback}
         </span>
         {copyable && value ? <CopyButton text={value} /> : null}
@@ -852,7 +856,7 @@ export default function AdminAppointmentDetailPage({
                 </span>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', margin: '4px 0 0 0' }}>
-                📅 {formatAdminDateTime(detail.starts_at)}
+                {formatAdminDateTime(detail.starts_at)}
               </p>
             </div>
           </div>
@@ -864,9 +868,11 @@ export default function AdminAppointmentDetailPage({
                 {formatMoney(paymentAmount, paymentCurrency)}
               </p>
             </div>
-            <span className={styles.neutralBadge} style={{ fontSize: '0.7rem', padding: '3px 9px' }}>
-              {paymentStatusLabel}
-            </span>
+            {detail.payment?.status ? (
+              <span className={styles.neutralBadge} style={{ fontSize: '0.7rem', padding: '3px 9px' }}>
+                {paymentStatusLabel}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -937,17 +943,17 @@ export default function AdminAppointmentDetailPage({
                 Participants
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className={styles.appointmentParticipantsGrid}>
                 {/* Healie Side */}
-                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', minWidth: 0 }}>
                     <AppointmentAvatar
                       imageUrl={detail.healie.photo_url}
                       name={detail.healie.full_name}
                     />
                     <div style={{ minWidth: 0 }}>
                       <span style={{ fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', color: '#c9aef7' }}>Healie</span>
-                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={detail.healie.full_name}>
                         {detail.healie.full_name}
                       </h3>
                     </div>
@@ -957,15 +963,15 @@ export default function AdminAppointmentDetailPage({
                 </div>
 
                 {/* Healer Side */}
-                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', minWidth: 0 }}>
                     <AppointmentAvatar
                       imageUrl={detail.healer.photo_url}
                       name={detail.healer.full_name}
                     />
                     <div style={{ minWidth: 0 }}>
                       <span style={{ fontSize: '0.6rem', fontWeight: 600, textTransform: 'uppercase', color: '#93c5fd' }}>Healer</span>
-                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <h3 style={{ fontSize: '0.85rem', fontWeight: 600, color: '#ffffff', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={detail.healer.full_name}>
                         {detail.healer.full_name}
                       </h3>
                     </div>
@@ -1059,13 +1065,15 @@ export default function AdminAppointmentDetailPage({
               background: 'rgba(20, 14, 33, 0.35)',
               border: '1px solid rgba(255,255,255,0.06)'
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
                 <p style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.35)', margin: 0, letterSpacing: '0.06em' }}>
                   Payment Info
                 </p>
-                <span className={styles.neutralBadge} style={{ fontSize: '0.68rem', padding: '2px 7px' }}>
-                  {paymentStatusLabel}
-                </span>
+                {detail.payment?.status ? (
+                  <span className={styles.neutralBadge} style={{ fontSize: '0.68rem', padding: '2px 7px', maxWidth: '100%', whiteSpace: 'normal', textAlign: 'right' }}>
+                    {paymentStatusLabel}
+                  </span>
+                ) : null}
               </div>
 
               <div style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.04)', marginBottom: '8px' }}>

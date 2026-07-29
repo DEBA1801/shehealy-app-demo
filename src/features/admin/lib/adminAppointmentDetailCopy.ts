@@ -4,7 +4,7 @@ export function formatAdminPaymentStatus(
   status: AppointmentPaymentStatus | string | null | undefined
 ): string {
   if (!status) {
-    return 'No payment has been created yet';
+    return 'No payment';
   }
 
   return status

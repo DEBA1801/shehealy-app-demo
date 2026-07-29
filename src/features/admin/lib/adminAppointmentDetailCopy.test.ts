@@ -9,7 +9,7 @@ import {
 test('formatAdminPaymentStatus formats payment status for admin readability', () => {
   assert.equal(formatAdminPaymentStatus('checkout_verified'), 'Checkout verified');
   assert.equal(formatAdminPaymentStatus('order_created'), 'Order created');
-  assert.equal(formatAdminPaymentStatus(null), 'No payment has been created yet');
+  assert.equal(formatAdminPaymentStatus(null), 'No payment');
 });
 
 test('getRazorpayPaymentIdFallback explains when Razorpay payment ID is not available yet', () => {

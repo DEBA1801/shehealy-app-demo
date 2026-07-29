@@ -686,9 +686,15 @@
 
 .appointmentDetailContentGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(260px, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
+}
+
+.appointmentParticipantsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
 }
 
 .appointmentActionsCard {
@@ -4362,6 +4368,12 @@
   }
 }
 
+@media (max-width: 1200px) {
+  .appointmentDetailContentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1024px) {
   .metricsGrid,
   .pageTabs {
@@ -4387,7 +4399,6 @@
   .table {
     min-width: 980px;
   }
-
   .detailHero,
   .detailContentGrid,
   .appointmentHero,
@@ -4395,7 +4406,6 @@
   .appointmentDetailContentGrid {
     grid-template-columns: 1fr;
   }
-
   .appointmentOpsColumn {
     position: static;
   }
