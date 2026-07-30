@@ -20,6 +20,14 @@ test('security headers include baseline browser protections', () => {
     byKey.get('Content-Security-Policy-Report-Only') ?? '',
     /https:\/\/www\.google-analytics\.com/,
   );
+  assert.match(
+    byKey.get('Content-Security-Policy-Report-Only') ?? '',
+    /https:\/\/connect\.facebook\.net/,
+  );
+  assert.match(
+    byKey.get('Content-Security-Policy-Report-Only') ?? '',
+    /https:\/\/www\.facebook\.com/,
+  );
 });
 
 test('security headers can enforce CSP after the observation window', () => {
