@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import { Suspense } from 'react';
+import { MetaPixel } from '@/src/shared/components/MetaPixel';
 import './globals.css';
 
 const GOOGLE_ANALYTICS_ID = 'G-L8ESEHHJ67';
@@ -30,6 +32,9 @@ export default function RootLayout({
             gtag('config', '${GOOGLE_ANALYTICS_ID}');
           `}
         </Script>
+        <Suspense fallback={null}>
+          <MetaPixel />
+        </Suspense>
       </body>
     </html>
   );
