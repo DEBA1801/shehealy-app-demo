@@ -2,11 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { canRescheduleAppointment } from './appointmentReschedulingCore.ts';
+import {
+  APPOINTMENT_RESCHEDULE_CONFLICT_MESSAGE,
+  canRescheduleAppointment,
+  getAppointmentRescheduleErrorMessage,
+} from './appointmentReschedulingCore.ts';
 
 const migrationSource = readFileSync(
   new URL(
     '../../../supabase/migrations/20260728120000_add_atomic_appointment_rescheduling.sql',
+    import.meta.url,
+  ),
+  'utf8',
+);
+
+const conflictMigrationSource = readFileSync(
+  new URL(
+    '../../../supabase/migrations/20260731120000_handle_healie_reschedule_conflicts.sql',
     import.meta.url,
   ),
   'utf8',
@@ -58,5 +70,35 @@ test('rescheduling migration performs a locked atomic slot swap', () => {
   assert.match(
     migrationSource,
     /revoke all on function public\.reschedule_appointment_slot[\s\S]*authenticated/,
+  );
+});
+
+test('rescheduling checks the healie schedule and translates exclusion conflicts', () => {
+  assert.match(
+    conflictMigrationSource,
+    /other_appointment\.healie_user_id = appointment_record\.healie_user_id/,
+  );
+  assert.match(conflictMigrationSource, /other_appointment\.id <> appointment_record\.id/);
+  assert.match(conflictMigrationSource, /when exclusion_violation then/);
+  assert.match(conflictMigrationSource, /hashtextextended\('healie:'/);
+
+  assert.equal(
+    getAppointmentRescheduleErrorMessage({
+      code: '23P01',
+      message:
+        'conflicting key value violates exclusion constraint "appointments_healie_user_id_appointment_range_excl"',
+    }),
+    APPOINTMENT_RESCHEDULE_CONFLICT_MESSAGE,
+  );
+  assert.equal(
+    getAppointmentRescheduleErrorMessage({
+      message:
+        'conflicting key value violates exclusion constraint "appointments_healie_user_id_appointment_range_excl"',
+    }),
+    APPOINTMENT_RESCHEDULE_CONFLICT_MESSAGE,
+  );
+  assert.equal(
+    getAppointmentRescheduleErrorMessage({ message: 'A specific database error.' }),
+    'A specific database error.',
   );
 });

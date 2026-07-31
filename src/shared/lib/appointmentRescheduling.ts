@@ -1,6 +1,8 @@
 import { supabaseServer } from '@/lib/supabase-server';
 import { withTimeout } from '@/lib/withTimeout';
 
+import { getAppointmentRescheduleErrorMessage } from './appointmentReschedulingCore';
+
 export { canRescheduleAppointment } from './appointmentReschedulingCore';
 
 export type AppointmentRescheduleResult = {
@@ -39,7 +41,7 @@ export async function rescheduleAppointmentSlot(params: {
   );
 
   if (error) {
-    throw new Error(error.message || 'Failed to reschedule the appointment.');
+    throw new Error(getAppointmentRescheduleErrorMessage(error));
   }
 
   const row = (data as AppointmentRescheduleRpcRow[] | null)?.[0];

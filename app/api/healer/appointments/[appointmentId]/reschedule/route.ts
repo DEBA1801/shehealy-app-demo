@@ -9,6 +9,7 @@ import {
   rescheduleHealerAppointment,
   type HealerAppointmentRescheduleData,
 } from '@/src/features/healer/lib/healerPortal';
+import { APPOINTMENT_RESCHEDULE_CONFLICT_MESSAGE } from '@/src/shared/lib/appointmentReschedulingCore';
 
 type HealerAppointmentRescheduleApiResponse =
   | HealerAppointmentRescheduleData
@@ -35,6 +36,7 @@ function getStatusCodeForHealerRescheduleError(error: unknown): number {
     error.message === 'Please choose a valid future start and end time.' ||
     error.message === 'Appointments can only be rescheduled to a future time.' ||
     error.message === 'The selected time overlaps with another booked appointment.' ||
+    error.message === APPOINTMENT_RESCHEDULE_CONFLICT_MESSAGE ||
     error.message ===
       'Resolve the pending cancellation request before rescheduling this appointment.'
   ) {
