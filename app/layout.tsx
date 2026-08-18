@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Suspense } from 'react';
+import BackToTopButton from '@/src/shared/components/BackToTopButton';
 import { MetaPixel } from '@/src/shared/components/MetaPixel';
 import './globals.css';
 
@@ -20,6 +21,7 @@ export default function RootLayout({
     <html lang="en">
       <body suppressHydrationWarning>
         {children}
+        <BackToTopButton />
         <Script
           src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`}
           strategy="afterInteractive"
