@@ -10,6 +10,7 @@ import {
   PublicSiteHeader,
   publicMarketingNavLinks,
 } from "@/src/features/public/homepage";
+import { trackMetaLead } from "@/src/shared/lib/metaAnalytics";
 
 type ContactFormState = {
   name: string;
@@ -78,6 +79,7 @@ export function ContactPage() {
       setForm(initialFormState);
       setStatus("success");
       setMessage("Thank you. Your message has been sent to the SheHealy team.");
+      trackMetaLead();
     } catch (error) {
       setStatus("error");
       setMessage(

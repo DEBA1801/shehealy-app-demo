@@ -1,3 +1,8 @@
+import {
+  trackMetaRegistration,
+  trackMetaSchedule,
+} from './metaAnalytics.ts';
+
 type AuthenticationMethod = 'otp' | 'password';
 type CheckoutType = 'appointment' | 'donation';
 
@@ -71,6 +76,10 @@ export function trackAuthenticationSuccess(params: {
   sendEvent(params.mode === 'signup' ? 'sign_up' : 'login', {
     method: params.method,
   });
+
+  if (params.mode === 'signup') {
+    trackMetaRegistration({ method: params.method });
+  }
 }
 
 export function trackCheckoutStarted(params: CheckoutEvent): void {
@@ -152,4 +161,6 @@ export function trackAppointmentBooked(params: AppointmentBookedEvent): void {
     consultation_mode: params.consultationMode,
     payment_required: hasPayment,
   });
+
+  trackMetaSchedule(params);
 }

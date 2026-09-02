@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { isLegalContentApproved } from "@/src/shared/lib/legalContent";
+import { CookieSettingsButton } from "@/src/shared/components/CookieSettingsButton";
 
 const socialLinks = [
   { label: "Instagram", href: "https://www.instagram.com/shehealyofficial" },
@@ -14,6 +15,7 @@ const socialLinks = [
 ] as const;
 
 const quickLinks = [
+  { label: "Cookie Policy", href: "/cookies" },
   { label: "Privacy Policy", href: "/privacy-policy" },
   { label: "Terms of Use", href: "/term-of-use" },
   { label: "Terms & Conditions", href: "/terms-and-conditions" },
@@ -289,7 +291,8 @@ export function MinimalFooter() {
           <p className="text-shehealy-lilac-500">
             You are joined. You are heard. You matter.
           </p>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <CookieSettingsButton />
             <span>Private & Confidential</span>
             <span>Women First</span>
           </div>

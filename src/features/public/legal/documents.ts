@@ -1,5 +1,53 @@
 import type { LegalDocument } from './LegalDocumentPage';
 
+export const cookieDocument: LegalDocument = {
+  title: 'Cookie Policy',
+  effectiveDate: 'September 2, 2026',
+  isPublished: true,
+  summary:
+    'This policy explains which browser technologies SheHealy uses, why we use them, and how you can control optional analytics and marketing technologies.',
+  sections: [
+    {
+      heading: 'Essential technologies',
+      paragraphs: [
+        'Essential cookies and local browser storage support security, authentication, payments, service continuity, and remembering your privacy choice. They are required for the platform to work and cannot be disabled through the cookie preferences panel.',
+      ],
+    },
+    {
+      heading: 'Analytics',
+      paragraphs: [
+        'With your permission, SheHealy uses Google Analytics to understand aggregate website usage and performance. Google Analytics remains unloaded until you enable Analytics in cookie preferences.',
+      ],
+    },
+    {
+      heading: 'Marketing measurement',
+      paragraphs: [
+        'With your permission, SheHealy uses Meta Pixel and Meta Conversions API to measure page visits and campaign outcomes such as registration, contact submission, and consultation booking. These tools remain disabled until you enable Marketing in cookie preferences.',
+        'SheHealy does not send EIVA conversations, assessment answers, consultation notes, contact-form remarks, symptoms, provider names, email addresses, or phone numbers to Meta through this integration.',
+      ],
+    },
+    {
+      heading: 'Your choices',
+      paragraphs: [
+        'Analytics and Marketing are disabled by default. You can accept all, reject all, or choose categories separately. Your preference is stored for 180 days. You can change or withdraw your choice at any time using the Cookie settings link in the website footer.',
+        'When you withdraw a previously granted category, SheHealy stops future optional tracking, removes accessible Google and Meta measurement cookies from the SheHealy domain, and reloads the page so those tools are no longer active.',
+      ],
+    },
+    {
+      heading: 'Third-party information',
+      paragraphs: [
+        'Google and Meta process information under their own terms and privacy notices when their technologies are enabled. This may include browser and device information, IP address, page URL, measurement identifiers, and permitted conversion details.',
+      ],
+    },
+    {
+      heading: 'Contact',
+      paragraphs: [
+        'For questions or privacy requests, contact info@shehealy.com. Grievance Officer: Dr. Devesh Rawat at devesh@shehealy.com.',
+      ],
+    },
+  ],
+};
+
 export const privacyDocument: LegalDocument = {
   title: 'Privacy Policy',
   effectiveDate: 'July 13, 2026',
@@ -232,7 +280,7 @@ export const privacyDocument: LegalDocument = {
     {
       heading: '1.14 Cookies',
       paragraphs: [
-        'We use essential cookies for platform function and optional analytics cookies. You may manage cookie preferences at any time through our cookie settings banner. We comply with consent requirements under applicable law including DPDP Rules 2025 and GDPR. A detailed Cookie Policy is available at shehealy.com/cookies.',
+        'We use essential technologies for platform function and optional analytics and marketing technologies only with your permission. You may manage cookie preferences at any time through the cookie banner or the Cookie settings link in the website footer. A detailed Cookie Policy is available at shehealy.com/cookies.',
       ],
     },
     {

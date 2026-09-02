@@ -3,8 +3,13 @@
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import {
+  trackMetaPageView,
+  trackMetaViewContent,
+} from '@/src/shared/lib/metaAnalytics';
 
-const META_PIXEL_ID = '1087697367541760';
+const META_PIXEL_ID =
+  process.env.NEXT_PUBLIC_META_PIXEL_ID || '1087697367541760';
 
 declare global {
   interface Window {
@@ -30,7 +35,8 @@ export function MetaPixel() {
       return;
     }
 
-    window.fbq('track', 'PageView');
+    trackMetaPageView();
+    trackMetaViewContent(pathname);
     lastTrackedUrl.current = url;
   }, [isReady, pathname, query]);
 
