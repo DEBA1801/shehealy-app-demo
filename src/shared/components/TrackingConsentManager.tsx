@@ -205,48 +205,47 @@ export function TrackingConsentManager() {
       {showInitialBanner ? (
         <section
           aria-label="Cookie consent"
-          className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-5xl rounded-[1.4rem] border border-shehealy-line-strong bg-white/95 p-5 shadow-[0_24px_70px_rgba(49,41,63,0.22)] backdrop-blur-xl sm:inset-x-5 sm:bottom-5 sm:p-6"
+          className="fixed inset-x-2 bottom-2 z-[100] mx-auto max-w-4xl rounded-[1.25rem] border border-shehealy-line-strong bg-white/95 p-4 shadow-[0_20px_55px_rgba(49,41,63,0.2)] backdrop-blur-xl sm:inset-x-4 sm:bottom-4"
         >
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 gap-4">
-              <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-shehealy-lilac-100 text-shehealy-lilac-600 sm:inline-flex">
-                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
+            <div className="flex min-w-0 gap-3">
+              <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-shehealy-lilac-100 text-shehealy-lilac-600 sm:inline-flex">
+                <ShieldCheck className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-display text-xl font-semibold text-shehealy-ink">
+                <h2 className="font-display text-lg font-semibold leading-6 text-shehealy-ink">
                   Your privacy, your choice
                 </h2>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-shehealy-muted">
-                  We use optional analytics to understand site performance and optional marketing
-                  tools to measure campaigns. They stay off unless you choose to enable them.
-                  Essential cookies keep the platform secure and working.
+                <p className="mt-1 max-w-xl text-sm leading-5 text-shehealy-muted">
+                  Optional analytics and marketing help us improve the site and measure campaigns.
+                  They stay off unless you allow them.{' '}
+                  <Link
+                    href="/cookies"
+                    className="font-semibold text-shehealy-lilac-600 underline decoration-shehealy-lilac-300 underline-offset-2 transition-colors hover:text-shehealy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400"
+                  >
+                    Cookie Policy
+                  </Link>
                 </p>
-                <Link
-                  href="/cookies"
-                  className="mt-2 inline-flex text-sm font-semibold text-shehealy-lilac-600 underline decoration-shehealy-lilac-300 underline-offset-4 transition-colors hover:text-shehealy-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400"
-                >
-                  Read our Cookie Policy
-                </Link>
               </div>
             </div>
-            <div className="grid shrink-0 gap-2 sm:grid-cols-3 lg:w-[28rem]">
+            <div className="grid grid-cols-3 shrink-0 gap-2 lg:w-[24rem]">
               <button
                 type="button"
-                className="min-h-11 cursor-pointer rounded-full border border-shehealy-ink bg-shehealy-ink px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#241b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2"
+                className="min-h-11 cursor-pointer rounded-full border border-shehealy-ink bg-shehealy-ink px-3 text-xs font-semibold text-white transition-colors duration-200 hover:bg-[#241b32] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2 sm:text-sm"
                 onClick={() => savePreferences(true, true)}
               >
                 Accept all
               </button>
               <button
                 type="button"
-                className="min-h-11 cursor-pointer rounded-full border border-shehealy-ink bg-white px-5 text-sm font-semibold text-shehealy-ink transition-colors duration-200 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2"
+                className="min-h-11 cursor-pointer rounded-full border border-shehealy-ink bg-white px-3 text-xs font-semibold text-shehealy-ink transition-colors duration-200 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2 sm:text-sm"
                 onClick={() => savePreferences(false, false)}
               >
                 Reject all
               </button>
               <button
                 type="button"
-                className="min-h-11 cursor-pointer rounded-full border border-shehealy-line-strong bg-white px-5 text-sm font-semibold text-shehealy-ink transition-colors duration-200 hover:border-shehealy-lilac-400 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2"
+                className="min-h-11 cursor-pointer rounded-full border border-shehealy-line-strong bg-white px-3 text-xs font-semibold text-shehealy-ink transition-colors duration-200 hover:border-shehealy-lilac-400 hover:bg-shehealy-lilac-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-shehealy-lilac-400 focus-visible:ring-offset-2 sm:text-sm"
                 onClick={() => {
                   setDraftAnalytics(false);
                   setDraftMarketing(false);
