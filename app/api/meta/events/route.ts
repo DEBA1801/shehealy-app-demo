@@ -17,7 +17,7 @@ import {
 
 const META_GRAPH_API_VERSION = process.env.META_GRAPH_API_VERSION || 'v26.0';
 const META_PIXEL_ID =
-  process.env.NEXT_PUBLIC_META_PIXEL_ID || '1087697367541760';
+  process.env.NEXT_PUBLIC_META_PIXEL_ID || '1082489287600708';
 
 type MetaEventRequestBody = {
   event_name?: unknown;
