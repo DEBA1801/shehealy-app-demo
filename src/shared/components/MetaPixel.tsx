@@ -38,6 +38,10 @@ export function MetaPixel() {
     lastTrackedUrl.current = url;
   }, [isReady, pathname, query]);
 
+  if (!META_PIXEL_ID) {
+    return null;
+  }
+
   return (
     <>
       <Script id="meta-pixel" strategy="afterInteractive" onReady={() => setIsReady(true)}>

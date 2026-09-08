@@ -77,6 +77,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (!META_PIXEL_ID) {
+    return NextResponse.json(
+      { error: 'Meta Pixel is not configured.' },
+      { status: 503 },
+    );
+  }
+
   const accessToken = process.env.META_CONVERSIONS_API_TOKEN;
 
   if (!accessToken) {
