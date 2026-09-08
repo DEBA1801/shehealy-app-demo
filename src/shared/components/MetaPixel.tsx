@@ -7,9 +7,7 @@ import {
   trackMetaPageView,
   trackMetaViewContent,
 } from '@/src/shared/lib/metaAnalytics';
-
-const META_PIXEL_ID =
-  process.env.NEXT_PUBLIC_META_PIXEL_ID || '1082489287600708';
+import { META_PIXEL_ID } from '@/src/shared/lib/metaConfig';
 
 declare global {
   interface Window {
